@@ -578,3 +578,44 @@ body.oscuro .caja-tiempo-abierto{ color:#6ee7b7; }
 
 .entrega-cabeza.vieja{ background:linear-gradient(135deg,#7a271a,#d92d20); }
 .entrega-cabeza.vieja .entrega-esperado strong{ font-size:24px; }
+
+/* Abonos de credito y vista previa de tickets */
+.credito-al-corriente{ margin:0 0 8px; padding:12px; border-radius:10px; background:#dcfae6; color:#067647; font-weight:800; text-align:center; font-size:13px; }
+.credito-mas-opciones summary{ cursor:pointer; padding:8px 0; font-size:13px; font-weight:700; color:var(--pos-muted,#687386); }
+.abono-fondo{ position:fixed; inset:0; z-index:995; display:flex; align-items:flex-start; justify-content:center; padding:20px 12px; overflow:auto; background:rgba(10,18,34,.62); }
+.abono{ width:min(440px,100%); margin:auto; padding:0 22px 20px; border-radius:22px; background:#fff; color:#0f172a; overflow:hidden; box-shadow:0 30px 70px -20px rgba(0,0,0,.5); }
+.abono header{ margin:0 -22px 14px; padding:18px 22px; text-align:center; color:#fff; background:linear-gradient(135deg,#0f2a5c,#1d4ed8); }
+.abono header.bien{ background:linear-gradient(135deg,#05603a,#079455); }
+.abono header h3{ margin:0; font-size:19px; font-weight:800; color:#fff; }
+.abono header span{ display:block; font-size:13px; opacity:.85; }
+.abono header small{ display:block; margin-top:10px; font-size:12px; opacity:.85; }
+.abono header strong{ display:block; font-size:36px; font-weight:900; font-variant-numeric:tabular-nums; }
+.abono-campo{ display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:800; color:#475569; }
+.abono-campo[hidden]{ display:none; }
+.abono-dinero{ display:flex; align-items:center; gap:6px; padding:0 14px; border:2px solid #dbe3ef; border-radius:14px; }
+.abono-dinero:focus-within{ border-color:#1d4ed8; }
+.abono-dinero em{ font-style:normal; font-size:20px; font-weight:800; color:#94a3b8; }
+.abono .abono-dinero input{ flex:1; min-width:0; width:100%; margin:0; padding:12px 0; border:0; outline:0; background:transparent; color:#0f172a; font-size:26px; font-weight:800; box-shadow:none; }
+.abono .abono-dinero input::placeholder{ font-size:15px; font-weight:600; }
+.abono .abono-todo{ width:100%; margin:8px 0 12px; padding:11px; border:2px dashed #1d4ed8; border-radius:12px; background:#eef4ff; color:#1d4ed8; font-weight:800; cursor:pointer; }
+.abono-metodos{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+.abono .abono-metodos button{ margin:0; padding:10px 4px; border:2px solid #e2e8f0; border-radius:10px; background:#fff; color:#0f172a; font-weight:800; font-size:13px; cursor:pointer; }
+.abono .abono-metodos button.activo{ border-color:#1d4ed8; background:#1d4ed8; color:#fff; }
+.abono-cuenta{ display:flex; flex-direction:column; gap:6px; margin:10px 0 0; font-size:14px; }
+.abono-cuenta span{ display:block; padding:10px 14px; border-radius:12px; background:#f1f5f9; text-align:center; }
+.abono-cuenta .cambio{ background:#dcfae6; color:#067647; font-size:17px; font-weight:800; }
+.abono-cuenta .cambio b{ font-size:24px; }
+.abono-cuenta .mal{ background:#fee4e2; color:#b42318; font-weight:700; }
+.abono input.abono-nota{ width:100%; box-sizing:border-box; margin-top:10px; padding:10px 12px; border:1px solid #dbe3ef; border-radius:12px; font-size:13px; }
+.abono-error{ margin:8px 0 0; color:#d92d20; font-weight:700; font-size:13px; }
+.abono-error:empty{ display:none; }
+.abono-botones{ display:flex; gap:10px; margin-top:14px; }
+.abono .abono-botones button{ flex:1; margin:0; padding:14px; border-radius:14px; font-weight:900; font-size:14px; cursor:pointer; }
+.abono .abono-secundario{ border:2px solid #dbe3ef; background:#fff; color:#334155; }
+.abono .abono-principal{ border:2px solid #1d4ed8; background:#1d4ed8; color:#fff; }
+.abono .abono-principal:disabled{ opacity:.6; cursor:default; }
+.abono-resumen{ display:grid; grid-template-columns:1fr auto; gap:8px 14px; margin:0; font-size:15px; }
+.abono-resumen dt{ color:#64748b; }
+.abono-resumen dd{ margin:0; font-weight:800; text-align:right; }
+.abono-papel{ width:300px; max-width:100%; max-height:52vh; overflow:auto; margin:0 auto; padding:14px; box-sizing:border-box; border:1px solid #e2e8f0; border-radius:6px; background:#fff; color:#000; font-family:'Courier New',monospace; font-size:12px; box-shadow:0 6px 18px -10px rgba(0,0,0,.35); }
+.abono .abono-papel h2{ color:#000; }

@@ -55,6 +55,11 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  credito: ""
  };
 
+ // "Ticket: Si / No": arranca en Si; arriba y abajo lo cambian (izquierda y derecha cambian el metodo).
+ let conTicket = true;
+ const negocioCobro = (typeof configuracionNegocio === "function" ? configuracionNegocio() : null) || {};
+ const preguntaTicket = negocioCobro.imprimirAutomatico !== false;
+
  return new Promise(resolve => {
  let modal =
  document.getElementById("modalMetodoPagoPOS");
@@ -74,7 +79,7 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  modal.style.display = "none";
  modal.innerHTML = "";
  document.removeEventListener("keydown", manejarTeclado, true);
- resolve(valor);
+ resolve(valor && preguntaTicket && !valor.accion ? { ...valor, imprimirTicket: conTicket } : valor);
  };
 
  const aceptar = async () => {
@@ -145,6 +150,15 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  },
  recibido: total,
  cambio: 0
+ });
+ };
+
+ const ponerTicket = valor => {
+ conTicket = valor;
+ modal.querySelectorAll("[data-ticket]").forEach(boton => {
+ const marcado = (boton.dataset.ticket === "si") === valor;
+ boton.classList.toggle("activo", marcado);
+ boton.setAttribute("aria-checked", String(marcado));
  });
  };
 
@@ -248,6 +262,15 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
 
  ${typeof avisoAlcoholCobroHTML === "function" ? avisoAlcoholCobroHTML() : ""}
 
+ ${preguntaTicket && !esCredito ? `
+ <div class="metodo-pago-ticket">
+ <span>Ticket <small>(flechas arriba y abajo)</small></span>
+ <div role="radiogroup">
+ <button type="button" role="radio" data-ticket="si" aria-checked="${conTicket}" class="${conTicket ? "activo" : ""}">Sí, imprimir</button>
+ <button type="button" role="radio" data-ticket="no" aria-checked="${!conTicket}" class="${conTicket ? "" : "activo"}">No</button>
+ </div>
+ </div>` : ""}
+
  <div class="modal-actions-row">
  <button type="button" data-accion="cancelar">Cancelar</button>
  <button type="button" class="btn-principal" data-accion="aceptar">${esCredito ? "Continuar a credito" : "Confirmar cobro"}</button>
@@ -280,6 +303,10 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  };
  });
 
+ modal.querySelectorAll("[data-ticket]").forEach(boton => {
+ boton.onclick = () => ponerTicket(boton.dataset.ticket === "si");
+ });
+
  modal.querySelectorAll("[data-metodo]").forEach(boton => {
  boton.onclick = () => {
  indice = metodos.indexOf(boton.dataset.metodo);
@@ -306,6 +333,13 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  const enCampo = Boolean(event.target.matches && event.target.matches("input, textarea, select") && modal.contains(event.target));
  const enRecibido = event.target.id === "modalPagoRecibido";
  const puedeCambiar = !enCampo || enRecibido;
+
+ // Arriba y abajo: con o sin ticket (tambien con el cursor en "Recibido", para que las flechas no le cambien la cantidad).
+ if (preguntaTicket && puedeCambiar && modal.querySelector("[data-ticket]") && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+ event.preventDefault();
+ ponerTicket(event.key === "ArrowUp");
+ return;
+ }
 
  if ((event.key === "ArrowLeft" || (!enCampo && event.key === "ArrowUp")) && puedeCambiar) {
  event.preventDefault();

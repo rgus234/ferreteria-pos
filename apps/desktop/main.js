@@ -650,7 +650,7 @@ async function openCashDrawerRaw(options = {}) {
   }
 
   const bytes = [
-    27, 112, 0, 25, 250,
+    ...(options.drawer === false ? [] : [27, 112, 0, 25, 250]),
     ...(options.cutPaper ? [29, 86, 66, 0] : [])
   ];
 
@@ -775,6 +775,7 @@ async function printTicketDesktop(payload = {}) {
     if (payload.openCashDrawer || payload.cutPaper) {
       await openCashDrawerRaw({
         printerName,
+        drawer: Boolean(payload.openCashDrawer),
         cutPaper: Boolean(payload.cutPaper)
       });
     }

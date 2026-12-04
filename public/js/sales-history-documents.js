@@ -580,7 +580,7 @@ async function reimprimirTicketVentaPOS(id) {
   await imprimirTicketPOS(htmlTicketDesdeVentaPOS(venta), {
    ...(configuracionNegocio() || {}),
    abrirCajonDespuesTicket: false
-  });
+  }, { abrirCajon: false, manual: true });
  } catch (error) {
   await alertaPOS(error.message, "Reimprimir ticket", "peligro");
  }
@@ -763,7 +763,7 @@ async function generarNotaVentaPOS(id) {
    }), {
     ...(configuracionNegocio() || {}),
     abrirCajonDespuesTicket: false
-   });
+   }, { abrirCajon: false, manual: true });
   }
 
   await abrirDetalleVentaPOS(id);

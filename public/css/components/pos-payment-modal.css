@@ -684,3 +684,10 @@ body.oscuro .modal-metodo-pago .metodo-pago-transferencia-titulo,
 body.oscuro .modal-metodo-pago .metodo-pago-transferencia div span {
   color: #cbd5e1 !important;
 }
+
+.metodo-pago-ticket{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0 0; padding:10px 14px; border:1px solid var(--pos-line,#dbe3ef); border-radius:12px; }
+.metodo-pago-ticket > span{ font-weight:800; font-size:13px; }
+.metodo-pago-ticket small{ font-weight:600; color:var(--pos-muted,#687386); }
+.metodo-pago-ticket div{ display:flex; gap:6px; }
+.metodo-pago-ticket button{ margin:0; padding:9px 16px; border:2px solid var(--pos-line,#dbe3ef); border-radius:10px; background:transparent; color:inherit; font-weight:800; cursor:pointer; }
+.metodo-pago-ticket button.activo{ border-color:#1d4ed8; background:#1d4ed8; color:#fff; }

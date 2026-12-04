@@ -2170,7 +2170,7 @@ async function imprimirTicketPruebaPOS() {
  aplicarConfiguracionNegocio(nuevaConfig);
 
  const ok =
- await imprimirTicketPOS(ticketPruebaPOS(), nuevaConfig);
+ await imprimirTicketPOS(ticketPruebaPOS(), nuevaConfig, { manual: true });
 
  actualizarEstadoHardwarePOS(
  ok

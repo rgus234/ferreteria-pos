@@ -763,7 +763,7 @@ async function cotizarVentaPOS() {
  `;
 
  const enviado =
- await imprimirTicketPOS(ticket, null, { abrirCajon: false });
+ await imprimirTicketPOS(ticket, null, { abrirCajon: false, manual: true });
 
  if (!enviado) {
   await alertaPOS("No se pudo enviar la cotizacion a la impresora.", "Cotizacion", "alerta");
@@ -1664,6 +1664,13 @@ function productosCarritoAgrupados() {
  });
 }
 
+function abrirCajonSinTicketPOS(pago) {
+ const negocio = configuracionNegocio() || {};
+ const llevaEfectivo = pago.metodoPago === "efectivo" || Number(pago.pagos?.efectivo || 0) > 0;
+ if (!llevaEfectivo || negocio.abrirCajonDespuesTicket !== true || typeof window.nexoDesktop?.openCashDrawer !== "function") return;
+ window.nexoDesktop.openCashDrawer({ printerName: negocio.impresoraNombre || "" }).catch(error => console.warn("No se pudo abrir cajon", error));
+}
+
 async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
  try {
   const abrirCajon =
@@ -1681,7 +1688,8 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
   const margenContenido =
   negocio.ticketAncho === "58" ? "0" : "0 auto";
 
-  if (negocio.imprimirAutomatico === false) {
+  // "Imprimir al cobrar" apagado solo aplica a lo automatico: un boton de imprimir siempre imprime.
+  if (negocio.imprimirAutomatico === false && opciones.manual !== true) {
    return true;
   }
 
@@ -1786,7 +1794,9 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    const resultado =
    await window.nexoDesktop.printTicket({
     html: htmlTicket,
-    ...opcionesImpresionPOS(negocio)
+    ...opcionesImpresionPOS(negocio),
+    // Sin cajon tampoco se manda el corte: la app de escritorio abre el cajon al mandarlo.
+    ...(abrirCajon ? {} : { openCashDrawer: false, cutPaper: false })
    });
 
    return Boolean(resultado?.ok);
@@ -2179,8 +2189,14 @@ if (typeof debeMostrarQrTicketPOS === "function" && debeMostrarQrTicketPOS(negoc
  await mostrarQrTicketPOS({ codigoPublico, folio: folioTicket, total, cambio, ventaOffline });
 }
 
-const ticketEnviado =
+// "Ticket: No" en la ventana de cobro: no se imprime, pero con efectivo el cajon abre igual.
+let ticketEnviado = true;
+if (pago.imprimirTicket === false) {
+ abrirCajonSinTicketPOS(pago);
+} else {
+ ticketEnviado =
  await imprimirTicketPOS(ticket);
+}
 
 if (!ticketEnviado) {
  await alertaPOS(
