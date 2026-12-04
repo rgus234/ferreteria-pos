@@ -529,3 +529,49 @@ body.oscuro .caja-tiempo-abierto{ color:#6ee7b7; }
 .caja-cajon-opcion{ display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:13px; color:var(--pos-muted,#687386); }
 .caja-cajon-opcion input{ width:auto; margin:0; }
 .caja-entrega-error{ margin:8px 0 0; color:#d92d20; font-weight:700; }
+
+/* Ventana "Entregar caja" (z-index bajo el contador de billetes, que se abre encima) */
+.entrega-fondo{ position:fixed; inset:0; z-index:990; display:flex; align-items:flex-start; justify-content:center; padding:24px 12px; overflow:auto; background:rgba(10,18,34,.62); }
+.entrega{ width:min(560px,100%); margin:auto; padding:0 22px 22px; border-radius:24px; background:#fff; color:#0f172a; box-shadow:0 30px 70px -20px rgba(0,0,0,.5); overflow:hidden; animation:entregaSube .22s ease-out; }
+@keyframes entregaSube{ from{ opacity:0; transform:translateY(14px); } }
+@media (prefers-reduced-motion:reduce){ .entrega{ animation:none; } }
+.entrega-cabeza{ position:relative; margin:0 -22px 6px; padding:18px 22px 20px; text-align:center; color:#fff; background:linear-gradient(135deg,#0f2a5c,#1d4ed8); }
+.entrega-cabeza h3{ margin:0 0 14px; font-size:19px; font-weight:800; color:#fff; }
+.entrega .entrega-cerrar{ position:absolute; top:12px; right:12px; width:32px; height:32px; border:0; border-radius:999px; background:rgba(255,255,255,.16); color:#fff; font-size:20px; line-height:1; cursor:pointer; }
+.entrega-cambio{ display:flex; align-items:center; justify-content:center; gap:26px; }
+.entrega-quien{ display:flex; flex-direction:column; align-items:center; gap:3px; min-width:96px; }
+.entrega-quien small{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.75; }
+.entrega-quien b{ font-size:14px; }
+.entrega-flecha{ font-size:28px; opacity:.8; }
+.entrega-avatar{ display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:999px; color:#fff; font-size:19px; font-weight:800; flex:0 0 auto; }
+.entrega-avatar.grande{ width:58px; height:58px; font-size:24px; border:3px solid rgba(255,255,255,.85); box-sizing:border-box; }
+.entrega-avatar.vacio{ background:rgba(255,255,255,.18); border-style:dashed; }
+.entrega-esperado{ margin-top:14px; }
+.entrega-esperado small{ display:block; font-size:12px; opacity:.8; }
+.entrega-esperado strong{ font-size:32px; font-weight:900; font-variant-numeric:tabular-nums; }
+.entrega-paso{ padding:14px 0 4px; }
+.entrega-paso h4{ display:flex; align-items:center; gap:8px; margin:0 0 10px; font-size:14px; font-weight:800; }
+.entrega-paso h4 i{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:999px; background:#1d4ed8; color:#fff; font-size:12px; font-style:normal; }
+.entrega-montos{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+.entrega-montos label{ display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:700; color:#475569; }
+.entrega-dinero{ display:flex; align-items:center; gap:6px; padding:0 14px; border:2px solid #dbe3ef; border-radius:14px; }
+.entrega-dinero:focus-within{ border-color:#1d4ed8; }
+.entrega-dinero em{ font-style:normal; font-size:20px; font-weight:800; color:#94a3b8; }
+.entrega .entrega-dinero input{ flex:1; min-width:0; width:100%; margin:0; padding:12px 0; border:0; outline:0; background:transparent; color:#0f172a; font-size:24px; font-weight:800; box-shadow:none; }
+.entrega .entrega-liga{ align-self:flex-start; padding:0; border:0; background:none; color:#1d4ed8; font-size:12.5px; font-weight:700; cursor:pointer; }
+.entrega-retiro{ min-height:17px; font-size:12.5px; color:#0f766e; }
+.entrega-retiro.mal{ color:#d92d20; }
+.entrega-cuadre{ margin-top:10px; padding:11px 14px; border-radius:12px; text-align:center; font-weight:800; font-size:15px; }
+.entrega-cuadre:empty{ display:none; }
+.entrega-cuadre.bien{ background:#dcfae6; color:#067647; }
+.entrega-cuadre.falta{ background:#fee4e2; color:#b42318; }
+.entrega-cuadre.sobra{ background:#fef0c7; color:#93370d; }
+.entrega-personas{ display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+.entrega .entrega-persona{ display:flex; flex-direction:column; align-items:center; gap:5px; padding:12px 8px; border:2px solid #e2e8f0; border-radius:16px; background:#fff; color:#0f172a; cursor:pointer; }
+.entrega .entrega-persona b{ font-size:13px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.entrega .entrega-persona small{ font-size:11px; color:#64748b; }
+.entrega .entrega-persona.elegida{ border-color:#1d4ed8; background:#eef4ff; box-shadow:0 0 0 3px rgba(29,78,216,.15); }
+.entrega input.entrega-pin{ width:100%; box-sizing:border-box; padding:12px; border:2px solid #dbe3ef; border-radius:14px; text-align:center; font-size:28px; letter-spacing:.5em; }
+.entrega input.entrega-notas{ width:100%; box-sizing:border-box; margin-top:8px; padding:10px 12px; border:1px solid #dbe3ef; border-radius:12px; font-size:13px; }
+.entrega .entrega-boton{ width:100%; margin-top:10px; padding:16px; border:0; border-radius:16px; background:#1d4ed8; color:#fff; font-size:16px; font-weight:900; cursor:pointer; }
+.entrega .entrega-boton:disabled{ opacity:.6; cursor:default; }

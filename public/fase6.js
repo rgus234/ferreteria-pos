@@ -613,7 +613,10 @@
   const total = totalContadorEfectivo();
   const destino = estado.contador.destino;
   const input = destino ? document.getElementById(destino) : null;
-  if (input) input.value = total.toFixed(2);
+  if (input) {
+   input.value = total.toFixed(2);
+   input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
   if (destino === "cajaFondo") estado.fondoInicial = total.toFixed(2);
   window.cerrarContadorEfectivo();
  };

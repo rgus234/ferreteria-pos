@@ -287,7 +287,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
     async function datosCajonCompartido(negocioId) {
         if (!(await cajaCompartida(pool, negocioId))) return { compartida: false };
 
-        const empleados = (await pool.query("SELECT id, nombre FROM public.empleados WHERE negocio_id = $1 AND activo = true ORDER BY nombre", [negocioId])).rows;
+        const empleados = (await pool.query("SELECT e.id, e.nombre, e.rol, to_jsonb(e) ->> 'color_avatar' AS color FROM public.empleados e WHERE e.negocio_id = $1 AND e.activo = true ORDER BY e.nombre", [negocioId])).rows;
         return { compartida: true, empleados, hoy: await cajasDeHoy(pool, negocioId, resumenTurno) };
     }
 
