@@ -515,3 +515,17 @@ body.oscuro .caja-tiempo-abierto{ color:#6ee7b7; }
 .caja-olvidada span{ display:block; margin-top:2px; font-size:13px; }
 .caja-olvidada button{ border:0; border-radius:10px; padding:11px 18px; background:#b42318; color:#fff; font-weight:800; cursor:pointer; }
 .caja-sesion-card.vieja .caja-sesion-tiempo strong{ color:#d92d20; }
+
+/* Un solo cajon: relevo y cajas del dia */
+.caja-relevo{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; padding:14px 18px; border-radius:14px; border:1px solid var(--pos-line,#dbe3ef); background:var(--pos-surface,#fff); }
+.caja-relevo.ajena{ border:2px solid #f59e0b; background:#fff7e0; color:#78350f; }
+.caja-relevo strong{ display:block; font-size:15px; font-weight:800; }
+.caja-relevo span{ display:block; margin-top:2px; font-size:13px; }
+.caja-relevo button{ border:0; border-radius:10px; padding:11px 18px; background:#1d4ed8; color:#fff; font-weight:800; cursor:pointer; }
+.caja-dia{ width:100%; border-collapse:collapse; margin-bottom:12px; font-size:13px; }
+.caja-dia th,.caja-dia td{ text-align:left; padding:8px 10px; border-bottom:1px solid var(--pos-line,#dbe3ef); }
+.caja-dia tfoot td{ font-weight:800; }
+.caja-dia .falta{ color:#d92d20; font-weight:800; }
+.caja-cajon-opcion{ display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:13px; color:var(--pos-muted,#687386); }
+.caja-cajon-opcion input{ width:auto; margin:0; }
+.caja-entrega-error{ margin:8px 0 0; color:#d92d20; font-weight:700; }

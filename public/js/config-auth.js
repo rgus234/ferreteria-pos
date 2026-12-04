@@ -3448,6 +3448,7 @@ async function cambiarUsuarioActivo() {
 
  aplicarSesionUsuario(usuarioVerificado);
  mostrarInicio();
+ if (typeof avisarCajaDeOtroPOS === "function") avisarCajaDeOtroPOS();
 }
 
 // Regresa el empleado (mas fresco, si hubo conexion) si el PIN es

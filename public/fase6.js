@@ -490,6 +490,7 @@
    estado.movs = movs.movimientos || [];
 
    render();
+   if (typeof pintarCajaCompartidaPOS === "function") pintarCajaCompartidaPOS(activo);
   } catch (error) {
    alertaPOS(error.message, "Caja", "peligro");
   }

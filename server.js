@@ -49,6 +49,7 @@ const {
 const { servirTicketPublico, servirQrTicketPublico } = require("./ticket-publico-server");
 const { hashPassword, verificarPassword } = require("./password-utils");
 const turnoExtension = require("./turno-extension");
+const { duenoDeCaja } = require("./caja-compartida");
 const { responderError } = require("./error-utils");
 const { requerirFuncionPlan, funcionDelPlan, negocioIdDeRequest } = require("./plan-enforcement");
 const { resolverOcrearProveedorId } = require("./proveedor-resolver");
@@ -4729,6 +4730,8 @@ async function siguienteFolioVenta(client, negocioId) {
 // un relevo (cajero de la manana y de la tarde con turno abierto a la
 // vez). Sin empleadoId, mismo comportamiento negocio-wide de siempre.
 async function turnoActivoVenta(client, negocioId, empleadoId = null) {
+    // Con un solo cajon (caja-compartida.js) la venta entra a la caja abierta del negocio, la tenga quien la tenga.
+    empleadoId = await duenoDeCaja(client, negocioId, empleadoId);
     const resultado = await client.query(
         `
         SELECT id, usuario

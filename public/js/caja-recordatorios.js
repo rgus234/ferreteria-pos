@@ -56,6 +56,7 @@ async function revisarCajaOlvidadaPOS() {
 
 async function revisarAperturaCajaPOS() {
  revisarCajaOlvidadaPOS();
+ if (typeof avisarCajaDeOtroPOS === "function") avisarCajaDeOtroPOS();
 
  if (localStorage.getItem(CAJA_RECORDATORIO_APERTURA_KEY) === fechaHoyPOS()) return;
 

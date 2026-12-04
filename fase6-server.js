@@ -1,5 +1,6 @@
 const { DEFAULT_NEGOCIO_SLUG } = require("./tenant");
 const { avisoCajaOlvidada } = require("./caja-olvidada");
+const { cajaCompartida, duenoDeCaja, empleadoConPin, cajasDeHoy } = require("./caja-compartida");
 const { responderError } = require("./error-utils");
 const { PERMISOS, requerirPermiso } = require("./rbac");
 
@@ -155,6 +156,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
     // comportamiento negocio-wide de siempre (negocios sin ese sistema).
     async function turnoAbierto(negocioId, client = pool, empleadoId = null) {
         await asegurar();
+        empleadoId = await duenoDeCaja(client, negocioId, empleadoId);
 
         const resultado = await client.query(`
             SELECT *
@@ -282,6 +284,89 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         };
     }
 
+    async function datosCajonCompartido(negocioId) {
+        if (!(await cajaCompartida(pool, negocioId))) return { compartida: false };
+
+        const empleados = (await pool.query("SELECT id, nombre FROM public.empleados WHERE negocio_id = $1 AND activo = true ORDER BY nombre", [negocioId])).rows;
+        return { compartida: true, empleados, hoy: await cajasDeHoy(pool, negocioId, resumenTurno) };
+    }
+
+    // Prender o apagar "un solo cajon". Para prenderlo no puede haber dos o mas cajas abiertas (no se sabria cual es).
+    app.put("/caja/compartida", requerirAccesoNegocio, requerirPermiso(PERMISOS.ADMINISTRAR_USUARIOS), async (req, res) => {
+        try {
+            await asegurar();
+            const negocio = await negocioActual(req);
+            const activo = req.body?.activo === true;
+
+            if (activo) {
+                const abiertas = (await pool.query("SELECT COUNT(*)::int AS n FROM public.turnos_caja WHERE negocio_id = $1 AND estado = 'abierto'", [negocio.id])).rows[0].n;
+                if (abiertas > 1) {
+                    res.status(409).json({ ok: false, error: `Primero cierra las cajas abiertas: hay ${abiertas}.` });
+                    return;
+                }
+            }
+
+            await pool.query("ALTER TABLE public.negocios ADD COLUMN IF NOT EXISTS funciones_beta JSONB NOT NULL DEFAULT '{}'::jsonb");
+            await pool.query("UPDATE public.negocios SET funciones_beta = COALESCE(funciones_beta, '{}'::jsonb) || jsonb_build_object('caja_compartida', $2::boolean) WHERE id = $1", [negocio.id, activo]);
+            res.json({ ok: true, compartida: activo });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    // Entregar caja: el que sale cuenta y deja un fondo; el que entra confirma con su PIN. Una se cierra y la otra se abre juntas.
+    app.post("/caja/entregar", requerirAccesoNegocio, requerirPermiso(PERMISOS.HACER_CORTE), async (req, res) => {
+        const { efectivoContado, fondoSiguiente, empleadoEntraId, pin, notas } = req.body || {};
+        const vacio = valor => valor === undefined || valor === null || String(valor).trim() === "";
+
+        if (vacio(efectivoContado) || n(efectivoContado) < 0) { res.status(400).json({ error: "Escribe cuanto efectivo contaste en la caja" }); return; }
+        if (vacio(fondoSiguiente) || n(fondoSiguiente) < 0) { res.status(400).json({ error: "Escribe cuanto dinero se queda en el cajon" }); return; }
+        if (n(fondoSiguiente) > n(efectivoContado)) { res.status(400).json({ error: "No puede quedarse mas dinero del que contaste" }); return; }
+
+        let client;
+        try {
+            await asegurar();
+            const negocio = await negocioActual(req);
+            if (!(await cajaCompartida(pool, negocio.id))) { res.status(400).json({ error: "Este negocio no usa un solo cajon" }); return; }
+
+            const quien = await empleadoConPin(pool, negocio.id, Number(empleadoEntraId) || 0, pin);
+            if (quien.bloqueado) { res.status(429).json({ error: "Demasiados intentos. Espera unos minutos." }); return; }
+            if (!quien.empleado) { res.status(401).json({ error: "PIN incorrecto" }); return; }
+
+            client = await pool.connect();
+            await client.query("BEGIN");
+
+            const actual = (await client.query("SELECT * FROM public.turnos_caja WHERE negocio_id = $1 AND estado = 'abierto' ORDER BY abierto_at DESC LIMIT 1 FOR UPDATE", [negocio.id])).rows[0];
+            if (!actual) { await client.query("ROLLBACK"); res.status(400).json({ error: "No hay una caja abierta que entregar" }); return; }
+            if (actual.empleado_id === quien.empleado.id) { await client.query("ROLLBACK"); res.status(400).json({ error: "La caja ya es de esa persona" }); return; }
+
+            const resumen = await resumenTurno(actual, client);
+            const efectivo = n(efectivoContado);
+            const fondo = n(fondoSiguiente);
+            const nota = [String(notas || "").trim().slice(0, 200), `Entregada a ${quien.empleado.nombre}: se quedan $${fondo.toFixed(2)} y se retiran $${(efectivo - fondo).toFixed(2)}`].filter(Boolean).join(". ");
+
+            const cerrada = (await client.query(
+                `UPDATE public.turnos_caja SET estado = 'cerrado', cerrado_at = NOW(), efectivo_contado = $1,
+                    ventas_calculadas = $2, entradas_calculadas = $3, salidas_calculadas = $4, esperado_efectivo = $5, diferencia = $6, notas = $7
+                 WHERE id = $8 RETURNING *`,
+                [efectivo, n(resumen.ventas), n(resumen.entradas), n(resumen.salidas), n(resumen.esperado_efectivo), efectivo - n(resumen.esperado_efectivo), nota, actual.id]
+            )).rows[0];
+
+            const nueva = (await client.query(
+                "INSERT INTO public.turnos_caja (negocio_id, usuario, fondo_inicial, notas, empleado_id) VALUES ($1, $2, $3, $4, $5) RETURNING *",
+                [negocio.id, quien.empleado.nombre, fondo, `Recibida de ${actual.usuario || "la caja anterior"}`, quien.empleado.id]
+            )).rows[0];
+
+            await client.query("COMMIT");
+            res.json({ ok: true, cerrada, nueva, diferencia: Number(cerrada.diferencia) });
+        } catch (error) {
+            if (client) await client.query("ROLLBACK").catch(() => {});
+            responderError(res, error);
+        } finally {
+            if (client) client.release();
+        }
+    });
+
     app.get("/caja/turno-activo", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocio = await negocioActual(req);
@@ -291,7 +376,8 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                 turno,
                 resumen: turno ? await resumenTurno(turno) : null,
                 resumenAyer: await resumenAyer(negocio.id),
-                aviso: await avisoCajaOlvidada(pool, turno)
+                aviso: await avisoCajaOlvidada(pool, turno),
+                ...(await datosCajonCompartido(negocio.id))
             });
         } catch (error) {
             responderError(res, error);
@@ -429,7 +515,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         try {
             await asegurar();
             const negocio = await negocioActual(req);
-            const empleadoId = empleadoIdDeRequest(req);
+            const empleadoId = await duenoDeCaja(client, negocio.id, empleadoIdDeRequest(req));
             await client.query("BEGIN");
 
             const turno = await client.query(`
