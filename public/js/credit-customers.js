@@ -302,7 +302,7 @@ function renderCreditoDetalleExtra() {
 
  const saldo = Number(creditoActual.saldo || 0);
  const limite = Number(creditoActual.limite_credito || 0);
- const vencido = clienteCreditoVencido(creditoActual);
+ const vencido = Boolean(window.creditoAgingActual?.vencido) || clienteCreditoVencido(creditoActual);
 
  const avatar = document.getElementById("creditoDetalleAvatar");
  if (avatar) avatar.textContent = inicialesClienteCredito(creditoActual.nombre);
@@ -333,30 +333,7 @@ function renderCreditoDetalleExtra() {
  ? movimientos.reduce((ultima, mov) => new Date(mov.fecha) > new Date(ultima) ? mov.fecha : ultima, movimientos[0].fecha)
  : null;
 
- const textoMovimientos = document.getElementById("movimientosPaginacionTexto");
- if (textoMovimientos) {
- textoMovimientos.textContent = movimientos.length
- ? `Mostrando 1 a ${Math.min(6, movimientos.length)} de ${movimientos.length} movimientos`
- : "Sin movimientos registrados";
- }
-
  const aging = window.creditoAgingActual;
-
- const resumenLateral = document.getElementById("creditoResumenLateral");
- if (resumenLateral) {
- resumenLateral.innerHTML = `
- <div><span>Fecha de creacion</span><strong>${new Date(creditoActual.created_at).toLocaleDateString("es-MX")}</strong></div>
- <div><span>Ultimo movimiento</span><strong>${ultimoMovimiento ? new Date(ultimoMovimiento).toLocaleDateString("es-MX") : "Sin movimientos"}</strong></div>
- ${aging && aging.ventaVencidaMasAntigua ? `
- <div><span>Compra vencida mas antigua</span><strong>${new Date(aging.ventaVencidaMasAntigua.fechaVencimiento).toLocaleDateString("es-MX")}</strong></div>
- <div><span>Dias de atraso</span><strong class="rojo">${aging.ventaVencidaMasAntigua.diasVencido} dias</strong></div>
- ` : ""}
- <div><span>Limite de credito</span><strong>${dinero(limite)}</strong></div>
- <div><span>Credito utilizado</span><strong>${dinero(saldo)}</strong></div>
- <div><span>Saldo pendiente</span><strong class="${saldo > 0 ? "rojo" : "verde"}">${dinero(saldo)}</strong></div>
- ${aging && aging.vencido ? `<div><span>Total vencido</span><strong class="rojo">${dinero(aging.totalVencido)}</strong></div>` : ""}
- `;
- }
 
  const infoTab = document.getElementById("creditoInfoTab");
  if (infoTab) {
@@ -392,21 +369,26 @@ function renderCreditoDetalleExtra() {
  renderAccionAcuerdoCredito();
  if (typeof pintarAccionesAbonoCredito === "function") pintarAccionesAbonoCredito(saldo);
 
- const pagosTab = document.getElementById("creditoPagosTabla");
- if (pagosTab) {
- const pagos = (window.movimientosCreditoActuales || []).filter(mov => mov.tipo === "abono");
- pagosTab.innerHTML = pagos.length === 0
- ? `<tr><td colspan="5" class="inventario-vacio">Sin pagos registrados.</td></tr>`
- : pagos.map(pago => `
- <tr>
- <td>${new Date(pago.fecha).toLocaleDateString("es-MX")}</td>
- <td>${escaparPOS(pago.referencia || "-")}</td>
- <td>${escaparPOS(pago.concepto || "")}</td>
- <td>${dinero(pago.monto)}</td>
- <td><button type="button" class="btn-ver-detalle-venta" onclick="ticketDeAbonoCredito(${(window.movimientosCreditoActuales || []).indexOf(pago)})">Ticket</button></td>
- </tr>
- `).join("");
+ pintarAvisoCuentaCredito();
+}
+
+// Lo que pide atencion se dice arriba, no escondido en el menu.
+function pintarAvisoCuentaCredito() {
+ const aviso = document.getElementById("ccAviso");
+ if (!aviso || !creditoActual) return;
+
+ const aging = window.creditoAgingActual;
+ const lineas = [];
+ if (aging && aging.vencido) {
+  const dias = aging.ventaVencidaMasAntigua?.diasVencido;
+  lineas.push(`<p><b>Pago atrasado:</b> ${dinero(aging.totalVencido)} vencido${dias ? ` · ${dias} ${dias === 1 ? "dia" : "dias"} de atraso` : ""}</p>`);
  }
+ const pendiente = creditoActual.suspendido ? "Credito suspendido." : window.creditoAcuerdoActual?.pendiente ? "Hay un acuerdo sin aceptar." : "";
+ if (pendiente) {
+  lineas.push(`<p>${pendiente} <button type="button" onclick="event.stopPropagation(); document.getElementById('creditoMasOpciones').open = true">Ver opciones</button></p>`);
+ }
+ aviso.innerHTML = lineas.join("");
+ aviso.hidden = lineas.length === 0;
 }
 
 // Bloque de acciones del Acuerdo de Credito (§6g/§6j del diseno):
@@ -568,51 +550,13 @@ async function abrirCuentaCliente(id) {
  const limite =
  Number(datos.cliente.limite_credito || 0);
 
- const disponible =
- limite - saldo;
+ document.querySelector("#detalleCliente .cliente-info h2").textContent = datos.cliente.nombre;
+ document.getElementById("creditoDetalleFecha").textContent = new Date(datos.cliente.created_at).toLocaleDateString("es-MX");
 
- document.querySelector(
- "#detalleCliente .cliente-info h2"
- ).textContent =
- datos.cliente.nombre;
+ pintarSaldoCuentaCredito(saldo, limite);
 
- const fechaClienteDesde =
- document.getElementById("creditoDetalleFecha");
-
- if (fechaClienteDesde) {
- fechaClienteDesde.textContent =
- new Date(datos.cliente.created_at)
- .toLocaleDateString("es-MX");
- }
-
- document.querySelector(
- "#detalleCliente .limite-credito strong"
- ).textContent =
- dinero(limite);
-
- const tarjetas =
- document.querySelectorAll(
- "#detalleCliente .credito-resumen .resumen-card strong"
- );
-
- if (tarjetas.length >= 4) {
- tarjetas[0].textContent = dinero(saldo);
- tarjetas[1].textContent = dinero(saldo);
- tarjetas[2].textContent = dinero(disponible);
- tarjetas[3].textContent =
- saldo > limite && limite > 0
- ? "Excedido"
- : saldo > 0
- ? "Por vencer"
- : "Al corriente";
- }
-
- const cuerpo =
- document.querySelector(
- "#detalleCliente .tabla-creditos tbody"
- );
-
- let saldoAcumulado = 0;
+ const telefono = document.getElementById("creditoDetalleTelefono");
+ if (telefono) telefono.textContent = datos.cliente.telefono ? `${datos.cliente.telefono} · ` : "";
 
  window.movimientosCreditoActuales =
  datos.movimientos || [];
@@ -626,90 +570,98 @@ async function abrirCuentaCliente(id) {
  window.creditoAcuerdoActual =
  datos.acuerdo || null;
 
- cuerpo.innerHTML =
- datos.movimientos.map((movimiento, indice) => {
- const monto =
- Number(movimiento.monto);
+ const menu = document.getElementById("creditoMasOpciones");
+ if (menu) menu.open = false;
 
- const productosMovimiento =
- Array.isArray(movimiento.productos)
- ? movimiento.productos
- : [];
-
- saldoAcumulado +=
- movimiento.tipo === "venta"
- ? monto
- : -monto;
-
- return `
- <tr class="${indice >= 6 ? "movimiento-extra oculto" : ""}">
- <td>${
- new Date(movimiento.fecha)
- .toLocaleDateString("es-MX")
- }</td>
- <td>${
- movimiento.tipo === "venta"
- ? " Venta"
- : " Abono"
- }</td>
- <td>${escaparPOS(movimiento.referencia || "")}</td>
- <td>
- ${escaparPOS(movimiento.concepto || "")}
- ${movimiento.tipo === "abono" ? `<br><button class="btn-ver-detalle-venta" onclick="ticketDeAbonoCredito(${indice})">Ticket</button>` : ""}
- ${
- productosMovimiento.length > 0
- ? `<br><button class="btn-ver-detalle-venta" onclick="verDetalleVentaCredito(${indice})">Ver detalle</button>`
- : ""
- }
- ${
- movimiento.tipo === "venta" && movimiento.historial_id && productosMovimiento.length > 0
- ? `<button class="btn-ver-detalle-venta btn-editar-compra-credito" onclick="editarCompraCreditoPOS(${indice})">Editar compra</button>`
- : ""
- }
- ${
- movimiento.tipo === "venta" && movimiento.historial_id
- ? `<button class="btn-ver-detalle-venta btn-cancelar-compra-credito" onclick="cancelarCompraCreditoPOS(${indice})">Cancelar venta</button>`
- : ""
- }
- </td>
- <td>${
- movimiento.tipo === "venta"
- ? dinero(monto)
- : `-${dinero(monto)}`
- }</td>
- <td>${dinero(saldoAcumulado)}</td>
- </tr>
- `; 
- }).join("");
-
- const contenedorMovimientos =
- document.querySelector("#detalleCliente .movimientos-cliente");
-
- const botonVerMasAnterior =
- document.getElementById("btnVerMasMovimientosCredito");
-
- if (botonVerMasAnterior) botonVerMasAnterior.remove();
-
- if (contenedorMovimientos && (datos.movimientos || []).length > 6) {
-  contenedorMovimientos.insertAdjacentHTML(
-   "beforeend",
-   `<button id="btnVerMasMovimientosCredito" class="btn-ver-mas-creditos" type="button" onclick="mostrarMasMovimientosCredito()">Ver mas movimientos</button>`
-  );
- }
+ pintarMovimientosCredito(window.movimientosCreditoActuales);
 
  document.getElementById("listaCreditos").style.display = "none";
  document.getElementById("detalleCliente").style.display = "block";
 }
 
-function mostrarMasMovimientosCredito() {
- document.querySelectorAll("#detalleCliente .movimiento-extra.oculto")
- .forEach(fila => fila.classList.remove("oculto"));
-
- const boton =
- document.getElementById("btnVerMasMovimientosCredito");
-
- if (boton) boton.remove();
+function pintarSaldoCuentaCredito(saldo, limite) {
+ document.getElementById("ccDebe").textContent = dinero(saldo);
+ const pasado = limite > 0 && saldo > limite;
+ const barra = document.getElementById("ccBarra");
+ barra.hidden = !(limite > 0);
+ barra.classList.toggle("pasado", pasado);
+ barra.firstElementChild.style.width = `${limite > 0 ? Math.min(100, Math.max(0, (saldo / limite) * 100)) : 0}%`;
+ const texto = document.getElementById("ccDisponible");
+ texto.classList.toggle("mal", pasado);
+ texto.textContent = !(limite > 0)
+  ? "Sin limite de credito definido"
+  : pasado
+   ? `Pasado del limite por ${dinero(saldo - limite)} (limite ${dinero(limite)})`
+   : `Le quedan ${dinero(limite - saldo)} de ${dinero(limite)}`;
 }
+
+// Lo mas nuevo arriba. El saldo de cada renglon se suma en orden de llegada y la lista se voltea al final.
+// El indice que usan los botones sigue siendo el de movimientosCreditoActuales.
+const MOVIMIENTOS_CREDITO_VISIBLES = 8;
+
+function pintarMovimientosCredito(movimientos) {
+ const contenedor = document.getElementById("ccMovimientos");
+ if (!contenedor) return;
+
+ let saldoAcumulado = 0;
+ const renglones = movimientos.map((movimiento, indice) => {
+  const esVenta = movimiento.tipo === "venta";
+  const monto = Number(movimiento.monto);
+  saldoAcumulado += esVenta ? monto : -monto;
+  return { movimiento, indice, esVenta, monto, quedo: saldoAcumulado };
+ }).reverse();
+
+ if (!renglones.length) {
+  contenedor.innerHTML = `<p class="cc-vacio">Sin movimientos registrados.</p>`;
+  return;
+ }
+
+ contenedor.innerHTML = renglones.map((renglon, posicion) => {
+  const { movimiento, indice, esVenta, monto, quedo } = renglon;
+  const conProductos = Array.isArray(movimiento.productos) && movimiento.productos.length > 0;
+  const acciones = !esVenta ? "" : [
+   conProductos ? `<button type="button" onclick="verDetalleVentaCredito(${indice})">Ver detalle</button>` : "",
+   movimiento.historial_id && conProductos ? `<button type="button" onclick="editarCompraCreditoPOS(${indice})">Editar compra</button>` : "",
+   movimiento.historial_id ? `<button type="button" class="cc-peligro" onclick="cancelarCompraCreditoPOS(${indice})">Cancelar venta</button>` : ""
+  ].join("");
+  const boton = !esVenta
+   ? `<button type="button" class="cc-boton" onclick="ticketDeAbonoCredito(${indice})">Ticket</button>`
+   : acciones
+    ? `<button type="button" class="cc-boton" aria-expanded="false" onclick="alternarMovimientoCredito(this)">Ver</button>`
+    : `<span class="cc-boton"></span>`;
+  const datos = [new Date(movimiento.fecha).toLocaleDateString("es-MX"), movimiento.referencia, movimiento.concepto].filter(Boolean);
+
+  return `
+  <div class="cc-mov ${esVenta ? "" : "cc-es-abono"}"${posicion >= MOVIMIENTOS_CREDITO_VISIBLES ? " hidden data-extra" : ""}>
+   <span class="cc-icono" aria-hidden="true">${esVenta ? "+" : "&#10003;"}</span>
+   <div class="cc-texto"><b>${esVenta ? "Compra a credito" : "Abono"}</b><small>${datos.map(escaparPOS).join(" · ")}</small></div>
+   <div class="cc-monto"><b>${esVenta ? "+" : "-"}${dinero(monto)}</b><small>quedo en ${dinero(quedo)}</small></div>
+   ${boton}
+   ${acciones ? `<div class="cc-mov-acciones" hidden>${acciones}</div>` : ""}
+  </div>`;
+ }).join("") + (renglones.length > MOVIMIENTOS_CREDITO_VISIBLES
+  ? `<button type="button" class="cc-ver-mas" onclick="mostrarMasMovimientosCredito(this)">Ver los ${renglones.length - MOVIMIENTOS_CREDITO_VISIBLES} anteriores</button>`
+  : "");
+}
+
+function alternarMovimientoCredito(boton) {
+ const acciones = boton.closest(".cc-mov").querySelector(".cc-mov-acciones");
+ acciones.hidden = !acciones.hidden;
+ boton.setAttribute("aria-expanded", String(!acciones.hidden));
+ boton.textContent = acciones.hidden ? "Ver" : "Cerrar";
+}
+
+function mostrarMasMovimientosCredito(boton) {
+ document.querySelectorAll("#ccMovimientos [data-extra]").forEach(fila => { fila.hidden = false; });
+ boton.remove();
+}
+
+// El menu de la cuenta se cierra al tocar fuera o al escoger algo.
+document.addEventListener("click", evento => {
+ const menu = document.getElementById("creditoMasOpciones");
+ if (!menu || !menu.open || evento.target.closest("#creditoMasOpciones summary")) return;
+ if (!menu.contains(evento.target) || evento.target.closest(".cc-menu button")) menu.open = false;
+});
 
 function regresarListaCreditos() {
  document.getElementById("listaCreditos").style.display = "block";

@@ -581,7 +581,6 @@ body.oscuro .caja-tiempo-abierto{ color:#6ee7b7; }
 
 /* Abonos de credito y vista previa de tickets */
 .credito-al-corriente{ margin:0 0 8px; padding:12px; border-radius:10px; background:#dcfae6; color:#067647; font-weight:800; text-align:center; font-size:13px; }
-.credito-mas-opciones summary{ cursor:pointer; padding:8px 0; font-size:13px; font-weight:700; color:var(--pos-muted,#687386); }
 .abono-fondo{ position:fixed; inset:0; z-index:995; display:flex; align-items:flex-start; justify-content:center; padding:20px 12px; overflow:auto; background:rgba(10,18,34,.62); }
 .abono{ width:min(440px,100%); margin:auto; padding:0 22px 20px; border-radius:22px; background:#fff; color:#0f172a; overflow:hidden; box-shadow:0 30px 70px -20px rgba(0,0,0,.5); }
 .abono header{ margin:0 -22px 14px; padding:18px 22px; text-align:center; color:#fff; background:linear-gradient(135deg,#0f2a5c,#1d4ed8); }

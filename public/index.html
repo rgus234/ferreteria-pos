@@ -61,6 +61,7 @@
   <link rel="stylesheet" href="css/components/asistente-productos.css?v=asistente-20261111-01">
   <link rel="stylesheet" href="css/components/banco-imagenes-galeria-modal.css?v=20260730-01">
   <link rel="stylesheet" href="css/components/pos-credit-modal.css?v=creditos-maestro-detalle-20260818-01">
+ <link rel="stylesheet" href="css/components/credito-cuenta.css?v=cuenta-20261204-01">
   <link rel="stylesheet" href="css/components/sale-documents.css?v=cancelar-venta-20260901-01">
   <link rel="stylesheet" href="css/components/pos-payment-modal.css?v=abono-20261204-01">
   <link rel="stylesheet" href="css/components/pos-piece-sale-modal.css?v=venta-pieza-20260711-01">
@@ -941,130 +942,56 @@
 
  <div class="cliente-info">
  <h2></h2>
- <p>Cliente desde: <span id="creditoDetalleFecha"></span> &middot; <span id="creditoDetalleCodigo"></span></p>
+ <p><span id="creditoDetalleTelefono"></span>Cliente desde: <span id="creditoDetalleFecha"></span> &middot; <span id="creditoDetalleCodigo"></span></p>
  </div>
 
  <span class="credito-badge" id="creditoDetalleBadge"></span>
 
- <div class="cliente-header-acciones">
- <button type="button" class="btn-credito-editar" onclick="editarClienteCredito(creditoActual.id)">Editar</button>
- <button type="button" class="btn-credito-eliminar" onclick="desactivarClienteCredito(creditoActual.id)">Eliminar</button>
- </div>
-
- </div>
-
- <div class="credito-resumen">
-
- <div class="resumen-card">
- <span>Saldo pendiente</span>
- <strong class="rojo">$5,650</strong>
- </div>
-
- <div class="resumen-card">
- <span>Credito utilizado</span>
- <strong>$5,650</strong>
- </div>
-
- <div class="resumen-card">
- <span>Disponible</span>
- <strong class="verde">$9,350</strong>
- </div>
-
- <div class="resumen-card">
- <span>Estado</span>
- <strong class="amarillo"> Por vencer</strong>
- </div>
-
- </div>
-
- <div class="limite-credito">
- <span>Limite de credito</span>
- <strong>$15,000</strong>
- </div>
-
- <div class="credito-detalle-tabs">
- <button type="button" class="activo" data-tab="movimientos" onclick="mostrarTabDetalleCredito('movimientos')">Movimientos</button>
- <button type="button" data-tab="info" onclick="mostrarTabDetalleCredito('info')">Informacion</button>
- <button type="button" data-tab="pagos" onclick="mostrarTabDetalleCredito('pagos')">Pagos</button>
- </div>
-
- <div class="credito-tab-panel" data-tab-panel="movimientos">
- <div class="credito-detalle-cuerpo">
- <div class="movimientos-cliente">
-
- <table class="tabla-creditos">
-
- <thead>
- <tr>
- <th>Fecha</th>
- <th>Tipo</th>
- <th>Referencia</th>
- <th>Concepto</th>
- <th>Monto</th>
- <th>Saldo</th>
- </tr>
- </thead>
-
- <tbody></tbody>
-
- </table>
-
- <div class="movimientos-pie">
- <span id="movimientosPaginacionTexto"></span>
- </div>
-
- </div>
-
- <aside class="credito-resumen-lateral-card">
- <h4>Resumen del credito</h4>
- <div id="creditoResumenLateral"></div>
-
- <div class="acciones-credito">
-
- <button class="btn-abono" onclick="registrarAbonoCredito()">
- Registrar pago
- </button>
- <p id="creditoAlCorriente" class="credito-al-corriente" hidden>✓ Cuenta al corriente: no debe nada.</p>
-
- <button class="btn-ver-cliente" onclick="verDetallesClienteDesdeCreditos()">
- Ver detalles del cliente
- </button>
-
- <button class="btn-imprimir" onclick="imprimirEstadoCuentaCredito()">
- Imprimir estado de cuenta
- </button>
-
- <div id="creditoAccionWhatsapp"></div>
-
- <details id="creditoMasOpciones" class="credito-mas-opciones">
- <summary>Más opciones</summary>
+ <details id="creditoMasOpciones" class="cc-mas">
+ <summary aria-label="Más opciones" title="Más opciones">&#8943;</summary>
+ <div class="cc-menu">
+ <button type="button" onclick="editarClienteCredito(creditoActual.id)">Editar cliente</button>
+ <button type="button" onclick="verDetallesClienteDesdeCreditos()">Ver en Clientes</button>
  <div id="creditoAccionPortal"></div>
  <div id="creditoAccionAcuerdo"></div>
+ <button type="button" class="cc-peligro" onclick="desactivarClienteCredito(creditoActual.id)">Eliminar cliente</button>
+ </div>
  </details>
 
  </div>
- </aside>
+
+ <div class="cc-saldo">
+ <div class="cc-saldo-datos">
+ <span class="cc-rotulo">Debe</span>
+ <strong id="ccDebe"></strong>
+ <div class="cc-barra" id="ccBarra" aria-hidden="true"><i></i></div>
+ <span class="cc-rotulo" id="ccDisponible"></span>
  </div>
+ <div class="cc-acciones">
+ <button type="button" class="btn-abono" onclick="registrarAbonoCredito()">Registrar pago</button>
+ <p id="creditoAlCorriente" class="credito-al-corriente" hidden>✓ Cuenta al corriente: no debe nada.</p>
+ <div class="cc-acciones-fila">
+ <button type="button" onclick="imprimirEstadoCuentaCredito()">Estado de cuenta</button>
+ <div id="creditoAccionWhatsapp"></div>
+ </div>
+ </div>
+ </div>
+
+ <div id="ccAviso" class="cc-aviso" role="status" hidden></div>
+
+ <div class="credito-detalle-tabs">
+ <button type="button" class="activo" data-tab="movimientos" onclick="mostrarTabDetalleCredito('movimientos')">Movimientos</button>
+ <button type="button" data-tab="info" onclick="mostrarTabDetalleCredito('info')">Datos del cliente</button>
+ </div>
+
+ <div class="credito-tab-panel" data-tab-panel="movimientos">
+ <div class="movimientos-cliente" id="ccMovimientos"></div>
  </div>
 
  <div class="credito-tab-panel" data-tab-panel="info" style="display:none;">
  <div class="categoria-info-grid" id="creditoInfoTab"></div>
  </div>
 
- <div class="credito-tab-panel" data-tab-panel="pagos" style="display:none;">
- <table class="tabla-creditos">
- <thead>
- <tr>
- <th>Fecha</th>
- <th>Referencia</th>
- <th>Concepto</th>
- <th>Monto</th>
- <th></th>
- </tr>
- </thead>
- <tbody id="creditoPagosTabla"></tbody>
- </table>
- </div>
 
  </div>
 
@@ -1997,9 +1924,9 @@
 <script src="js/pos-search-flyout.js?v=flyout-20261103-03"></script>
   <script src="js/sales-history-documents.js?v=abono-20261204-01"></script>
   <script src="js/nexo-whatsapp.js?v=wa-20261120-01"></script>
-  <script src="js/credit-customers.js?v=abono-20261204-01"></script>
+  <script src="js/credit-customers.js?v=cuenta-20261204-01"></script>
   <script src="js/seleccionar-cero.js?v=abono-20261204-01"></script>
-  <script src="js/abono-credito.js?v=abono-20261204-01"></script>
+  <script src="js/abono-credito.js?v=cuenta-20261204-01"></script>
   <script src="js/supplier-catalog-view.js?v=sinfactura-20261118-01"></script>
   <script src="js/proveedores-panel.js?v=provpanel-20261119-02"></script>
   <script src="js/pricing-rules-view.js?v=gafi-fases-ui-20261127-03"></script>

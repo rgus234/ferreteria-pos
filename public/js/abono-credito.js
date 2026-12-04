@@ -94,8 +94,6 @@
   if (boton) boton.style.display = debe ? "" : "none";
   const aviso = document.getElementById("creditoAlCorriente");
   if (aviso) aviso.hidden = debe;
-  const mas = document.getElementById("creditoMasOpciones");
-  if (mas) mas.open = Boolean(creditoActual?.suspendido || window.creditoAcuerdoActual?.pendiente);
  };
 
  window.registrarAbonoCredito = async function () {
