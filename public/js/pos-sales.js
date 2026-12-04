@@ -2034,6 +2034,11 @@ try {
  // de red -- /sync/push no vuelve a revisar permisos al aplicar la
  // cola offline, asi que encolar esto igual seria dejar que la venta
  // pase de todos modos sin autorizacion.
+ if (cuerpoError?.requiereCajaDeHoy && typeof resolverCajaViejaPOS === "function") {
+ resolverCajaViejaPOS(cuerpoError);
+ return;
+ }
+
  if (cuerpoError?.requierePermiso) {
  await alertaPOS(cuerpoError.error || "Tu cuenta no tiene permiso para hacer ventas.", "Permiso requerido", "peligro");
  return;
@@ -2466,6 +2471,11 @@ async function cobrarCreditoInternoPOS(total) {
  // Igual que requierePinAdmin: exceder el limite de credito no es una
  // falla de red -- encolarlo dejaria pasar el cargo sin autorizacion
  // al sincronizar, porque /sync/push no vuelve a revisar el limite.
+ if (cuerpoError?.requiereCajaDeHoy && typeof resolverCajaViejaPOS === "function") {
+ resolverCajaViejaPOS(cuerpoError);
+ return;
+ }
+
  if (cuerpoError?.excedeLimiteCredito) {
  alert(cuerpoError.error || "Este cargo excede el limite de credito del cliente.");
  return;

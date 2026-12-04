@@ -77,4 +77,4 @@ function instalar(app, pool) {
 }
 
 module.exports = instalar;
-Object.assign(module.exports, { diasAbierta, avisoCajaOlvidada, revisarCajasOlvidadas });
+Object.assign(module.exports, { diasAbierta, fechaLarga, avisoCajaOlvidada, revisarCajasOlvidadas });

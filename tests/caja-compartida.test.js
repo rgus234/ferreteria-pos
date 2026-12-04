@@ -76,6 +76,26 @@ test("entregar: pide el PIN de quien recibe, cierra una y abre la otra", async (
     assert.deepEqual(hoy.map(c => [c.usuario, c.abierta, c.diferencia]), [["Manana", false, -20], ["Tarde", true, null]]);
 });
 
+test("candado: no se cobra sobre una caja de ayer, salvo con PIN de administrador", async () => {
+    const producto = await crearProductoPrueba(negocio.negocioId, { stock: 10, precio: 50 });
+    const cobrar = () => llamar("/ventas", { metodo: "POST", empleado: tarde, cuerpo: { productos: [{ id: producto.id, precio: 50, cantidad: 1 }], metodoPago: "efectivo", pagos: { efectivo: 50 } } });
+    await pool.query("UPDATE public.turnos_caja SET abierto_at = NOW() - INTERVAL '3 days' WHERE negocio_id = $1 AND estado = 'abierto'", [negocio.negocioId]);
+
+    const frenada = await cobrar();
+    assert.equal(frenada.estado, 400);
+    assert.equal(frenada.datos.requiereCajaDeHoy, true, JSON.stringify(frenada.datos));
+
+    assert.equal((await llamar("/caja/autorizar-vieja", { metodo: "POST", empleado: tarde, cuerpo: { adminPin: "0000" } })).estado, 401);
+    assert.equal((await llamar("/caja/autorizar-vieja", { metodo: "POST", empleado: tarde, cuerpo: { adminPin: "4821" } })).estado, 200);
+    assert.equal((await cobrar()).estado, 200, "autorizada por hoy");
+
+    // Sin un solo cajon no hay candado.
+    await pool.query("DELETE FROM public.bitacora_acciones WHERE negocio_id = $1", [negocio.negocioId]);
+    await llamar("/caja/compartida", { metodo: "PUT", empleado: tarde, cuerpo: { activo: false } });
+    assert.equal((await cobrar()).estado, 200);
+    await llamar("/caja/compartida", { metodo: "PUT", empleado: tarde, cuerpo: { activo: true } });
+});
+
 test("con dos cajas abiertas no se puede prender", async () => {
     await llamar("/caja/compartida", { metodo: "PUT", empleado: tarde, cuerpo: { activo: false } });
     assert.equal((await llamar("/caja/abrir", { metodo: "POST", empleado: manana, cuerpo: { usuario: "Manana", fondoInicial: 0 } })).estado, 200);

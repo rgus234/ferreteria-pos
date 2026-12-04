@@ -2,6 +2,7 @@
 // En el cambio de turno se ENTREGA: se cierra la del que sale (con lo contado) y se abre la del que entra, con su PIN.
 // Sin la funcion, cada empleado sigue con su propia caja como siempre.
 const { verificarPassword } = require("./password-utils");
+const { diasAbierta, fechaLarga } = require("./caja-olvidada");
 
 const ZONA = "America/Mexico_City";
 
@@ -58,4 +59,23 @@ async function cajasDeHoy(client, negocioId, resumenTurno) {
     return filas;
 }
 
-module.exports = { cajaCompartida, duenoDeCaja, empleadoConPin, cajasDeHoy };
+// Candado (solo con un cajon): no se vende sobre una caja de un dia anterior hasta contarla y cerrarla,
+// salvo que un administrador lo autorice con su PIN (vale por ese dia).
+async function cajaDeAyerSinAutorizar(client, negocioId) {
+    if (!(await cajaCompartida(client, negocioId))) return null;
+
+    const turno = (await client.query("SELECT id, usuario, abierto_at FROM public.turnos_caja WHERE negocio_id = $1 AND estado = 'abierto' ORDER BY abierto_at DESC LIMIT 1", [negocioId])).rows[0];
+    if (!turno || !diasAbierta(turno.abierto_at)) return null;
+
+    const autorizada = await client.query(
+        `SELECT 1 FROM public.bitacora_acciones
+          WHERE negocio_id = $1 AND accion = 'caja_vieja_autorizada' AND detalle ->> 'turnoId' = $2
+            AND (created_at AT TIME ZONE '${ZONA}')::date = (NOW() AT TIME ZONE '${ZONA}')::date LIMIT 1`,
+        [negocioId, String(turno.id)]
+    );
+    if (autorizada.rows.length) return null;
+
+    return { turnoId: turno.id, usuario: turno.usuario || "", desde: fechaLarga(turno.abierto_at) };
+}
+
+module.exports = { cajaDeAyerSinAutorizar, cajaCompartida, duenoDeCaja, empleadoConPin, cajasDeHoy };

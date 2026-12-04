@@ -49,7 +49,7 @@ const {
 const { servirTicketPublico, servirQrTicketPublico } = require("./ticket-publico-server");
 const { hashPassword, verificarPassword } = require("./password-utils");
 const turnoExtension = require("./turno-extension");
-const { duenoDeCaja } = require("./caja-compartida");
+const { duenoDeCaja, cajaDeAyerSinAutorizar } = require("./caja-compartida");
 const { responderError } = require("./error-utils");
 const { requerirFuncionPlan, funcionDelPlan, negocioIdDeRequest } = require("./plan-enforcement");
 const { resolverOcrearProveedorId } = require("./proveedor-resolver");
@@ -2998,6 +2998,25 @@ const limitadorPinEmpleado = crearLimitadorPorIp(6, 5 * 60 * 1000);
 
 // "Sigo trabajando": el empleado extiende su turno con su propio PIN (ver turno-extension.js).
 require("./turno-extension")(app, pool, requerirAccesoNegocio, limitadorPinEmpleado);
+
+// Un administrador deja seguir vendiendo hoy sobre una caja de un dia anterior (queda en la bitacora).
+app.post("/caja/autorizar-vieja", requerirAccesoNegocio, async (req, res) => {
+    try {
+        const negocio = await negocioActual(req);
+        const clave = `caja-vieja:${negocio.id}`;
+        if (limitadorPinEmpleado.bloqueado(clave)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+
+        const admin = await validarPinAdministrador(pool, negocio.id, req.body?.adminPin);
+        if (!admin) { limitadorPinEmpleado.registrarFallo(clave); res.status(401).json({ ok: false, error: "Ese PIN no es de un administrador." }); return; }
+        limitadorPinEmpleado.registrarExito(clave);
+
+        const vieja = await cajaDeAyerSinAutorizar(pool, negocio.id);
+        if (vieja) await registrarBitacora(pool, negocio.id, Number(req.headers["x-empleado-id"]) || null, "caja_vieja_autorizada", { turnoId: vieja.turnoId, adminId: admin.id, adminNombre: admin.usuario });
+        res.json({ ok: true });
+    } catch (error) {
+        responderError(res, error);
+    }
+});
 
 function validarAdminKey(req, res, next) {
     if (!config.adminKey) {
@@ -8095,6 +8114,19 @@ function horarioVencidoHoy(horarioLaboral, ahora) {
 // hoy es solo un recordatorio que se puede ignorar, esto lo hace
 // cumplir de verdad. Sin empleadoId (negocio sin "usuarios del
 // sistema", o venta sin cajero identificado) no hay nada que revisar.
+async function exigirCajaDeHoy(client, res, negocioId) {
+    const vieja = await cajaDeAyerSinAutorizar(client, negocioId);
+    if (!vieja) return true;
+
+    res.status(400).json({
+        ok: false,
+        error: `La caja esta abierta desde el ${vieja.desde}. Cuenta el dinero y cierrala antes de cobrar, o pide a un administrador que autorice con su PIN.`,
+        requiereCajaDeHoy: true,
+        desde: vieja.desde
+    });
+    return false;
+}
+
 async function exigirTurnoDentroDeHorario(client, res, negocioId, empleadoId, adminPin) {
     if (!empleadoId) return true;
 
@@ -8297,6 +8329,11 @@ app.post("/ventas", requerirAccesoNegocio, requerirPermiso(PERMISOS.HACER_VENTAS
         const empleadoIdVenta = Number(req.headers["x-empleado-id"]) || null;
 
         if (!(await exigirPinAdminSiAplica(client, res, negocio.id, resumen, adminPin, empleadoIdVenta))) {
+            await client.query("ROLLBACK");
+            return;
+        }
+
+        if (!(await exigirCajaDeHoy(client, res, negocio.id))) {
             await client.query("ROLLBACK");
             return;
         }
@@ -10312,6 +10349,11 @@ app.post("/creditos/clientes/:id/cargos", requerirAccesoNegocio, requerirPermiso
         }
 
         if (!(await exigirPinAdminSiExcedeLimite(client, res, negocio.id, cliente.id, montoNum, cliente.limite_credito, adminPin, empleadoIdCajero))) {
+            await client.query("ROLLBACK");
+            return;
+        }
+
+        if (!(await exigirCajaDeHoy(client, res, negocio.id))) {
             await client.query("ROLLBACK");
             return;
         }

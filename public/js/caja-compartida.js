@@ -186,6 +186,43 @@
   await cargarCajaPOS();
  };
 
+ // El candado: al cobrar sobre una caja de otro dia, se cierra o un administrador autoriza por hoy.
+ window.resolverCajaViejaPOS = function (datos) {
+  document.getElementById("modalCajaVieja")?.remove();
+  const modal = document.createElement("div");
+  modal.id = "modalCajaVieja";
+  modal.className = "entrega-fondo";
+  modal.innerHTML = `
+   <div class="entrega" role="alertdialog" aria-modal="true">
+    <header class="entrega-cabeza vieja"><h3>La caja es de otro día</h3><div class="entrega-esperado"><small>Abierta desde el</small><strong>${esc(datos.desde)}</strong></div></header>
+    <section class="entrega-paso"><p>Cuenta el dinero y ciérrala para empezar la de hoy. La venta sigue en el carrito.</p>
+     <button type="button" class="entrega-boton" onclick="cerrarCajaViejaPOS()">Contar y cerrar esa caja</button></section>
+    <section class="entrega-paso"><h4>¿No se puede ahorita?</h4>
+     <input id="cajaViejaPin" class="entrega-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••" onkeydown="if(event.key==='Enter')autorizarCajaViejaPOS()">
+     <p id="cajaViejaError" class="caja-entrega-error" role="alert"></p>
+     <button type="button" class="entrega-liga" onclick="autorizarCajaViejaPOS()">Seguir vendiendo hoy con PIN de administrador</button> ·
+     <button type="button" class="entrega-liga" onclick="document.getElementById('modalCajaVieja').remove()">Cancelar</button></section>
+   </div>`;
+  document.body.appendChild(modal);
+ };
+
+ window.cerrarCajaViejaPOS = async function () {
+  document.getElementById("modalCajaVieja")?.remove();
+  const cobro = document.getElementById("modalMetodoPagoPOS");
+  if (cobro) cobro.style.display = "none";
+  await mostrarCajaPOS();
+  abrirModalCerrarTurnoCaja();
+ };
+
+ window.autorizarCajaViejaPOS = async function () {
+  const error = document.getElementById("cajaViejaError");
+  const respuesta = await fetch("/caja/autorizar-vieja", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPin: document.getElementById("cajaViejaPin").value }) }).catch(() => null);
+  const datos = respuesta ? await respuesta.json().catch(() => ({})) : {};
+  if (!respuesta?.ok) { error.textContent = datos.error || "No se pudo autorizar."; return; }
+  document.getElementById("modalCajaVieja")?.remove();
+  mostrarToastPOS("Autorizado por hoy. Vuelve a cobrar.", { titulo: "Caja", tipo: "alerta" });
+ };
+
  // Al entrar o cambiar de usuario: si el cajon lo tiene otra persona, se le recuerda recibirlo.
  window.avisarCajaDeOtroPOS = async function () {
   let datos = null;
