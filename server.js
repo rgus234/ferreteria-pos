@@ -1913,14 +1913,20 @@ async function requerirAccesoNegocio(req, res, next) {
 const SECRETO_TOKEN_IMAGEN = crypto.randomBytes(32);
 const DURACION_TOKEN_IMAGEN_MS = 15 * 60 * 1000;
 
+// Fotos de producto: enlace de varios dias (ver fotos-token.js). Lo de arriba y esto de abajo es para empleados.
+const tokenFotosProducto = require("./fotos-token").crearTokenFotosProducto(process.env.DATABASE_URL);
 function firmarTokenImagen(negocioId, codigo) {
+    return tokenFotosProducto.firmar(negocioId, codigo);
+}
+
+function firmarTokenImagenEmpleado(negocioId, codigo) {
     const expiraEn = Date.now() + DURACION_TOKEN_IMAGEN_MS;
     const payload = `${negocioId}:${codigo}:${expiraEn}`;
     const firma = crypto.createHmac("sha256", SECRETO_TOKEN_IMAGEN).update(payload).digest("hex");
     return `${expiraEn}.${firma}`;
 }
 
-function verificarTokenImagen(token, negocioId, codigo) {
+function verificarTokenImagenEmpleado(token, negocioId, codigo) {
     if (typeof token !== "string" || !token.includes(".")) return false;
 
     const [expiraEnTexto, firma] = token.split(".");
@@ -1963,7 +1969,12 @@ async function requerirAccesoNegocioImagen(req, res, next) {
 
         const negocio = resultado.rows[0];
 
-        if (!negocio || !verificarTokenImagen(tokenImagen, negocio.id, codigo)) {
+        const deEmpleado = String(req.route?.path || req.path).startsWith("/empleados/");
+        const valido = negocio && (deEmpleado
+            ? verificarTokenImagenEmpleado(tokenImagen, negocio.id, codigo)
+            : tokenFotosProducto.verificar(tokenImagen, negocio.id, codigo));
+
+        if (!valido) {
             res.status(401).json({ ok: false, error: "Enlace de imagen invalido o vencido." });
             return;
         }
@@ -2126,7 +2137,7 @@ function colorAvatarAleatorio() {
 // este token de un solo uso practico en la query string.
 function urlFotoEmpleado(fila, negocio) {
     if (!fila.foto) return null;
-    return `/empleados/${fila.id}/foto?negocio=${encodeURIComponent(negocio.slug)}&token=${firmarTokenImagen(negocio.negocio_id, String(fila.id))}`;
+    return `/empleados/${fila.id}/foto?negocio=${encodeURIComponent(negocio.slug)}&token=${firmarTokenImagenEmpleado(negocio.negocio_id, String(fila.id))}`;
 }
 
 function empleadoParaAdmin(fila, negocio) {
@@ -6518,6 +6529,7 @@ app.get("/fotos-producto/:codigo/principal", requerirAccesoNegocioImagen, async 
             return;
         }
 
+        const cacheFoto = req.query.v ? "public, max-age=2592000, immutable" : "public, max-age=600";
         const ancho = Math.round(Number(req.query.w));
 
         if (Number.isFinite(ancho) && ancho >= 48 && ancho <= 640) {
@@ -6539,14 +6551,14 @@ app.get("/fotos-producto/:codigo/principal", requerirAccesoNegocioImagen, async 
 
             if (mini) {
                 res.set("Content-Type", "image/jpeg");
-                res.set("Cache-Control", "public, max-age=2592000, immutable");
+                res.set("Cache-Control", cacheFoto);
                 res.send(mini);
                 return;
             }
         }
 
         res.set("Content-Type", fila.imagen_principal_tipo || "image/jpeg");
-        res.set("Cache-Control", "public, max-age=2592000, immutable");
+        res.set("Cache-Control", cacheFoto);
         res.send(fila.imagen_principal);
     } catch (error) {
         responderError(res, error);
