@@ -5286,14 +5286,21 @@ const CATEGORIAS_MAS_DUENO = [
 // celular compartido por PIN no tiene.
 const CATEGORIAS_MAS_SOLO_CUENTA_PERSONAL = new Set(["cuenta", "plan", "seguridad", "dispositivos", "empleados-gestion"]);
 
+// "Solo lo necesario" (dueno-solo.js): en Mas queda unicamente esto.
+const DUENO_MAS_SOLO_LO_NECESARIO = new Set(["cuenta", "apariencia", "ayuda", "cambiar-usuario"]);
+
 function renderCategoriasMasDueno() {
     const enModoDispositivo =
     Boolean(dispositivoTokenGuardado() && empleadoActivoGuardado());
 
     const esEmpleado = duenoRolSesion === "employee";
 
+    const soloLoNecesario = Boolean(window.nexoDuenoSolo?.minimo());
+    if (soloLoNecesario) document.getElementById("duenoMasSubtitulo").textContent = "Tu cuenta, la apariencia y ayuda";
+
     const categorias =
     CATEGORIAS_MAS_DUENO.filter(categoria => {
+        if (soloLoNecesario && !DUENO_MAS_SOLO_LO_NECESARIO.has(categoria.id)) return false;
         // Un empleado solo ve lo suyo (notificaciones, apariencia, ayuda y
         // cambiar de usuario) -- lo demas es de la cuenta del dueño.
         if (esEmpleado && !DUENO_MAS_PARA_EMPLEADO.has(categoria.id)) return false;
@@ -5325,6 +5332,11 @@ function renderCategoriasMasDueno() {
 
     // Menu simplificado (funcion nueva por negocio): las mismas opciones, pero en 4 secciones con titulo en lugar de una lista larga
     const contenedor = document.getElementById("duenoMasCategorias");
+
+    if (soloLoNecesario) {
+        contenedor.innerHTML = categorias.map(htmlFila).join("");
+        return;
+    }
 
     if (!window.duenoMenuSimple) {
         contenedor.innerHTML = categorias.map(htmlFila).join("");

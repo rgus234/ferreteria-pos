@@ -144,3 +144,34 @@ html.dueno-solo .dueno-tabs { display: none !important; }
 .ds-publicar a.ds-primario { text-align: center; text-decoration: none; }
 .ds-publicar.en-revision { border-color: #f59e0b; background: var(--surface, #fff); }
 .ds-publicar.aprobada { border-style: solid; border-color: #22c55e; background: var(--surface, #fff); }
+
+/* Solo lo necesario: Mas sin la tarjeta de estado del negocio ni la burbuja de Nexo IA */
+html.dueno-solo-minimo #duenoMasStatusCard,
+html.dueno-solo-minimo #duenoNexoBurbuja { display: none !important; }
+
+/* Movimiento: las secciones se deslizan, las tarjetas y renglones entran uno tras otro y los botones se hunden al tocarlos.
+   Las animaciones usan "backwards" para no dejar transform puesto al terminar (romperia las pantallas fijas de adentro). */
+html.dueno-solo-minimo .ds-entra-der { animation: ds-desde-der .28s cubic-bezier(.2, .8, .25, 1) backwards; }
+html.dueno-solo-minimo .ds-entra-izq { animation: ds-desde-izq .28s cubic-bezier(.2, .8, .25, 1) backwards; }
+@keyframes ds-desde-der { from { opacity: 0; transform: translateX(34px); } }
+@keyframes ds-desde-izq { from { opacity: 0; transform: translateX(-34px); } }
+@keyframes ds-sube { from { opacity: 0; transform: translateY(16px); } }
+@keyframes ds-aparece { from { opacity: 0; transform: scale(.94); } }
+@keyframes ds-brinca { 40% { transform: translateY(-4px) scale(1.14); } }
+
+html.dueno-solo-minimo [class*="ds-entra-"] :is(.ds-hero, .ds-paso, .ds-tarjeta, .ds-fila, .dueno-categoria-row) { animation: ds-sube .36s ease-out backwards; }
+html.dueno-solo-minimo [class*="ds-entra-"] :is(.ds-tarjeta, .ds-fila, .dueno-categoria-row):nth-child(2) { animation-delay: .06s; }
+html.dueno-solo-minimo [class*="ds-entra-"] :is(.ds-tarjeta, .ds-fila, .dueno-categoria-row):nth-child(3) { animation-delay: .12s; }
+html.dueno-solo-minimo [class*="ds-entra-"] :is(.ds-tarjeta, .ds-fila, .dueno-categoria-row):nth-child(4) { animation-delay: .18s; }
+html.dueno-solo-minimo [class*="ds-entra-"] :is(.ds-tarjeta, .ds-fila, .dueno-categoria-row):nth-child(n+5) { animation-delay: .22s; }
+
+html.dueno-solo-minimo :is(.ds-ficha, .ds-producto, .ds-sugerencias, .ds-camara) { animation: ds-aparece .24s ease-out backwards; }
+html.dueno-solo-minimo .ds-nav button { transition: color .2s, background-color .2s, transform .12s; }
+html.dueno-solo-minimo .ds-nav button.activo svg { animation: ds-brinca .35s ease-out; }
+html.dueno-solo-minimo :is(.ds-tarjeta, .ds-paso, .ds-fila, .ds-primario, .ds-secundario, .ds-btn-camara, .ds-filtros button, .dueno-categoria-row) { transition: transform .12s ease-out, background-color .2s, border-color .2s; }
+html.dueno-solo-minimo :is(.ds-tarjeta, .ds-paso, .ds-fila, .ds-primario, .ds-secundario, .ds-btn-camara, .ds-filtros button, .dueno-categoria-row, .ds-nav button):active { transform: scale(.96); }
+html.dueno-solo-minimo .drc-capa.abierta { animation: ds-desde-der .3s cubic-bezier(.2, .8, .25, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+    html.dueno-solo-minimo * { animation: none !important; transition: none !important; }
+}

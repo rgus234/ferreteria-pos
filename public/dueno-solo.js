@@ -166,20 +166,42 @@
 
         if (destino === "mas" || destino === "pedidos") {
             // Se deja ver la pantalla de siempre (Mas: configuracion y cerrar sesion; Pedidos de Market) debajo de la barra sencilla.
+            const hacia = haciaDonde(vista, destino);
             vista = destino;
             el("dsPantalla").hidden = true;
             marcarNav();
             if (typeof cambiarTabDueno === "function") cambiarTabDueno(destino);
+            animarEntrada(el(destino === "mas" ? "duenoMas" : "duenoPedidos"), hacia);
             return;
         }
 
+        const direccion = haciaDonde(vista, destino);
         vista = destino;
         el("dsPantalla").hidden = false;
         marcarNav();
+        animarEntrada(el("dsPantalla"), direccion);
 
         if (destino === "inicio") { if (modo === "vendedor") pintarInicioVendedor(); else pintarInicio(); }
         if (destino === "mostrador") pintarMostrador();
         if (destino === "mercancia") pintarMercancia();
+    }
+
+    // Las secciones entran desde el lado hacia donde se mueve la barra de abajo.
+    function haciaDonde(de, a) {
+        const orden = BARRAS[modo].map(([id]) => id);
+        return orden.indexOf(a) < orden.indexOf(de) ? "izq" : "der";
+    }
+
+    const relojesEntrada = new WeakMap();
+
+    function animarEntrada(nodo, direccion) {
+        if (!nodo || modo !== "solo") return;
+        clearTimeout(relojesEntrada.get(nodo));
+        nodo.classList.remove("ds-entra-der", "ds-entra-izq");
+        void nodo.offsetWidth; // reinicia la animacion aunque se toque dos veces seguidas
+        nodo.classList.add(`ds-entra-${direccion}`);
+        // Se quita al terminar: asi escribir en un buscador no vuelve a animar la lista.
+        relojesEntrada.set(nodo, setTimeout(() => nodo.classList.remove("ds-entra-der", "ds-entra-izq"), 700));
     }
 
     function marcarNav() {
@@ -730,6 +752,7 @@
         asegurarEstructura();
         pintarBarra();
         document.documentElement.classList.add("dueno-solo");
+        document.documentElement.classList.toggle("dueno-solo-minimo", modo === "solo");
         el("dsRaiz").hidden = false;
 
         nombreNegocio = await nombreDelNegocio();
@@ -741,7 +764,7 @@
         if (!activo) return;
         activo = false;
         detenerCamara();
-        document.documentElement.classList.remove("dueno-solo");
+        document.documentElement.classList.remove("dueno-solo", "dueno-solo-minimo");
         const raiz = el("dsRaiz");
         if (raiz) raiz.hidden = true;
         productos = []; porCodigo = new Map(); ficha = null; actual = null;
@@ -768,7 +791,7 @@
         } finally { revisando = false; }
     }
 
-    window.nexoDuenoSolo = { activo: () => activo, ir };
+    window.nexoDuenoSolo = { activo: () => activo, minimo: () => activo && modo === "solo", ir };
 
     // Se revisa cada pocos segundos (el login y el PIN no avisan): barato, y solo hace una consulta mientras no este activo.
     let intentos = 0;
