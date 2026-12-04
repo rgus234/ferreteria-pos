@@ -1,4 +1,5 @@
 const { DEFAULT_NEGOCIO_SLUG } = require("./tenant");
+const { avisoCajaOlvidada } = require("./caja-olvidada");
 const { responderError } = require("./error-utils");
 const { PERMISOS, requerirPermiso } = require("./rbac");
 
@@ -289,7 +290,8 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             res.json({
                 turno,
                 resumen: turno ? await resumenTurno(turno) : null,
-                resumenAyer: await resumenAyer(negocio.id)
+                resumenAyer: await resumenAyer(negocio.id),
+                aviso: await avisoCajaOlvidada(pool, turno)
             });
         } catch (error) {
             responderError(res, error);

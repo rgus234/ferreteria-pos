@@ -25,7 +25,38 @@ async function hayTurnoAbiertoCajaPOS() {
  }
 }
 
+// Al entrar: si la caja viene de un dia anterior, se avisa (una vez al dia por persona). No bloquea las ventas.
+async function revisarCajaOlvidadaPOS() {
+ const llave = `cajaOlvidadaAvisoFecha_${(typeof usuarioActual !== "undefined" && usuarioActual?.id) || "equipo"}`;
+ if (localStorage.getItem(llave) === fechaHoyPOS()) return;
+
+ let aviso = null;
+ try {
+  aviso = (await (await fetch("/caja/turno-activo")).json())?.aviso;
+ } catch (error) {
+  return;
+ }
+ if (!aviso) return;
+
+ localStorage.setItem(llave, fechaHoyPOS());
+
+ mostrarToastPOS(`Tu caja quedó abierta desde el ${aviso.desde}. Ciérrala antes de empezar.`, {
+  titulo: "Caja sin cerrar",
+  tipo: "alerta",
+  autoDismiss: false,
+  accion: {
+   texto: "Cerrar esa caja",
+   onClick: async () => {
+    if (typeof mostrarCajaPOS === "function") await mostrarCajaPOS();
+    if (typeof abrirModalCerrarTurnoCaja === "function") abrirModalCerrarTurnoCaja();
+   }
+  }
+ });
+}
+
 async function revisarAperturaCajaPOS() {
+ revisarCajaOlvidadaPOS();
+
  if (localStorage.getItem(CAJA_RECORDATORIO_APERTURA_KEY) === fechaHoyPOS()) return;
 
  const hayTurno = await hayTurnoAbiertoCajaPOS();

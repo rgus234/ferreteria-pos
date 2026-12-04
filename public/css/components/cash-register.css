@@ -508,3 +508,10 @@ body.oscuro .caja-tiempo-abierto{ color:#6ee7b7; }
  .caja-form-cierre{ grid-template-columns:1fr; }
  .contador-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Caja que se quedo abierta de dias anteriores */
+.caja-olvidada{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; padding:14px 18px; border-radius:14px; background:#fff1f0; border:2px solid #d92d20; color:#7a271a; }
+.caja-olvidada strong{ display:block; font-size:15px; font-weight:800; }
+.caja-olvidada span{ display:block; margin-top:2px; font-size:13px; }
+.caja-olvidada button{ border:0; border-radius:10px; padding:11px 18px; background:#b42318; color:#fff; font-weight:800; cursor:pointer; }
+.caja-sesion-card.vieja .caja-sesion-tiempo strong{ color:#d92d20; }

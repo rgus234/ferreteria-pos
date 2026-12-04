@@ -88,14 +88,15 @@
 
     // Aviso amarillo arriba de Inicio y de Vender cuando la caja esta cerrada.
     async function actualizarAvisosCaja() {
-        const destinos = [["duenoApp", ".dueno-header"], ["duenoVender", ".dueno-header"]];
+        const destinos = [["duenoApp", ".dueno-header"], ["duenoVender", ".dueno-header"], ["duenoCaja", ".dueno-header"]];
         let abierta = true;
+        let vieja = null;
 
         try {
             const puede = typeof duenoTienePermiso === "function" ? duenoTienePermiso("hacer_ventas") : true;
 
             if (!puede) abierta = true;
-            else { const datos = await fetchAutenticado("/caja/turno-activo"); abierta = Boolean(datos && datos.turno); }
+            else { const datos = await fetchAutenticado("/caja/turno-activo"); abierta = Boolean(datos && datos.turno); vieja = (datos && datos.aviso) || null; }
         } catch (falla) { abierta = true; }
 
         destinos.forEach(([id, ancla]) => {
@@ -103,12 +104,15 @@
             const previo = pantalla?.querySelector(".dvm-aviso-caja");
 
             if (!pantalla) return;
-            if (abierta) { previo?.remove(); return; }
-            if (previo) return;
+            previo?.remove();
+            // En la pantalla de Caja solo se avisa la caja vieja (ahi ya se ve si esta cerrada).
+            if (abierta ? !vieja : id === "duenoCaja") return;
 
             const aviso = document.createElement("div");
             aviso.className = "dvm-aviso-caja";
-            aviso.innerHTML = `<b>La caja está cerrada</b><p>Abre tu turno para poder cobrar ventas.</p><button type="button" onclick="dvmIrACaja()">Abrir caja</button>`;
+            aviso.innerHTML = vieja
+                ? `<b>Tu caja se quedó abierta desde el ${escaparDueno(vieja.desde)}</b><p>Cuenta el dinero, ciérrala y abre la de hoy. Las cifras suman todo el turno; hoy van $${Number(vieja.ventasHoy).toFixed(2)}.</p>${id === "duenoCaja" ? "" : `<button type="button" onclick="cambiarTabDueno('caja')">Ir a cerrarla</button>`}`
+                : `<b>La caja está cerrada</b><p>Abre tu turno para poder cobrar ventas.</p><button type="button" onclick="dvmIrACaja()">Abrir caja</button>`;
             (pantalla.querySelector(ancla) || pantalla.firstElementChild)?.insertAdjacentElement("afterend", aviso);
         });
     }

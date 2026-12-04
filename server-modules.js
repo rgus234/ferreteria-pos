@@ -258,6 +258,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./credito-recordatorios-server")(app, pool);
     });
 
+    cargarModuloPOS("aviso de cajas que se quedaron abiertas", () => {
+        require("./caja-olvidada")(app, pool);
+    });
+
     cargarModuloPOS("recordatorio de prueba gratuita por terminar", () => {
         require("./prueba-recordatorios-server")(app, pool);
     });

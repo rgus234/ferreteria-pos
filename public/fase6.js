@@ -243,6 +243,11 @@
   const inicio = new Date(desde).getTime();
   if (Number.isNaN(inicio)) return "00:00:00";
   const diferenciaSegundos = Math.max(0, Math.floor((Date.now() - inicio) / 1000));
+  // De un dia en adelante se dice en dias: "1685:00:00" no le dice nada a nadie.
+  if (diferenciaSegundos >= 86400) {
+   const dias = Math.floor(diferenciaSegundos / 86400);
+   return dias === 1 ? "1 día" : `${dias} días`;
+  }
   const horas = String(Math.floor(diferenciaSegundos / 3600)).padStart(2, "0");
   const minutos = String(Math.floor((diferenciaSegundos % 3600) / 60)).padStart(2, "0");
   const segundos = String(diferenciaSegundos % 60).padStart(2, "0");
@@ -282,8 +287,16 @@
    return;
   }
 
-  contenedor.innerHTML = `
-   <div class="caja-sesion-card activa">
+  const aviso = estado.aviso;
+  const avisoHtml = aviso ? `
+   <div class="caja-olvidada" role="alert">
+    <div><strong>Esta caja se quedó abierta desde el ${esc(aviso.desde)}</strong>
+    <span>Cuenta el dinero, ciérrala y abre la de hoy.</span></div>
+    <button type="button" onclick="abrirModalCerrarTurnoCaja()">Cerrar esa caja</button>
+   </div>` : "";
+
+  contenedor.innerHTML = `${avisoHtml}
+   <div class="caja-sesion-card activa${aviso ? " vieja" : ""}">
     <span class="caja-sesion-punto"></span>
     <div>
      <strong>Sesion activa</strong>
@@ -316,13 +329,15 @@
    return;
   }
 
+  // Si el turno viene de dias atras, las cifras NO son "del dia": se dice, y se muestra aparte lo de hoy.
+  const aviso = estado.aviso;
   const ticketPromedio = resumen.transacciones > 0 ? resumen.ventas / resumen.transacciones : 0;
   const ticketAyer = estado.resumenAyer && estado.resumenAyer.transacciones > 0 ? estado.resumenAyer.ticket_promedio : 0;
 
   contenedor.innerHTML = `
    <div class="caja-kpi-card">
     <span class="caja-kpi-icono efectivo">${icono("wallet")}</span>
-    <div><span>Efectivo en caja</span><strong>${money(resumen.efectivo)}</strong><small>Incluye ventas del dia</small></div>
+    <div><span>Efectivo en caja</span><strong>${money(resumen.efectivo)}</strong><small>${aviso ? "Suma todo el turno" : "Incluye ventas del dia"}</small></div>
    </div>
    <div class="caja-kpi-card">
     <span class="caja-kpi-icono tarjeta">${icono("credit")}</span>
@@ -334,7 +349,7 @@
    </div>
    <div class="caja-kpi-card">
     <span class="caja-kpi-icono ventas">${icono("chart")}</span>
-    <div><span>Total ventas del dia</span><strong>${money(resumen.ventas)}</strong><small>${resumen.transacciones} transacciones</small></div>
+    <div><span>${aviso ? "Total del turno" : "Total ventas del dia"}</span><strong>${money(resumen.ventas)}</strong><small>${aviso ? `Hoy: ${money(aviso.ventasHoy)} (${aviso.transaccionesHoy})` : `${resumen.transacciones} transacciones`}</small></div>
    </div>
    <div class="caja-kpi-card">
     <span class="caja-kpi-icono ticket">${icono("tag")}</span>
@@ -469,6 +484,7 @@
    estado.turno = activo.turno;
    estado.resumen = activo.resumen;
    estado.resumenAyer = activo.resumenAyer;
+   estado.aviso = activo.aviso || null;
 
    const movs = await getJson("/caja/movimientos");
    estado.movs = movs.movimientos || [];
