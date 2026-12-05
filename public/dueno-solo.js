@@ -22,6 +22,12 @@
     let ficha = null; // { tipo: "existe" | "catalogo" | "nuevo", producto?, codigo, nombre, marca, catalogoMaestroId, foto }
     let guardando = false;
     let actual = null; // mostrador: producto mostrado o { desconocido }
+    let sumando = false; // el "+" del mostrador: ir armando una cuenta con su total (no cobra ni mueve inventario)
+    let cuenta = [];
+    let noEncontrado = "";
+    // Fotos del banco de Nexo para los productos sin foto propia. El enlace vence, por eso se vuelve a pedir pasados 10 minutos.
+    const fotosBanco = new Map();
+    const VIGENCIA_FOTO_MS = 10 * 60 * 1000;
     let camara = null;
     let audio = null;
     let nombreNegocio = "";
@@ -95,6 +101,32 @@
 
     async function fotoDeCodigo(codigo) {
         try { const d = await llamar(`/explorar-nexo/foto/${encodeURIComponent(codigo)}`); return d && d.url ? d.url : ""; } catch (error) { return ""; }
+    }
+
+    const fotoGuardada = codigo => { const f = fotosBanco.get(codigoNorm(codigo)); return f && Date.now() - f.t < VIGENCIA_FOTO_MS ? f : null; };
+    const fotoConocida = p => p.imagenUrl || (p.codigo && fotoGuardada(p.codigo)?.url) || "";
+
+    async function fotoDeProducto(p) {
+        if (p.imagenUrl || !p.codigo) return p.imagenUrl || "";
+        const ya = fotoGuardada(p.codigo);
+        if (ya) return ya.url;
+        const url = await fotoDeCodigo(codigoNorm(p.codigo));
+        fotosBanco.set(codigoNorm(p.codigo), { url, t: Date.now() });
+        return url;
+    }
+
+    // Pone en cada renglon la foto que falta, de cuatro en cuatro para no atorar el celular.
+    function completarFotos(contenedor, lista) {
+        const pendientes = lista.filter(p => !p.imagenUrl && p.codigo && !fotoGuardada(p.codigo));
+        const siguiente = async () => {
+            const p = pendientes.shift();
+            if (!p || !contenedor.isConnected) return;
+            const url = await fotoDeProducto(p);
+            const mini = url && contenedor.querySelector(`[data-id="${p.id}"] .ds-mini`);
+            if (mini) mini.innerHTML = fotoHtml(url, p.nombre);
+            return siguiente();
+        };
+        for (let i = 0; i < 4; i++) siguiente();
     }
 
     function fotoHtml(url, nombre) {
@@ -388,10 +420,15 @@
 
     async function pintarMostrador() {
         actual = null;
-        el("dsPantalla").innerHTML = `<header class="ds-cab"><h2>Mostrador de precios</h2><p>Escanea un producto para ver su precio.</p></header>
+        el("dsPantalla").innerHTML = `<header class="ds-cab ds-cab-mostrador"><div><h2 id="dsTituloMostrador"></h2><p id="dsSubMostrador"></p></div>
+                <button type="button" id="dsSalirSuma" class="ds-secundario" hidden>Salir</button></header>
             ${cajaEscaner("Escanea o escribe el nombre", "dsEntrada")}
             <div id="dsSugerencias" class="ds-sugerencias" hidden></div>
-            <div id="dsEscena" class="ds-escena"></div>`;
+            <div id="dsEscena" class="ds-escena"></div>
+            <div id="dsCuenta"></div>
+            <button type="button" id="dsMas" class="ds-mas-boton" aria-label="Sumar productos">+<em hidden></em></button>`;
+        el("dsMas").addEventListener("click", () => cambiarSuma(true));
+        el("dsSalirSuma").addEventListener("click", () => cambiarSuma(false));
 
         const entrada = el("dsEntrada");
         enlazarCamara(codigo => { entrada.value = ""; procesarMostrador(codigo); });
@@ -399,7 +436,92 @@
         entrada.addEventListener("input", () => sugerirMostrador(entrada.value));
 
         pintarEscena();
+        pintarModoMostrador();
         if (!productos.length) await cargarProductos();
+    }
+
+    function cambiarSuma(prender) {
+        sumando = prender;
+        noEncontrado = "";
+        // Lo que ya se estaba viendo entra a la cuenta nueva
+        if (prender && !cuenta.length && actual && !actual.desconocido) agregarACuenta(actual);
+        pintarModoMostrador();
+    }
+
+    function pintarModoMostrador() {
+        if (!el("dsCuenta")) return;
+        el("dsTituloMostrador").textContent = sumando ? "Sumando la cuenta" : "Mostrador de precios";
+        el("dsSubMostrador").textContent = sumando ? "Escanea todo lo que lleva." : "Escanea un producto para ver su precio.";
+        el("dsSalirSuma").hidden = !sumando;
+        el("dsEscena").hidden = sumando;
+        el("dsMas").hidden = sumando;
+        const piezas = cuenta.reduce((s, x) => s + x.cant, 0);
+        const insignia = el("dsMas").querySelector("em");
+        insignia.textContent = piezas;
+        insignia.hidden = !piezas;
+        el("dsPantalla").classList.toggle("ds-con-total", sumando && cuenta.length > 0);
+        pintarCuenta();
+    }
+
+    const totalCuenta = () => cuenta.reduce((s, x) => s + Math.round(x.precio * 100) * x.cant, 0) / 100;
+
+    function agregarACuenta(p) {
+        const ya = cuenta.find(x => x.id === p.id);
+        if (ya) { ya.cant += 1; cuenta = [ya, ...cuenta.filter(x => x !== ya)]; }
+        else cuenta.unshift({ id: p.id, nombre: p.nombre, precio: precioDe(p), cant: 1 });
+        noEncontrado = "";
+        pintarModoMostrador();
+    }
+
+    function pintarCuenta() {
+        const zona = el("dsCuenta");
+        if (!sumando) { zona.innerHTML = ""; return; }
+
+        const piezas = cuenta.reduce((s, x) => s + x.cant, 0);
+        zona.innerHTML = `${noEncontrado ? `<div class="ds-no-esta"><span>No tengo registrado <b>${esc(noEncontrado)}</b></span><button type="button" id="dsAgregarNuevo" class="ds-secundario">Agregarlo</button></div>` : ""}
+            ${cuenta.length ? cuenta.map((x, i) => `<div class="ds-renglon">
+                    <div class="ds-fila-info"><b>${esc(x.nombre)}</b><small>${dinero(x.precio)} c/u</small></div>
+                    <div class="ds-cantidad"><button type="button" data-menos="${i}" aria-label="Quitar uno">−</button><strong>${x.cant}</strong><button type="button" data-sumar="${i}" aria-label="Poner uno más">+</button></div>
+                    <strong class="ds-importe">${dinero(x.precio * x.cant)}</strong></div>`).join("")
+                : `<p class="ds-sin">Aquí se van sumando los productos.</p>`}
+            ${cuenta.length ? `<div class="ds-total"><div><span>${piezas} ${piezas === 1 ? "pieza" : "piezas"}</span><strong>${dinero(totalCuenta())}</strong></div><button type="button" id="dsTerminar" class="ds-primario">Terminar</button></div>` : ""}`;
+
+        zona.querySelectorAll("[data-menos]").forEach(b => b.addEventListener("click", () => {
+            const i = Number(b.dataset.menos);
+            cuenta[i].cant -= 1;
+            if (cuenta[i].cant <= 0) cuenta.splice(i, 1);
+            pintarModoMostrador();
+        }));
+        zona.querySelectorAll("[data-sumar]").forEach(b => b.addEventListener("click", () => { cuenta[Number(b.dataset.sumar)].cant += 1; pintarModoMostrador(); }));
+        el("dsAgregarNuevo")?.addEventListener("click", () => { const codigo = noEncontrado; noEncontrado = ""; ir("mercancia"); alEscanear(codigo); });
+        el("dsTerminar")?.addEventListener("click", mostrarTotal);
+    }
+
+    function mostrarTotal() {
+        detenerCamara();
+        const piezas = cuenta.reduce((s, x) => s + x.cant, 0);
+        const capa = document.createElement("div");
+        capa.className = "ds-final";
+        capa.innerHTML = `<span>Total a pagar</span><strong>${dinero(totalCuenta())}</strong><p>${piezas} ${piezas === 1 ? "pieza" : "piezas"}</p>
+            <button type="button" class="ds-primario" data-nueva>Nueva cuenta</button>
+            <button type="button" class="ds-secundario" data-seguir>Seguir agregando</button>
+            <small>Solo suma: no registra la venta ni descuenta existencias.</small>`;
+        el("dsPantalla").appendChild(capa);
+        capa.querySelector("[data-seguir]").addEventListener("click", () => capa.remove());
+        capa.querySelector("[data-nueva]").addEventListener("click", () => { cuenta = []; capa.remove(); pintarModoMostrador(); });
+    }
+
+    // Lo escaneado o escogido: se suma a la cuenta, o solo se muestra su precio.
+    function elegirMostrador(p) {
+        pitar(true);
+        if (sumando) { agregarACuenta(p); aviso(`${p.nombre} · ${dinero(precioDe(p))}`); } else mostrarProducto(p);
+    }
+
+    function noLoTengo(texto) {
+        pitar(false);
+        if (sumando) { noEncontrado = texto; pintarModoMostrador(); return; }
+        actual = { desconocido: texto };
+        pintarEscena();
     }
 
     function procesarMostrador(texto) {
@@ -407,12 +529,12 @@
         if (!t) return;
 
         const p = porCodigo.get(codigoNorm(t));
-        if (p) { pitar(true); mostrarProducto(p); return; }
+        if (p) { elegirMostrador(p); return; }
 
-        if (/^\d{6,}$/.test(t)) { pitar(false); actual = { desconocido: t }; pintarEscena(); return; }
+        if (/^\d{6,}$/.test(t)) { noLoTengo(t); return; }
 
         const r = buscarPorNombre(t);
-        if (r.length) { pitar(true); mostrarProducto(r[0]); } else { pitar(false); actual = { desconocido: t }; pintarEscena(); }
+        if (r.length) elegirMostrador(r[0]); else noLoTengo(t);
     }
 
     function buscarPorNombre(texto) {
@@ -436,7 +558,7 @@
             const producto = productos.find(p => String(p.id) === b.dataset.id);
             el("dsEntrada").value = "";
             caja.hidden = true;
-            if (producto) mostrarProducto(producto);
+            if (producto) elegirMostrador(producto);
         }));
     }
 
@@ -446,11 +568,7 @@
         actual = p;
         pintarEscena();
 
-        if (!p.imagenUrl && p.codigo && !p.__fotoBuscada) {
-            p.__fotoBuscada = true;
-            const url = await fotoDeCodigo(codigoNorm(p.codigo));
-            if (url) { p.imagenUrl = url; if (actual === p) pintarEscena(); }
-        }
+        if (!fotoConocida(p) && await fotoDeProducto(p) && actual === p) pintarEscena();
     }
 
     function pintarEscena() {
@@ -470,7 +588,7 @@
 
         const p = actual;
         const porKg = /kilo|kg|granel/i.test(String(p.unidad_venta || ""));
-        e.innerHTML = `<div class="ds-producto"><div class="ds-foto">${fotoHtml(p.imagenUrl, p.nombre)}</div>
+        e.innerHTML = `<div class="ds-producto"><div class="ds-foto">${fotoHtml(fotoConocida(p), p.nombre)}</div>
             <div class="ds-nombre">${esc(p.nombre)}</div>
             ${p.marca ? `<div class="ds-marca">${esc(p.marca)}</div>` : ""}
             <div class="ds-precio">${dinero(precioDe(p))}${porKg ? "<small> / kg</small>" : ""}</div></div>`;
@@ -587,10 +705,12 @@
         filas.innerHTML = lista.map(p => {
             const stock = Number(p.stock || 0);
             const bajo = stock <= Number(p.stock_minimo == null ? 3 : p.stock_minimo);
-            return `<button type="button" class="ds-fila" data-id="${esc(p.id)}"><span class="ds-mini">${fotoHtml(p.imagenUrl, p.nombre)}</span>
+            return `<button type="button" class="ds-fila" data-id="${esc(p.id)}"><span class="ds-mini">${fotoHtml(fotoConocida(p), p.nombre)}</span>
                 <span class="ds-fila-info"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span>
                 <span class="ds-fila-precio">${dinero(precioDe(p))}<small class="${bajo ? "ds-bajo" : ""}">${stock} pzas</small></span></button>`;
         }).join("") + (base.length > lista.length ? `<p class="ds-sin">Mostrando ${lista.length} de ${base.length}. Usa el buscador para encontrar otro.</p>` : "");
+
+        completarFotos(filas, lista);
 
         filas.querySelectorAll(".ds-fila").forEach(b => b.addEventListener("click", () => {
             const producto = productos.find(p => String(p.id) === b.dataset.id);
@@ -601,9 +721,13 @@
     function mostrarError(texto) { const c = el("dsError"); if (c) { c.textContent = texto || ""; c.hidden = !texto; } }
 
     function abrirFichaExistente(producto) {
-        ficha = { tipo: "existe", producto, codigo: producto.codigo || "", nombre: producto.nombre || "", marca: producto.marca || "", catalogoMaestroId: producto.catalogo_maestro_id || null, foto: producto.imagenUrl || "" };
+        ficha = { tipo: "existe", producto, codigo: producto.codigo || "", nombre: producto.nombre || "", marca: producto.marca || "", catalogoMaestroId: producto.catalogo_maestro_id || null, foto: fotoConocida(producto) };
         const sug = el("dsSugerencias"); if (sug) sug.hidden = true;
         pintarFicha();
+        if (!ficha.foto) {
+            const abierta = ficha;
+            fotoDeProducto(producto).then(url => { const mini = document.querySelector(".ds-mini-grande"); if (url && ficha === abierta && !abierta.fotoNueva && mini) { abierta.foto = url; mini.innerHTML = fotoHtml(url, abierta.nombre); } });
+        }
     }
 
     async function alEscanear(texto) {
@@ -796,6 +920,7 @@
         const raiz = el("dsRaiz");
         if (raiz) raiz.hidden = true;
         productos = []; cargados = false; porCodigo = new Map(); ficha = null; actual = null; nombreNegocio = "";
+        sumando = false; cuenta = []; noEncontrado = ""; fotosBanco.clear();
     }
 
     let revisando = false;

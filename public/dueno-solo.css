@@ -183,3 +183,27 @@ html.dueno-solo-minimo #duenoTabs { display: none !important; }
 html.dueno-decidiendo main.dueno-app,
 html.dueno-decidiendo #duenoTabs,
 html.dueno-decidiendo #duenoNexoBurbuja { visibility: hidden !important; }
+
+/* Mostrador: el "+" para ir sumando y su total */
+.ds-cab-mostrador { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ds-cab-mostrador [hidden], .ds-mas-boton[hidden], .ds-mas-boton em[hidden], #dsEscena[hidden] { display: none !important; }
+.ds-mas-boton { position: fixed; right: 18px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 3; width: 66px; height: 66px; border: 0; border-radius: 50%; background: var(--brand, #2563ff); color: #fff; font-size: 40px; font-weight: 400; line-height: 1; box-shadow: 0 12px 26px -8px rgba(37, 99, 255, .7); cursor: pointer; }
+.ds-mas-boton em { position: absolute; top: -4px; right: -4px; min-width: 24px; padding: 3px 7px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 13px; font-style: normal; font-weight: 800; }
+.ds-pantalla.ds-con-total { padding-bottom: 210px; }
+.ds-renglon { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line, #e6eaf1); border-radius: 16px; background: var(--surface, #fff); }
+.ds-cantidad { display: flex; align-items: center; gap: 8px; }
+.ds-cantidad button { width: 36px; height: 36px; border: 0; border-radius: 12px; background: var(--surface-soft, #eef2f7); color: var(--text, #0f172a); font-size: 22px; line-height: 1; }
+.ds-cantidad strong { min-width: 22px; text-align: center; font-size: 17px; }
+.ds-importe { min-width: 72px; text-align: right; }
+.ds-total { position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 20px; background: #0f2a4a; color: #fff; box-shadow: 0 16px 32px -14px rgba(15, 42, 74, .8); }
+.ds-total div { display: grid; }
+.ds-total span { font-size: 12.5px; opacity: .8; }
+.ds-total strong { font-size: 30px; font-weight: 900; }
+.ds-no-esta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 2px solid #f59e0b; border-radius: 16px; background: var(--surface, #fff); }
+.ds-final { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px 24px 96px; background: var(--bg, #f4f6fb); text-align: center; animation: ds-final .22s ease-out backwards; }
+.ds-final > span { color: var(--muted, #66738a); font-size: 18px; font-weight: 700; }
+.ds-final > strong { color: var(--green, #16a34a); font-size: clamp(56px, 19vw, 100px); font-weight: 900; line-height: 1; letter-spacing: -2px; }
+.ds-final p { margin: 0 0 18px; color: var(--muted, #66738a); }
+.ds-final button { width: min(320px, 100%); }
+.ds-final small { margin-top: 8px; color: var(--muted, #66738a); }
+@keyframes ds-final { from { opacity: 0; transform: scale(.96); } }

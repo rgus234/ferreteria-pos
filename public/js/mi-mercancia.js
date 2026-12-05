@@ -211,12 +211,14 @@
             const bajo = stock <= Number(p.stock_minimo == null ? 3 : p.stock_minimo);
 
             return `<button type="button" class="mm-fila" data-id="${esc(p.id)}">
-                <span class="mm-mini">${fotoHtml(p.imagenUrl, p.nombre)}</span>
+                <span class="mm-mini">${fotoHtml(p.imagenUrl || fotosBanco.get(p.codigo)?.url, p.nombre)}</span>
                 <span class="mm-fila-info"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span>
                 <span class="mm-fila-precio">${dinero(precioDe(p))}</span>
                 <span class="mm-stock ${bajo ? "mm-stock-bajo" : ""}">${stock} pzas</span>
             </button>`;
         }).join("") + (base.length > lista.length ? `<p class="mm-sin">Mostrando ${lista.length} de ${base.length}. Escribe en el buscador para encontrar otro.</p>` : "");
+
+        completarFotos(filas, lista);
 
         filas.querySelectorAll(".mm-fila").forEach(boton => boton.addEventListener("click", () => {
             const producto = productos.find(p => String(p.id) === boton.dataset.id);
@@ -238,6 +240,23 @@
         ficha = { tipo: "existe", producto, codigo: producto.codigo || "", nombre: producto.nombre || "", marca: producto.marca || "", catalogoMaestroId: producto.catalogo_maestro_id || null, foto: producto.imagenUrl || "" };
         limpiarSugerencias();
         pintarFicha();
+    }
+
+    // Fotos del banco de Nexo para lo que no tiene foto propia. El enlace vence: se vuelve a pedir pasados 10 minutos.
+    const fotosBanco = new Map();
+
+    function completarFotos(contenedor, lista) {
+        const pendientes = lista.filter(p => !p.imagenUrl && p.codigo && !(Date.now() - (fotosBanco.get(p.codigo)?.t || 0) < 600000));
+        const siguiente = async () => {
+            const p = pendientes.shift();
+            if (!p || !contenedor.isConnected) return;
+            const url = await fotoDeCodigo(p.codigo);
+            fotosBanco.set(p.codigo, { url, t: Date.now() });
+            const mini = url && contenedor.querySelector(`[data-id="${p.id}"] .mm-mini`);
+            if (mini) mini.innerHTML = fotoHtml(url, p.nombre);
+            return siguiente();
+        };
+        for (let i = 0; i < 4; i++) siguiente();
     }
 
     async function fotoDeCodigo(codigo) {
