@@ -252,3 +252,80 @@ html.dueno-solo-minimo #duenoMas { min-height: 100dvh; }
 .ds-atajos button { flex: 1; width: auto !important; padding: 11px 0; border: 0; border-radius: 12px; background: var(--surface-soft, #eef2f7); color: var(--text, #0f172a); font-weight: 800; }
 .ds-final .ds-resultado { color: var(--green, #16a34a); font-size: 40px; font-weight: 900; }
 .ds-etiquetas img { width: min(340px, 100%); border: 1px solid var(--line, #e6eaf1); border-radius: 10px; background: #fff; }
+
+/* ---- Acabado de lo nuevo (alta sin codigo, tarjetas, kilos, cuenta, total y hoja) ---- */
+.ds-sin-codigo { grid-template-columns: 1.25fr 1fr; gap: 10px; margin: 14px 0; }
+.ds-accion { display: grid; justify-items: start; align-content: start; gap: 3px; padding: 14px; border: 1px solid var(--line, #e6eaf1); border-radius: 22px; background: var(--surface, #fff); color: var(--text, #0f172a); text-align: left; box-shadow: 0 10px 24px -18px rgba(15, 23, 42, .5); transition: transform .12s; }
+.ds-accion i { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 14px; background: var(--brand-soft, #eaf0ff); color: var(--brand, #2563ff); }
+.ds-accion b { font-size: 14.5px; line-height: 1.2; }
+.ds-accion small { font-size: 11.5px; line-height: 1.3; color: var(--muted, #66738a); }
+.ds-accion-nuevo { border: 0; background: linear-gradient(135deg, #0f2a4a 0%, #0f6e6a 62%, #14b8a6 100%); color: #fff; box-shadow: 0 16px 30px -16px rgba(20, 184, 166, .8); }
+.ds-accion-nuevo i { background: rgba(255, 255, 255, .18); color: #fff; }
+.ds-accion-nuevo small { color: rgba(255, 255, 255, .82); }
+.ds-accion:active, .ds-propios button:active, .ds-atajos button:active { transform: scale(.95); }
+
+.ds-propios-titulo { display: flex; align-items: center; gap: 8px; margin: 22px 2px 10px; font-size: 16px; font-weight: 800; }
+.ds-propios-titulo small { padding: 2px 9px; border-radius: 999px; background: var(--brand-soft, #eaf0ff); color: var(--brand, #2563ff); font-size: 12px; }
+.ds-propios { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ds-propios button { position: relative; justify-items: stretch; gap: 4px; padding: 6px 6px 10px; border-radius: 20px; box-shadow: 0 10px 22px -18px rgba(15, 23, 42, .55); transition: transform .12s; animation: ds-sube .3s ease-out backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+.ds-propios .ds-mini { display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 1; overflow: hidden; border-radius: 15px; background: linear-gradient(145deg, var(--brand-soft, #eaf0ff), rgba(20, 184, 166, .22)); color: var(--brand, #2563ff); font-size: 30px; font-weight: 900; }
+.ds-propios .ds-mini img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.ds-propios em { position: absolute; top: 11px; right: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(15, 42, 74, .85); color: #fff; font-size: 10.5px; font-style: normal; font-weight: 800; }
+.ds-propios b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.4em; padding: 0 2px; }
+.ds-propios small { font-size: 15px; font-weight: 900; }
+
+.ds-final { background: radial-gradient(120% 45% at 50% 0%, rgba(37, 99, 255, .14), transparent 70%), var(--bg, #f4f6fb); }
+:root.oscuro .ds-final { background: radial-gradient(130% 50% at 50% 0%, rgba(37, 99, 255, .34), transparent 70%), linear-gradient(180deg, #0b1730, #050a15); }
+.ds-final .ds-primario { border-radius: 18px; padding: 16px; background: linear-gradient(135deg, #2563ff, #0a7cf5); box-shadow: 0 14px 28px -14px rgba(37, 99, 255, .9); font-size: 16px; font-weight: 800; }
+.ds-final > button { flex: none; }
+.ds-chip { margin: 0; padding: 5px 13px; border-radius: 999px; background: var(--brand-soft, #eaf0ff); color: var(--brand, #2563ff) !important; font-size: 13px; font-weight: 800; }
+
+.ds-kilos { gap: 12px; padding-bottom: 32px; }
+.ds-kilos > * { flex: none; }
+.ds-k-foto { display: grid; place-items: center; width: 92px; height: 92px; overflow: hidden; border-radius: 26px; background: linear-gradient(145deg, #0f6e6a, #14b8a6); color: #fff !important; font-size: 40px; font-weight: 900; box-shadow: 0 18px 32px -18px rgba(15, 23, 42, .6); }
+.ds-k-foto img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.ds-kilos h3 { line-height: 1.15; }
+.ds-kilos .ds-segmentos { margin: 2px 0 0; border-radius: 999px; }
+.ds-kilos .ds-segmentos button { border-radius: 999px; transition: background-color .2s, color .2s; }
+.ds-k-campo { display: flex; align-items: baseline; justify-content: center; gap: 8px; width: min(320px, 100%); box-sizing: border-box; padding: 8px 18px; border: 2px solid transparent; border-radius: 24px; background: var(--surface, #fff); box-shadow: 0 12px 28px -20px rgba(15, 23, 42, .6); }
+.ds-k-campo:focus-within { border-color: var(--brand, #2563ff); }
+.ds-kilos .ds-k-campo input { width: 100%; min-width: 0; padding: 4px 0; border: 0; outline: 0; background: transparent; box-shadow: none; font-size: 54px; }
+.ds-k-campo i, .ds-k-campo em { color: var(--muted, #66738a); font-size: 24px; font-style: normal; font-weight: 800; }
+.ds-k-campo i, .ds-k-campo.pesos em { visibility: hidden; }
+.ds-k-campo.pesos i { visibility: visible; }
+.ds-atajos button { padding: 13px 0; border: 1px solid var(--line, #e6eaf1); border-radius: 14px; background: var(--surface, #fff); font-size: 15px; transition: transform .12s; }
+.ds-k-total { display: flex; align-items: center; justify-content: space-between; width: min(320px, 100%); box-sizing: border-box; padding: 14px 20px; border-radius: 22px; background: linear-gradient(135deg, #0f2a4a, #0f6e6a); color: #fff; }
+.ds-k-total span { color: rgba(255, 255, 255, .8); font-size: 14px; font-weight: 700; }
+.ds-final .ds-k-total .ds-resultado { color: #fff; font-size: 32px; }
+
+.ds-renglon { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 9px; padding: 10px; border-radius: 20px; box-shadow: 0 10px 22px -18px rgba(15, 23, 42, .55); }
+.ds-renglon:first-of-type { animation: ds-sube .25s ease-out; }
+.ds-renglon .ds-mini { display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 13px; background: var(--brand-soft, #eaf0ff); color: var(--brand, #2563ff); font-weight: 900; }
+.ds-renglon .ds-mini img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.ds-cantidad { gap: 5px; }
+.ds-cantidad button { width: 32px; height: 32px; border-radius: 999px; font-size: 19px; }
+.ds-importe { min-width: 60px; }
+.ds-total { border-radius: 26px; background: linear-gradient(135deg, #0f2a4a, #0f6e6a); }
+.ds-total .ds-primario { background: #fff; color: #0f2a4a; border-radius: 16px; font-weight: 900; }
+.ds-mas-boton { background: linear-gradient(145deg, #2563ff, #14b8a6); }
+
+.ds-final:not(.ds-kilos):not(.ds-etiquetas) { justify-content: safe center; overflow-y: auto; }
+.ds-final-palomita { display: grid; place-items: center; flex: none; width: 66px; height: 66px; border-radius: 50%; background: linear-gradient(145deg, #16a34a, #14b8a6); color: #fff; box-shadow: 0 16px 30px -14px rgba(22, 163, 74, .8); animation: ds-brinca .4s ease-out; }
+.ds-final-palomita svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ds-final ul { flex: none; width: min(320px, 100%); max-height: 26vh; overflow-y: auto; margin: 0 0 8px; padding: 4px 16px; list-style: none; border-radius: 20px; background: var(--surface, #fff); text-align: left; }
+.ds-final li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 13.5px; }
+.ds-final li + li { border-top: 1px dashed var(--line, #e6eaf1); }
+.ds-final li b { white-space: nowrap; }
+
+.ds-etiquetas { gap: 12px; padding-bottom: 32px; }
+.ds-etiquetas > * { flex: none; }
+.ds-etiquetas img { width: min(340px, 100%); padding: 10px; border: 0; border-radius: 18px; box-shadow: 0 22px 40px -22px rgba(15, 23, 42, .55); box-sizing: border-box; }
+.ds-etiquetas button { width: min(340px, 100%); }
+
+@keyframes ds-sube { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .ds-propios button, .ds-renglon, .ds-final-palomita { animation: none !important; } }
+.ds-kilos .ds-k-campo input { flex: 1; width: 0; }
+.ds-k-campo em, .ds-k-campo i { flex: none; width: 30px; }
+.ds-propios .ds-mini > * { font-size: 34px; }
+.ds-propios .ds-mini > img { font-size: 0; }
+.ds-propios .ds-mini > :not(img) { display: grid; place-items: center; width: 100%; height: 100%; }

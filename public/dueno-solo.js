@@ -451,7 +451,7 @@
         const zona = el("dsPropios");
         if (!zona) return;
         const lista = modo === "solo" ? productos.filter(sinCodigoDeFabrica).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es")).slice(0, 60) : [];
-        zona.innerHTML = lista.length ? `<h3 class="ds-propios-titulo">Sin código de barras</h3><div class="ds-propios">${lista.map(p => `<button type="button" data-id="${esc(p.id)}"><span class="ds-mini">${fotoHtml(fotoConocida(p), p.nombre)}</span><b>${esc(p.nombre)}</b><small>${dinero(precioDe(p))}${porKilo(p) ? " / kg" : ""}</small></button>`).join("")}</div>` : "";
+        zona.innerHTML = lista.length ? `<h3 class="ds-propios-titulo">Sin código de barras<small>${lista.length}</small></h3><div class="ds-propios">${lista.map((p, i) => `<button type="button" data-id="${esc(p.id)}" style="--i:${Math.min(i, 11)}"><span class="ds-mini">${fotoHtml(fotoConocida(p), p.nombre)}</span>${porKilo(p) ? "<em>kg</em>" : ""}<b>${esc(p.nombre)}</b><small>${dinero(precioDe(p))}</small></button>`).join("")}</div>` : "";
         completarFotos(zona, lista);
         zona.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
             const producto = productos.find(p => String(p.id) === b.dataset.id);
@@ -469,12 +469,13 @@
         let porPesos = false;
         const capa = document.createElement("div");
         capa.className = "ds-final ds-kilos";
-        capa.innerHTML = `<h3>${esc(p.nombre)}</h3><p>${dinero(precio)} el kilo</p>
+        capa.innerHTML = `<span class="ds-k-foto">${fotoHtml(fotoConocida(p), p.nombre)}</span>
+            <h3>${esc(p.nombre)}</h3><p class="ds-chip">${dinero(precio)} el kilo</p>
             <div class="ds-segmentos"><button type="button" data-modo="kilos" class="activo">Kilos</button><button type="button" data-modo="pesos">Pesos</button></div>
-            <input type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Cantidad">
+            <label class="ds-k-campo"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Cantidad"><em>kg</em></label>
             <div class="ds-atajos"></div>
-            <strong class="ds-resultado"></strong>
-            <button type="button" class="ds-primario" data-listo>Sumar</button>
+            <div class="ds-k-total"><span></span><strong class="ds-resultado"></strong></div>
+            <button type="button" class="ds-primario" data-listo>Sumar a la cuenta</button>
             <button type="button" class="ds-secundario" data-no>Cancelar</button>`;
         el("dsPantalla").appendChild(capa);
 
@@ -487,7 +488,9 @@
         };
         const refrescar = () => {
             const { kg, importe } = calcular();
-            capa.querySelector(".ds-resultado").textContent = porPesos ? `Son ${kilos(kg)}` : dinero(importe);
+            capa.querySelector(".ds-resultado").textContent = porPesos ? kilos(kg) : dinero(importe);
+            capa.querySelector(".ds-k-total span").textContent = porPesos ? "Hay que pesar" : "Importe";
+            capa.querySelector(".ds-k-campo").classList.toggle("pesos", porPesos);
         };
         const atajos = () => {
             const opciones = porPesos ? [["$20", 20], ["$50", 50], ["$100", 100]] : [["1/4", 0.25], ["1/2", 0.5], ["3/4", 0.75], ["1 kg", 1]];
@@ -567,6 +570,7 @@
         const piezas = cuenta.reduce((s, x) => s + x.cant, 0);
         zona.innerHTML = `${noEncontrado ? `<div class="ds-no-esta"><span>No tengo registrado <b>${esc(noEncontrado)}</b></span><button type="button" id="dsAgregarNuevo" class="ds-secundario">Agregarlo</button></div>` : ""}
             ${cuenta.length ? cuenta.map((x, i) => `<div class="ds-renglon">
+                    <span class="ds-mini">${fotoHtml(fotoConocida(productos.find(p => p.id === x.id) || {}), x.nombre)}</span>
                     <div class="ds-fila-info"><b>${esc(x.nombre)}</b><small>${x.kg ? `${kilos(x.kg)} × ${dinero(x.precio)}` : `${dinero(x.precio)} c/u`}</small></div>
                     <div class="ds-cantidad">${x.kg ? `<button type="button" data-menos="${i}" aria-label="Quitar">✕</button>` : `<button type="button" data-menos="${i}" aria-label="Quitar uno">−</button><strong>${x.cant}</strong><button type="button" data-sumar="${i}" aria-label="Poner uno más">+</button>`}</div>
                     <strong class="ds-importe">${dinero(importeDe(x))}</strong></div>`).join("")
@@ -589,7 +593,9 @@
         const piezas = cuenta.reduce((s, x) => s + x.cant, 0);
         const capa = document.createElement("div");
         capa.className = "ds-final";
-        capa.innerHTML = `<span>Total a pagar</span><strong>${dinero(totalCuenta())}</strong><p>${piezas} ${piezas === 1 ? "pieza" : "piezas"}</p>
+        capa.innerHTML = `<i class="ds-final-palomita"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>
+            <span>Total a pagar</span><strong>${dinero(totalCuenta())}</strong><p>${piezas} ${piezas === 1 ? "pieza" : "piezas"}</p>
+            <ul>${cuenta.map(x => `<li><span>${x.kg ? kilos(x.kg) : `${x.cant} ×`} ${esc(x.nombre)}</span><b>${dinero(importeDe(x))}</b></li>`).join("")}</ul>
             <button type="button" class="ds-primario" data-nueva>Nueva cuenta</button>
             <button type="button" class="ds-secundario" data-seguir>Seguir agregando</button>
             <small>Solo suma: no registra la venta ni descuenta existencias.</small>`;
@@ -690,7 +696,9 @@
         el("dsPantalla").innerHTML = `<header class="ds-cab"><h2>Mi mercancía</h2><p>Escanea cada producto. Si Nexo ya lo conoce, solo pones el precio.</p><div class="ds-numeros ds-claro" id="dsContadores"></div></header>
             ${cajaEscaner("Escanea o escribe el nombre", "dsEntrada")}
             <div id="dsSugerencias" class="ds-sugerencias" hidden></div>
-            ${modo === "solo" ? `<div class="ds-sin-codigo"><button type="button" id="dsNuevoPropio" class="ds-primario">+ Producto sin código</button><button type="button" id="dsEtiquetas" class="ds-secundario">Imprimir códigos</button></div>` : ""}
+            ${modo === "solo" ? `<div class="ds-sin-codigo">
+                <button type="button" id="dsNuevoPropio" class="ds-accion ds-accion-nuevo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><b>Producto sin código</b><small>Queso, a granel, lo que preparan</small></button>
+                <button type="button" id="dsEtiquetas" class="ds-accion"><i><svg viewBox="0 0 24 24"><path d="M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12"/></svg></i><b>Imprimir códigos</b><small>Para la báscula</small></button></div>` : ""}
             <section id="dsFicha"></section>
             <section class="ds-lista">
                 <div class="ds-lista-cab"><h3>Lo que ya tienes <small id="dsTotal"></small></h3>
@@ -838,7 +846,7 @@
             const lienzo = await dibujarHoja(etiquetas);
             const archivo = await new Promise(ok => lienzo.toBlob(ok, "image/png"));
             const url = lienzo.toDataURL("image/png");
-            capa.innerHTML = `<h3>Códigos para imprimir</h3><img src="${url}" alt="Hoja de códigos">
+            capa.innerHTML = `<h3>Códigos para imprimir</h3><p class="ds-chip">${etiquetas.length} ${etiquetas.length === 1 ? "código listo" : "códigos listos"}</p><img src="${url}" alt="Hoja de códigos">
                 <button type="button" class="ds-primario" data-compartir>Imprimir o compartir</button>
                 <button type="button" class="ds-secundario" data-no>Cerrar</button>`;
             cerrar();
