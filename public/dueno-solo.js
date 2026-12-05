@@ -8,12 +8,16 @@
    POST /ajustes-inventario). Las recargas son el modulo de siempre (dueno-recargas.js). */
 (function () {
     const LLAVE_HOY = "nexoMiMercanciaHoy";
+    // Que version le toca a esta sesion, para ponerla desde el primer instante al volver a abrir (dueno.html la lee en <head>).
+    const LLAVE_MODO = "nexoDuenoModo";
+    const LLAVE_NOMBRE = "nexoDuenoModoNombre";
     const MAXIMO_FILAS = 40;
 
     let activo = false;
     let modo = "solo"; // "solo" = Solo lo necesario; "vendedor" = Vender en Market
     let vista = "inicio";
     let productos = [];
+    let cargados = false; // todavia no llega la lista: no decir "0 productos"
     let porCodigo = new Map();
     let ficha = null; // { tipo: "existe" | "catalogo" | "nuevo", producto?, codigo, nombre, marca, catalogoMaestroId, foto }
     let guardando = false;
@@ -78,6 +82,7 @@
             if (!Array.isArray(lista)) return;
 
             productos = lista;
+            cargados = true;
             porCodigo = new Map();
             lista.forEach(p => {
                 [p.codigo, ...(Array.isArray(p.codigos_relacionados) ? p.codigos_relacionados.map(c => c.codigo) : [])].forEach(c => {
@@ -214,7 +219,7 @@
     async function pintarInicio() {
         const pantalla = el("dsPantalla");
         const acabando = productos.filter(p => Number(p.stock || 0) <= Number(p.stock_minimo == null ? 3 : p.stock_minimo)).length;
-        const sinProductos = productos.length === 0;
+        const sinProductos = cargados && productos.length === 0;
         const hoy = leerHoy();
 
         const tarjetas = [
@@ -225,7 +230,7 @@
         ];
 
         pantalla.innerHTML = `<div class="ds-hero"><h2>Hola, ${esc(nombreNegocio || "tu negocio")}</h2><p>Aquí tienes lo que necesitas, sin complicaciones.</p>
-                <div class="ds-numeros"><span>${productos.length} ${productos.length === 1 ? "producto" : "productos"}</span>${hoy ? `<span>${hoy} ${hoy === 1 ? "metido" : "metidos"} hoy</span>` : ""}</div></div>
+                <div class="ds-numeros">${cargados ? `<span>${productos.length} ${productos.length === 1 ? "producto" : "productos"}</span>` : ""}${hoy ? `<span>${hoy} ${hoy === 1 ? "metido" : "metidos"} hoy</span>` : ""}</div></div>
             ${sinProductos ? `<button type="button" class="ds-paso" data-ir="mercancia"><b>Empieza por aquí: mete tu mercancía</b><span>Pasa cada producto por la cámara y ponle su precio.</span></button>` : ""}
             <div class="ds-tarjetas">${tarjetas.map(t => `<button type="button" class="ds-tarjeta" data-ir="${t.id}"><span class="ds-icono">${icono(t.id === "acabando" ? "acabando" : t.id)}</span><span class="ds-t-cuerpo"><b>${esc(t.titulo)}</b><small>${esc(t.texto)}</small></span>${t.etiqueta ? `<em>${esc(t.etiqueta)}</em>` : ""}</button>`).join("")}</div>`;
 
@@ -734,7 +739,7 @@
             const r = await fetchAutenticado("/funciones-beta");
             const f = (r && r.funciones) || {};
             return f.solo_mostrador === true ? "solo" : f.vendedor_market === true ? "vendedor" : "";
-        } catch (error) { return ""; }
+        } catch (error) { return null; }
     }
 
     async function nombreDelNegocio() {
@@ -744,7 +749,20 @@
         } catch (error) { return ""; }
     }
 
-    async function activar(modoNuevo) {
+    function recordar(llave, valor) {
+        try { if (valor) localStorage.setItem(llave, valor); else localStorage.removeItem(llave); } catch (error) { /* sin almacenamiento */ }
+    }
+
+    function recordado(llave) {
+        try { return localStorage.getItem(llave) || ""; } catch (error) { return ""; }
+    }
+
+    // Quita lo que tapa la app de siempre mientras se averigua cual toca.
+    function soltarPantalla() {
+        document.documentElement.classList.remove("dueno-decidiendo");
+    }
+
+    function activar(modoNuevo) {
         if (activo) return;
         activo = true;
         modo = modoNuevo === "vendedor" ? "vendedor" : "solo";
@@ -754,24 +772,34 @@
         document.documentElement.classList.add("dueno-solo");
         document.documentElement.classList.toggle("dueno-solo-minimo", modo === "solo");
         el("dsRaiz").hidden = false;
+        recordar(LLAVE_MODO, modo);
 
-        nombreNegocio = await nombreDelNegocio();
-        await cargarProductos();
+        // Se pinta de inmediato; el nombre y los productos llegan despues y solo refrescan el Inicio.
+        nombreNegocio = recordado(LLAVE_NOMBRE);
         ir("inicio");
+        soltarPantalla();
+
+        Promise.all([nombreDelNegocio(), cargarProductos()]).then(([nombre]) => {
+            if (!activo) return;
+            if (nombre) { nombreNegocio = nombre; recordar(LLAVE_NOMBRE, nombre); }
+            if (vista === "inicio") { if (modo === "vendedor") pintarInicioVendedor(); else pintarInicio(); }
+        });
     }
 
     function desactivar() {
+        recordar(LLAVE_MODO, "");
+        recordar(LLAVE_NOMBRE, "");
+        document.documentElement.classList.remove("dueno-solo", "dueno-solo-minimo", "dueno-decidiendo");
         if (!activo) return;
         activo = false;
         detenerCamara();
-        document.documentElement.classList.remove("dueno-solo", "dueno-solo-minimo");
         const raiz = el("dsRaiz");
         if (raiz) raiz.hidden = true;
-        productos = []; porCodigo = new Map(); ficha = null; actual = null;
+        productos = []; cargados = false; porCodigo = new Map(); ficha = null; actual = null; nombreNegocio = "";
     }
 
     let revisando = false;
-    let ultimaSesion = false;
+    let confirmado = false; // ya contesto el servidor para esta sesion
 
     async function vigilar() {
         if (revisando) return;
@@ -780,16 +808,41 @@
         try {
             const hay = typeof haySesionActivaDueno === "function" && haySesionActivaDueno();
 
-            if (hay && !activo && (!ultimaSesion || !activo)) {
+            if (!hay) {
+                if (activo || recordado(LLAVE_MODO)) desactivar();
+                confirmado = false;
+            } else if (!activo || !confirmado) {
                 const encontrado = await revisarFuncion();
-                if (encontrado) await activar(encontrado);
-            } else if (!hay && activo) {
-                desactivar();
+                if (encontrado === null) return;
+                confirmado = true;
+                if (encontrado && activo && encontrado !== modo) desactivar();
+                if (encontrado) activar(encontrado);
+                else desactivar();
             }
-
-            ultimaSesion = hay;
-        } finally { revisando = false; }
+        } finally { revisando = false; soltarPantalla(); }
     }
+
+    function taparMientrasSeDecide() {
+        document.documentElement.classList.add("dueno-decidiendo");
+        setTimeout(soltarPantalla, 2500); // sin internet no se queda en blanco
+    }
+
+    // Al entrar (correo o PIN) se decide en ese momento, con la app de siempre tapada, en vez de esperar al siguiente repaso.
+    const mostrarAppDeSiempre = window.mostrarAppDueno;
+    if (typeof mostrarAppDeSiempre === "function") {
+        window.mostrarAppDueno = function (...args) {
+            const resultado = mostrarAppDeSiempre.apply(this, args);
+            confirmado = false; // puede ser otra cuenta: se vuelve a preguntar
+            if (!activo) taparMientrasSeDecide();
+            vigilar();
+            return resultado;
+        };
+    }
+
+    // Si la vez pasada era la version sencilla y la sesion sigue, se pone sin esperar al servidor.
+    if (typeof haySesionActivaDueno === "function" && haySesionActivaDueno() && recordado(LLAVE_MODO)) activar(recordado(LLAVE_MODO));
+    else if (recordado(LLAVE_MODO)) desactivar();
+    else if (typeof haySesionActivaDueno === "function" && haySesionActivaDueno()) { taparMientrasSeDecide(); vigilar(); }
 
     window.nexoDuenoSolo = { activo: () => activo, minimo: () => activo && modo === "solo", ir };
 
@@ -801,7 +854,7 @@
         // Si despues de ~2 minutos con sesion no hay funcion, se baja la frecuencia.
         if (intentos === 40) { clearInterval(reloj); setInterval(vigilar, 15000); }
     }, 3000);
-    setTimeout(vigilar, 800);
+    setTimeout(vigilar, 800); // por si la sesion queda lista despues
 
     // Cuando se cambia de tab "normal" desde la pestana Mas, la barra de abajo sencilla se queda; Inicio de la barra vuelve a nuestro Inicio.
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") vigilar(); });

@@ -2,6 +2,8 @@
 <html lang="es">
 
 <head>
+    <!-- Version sencilla recordada: se pone antes de pintar, para que la app de siempre no se asome. -->
+    <script>try { if (localStorage.getItem("nexoDuenoModo") === "solo") document.documentElement.classList.add("dueno-solo", "dueno-solo-minimo"); } catch (e) {}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f6f7fb">
@@ -30,13 +32,13 @@
     <link rel="stylesheet" href="dueno-exhibidores.css?v=exhibidores-20261108-04">
     <link rel="stylesheet" href="dueno-escaner.css?v=escanerpc-20261106-02">
     <link rel="stylesheet" href="dueno-recargas.css?v=recargas-20261106-03">
-    <link rel="stylesheet" href="dueno-solo.css?v=solo-20261204-01">
+    <link rel="stylesheet" href="dueno-solo.css?v=solo-20261204-02">
     <link rel="stylesheet" href="dueno-gafi.css?v=gafi-20261106-02">
     <link rel="stylesheet" href="dueno-venta-movil.css?v=ventamovil-20261104-13">
     <link rel="stylesheet" href="dueno-practica.css?v=practica-20261104-03">
     <link rel="stylesheet" href="dueno-tablet.css?v=tablet-20261107-04">
     <link rel="stylesheet" href="dueno-recibir-marca.css?v=rmarca-20261112-02">
-    <link rel="stylesheet" href="dueno-pedidos.css?v=pedidos-20261112-01">
+    <link rel="stylesheet" href="dueno-pedidos.css?v=pedidos-20261204-01">
     <link rel="stylesheet" href="dueno-agenda-pagos.css?v=agenda-20261111-01">
     <link rel="stylesheet" href="dueno-precios-lote.css?v=precios-20261113-01">
     <link rel="stylesheet" href="dueno-usuarios.css?v=usuarios-20261102-01">
@@ -838,7 +840,7 @@
     <script src="dueno-factura.js?v=factura-20261112-10"></script>
     <script src="dueno-escaner-pc.js?v=escanerpc-20261106-02"></script>
     <script src="dueno-recargas.js?v=wa-20261120-01"></script>
-    <script src="dueno-solo.js?v=solo-20261204-01"></script>
+    <script src="dueno-solo.js?v=solo-20261204-02"></script>
     <script src="dueno-barra.js?v=barra-20261106-01"></script>
     <script src="dueno-caja-aviso.js?v=cajaaviso-20261203-01"></script>
     <script src="dueno-venta-completa.js?v=ventacompleta-20261106-01"></script>

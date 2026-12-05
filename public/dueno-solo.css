@@ -151,9 +151,10 @@ html.dueno-solo-minimo #duenoNexoBurbuja { display: none !important; }
 
 /* Movimiento: las secciones se deslizan, las tarjetas y renglones entran uno tras otro y los botones se hunden al tocarlos.
    Las animaciones usan "backwards" para no dejar transform puesto al terminar (romperia las pantallas fijas de adentro). */
-html.dueno-solo-minimo .ds-entra-der { animation: ds-desde-der .28s cubic-bezier(.2, .8, .25, 1) backwards; }
-html.dueno-solo-minimo .ds-entra-izq { animation: ds-desde-izq .28s cubic-bezier(.2, .8, .25, 1) backwards; }
+html.dueno-solo-minimo .ds-entra-der > * { animation: ds-desde-der .28s cubic-bezier(.2, .8, .25, 1) backwards; }
+html.dueno-solo-minimo .ds-entra-izq > * { animation: ds-desde-izq .28s cubic-bezier(.2, .8, .25, 1) backwards; }
 @keyframes ds-desde-der { from { opacity: 0; transform: translateX(34px); } }
+@keyframes ds-desliza { from { transform: translateX(100%); } }
 @keyframes ds-desde-izq { from { opacity: 0; transform: translateX(-34px); } }
 @keyframes ds-sube { from { opacity: 0; transform: translateY(16px); } }
 @keyframes ds-aparece { from { opacity: 0; transform: scale(.94); } }
@@ -170,8 +171,15 @@ html.dueno-solo-minimo .ds-nav button { transition: color .2s, background-color 
 html.dueno-solo-minimo .ds-nav button.activo svg { animation: ds-brinca .35s ease-out; }
 html.dueno-solo-minimo :is(.ds-tarjeta, .ds-paso, .ds-fila, .ds-primario, .ds-secundario, .ds-btn-camara, .ds-filtros button, .dueno-categoria-row) { transition: transform .12s ease-out, background-color .2s, border-color .2s; }
 html.dueno-solo-minimo :is(.ds-tarjeta, .ds-paso, .ds-fila, .ds-primario, .ds-secundario, .ds-btn-camara, .ds-filtros button, .dueno-categoria-row, .ds-nav button):active { transform: scale(.96); }
-html.dueno-solo-minimo .drc-capa.abierta { animation: ds-desde-der .3s cubic-bezier(.2, .8, .25, 1) backwards; }
+html.dueno-solo-minimo .drc-capa.abierta { animation: ds-desliza .3s cubic-bezier(.2, .8, .25, 1) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
     html.dueno-solo-minimo * { animation: none !important; transition: none !important; }
 }
+
+/* En la version sencilla, de la app de siempre solo se ve "Mas": lo demas no se asoma detras ni al abrir. */
+html.dueno-solo-minimo main.dueno-app:not(#duenoMas),
+html.dueno-solo-minimo #duenoTabs { display: none !important; }
+html.dueno-decidiendo main.dueno-app,
+html.dueno-decidiendo #duenoTabs,
+html.dueno-decidiendo #duenoNexoBurbuja { visibility: hidden !important; }
