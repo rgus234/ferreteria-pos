@@ -82,6 +82,41 @@
             await cargar();
         },
 
+        // Dentro del lugar: corregir su nombre o borrarlo (los productos no se borran)
+        pintarOpciones(nodo, { renombrado, borrado }) {
+            const l = actual();
+            if (!l) return;
+            nodo.innerHTML = `<div class="dlu-opciones"><button type="button" data-nombre-cambiar>Cambiar nombre</button><button type="button" class="dlu-borrar" data-borrar>Borrar lugar</button></div><p class="dlu-error" hidden></p>`;
+            const error = nodo.querySelector(".dlu-error");
+            const fallo = x => { error.textContent = x.message || "No se pudo. Revisa tu internet."; error.hidden = false; };
+
+            nodo.querySelector("[data-nombre-cambiar]").addEventListener("click", () => {
+                nodo.innerHTML = `<div class="dlu-renombrar"><input autocomplete="off" maxlength="60" value="${esc(l.nombre)}" aria-label="Nombre del lugar"><button type="button">Guardar</button></div><p class="dlu-error" hidden></p>`;
+                const campo = nodo.querySelector("input"), aviso = nodo.querySelector(".dlu-error");
+                const guardar = async () => {
+                    try {
+                        await pedir(`/lugares/${l.id}`, { method: "PATCH", body: JSON.stringify({ nombre: campo.value }) });
+                        await cargar();
+                        renombrado();
+                    } catch (x) { aviso.textContent = x.message || "No se pudo. Revisa tu internet."; aviso.hidden = false; }
+                };
+                nodo.querySelector("button").addEventListener("click", guardar);
+                campo.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); guardar(); } });
+                campo.focus();
+            });
+
+            const borrar = nodo.querySelector("[data-borrar]");
+            borrar.addEventListener("click", async () => {
+                if (borrar.dataset.seguro !== "si") { borrar.dataset.seguro = "si"; borrar.textContent = "¿Borrar? Toca otra vez"; return; }
+                try {
+                    await pedir(`/lugares/${l.id}`, { method: "DELETE" });
+                    elegir(0);
+                    await cargar();
+                    borrado();
+                } catch (x) { fallo(x); }
+            });
+        },
+
         // En la ficha de un producto que ya tienes: donde esta, y quitarlo de un lugar si se anoto mal.
         pintarEnFicha(nodo, productoId) {
             const donde = lugares.filter(l => l.productos.includes(Number(productoId)));
@@ -115,6 +150,12 @@
 .dlu-volver{width:auto;margin:0 0 8px;padding:8px 14px;border:0;border-radius:999px;background:rgba(47,116,255,.16);color:#2f74ff;font-size:14px;font-weight:800}
 .dlu-termine{width:100%;margin:16px 0 8px;padding:16px;border:0;border-radius:18px;background:linear-gradient(135deg,#2563ff,#14b8a6);color:#fff;font-size:17px;font-weight:800}
 .dlu-cargando{opacity:.65}
+.dlu-opciones,.dlu-renombrar{display:flex;gap:8px;margin:10px 0 0}
+.dlu-opciones button{width:auto;margin:0;padding:8px 13px;border:1px solid var(--line,#e6eaf1);border-radius:999px;background:transparent;color:inherit;font-size:13px;font-weight:700;opacity:.85}
+.dlu-opciones .dlu-borrar{color:#ef4444}
+.dlu-renombrar input{flex:1;min-width:0;margin:0;padding:11px 13px;border:1px solid var(--line,#cbd5e1);border-radius:13px;background:transparent;color:inherit;font-size:16px}
+.dlu-renombrar button{flex:none;width:auto;margin:0;padding:11px 15px;border:0;border-radius:13px;background:#2563ff;color:#fff;font-weight:800}
+.dlu-error{color:#ef4444;font-weight:700;font-size:13px}
 .dlu-tipos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .dlu-tipos button{flex:1 0 auto;width:auto;margin:0;padding:10px 12px;border:1px solid var(--line,#e6eaf1);border-radius:12px;background:transparent;color:inherit;font-weight:700}
 .dlu-tipos button.activo{border-color:transparent;background:#2563ff;color:#fff}

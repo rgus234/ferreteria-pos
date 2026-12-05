@@ -79,6 +79,43 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         }
     });
 
+    app.patch("/lugares/:id", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocioId = await tienda(req, res);
+            if (!negocioId) return;
+            const nombre = String(req.body?.nombre || "").trim().replace(/\s+/g, " ").slice(0, 60);
+            if (!nombre) { res.status(400).json({ ok: false, error: "Escribe el nombre del lugar." }); return; }
+            const r = await pool.query(`UPDATE public.tienda_lugares SET nombre = $3 WHERE id = $1 AND negocio_id = $2`, [numero(req.params.id), negocioId, nombre]);
+            if (!r.rowCount) { res.status(404).json({ ok: false, error: "Ese lugar ya no está." }); return; }
+            res.json({ ok: true });
+        } catch (error) {
+            if (error.code === "23505") { res.status(409).json({ ok: false, error: "Ya hay un lugar con ese nombre." }); return; }
+            responderError(res, error);
+        }
+    });
+
+    // Borra solo el lugar, nunca los productos. Un empleado solo puede borrar uno vacio (el que creo por error).
+    app.delete("/lugares/:id", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocioId = await tienda(req, res);
+            if (!negocioId) return;
+            const lugar = (await pool.query(
+                `SELECT l.id, (SELECT COUNT(*)::int FROM public.tienda_lugar_productos p WHERE p.lugar_id = l.id) AS cuantos
+                 FROM public.tienda_lugares l WHERE l.id = $1 AND l.negocio_id = $2`,
+                [numero(req.params.id), negocioId]
+            )).rows[0];
+            if (!lugar) { res.status(404).json({ ok: false, error: "Ese lugar ya no está." }); return; }
+            if (lugar.cuantos && req.equipoMiembro && req.equipoMiembro.rol !== "encargado") {
+                res.status(403).json({ ok: false, error: "Ya tiene productos: pide al encargado o al dueño que lo borre." });
+                return;
+            }
+            await pool.query(`DELETE FROM public.tienda_lugares WHERE id = $1`, [lugar.id]);
+            res.json({ ok: true });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
     app.post("/lugares/:id/productos", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocioId = await tienda(req, res);

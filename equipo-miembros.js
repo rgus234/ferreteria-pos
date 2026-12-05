@@ -16,7 +16,8 @@ const RUTAS_EMPLEADO = [
     ["PATCH", /^\/productos\/\d+\/edicion-rapida$/],
     ["GET", /^\/lugares$/],
     ["POST", /^\/lugares(\/\d+\/productos)?$/],
-    ["DELETE", /^\/lugares\/\d+\/productos\/\d+$/]
+    ["DELETE", /^\/lugares\/\d+(\/productos\/\d+)?$/],
+    ["PATCH", /^\/lugares\/\d+$/]
 ];
 const RUTAS_ENCARGADO = [["GET", /^\/equipo-miembros$/], ["POST", /^\/equipo-miembros\/\d+$/]];
 

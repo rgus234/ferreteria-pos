@@ -737,7 +737,7 @@
                 <button type="button" id="dsNuevoPropio" class="ds-accion ds-accion-nuevo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><b>Producto sin código</b><small>Queso, a granel, lo que preparan</small></button>
                 <button type="button" id="dsEtiquetas" class="ds-accion"><i><svg viewBox="0 0 24 24"><path d="M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12"/></svg></i><b>Imprimir códigos</b><small>Para la báscula</small></button></div>` : ""}`;
 
-        el("dsPantalla").innerHTML = `<header class="ds-cab">${regresar}<h2>${esc(titulo)}</h2><p>${texto}</p><div class="ds-numeros ds-claro" id="dsContadores"></div></header>
+        el("dsPantalla").innerHTML = `<header class="ds-cab">${regresar}<h2>${esc(titulo)}</h2><p>${texto}</p><div class="ds-numeros ds-claro" id="dsContadores"></div>${enLugar ? `<div id="dsLugarOpciones"></div>` : ""}</header>
             ${escaner}
             <section id="dsFicha"></section>
             <section class="ds-lista">
@@ -753,6 +753,7 @@
             enlazarCamara(codigo => { entrada.value = ""; alEscanear(codigo); });
             entrada.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = entrada.value; entrada.value = ""; alEscanear(t); } });
         }
+        if (enLugar) window.nexoLugares.pintarOpciones(el("dsLugarOpciones"), { renombrado: () => abrirSeccion("lugar"), borrado: () => abrirSeccion("lugares") });
         el("dsVolver")?.addEventListener("click", () => abrirSeccion("lugares"));
         el("dsTermine")?.addEventListener("click", () => {
             const n = window.nexoLugares.productos().length;
@@ -807,7 +808,7 @@
         if (!zona) return;
 
         if (!ficha) {
-            zona.innerHTML = productos.length ? "" : `<div class="ds-vacio ds-inicial"><h3>Empecemos con tu primer producto</h3><p>Toma cualquier producto de tu tienda y pásalo por la cámara. Nexo busca su nombre y su foto; tú solo le pones el precio.</p></div>`;
+            zona.innerHTML = productos.length || seccion === "lugar" ? "" : `<div class="ds-vacio ds-inicial"><h3>Empecemos con tu primer producto</h3><p>Toma cualquier producto de tu tienda y pásalo por la cámara. Nexo busca su nombre y su foto; tú solo le pones el precio.</p></div>`;
             return;
         }
 
