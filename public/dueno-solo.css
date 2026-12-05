@@ -329,3 +329,4 @@ html.dueno-solo-minimo #duenoMas { min-height: 100dvh; }
 .ds-propios .ds-mini > * { font-size: 34px; }
 .ds-propios .ds-mini > img { font-size: 0; }
 .ds-propios .ds-mini > :not(img) { display: grid; place-items: center; width: 100%; height: 100%; }
+:root.oscuro.dueno-solo-minimo #duenoMas .dueno-categoria-row :is(strong, b) { color: var(--text, #f1f5f9); }

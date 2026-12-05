@@ -199,6 +199,10 @@
     }
 
     function ir(destino) {
+        if (destino === "equipo") {
+            window.nexoEquipoUi?.abrirLista((ruta, opciones) => llamar(ruta, opciones));
+            return;
+        }
         detenerCamara();
 
         if (destino === "recargas") {
@@ -258,12 +262,14 @@
         const acabando = productos.filter(seAcaba).length;
         const sinProductos = cargados && productos.length === 0;
         const hoy = leerHoy();
+        const administra = modo === "solo" && window.nexoEquipoPuedeAdministrar?.();
 
         const tarjetas = [
             { id: "mostrador", titulo: "Mostrador de precios", texto: "Escaneas y ves el precio en grande." },
             { id: "mercancia", titulo: "Meter mi mercancía", texto: "Escaneas y solo le pones el precio." },
             { id: "recargas", titulo: "Recargas y servicios", texto: "Tiempo aire, luz y tarjetas de regalo." },
-            { id: "acabando", titulo: "Se está acabando", texto: "Lo que conviene pedir.", etiqueta: acabando ? `${acabando} por pedir` : "" }
+            { id: "acabando", titulo: "Se está acabando", texto: "Lo que conviene pedir.", etiqueta: acabando ? `${acabando} por pedir` : "" },
+            ...(administra ? [{ id: "equipo", titulo: "Mi equipo", texto: "Aprueba a quien pide entrar y sus horarios." }] : [])
         ];
 
         pantalla.innerHTML = `<div class="ds-hero"><h2>Hola, ${esc(nombreNegocio || "tu negocio")}</h2><p>Aquí tienes lo que necesitas, sin complicaciones.</p>

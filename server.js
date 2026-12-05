@@ -1854,6 +1854,9 @@ async function requerirDispositivoVinculado(req, res, next) {
 // Si ninguno es valido, la ruta nunca llega a tocar datos de ningun
 // negocio.
 async function requerirAccesoNegocio(req, res, next) {
+    // Celular de un empleado con su propio acceso (solo las rutas permitidas): ver equipo-miembros.js
+    if (req.headers["x-equipo-token"]) return require("./equipo-miembros").autorizar(pool, req, res, next);
+
     const tokenDispositivo = limpiarTexto(req.headers["x-dispositivo-token"], 200);
     const encabezadoAuth = req.headers.authorization || "";
     const tokenCuenta = encabezadoAuth.startsWith("Bearer ") ? encabezadoAuth.slice(7).trim() : "";

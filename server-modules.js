@@ -213,6 +213,7 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
     cargarModuloPOS("enlazar el celular con QR", () => {
         require("./enlace-celular-server")(app, pool, requerirAccesoNegocio);
         require("./equipo-invitacion-server")(app, pool, requerirAccesoNegocio);
+        require("./equipo-miembros").rutas(app, pool, requerirAccesoNegocio);
     });
 
     cargarModuloPOS("funciones nuevas (beta) por negocio", () => {

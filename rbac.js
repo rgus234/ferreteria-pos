@@ -120,6 +120,11 @@ async function permisosDeMiembro(personaId, negocioId) {
 // identificado -- el status quo de hoy). rol === "customer" cuando hay
 // una persona logueada pero sin membresia en el negocio consultado.
 async function resolverIdentidadNexo(req, negocioIdExplicito) {
+    // Empleado con acceso propio desde su celular: nunca es "owner"
+    if (req.equipoMiembro) {
+        return { rol: "employee", negocioId: req.negocioDispositivo.negocio_id, permisos: { ver_inventario: true, modificar_inventario: true, hacer_ventas: true } };
+    }
+
     if (req.negocioAutenticado) {
         const negocioId = req.negocioAutenticado.negocio_id;
 

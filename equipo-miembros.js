@@ -1,0 +1,236 @@
+// Equipo de una tienda (por ahora La Rinconada): cada empleado crea su perfil desde su celular y el dueño o el encargado lo aprueba.
+//
+// Seguridad: NO se usa el "equipo vinculado" de la caja, que confia en el x-empleado-id que mande el celular. Aqui cada celular
+// tiene su propio token ligado a UNA persona, no sirve hasta que lo aprueban, y solo puede llamar las rutas de la lista de abajo
+// (todo lo demas se niega). Dar de baja a alguien corta el acceso en el siguiente toque.
+const crypto = require("crypto");
+const { responderError } = require("./error-utils");
+
+const RUTAS_EMPLEADO = [
+    ["GET", /^\/(productos|funciones-beta|negocio-actual|etiquetas-codigos-propios|explorar-nexo\/buscar)$/],
+    ["GET", /^\/(explorar-nexo\/foto|fotos-producto-existe)\/[^/]+$/],
+    ["GET", /^\/recargas\/(modo|saldo|productos|historial|\d+)$/],
+    ["POST", /^\/(agregar-producto|ajustes-inventario|recargas\/recargar|recargas\/pagar)$/],
+    ["POST", /^\/productos\/\d+\/generar-codigo$/],
+    ["POST", /^\/fotos-producto\/[^/]+\/principal$/],
+    ["PATCH", /^\/productos\/\d+\/edicion-rapida$/]
+];
+const RUTAS_ENCARGADO = [["GET", /^\/equipo-miembros$/], ["POST", /^\/equipo-miembros\/\d+$/]];
+
+const sha256 = v => crypto.createHash("sha256").update(String(v)).digest("hex");
+const hashPin = (pin, sal = crypto.randomBytes(16).toString("hex")) => `${sal}:${crypto.scryptSync(String(pin), sal, 32).toString("hex")}`;
+const pinCorrecto = (pin, guardado) => {
+    const [sal] = String(guardado).split(":");
+    const a = Buffer.from(hashPin(pin, sal)), b = Buffer.from(String(guardado));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+function limitador(maximo, ventanaMs) {
+    const marcas = new Map();
+    return clave => {
+        const ahora = Date.now();
+        const lista = (marcas.get(clave) || []).filter(t => ahora - t < ventanaMs);
+        if (lista.length >= maximo) { marcas.set(clave, lista); return false; }
+        marcas.set(clave, [...lista, ahora]);
+        return true;
+    };
+}
+
+let tablaLista = false;
+async function asegurarTabla(pool) {
+    if (tablaLista) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS public.equipo_miembros (
+        id SERIAL PRIMARY KEY,
+        negocio_id INTEGER NOT NULL REFERENCES public.negocios(id) ON DELETE CASCADE,
+        nombre TEXT NOT NULL,
+        telefono TEXT NOT NULL DEFAULT '',
+        area TEXT NOT NULL DEFAULT '',
+        horario JSONB NOT NULL DEFAULT '{}'::jsonb,
+        foto TEXT,
+        pin_hash TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        estado TEXT NOT NULL DEFAULT 'pendiente',
+        rol TEXT NOT NULL DEFAULT 'empleado',
+        creado_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        aprobado_at TIMESTAMPTZ
+    )`);
+    tablaLista = true;
+}
+
+// Dias 0 (domingo) a 6; solo se guardan los que trabaja, con hora de entrada y de salida.
+function horarioLimpio(horario) {
+    const hora = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || ""));
+    const limpio = {};
+    for (let dia = 0; dia < 7; dia++) {
+        const d = horario?.[dia];
+        if (d && hora(d.de) && hora(d.a)) limpio[dia] = { de: d.de, a: d.a };
+    }
+    return limpio;
+}
+
+async function miembroDeToken(pool, token) {
+    if (!/^[a-f0-9]{64}$/.test(String(token || ""))) return null;
+    await asegurarTabla(pool);
+    return (await pool.query(
+        `SELECT m.*, n.slug, n.nombre AS negocio_nombre FROM public.equipo_miembros m JOIN public.negocios n ON n.id = m.negocio_id WHERE m.token_hash = $1`,
+        [sha256(token)]
+    )).rows[0] || null;
+}
+
+// Lo llama requerirAccesoNegocio cuando la peticion trae x-equipo-token.
+async function autorizar(pool, req, res, next) {
+    try {
+        const miembro = await miembroDeToken(pool, req.headers["x-equipo-token"]);
+
+        if (!miembro || miembro.estado !== "activo") {
+            res.status(401).json({ ok: false, error: "Tu acceso a la tienda ya no está activo." });
+            return;
+        }
+
+        const permitidas = miembro.rol === "encargado" ? [...RUTAS_EMPLEADO, ...RUTAS_ENCARGADO] : RUTAS_EMPLEADO;
+        if (!permitidas.some(([metodo, patron]) => metodo === req.method && patron.test(req.path))) {
+            res.status(403).json({ ok: false, error: "Tu cuenta no tiene permiso para esto." });
+            return;
+        }
+
+        delete req.headers["x-empleado-id"];
+        delete req.headers["x-dispositivo-token"];
+        delete req.headers.authorization;
+        req.equipoMiembro = { id: miembro.id, nombre: miembro.nombre, rol: miembro.rol };
+        req.negocioDispositivo = { negocio_id: miembro.negocio_id, dispositivo_id: null, slug: miembro.slug, nombre: miembro.negocio_nombre };
+        next();
+    } catch (error) {
+        responderError(res, error);
+    }
+}
+
+function rutas(app, pool, requerirAccesoNegocio) {
+    const { resolverIdentidadNexo } = require("./rbac");
+    const puedeSolicitar = limitador(10, 10 * 60 * 1000);
+    const puedeProbarPin = limitador(8, 5 * 60 * 1000);
+
+    app.post("/unirse/solicitud", async (req, res) => {
+        try {
+            const b = req.body || {};
+            const nombre = String(b.nombre || "").trim().slice(0, 80);
+            const pin = String(b.pin || "");
+            const horario = horarioLimpio(b.horario);
+            const foto = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(b.foto || "")) && b.foto.length < 200000 ? b.foto : null;
+
+            if (!nombre) { res.status(400).json({ ok: false, error: "Escribe tu nombre." }); return; }
+            if (!/^\d{4}$/.test(pin)) { res.status(400).json({ ok: false, error: "El PIN son 4 números." }); return; }
+            if (!Object.keys(horario).length) { res.status(400).json({ ok: false, error: "Marca al menos un día con su horario." }); return; }
+            if (!puedeSolicitar(req.ip)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+
+            const codigo = String(b.invitacion || "");
+            const tienda = /^[a-f0-9]{24}$/.test(codigo)
+                ? (await pool.query(`SELECT negocio_id FROM public.equipo_invitaciones WHERE codigo = $1`, [codigo])).rows[0]
+                : null;
+            if (!tienda) { res.status(404).json({ ok: false, error: "Esta invitación ya no sirve. Pide el código nuevo en la tienda." }); return; }
+
+            await asegurarTabla(pool);
+            const pendientes = (await pool.query(`SELECT COUNT(*)::int AS n FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'pendiente'`, [tienda.negocio_id])).rows[0].n;
+            if (pendientes >= 30) { res.status(429).json({ ok: false, error: "Hay demasiadas solicitudes pendientes. Avisa en la tienda." }); return; }
+
+            const token = crypto.randomBytes(32).toString("hex");
+            await pool.query(
+                `INSERT INTO public.equipo_miembros (negocio_id, nombre, telefono, area, horario, foto, pin_hash, token_hash)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [tienda.negocio_id, nombre, String(b.telefono || "").trim().slice(0, 30), String(b.area || "").trim().slice(0, 40), JSON.stringify(horario), foto, hashPin(pin), sha256(token)]
+            );
+            res.json({ ok: true, token });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    app.get("/unirse/estado", async (req, res) => {
+        try {
+            const m = await miembroDeToken(pool, req.headers["x-equipo-token"]);
+            if (!m) { res.status(404).json({ ok: false, error: "No encontramos tu solicitud." }); return; }
+            res.json({ ok: true, estado: m.estado, nombre: m.nombre, rol: m.rol, negocio: m.negocio_nombre });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    app.post("/unirse/entrar", async (req, res) => {
+        try {
+            const m = await miembroDeToken(pool, req.headers["x-equipo-token"]);
+            if (!m || m.estado !== "activo") { res.status(401).json({ ok: false, error: "Tu acceso a la tienda ya no está activo." }); return; }
+            if (!puedeProbarPin(m.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+            if (!pinCorrecto(req.body?.pin, m.pin_hash)) { res.status(400).json({ ok: false, error: "PIN incorrecto" }); return; }
+            res.json({ ok: true, rol: m.rol });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    // Quien administra: el dueño (todo) o un encargado (empleados, no otros encargados).
+    async function administrador(req, res) {
+        if (req.equipoMiembro) return "encargado"; // autorizar() ya solo deja pasar aqui a encargados
+        const identidad = await resolverIdentidadNexo(req);
+        if (identidad.rol === "owner" || identidad.permisos === null) return "dueno";
+        res.status(403).json({ ok: false, error: "Solo el dueño o el encargado pueden ver el equipo." });
+        return null;
+    }
+
+    const negocioDe = req => req.negocioDispositivo?.negocio_id ?? req.negocioAutenticado?.negocio_id;
+
+    app.get("/equipo-miembros", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const quien = await administrador(req, res);
+            if (!quien) return;
+            await asegurarTabla(pool);
+            const miembros = (await pool.query(
+                `SELECT id, nombre, telefono, area, horario, foto, estado, rol FROM public.equipo_miembros
+                 WHERE negocio_id = $1 AND estado IN ('pendiente', 'activo') ORDER BY (estado = 'pendiente') DESC, nombre`,
+                [negocioDe(req)]
+            )).rows;
+            res.json({ ok: true, quien, yo: req.equipoMiembro?.id || null, miembros });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    app.post("/equipo-miembros/:id", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const quien = await administrador(req, res);
+            if (!quien) return;
+            await asegurarTabla(pool);
+
+            const id = Number(req.params.id) || 0;
+            const actual = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2`, [id, negocioDe(req)])).rows[0];
+            if (!actual) { res.status(404).json({ ok: false, error: "Esa persona ya no está." }); return; }
+
+            const accion = String(req.body?.accion || "");
+            const rol = ["empleado", "encargado"].includes(req.body?.rol) ? req.body.rol : actual.rol;
+            // Un encargado no se toca a si mismo ni a otros encargados, ni nombra encargados
+            if (quien === "encargado" && (actual.rol === "encargado" || rol === "encargado")) {
+                res.status(403).json({ ok: false, error: "Solo el dueño puede nombrar o quitar encargados." });
+                return;
+            }
+
+            if (accion === "aprobar" || accion === "guardar") {
+                const horario = req.body?.horario ? horarioLimpio(req.body.horario) : actual.horario;
+                await pool.query(
+                    `UPDATE public.equipo_miembros SET rol = $2, horario = $3,
+                        estado = CASE WHEN $4::boolean THEN 'activo' ELSE estado END,
+                        aprobado_at = CASE WHEN $4::boolean THEN NOW() ELSE aprobado_at END
+                     WHERE id = $1`,
+                    [id, rol, JSON.stringify(horario), accion === "aprobar"]
+                );
+            } else if (accion === "rechazar" || accion === "baja") {
+                await pool.query(`UPDATE public.equipo_miembros SET estado = $2 WHERE id = $1`, [id, accion === "baja" ? "baja" : "rechazado"]);
+            } else {
+                res.status(400).json({ ok: false, error: "No sé qué hacer con esa solicitud." });
+                return;
+            }
+            res.json({ ok: true });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+}
+
+module.exports = { autorizar, rutas, horarioLimpio };

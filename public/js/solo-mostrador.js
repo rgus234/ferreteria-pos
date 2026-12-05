@@ -52,7 +52,7 @@
             { icono: ICONOS.recargas, titulo: "Recargas y servicios", texto: "Tiempo aire, luz, teléfono y tarjetas de regalo.", accion: "recargas" },
             { icono: ICONOS.proveedores, titulo: "Mis proveedores", texto: "A quién le compras y cuándo viene.", accion: "proveedores" },
             { icono: ICONOS.acabando, titulo: "Se está acabando", texto: "Lo que ya casi no tienes y conviene pedir.", accion: "acabando", etiqueta: numeros && numeros.acabando ? `${numeros.acabando} por pedir` : "" },
-            { icono: ICONOS.equipo, titulo: "Invitar a mi equipo", texto: "Tus empleados escanean un código y ponen Nexo en su celular.", accion: "equipo" }
+            { icono: ICONOS.equipo, titulo: "Mi equipo", texto: "Invita con un código y aprueba quién entra.", accion: "equipo" }
         ];
 
         raiz.innerHTML = `<div class="si-shell">
@@ -86,6 +86,7 @@
             <p style="margin:8px 0 14px;color:#64748b">Que cada quien lo escanee con la <b>cámara de su celular</b>.</p>
             <div data-qr style="display:grid;place-items:center;min-height:260px">Preparando el código…</div>
             <p style="margin:12px 0 16px;color:#64748b;font-size:13px">El código no da acceso a tus productos ni a tus ventas: solo identifica a tu tienda.</p>
+            <button type="button" data-equipo style="display:block;width:100%;margin-bottom:10px;padding:13px;border:0;border-radius:12px;background:#0f2a4a;color:#fff;font-weight:800;cursor:pointer">Ver mi equipo y solicitudes</button>
             <button type="button" data-nuevo style="margin-right:8px;padding:11px 16px;border:0;border-radius:12px;background:#eef2f7;color:#0f172a;font-weight:700;cursor:pointer">Cambiar código</button>
             <button type="button" data-cerrar style="padding:11px 22px;border:0;border-radius:12px;background:#2563ff;color:#fff;font-weight:800;cursor:pointer">Listo</button></div>`;
         document.body.appendChild(capa);
@@ -103,6 +104,15 @@
         };
 
         capa.querySelector("[data-cerrar]").addEventListener("click", () => capa.remove());
+        capa.querySelector("[data-equipo]").addEventListener("click", () => {
+            capa.remove();
+            window.nexoEquipoUi.abrirLista(async (ruta, opciones) => {
+                const r = await fetch(ruta, opciones);
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(d.error || "No se pudo cargar el equipo.");
+                return d;
+            });
+        });
         capa.querySelector("[data-nuevo]").addEventListener("click", () => pedir(true));
         await pedir(false);
     }

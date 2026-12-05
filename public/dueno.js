@@ -94,7 +94,7 @@ function limpiarEmpleadoActivo() {
 // abrir la app: o bien la de siempre (cuenta con Bearer), o bien un
 // celular ya vinculado con un empleado ya elegido por PIN.
 function haySesionActivaDueno() {
-    return Boolean(tokenGuardado()) || Boolean(dispositivoTokenGuardado() && empleadoActivoGuardado());
+    return Boolean(tokenGuardado()) || Boolean(dispositivoTokenGuardado() && empleadoActivoGuardado()) || Boolean(window.nexoEquipoSesion?.());
 }
 
 // Punto de entrada por defecto cuando no hay sesion -- la mayoria de
@@ -164,8 +164,12 @@ async function fetchAutenticado(url, opciones = {}) {
     const empleadoActivo = empleadoActivoGuardado();
     const enModoDispositivo = Boolean(dispositivoToken && empleadoActivo);
 
+    const equipoToken = window.nexoEquipoSesion?.() || "";
+
     const headersSesion =
-    enModoDispositivo
+    equipoToken
+        ? { "x-equipo-token": equipoToken }
+        : enModoDispositivo
         ? { "x-dispositivo-token": dispositivoToken, "x-empleado-id": String(empleadoActivo.id) }
         : { Authorization: `Bearer ${tokenGuardado()}` };
 
@@ -179,7 +183,10 @@ async function fetchAutenticado(url, opciones = {}) {
     });
 
     if (respuesta.status === 401) {
-        if (enModoDispositivo) {
+        if (equipoToken) {
+            // Lo dieron de baja: al recargar se vuelve a preguntar su estado
+            window.nexoEquipoSalir();
+        } else if (enModoDispositivo) {
             // El PIN de este empleado dejo de ser valido (se dio de baja,
             // le cambiaron el PIN) -- nunca el celular entero, solo se
             // regresa al selector de perfiles, no al login completo.
@@ -5301,6 +5308,8 @@ function renderCategoriasMasDueno() {
     const categorias =
     CATEGORIAS_MAS_DUENO.filter(categoria => {
         if (soloLoNecesario && !DUENO_MAS_SOLO_LO_NECESARIO.has(categoria.id)) return false;
+        // Empleado con su propio celular: nada de la cuenta del dueño
+        if (window.nexoEquipoSesion?.() && !["apariencia", "ayuda"].includes(categoria.id)) return false;
         // Un empleado solo ve lo suyo (notificaciones, apariencia, ayuda y
         // cambiar de usuario) -- lo demas es de la cuenta del dueño.
         if (esEmpleado && !DUENO_MAS_PARA_EMPLEADO.has(categoria.id)) return false;
