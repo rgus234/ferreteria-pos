@@ -235,7 +235,7 @@
 
         if (destino === "inicio") { if (modo === "vendedor") pintarInicioVendedor(); else pintarInicio(); }
         if (destino === "mostrador") pintarMostrador();
-        if (destino === "mercancia") pintarMercancia();
+        if (destino === "mercancia") { seccion = conLugares() ? (filtroAcabando ? "todos" : "lugares") : ""; pintarMercancia(); }
     }
 
     // Las secciones entran desde el lado hacia donde se mueve la barra de abajo.
@@ -290,7 +290,6 @@
     }
 
     let filtroAcabando = false;
-    let filtroLugar = false;
 
     // ---------------------------------------------------------------------
     // Inicio del vendedor de Market: los pasos para publicar la tienda
@@ -704,60 +703,103 @@
     // ---------------------------------------------------------------------
     // Mi mercancia
     // ---------------------------------------------------------------------
+    // En "solo lo necesario" Mercancia tiene tres pantallas: los lugares, un lugar (escanear) y todos los productos.
+    // El vendedor de Market no usa lugares: conserva la pantalla de siempre (seccion "").
+    let seccion = "";
+    let codigoPendiente = "";
+
+    const conLugares = () => modo === "solo" && Boolean(window.nexoLugares);
+
+    function abrirSeccion(nueva) {
+        detenerCamara();
+        seccion = nueva;
+        if (nueva !== "todos") filtroAcabando = false;
+        pintarMercancia();
+        el("dsPantalla").scrollTop = 0;
+        window.scrollTo(0, 0);
+    }
+
     async function pintarMercancia() {
         ficha = null;
-        el("dsPantalla").innerHTML = `<header class="ds-cab"><h2>Mi mercancía</h2><p>Escanea cada producto. Si Nexo ya lo conoce, solo pones el precio.</p><div class="ds-numeros ds-claro" id="dsContadores"></div></header>
-            ${modo === "solo" ? `<section id="dsLugar"></section>` : ""}
-            <div id="dsCapturar">
-            ${cajaEscaner("Escanea o escribe el nombre", "dsEntrada")}
+        if (!conLugares()) seccion = "";
+        else if (seccion === "lugar" && !window.nexoLugares.actual()) seccion = "lugares";
+        else if (!seccion) seccion = "lugares";
+
+        if (seccion === "lugares") { await pintarLugares(); return; }
+
+        const enLugar = seccion === "lugar";
+        const regresar = seccion ? `<button type="button" class="dlu-volver" id="dsVolver">‹ Lugares</button>` : "";
+        const titulo = enLugar ? window.nexoLugares.actual().nombre : seccion === "todos" ? "Todos mis productos" : "Mi mercancía";
+        const texto = enLugar ? "Escanea lo que hay aquí. Si Nexo ya lo conoce, solo pones el precio." : seccion === "todos" ? "Toca un producto para corregirlo." : "Escanea cada producto. Si Nexo ya lo conoce, solo pones el precio.";
+        const escaner = seccion === "todos" ? "" : `${cajaEscaner("Escanea o escribe el nombre", "dsEntrada")}
             <div id="dsSugerencias" class="ds-sugerencias" hidden></div>
-            ${modo === "solo" ? `<div class="ds-sin-codigo">
+            ${enLugar ? `<div class="ds-sin-codigo">
                 <button type="button" id="dsNuevoPropio" class="ds-accion ds-accion-nuevo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><b>Producto sin código</b><small>Queso, a granel, lo que preparan</small></button>
-                <button type="button" id="dsEtiquetas" class="ds-accion"><i><svg viewBox="0 0 24 24"><path d="M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12"/></svg></i><b>Imprimir códigos</b><small>Para la báscula</small></button></div>` : ""}
+                <button type="button" id="dsEtiquetas" class="ds-accion"><i><svg viewBox="0 0 24 24"><path d="M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12"/></svg></i><b>Imprimir códigos</b><small>Para la báscula</small></button></div>` : ""}`;
+
+        el("dsPantalla").innerHTML = `<header class="ds-cab">${regresar}<h2>${esc(titulo)}</h2><p>${texto}</p><div class="ds-numeros ds-claro" id="dsContadores"></div></header>
+            ${escaner}
             <section id="dsFicha"></section>
-            </div>
             <section class="ds-lista">
-                <div class="ds-lista-cab"><h3>Lo que ya tienes <small id="dsTotal"></small></h3>
-                    <input id="dsBuscar" type="search" autocomplete="off" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos">
-                    <div class="ds-filtros"><button type="button" data-f="todo">Todo</button><button type="button" data-f="acabando">Se está acabando</button>${modo === "solo" ? `<button type="button" data-f="lugar">Este lugar</button>` : ""}</div></div>
+                <div class="ds-lista-cab"><h3>${enLugar ? "Aquí llevas" : "Lo que ya tienes"} <small id="dsTotal"></small></h3>
+                    ${enLugar ? "" : `<input id="dsBuscar" type="search" autocomplete="off" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos">
+                    <div class="ds-filtros"><button type="button" data-f="todo">Todo</button><button type="button" data-f="acabando">Se está acabando</button></div>`}</div>
                 <div id="dsFilas" class="ds-filas"></div>
-            </section>`;
+            </section>
+            ${enLugar ? `<button type="button" class="dlu-termine" id="dsTermine">Terminé este lugar</button>` : ""}`;
 
         const entrada = el("dsEntrada");
-        enlazarCamara(codigo => { entrada.value = ""; alEscanear(codigo); });
-        entrada.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = entrada.value; entrada.value = ""; alEscanear(t); } });
-        el("dsBuscar").addEventListener("input", pintarLista);
+        if (entrada) {
+            enlazarCamara(codigo => { entrada.value = ""; alEscanear(codigo); });
+            entrada.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = entrada.value; entrada.value = ""; alEscanear(t); } });
+        }
+        el("dsVolver")?.addEventListener("click", () => abrirSeccion("lugares"));
+        el("dsTermine")?.addEventListener("click", () => {
+            const n = window.nexoLugares.productos().length;
+            aviso(`${window.nexoLugares.actual().nombre}: ${n} ${n === 1 ? "producto" : "productos"}`);
+            abrirSeccion("lugares");
+        });
+        el("dsBuscar")?.addEventListener("input", pintarLista);
         el("dsNuevoPropio")?.addEventListener("click", () => { detenerCamara(); mostrarError(""); ficha = { tipo: "propio", unidad: "kilo", codigo: "", nombre: "", marca: "", catalogoMaestroId: null, foto: "" }; pintarFicha(); });
         el("dsEtiquetas")?.addEventListener("click", mostrarEtiquetas);
-        document.querySelectorAll(".ds-filtros button").forEach(b => b.addEventListener("click", () => { filtroAcabando = b.dataset.f === "acabando"; filtroLugar = b.dataset.f === "lugar"; pintarFiltros(); pintarLista(); }));
+        document.querySelectorAll(".ds-filtros button").forEach(b => b.addEventListener("click", () => { filtroAcabando = b.dataset.f === "acabando"; pintarFiltros(); pintarLista(); }));
 
         pintarFiltros();
+        pintarContadores();
         pintarFicha();
         pintarLista();
-        if (modo === "solo" && window.nexoLugares) {
-            // Primero el lugar: sin elegirlo no aparece el escaner
-            el("dsCapturar").hidden = true;
-            window.nexoLugares.montar(el("dsLugar"), (ruta, opciones) => llamar(ruta, opciones), () => {
-                const capturar = el("dsCapturar");
-                if (!capturar) return;
-                capturar.hidden = !window.nexoLugares.listo();
-                if (capturar.hidden) detenerCamara();
-                pintarLista();
-            });
-        }
+        if (seccion === "todos") window.nexoLugares.preparar((ruta, opciones) => llamar(ruta, opciones));
         await cargarProductos();
         pintarContadores();
         pintarLista();
+
+        // El codigo que venia del Mostrador ("Agregarlo ahora") se atiende ya con el lugar elegido
+        if (enLugar && codigoPendiente) { const codigo = codigoPendiente; codigoPendiente = ""; alEscanear(codigo); }
+    }
+
+    async function pintarLugares() {
+        el("dsPantalla").innerHTML = `<header class="ds-cab"><h2>Mi mercancía</h2><p>Elige el mueble donde vas a trabajar.</p><div class="ds-numeros ds-claro" id="dsContadores"></div></header>
+            <section id="dsLugar"></section>
+            <button type="button" class="dlu-todos" id="dsTodos"><b>Todos mis productos</b><small>Buscar o corregir cualquiera</small></button>`;
+        el("dsTodos").addEventListener("click", () => abrirSeccion("todos"));
+        window.nexoLugares.montar(el("dsLugar"), (ruta, opciones) => llamar(ruta, opciones), () => abrirSeccion("lugar"));
+        pintarContadores();
+        await cargarProductos();
+        pintarContadores();
     }
 
     function pintarFiltros() {
-        const cual = filtroAcabando ? "acabando" : filtroLugar ? "lugar" : "todo";
+        const cual = filtroAcabando ? "acabando" : "todo";
         document.querySelectorAll(".ds-filtros button").forEach(b => b.classList.toggle("activo", b.dataset.f === cual));
     }
 
     function pintarContadores() {
         const c = el("dsContadores");
-        if (c) c.innerHTML = `<span>${productos.length} ${productos.length === 1 ? "producto" : "productos"}</span><span>${leerHoy()} ${leerHoy() === 1 ? "metido" : "metidos"} hoy</span>`;
+        if (!c) return;
+        const aqui = seccion === "lugar" ? window.nexoLugares.productos().length : null;
+        c.innerHTML = aqui === null
+            ? `<span>${productos.length} ${productos.length === 1 ? "producto" : "productos"}</span><span>${leerHoy()} ${leerHoy() === 1 ? "metido" : "metidos"} hoy</span>`
+            : `<span>${aqui} ${aqui === 1 ? "producto" : "productos"} aquí</span>`;
     }
 
     function pintarFicha() {
@@ -832,22 +874,24 @@
         if (!filas) return;
 
         const q = plano(el("dsBuscar")?.value || "");
+        const enLugar = seccion === "lugar";
         let base = q ? productos.filter(p => plano(`${p.nombre} ${p.marca || ""} ${p.codigo || ""}`).includes(q)) : [...productos].sort((a, b) => Number(b.id) - Number(a.id));
         if (filtroAcabando) base = base.filter(seAcaba);
-        if (filtroLugar) { const aqui = window.nexoLugares?.productos() || new Set(); base = base.filter(p => aqui.has(Number(p.id))); }
-        const lista = base.slice(0, MAXIMO_FILAS);
+        // En un lugar: solo lo de ahi, lo ultimo escaneado arriba
+        if (enLugar) base = window.nexoLugares.productos().map(id => productos.find(p => Number(p.id) === id)).filter(Boolean);
+        const lista = base.slice(0, enLugar ? 300 : MAXIMO_FILAS);
 
         const total = el("dsTotal");
-        if (total) total.textContent = q || filtroAcabando || filtroLugar ? `${base.length} encontrados` : `${productos.length}`;
+        if (total) total.textContent = enLugar ? `${base.length}` : q || filtroAcabando ? `${base.length} encontrados` : `${productos.length}`;
 
-        if (!lista.length) { filas.innerHTML = `<p class="ds-sin">${filtroLugar ? "Todavía no hay productos en este lugar." : filtroAcabando ? "No se está acabando nada." : q ? "No encontré ese producto." : "Aquí irán apareciendo los productos que metas."}</p>`; return; }
+        if (!lista.length) { filas.innerHTML = `<p class="ds-sin">${enLugar ? "Aquí irán apareciendo los productos que escanees." : filtroAcabando ? "No se está acabando nada." : q ? "No encontré ese producto." : "Aquí irán apareciendo los productos que metas."}</p>`; return; }
 
         filas.innerHTML = lista.map(p => {
             const stock = Number(p.stock || 0);
             const bajo = seAcaba(p);
             return `<button type="button" class="ds-fila" data-id="${esc(p.id)}"><span class="ds-mini">${fotoHtml(fotoConocida(p), p.nombre)}</span>
                 <span class="ds-fila-info"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span>
-                <span class="ds-fila-precio">${dinero(precioDe(p))}<small class="${bajo ? "ds-bajo" : ""}">${porKilo(p) ? "por kilo" : `${stock} pzas`}</small></span></button>`;
+                <span class="ds-fila-precio">${dinero(precioDe(p))}<small class="${bajo ? "ds-bajo" : ""}">${porKilo(p) ? "por kilo" : enLugar && !stock ? "" : `${stock} pzas`}</small></span></button>`;
         }).join("") + (base.length > lista.length ? `<p class="ds-sin">Mostrando ${lista.length} de ${base.length}. Usa el buscador para encontrar otro.</p>` : "");
 
         completarFotos(filas, lista);
@@ -940,6 +984,7 @@
         if (!valor) return;
 
         if (vista !== "mercancia") return;
+        if (seccion === "lugares") { codigoPendiente = valor; aviso("Elige primero el lugar y lo agrego ahí."); return; }
 
         mostrarError("");
         const sug = el("dsSugerencias"); if (sug) sug.hidden = true;
@@ -1052,8 +1097,8 @@
 
             pitar(true);
             aviso(ficha.tipo === "existe" ? "Cambios guardados" : `${nombre} agregado`);
-            if (modo === "solo") {
-                try { await window.nexoLugares?.asignar(guardadoId); }
+            if (seccion === "lugar") {
+                try { await window.nexoLugares.asignar(guardadoId); }
                 catch (error) { aviso("Se guardó el producto, pero no se anotó el lugar. Vuelve a escanearlo."); }
             }
             ficha = null;

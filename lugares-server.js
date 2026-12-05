@@ -48,7 +48,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             if (!negocioId) return;
             const lugares = (await pool.query(
                 `SELECT l.id, l.nombre, l.tipo, l.creado_por AS "creadoPor",
-                        COALESCE(array_agg(p.producto_id) FILTER (WHERE p.producto_id IS NOT NULL), '{}') AS productos
+                        COALESCE(array_agg(p.producto_id ORDER BY p.creado_at DESC) FILTER (WHERE p.producto_id IS NOT NULL), '{}') AS productos
                  FROM public.tienda_lugares l LEFT JOIN public.tienda_lugar_productos p ON p.lugar_id = l.id
                  WHERE l.negocio_id = $1 GROUP BY l.id ORDER BY l.tipo, l.nombre`,
                 [negocioId]
@@ -87,7 +87,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                 `INSERT INTO public.tienda_lugar_productos (lugar_id, producto_id)
                  SELECT l.id, p.id FROM public.tienda_lugares l JOIN public.productos p ON p.negocio_id = l.negocio_id
                  WHERE l.id = $1 AND l.negocio_id = $2 AND p.id = $3
-                 ON CONFLICT (lugar_id, producto_id) DO UPDATE SET creado_at = tienda_lugar_productos.creado_at`,
+                 ON CONFLICT (lugar_id, producto_id) DO UPDATE SET creado_at = NOW()`,
                 [numero(req.params.id), negocioId, numero(req.body?.productoId)]
             );
             if (!puesto.rowCount) { res.status(404).json({ ok: false, error: "Ese lugar o producto ya no está." }); return; }

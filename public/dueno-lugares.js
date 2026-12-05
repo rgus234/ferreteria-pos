@@ -6,7 +6,7 @@
     const EJEMPLOS = { exhibidor: "Exhibidor Sabritas", estante: "Estante 1", refri: "Refri refrescos", vitrina: "Vitrina de quesos", bodega: "Bodega" };
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-    let lugares = [], zona = null, pedir = null, alCambiar = () => {}, eligiendo = false;
+    let lugares = [], zona = null, pedir = null, alEntrar = () => {}, creando = false;
 
     const guardado = () => { try { return Number(localStorage.getItem(LLAVE)) || 0; } catch (error) { return 0; } };
     const elegir = id => { try { id ? localStorage.setItem(LLAVE, String(id)) : localStorage.removeItem(LLAVE); } catch (error) { /* sin almacenamiento */ } };
@@ -18,26 +18,24 @@
         lugares = Array.isArray(d?.lugares) ? d.lugares : [];
     }
 
+    // La lista de lugares como tarjetas; tocar una abre su propia pantalla.
     function pintar() {
         if (!zona || !zona.isConnected) return;
-        const l = actual();
+        const formulario = creando || !lugares.length;
 
-        if (l && !eligiendo) {
-            zona.innerHTML = `<div class="dlu-estas"><span><small>Estás en</small><b>${esc(l.nombre)}</b><small>${l.productos.length} ${l.productos.length === 1 ? "producto" : "productos"} aquí</small></span><button type="button" data-cambiar>Cambiar</button></div>`;
-            zona.querySelector("[data-cambiar]").addEventListener("click", () => { eligiendo = true; pintar(); alCambiar(); });
-            return;
-        }
+        zona.innerHTML = `${lugares.length ? `<div class="dlu-lista">${lugares.map(x => `<button type="button" data-lugar="${x.id}"><span><b>${esc(x.nombre)}</b><small>${esc(nombreTipo(x.tipo))}${x.creadoPor ? ` · ${esc(x.creadoPor)}` : ""}</small></span><em>${x.productos.length}</em></button>`).join("")}</div>` : ""}
+            ${formulario ? `<div class="dlu-elegir"><h3>${lugares.length ? "Nuevo lugar" : "¿Dónde vas a meter mercancía?"}</h3>
+                <div class="dlu-tipos">${TIPOS.map(([id, t], i) => `<button type="button" data-tipo="${id}" class="${i ? "" : "activo"}">${t}</button>`).join("")}</div>
+                <input data-nombre autocomplete="off" maxlength="60" placeholder="${EJEMPLOS.exhibidor}" aria-label="Nombre del lugar">
+                <p class="dlu-error" hidden></p>
+                <button type="button" class="dlu-crear">Empezar aquí</button></div>` : `<button type="button" class="dlu-nuevo">+ Nuevo lugar</button>`}`;
 
-        zona.innerHTML = `<div class="dlu-elegir"><h3>¿Dónde vas a meter mercancía?</h3>
-            ${lugares.length ? `<div class="dlu-lista">${lugares.map(x => `<button type="button" data-lugar="${x.id}"><b>${esc(x.nombre)}</b><small>${esc(nombreTipo(x.tipo))} · ${x.productos.length} ${x.productos.length === 1 ? "producto" : "productos"}${x.creadoPor ? ` · ${esc(x.creadoPor)}` : ""}</small></button>`).join("")}</div><p>O crea uno nuevo:</p>` : "<p>Ponle nombre al mueble donde vas a empezar.</p>"}
-            <div class="dlu-tipos">${TIPOS.map(([id, t], i) => `<button type="button" data-tipo="${id}" class="${i ? "" : "activo"}">${t}</button>`).join("")}</div>
-            <input data-nombre autocomplete="off" maxlength="60" placeholder="${EJEMPLOS.exhibidor}" aria-label="Nombre del lugar">
-            <p class="dlu-error" hidden></p>
-            <button type="button" class="dlu-crear">Empezar aquí</button></div>`;
+        const entrar = id => { elegir(id); creando = false; alEntrar(); };
+        zona.querySelectorAll("[data-lugar]").forEach(b => b.addEventListener("click", () => entrar(Number(b.dataset.lugar))));
+        zona.querySelector(".dlu-nuevo")?.addEventListener("click", () => { creando = true; pintar(); zona.querySelector("[data-nombre]").focus(); });
+        if (!formulario) return;
 
         const campo = zona.querySelector("[data-nombre]"), error = zona.querySelector(".dlu-error"), crear = zona.querySelector(".dlu-crear");
-        const entrar = id => { elegir(id); eligiendo = false; pintar(); alCambiar(); };
-        zona.querySelectorAll("[data-lugar]").forEach(b => b.addEventListener("click", () => entrar(Number(b.dataset.lugar))));
         zona.querySelectorAll("[data-tipo]").forEach(b => b.addEventListener("click", () => {
             zona.querySelectorAll("[data-tipo]").forEach(x => x.classList.toggle("activo", x === b));
             campo.placeholder = EJEMPLOS[b.dataset.tipo];
@@ -58,19 +56,23 @@
     }
 
     window.nexoLugares = {
-        // Con lugar elegido se puede escanear; sin el, primero se pregunta.
-        listo: () => Boolean(actual()) && !eligiendo,
-        productos: () => new Set(actual()?.productos || []),
+        actual,
+        // Ids de lo que hay en el lugar abierto, lo ultimo escaneado primero
+        productos: () => actual()?.productos || [],
 
-        async montar(nodo, llamar, cambio) {
-            zona = nodo; pedir = llamar; alCambiar = cambio; eligiendo = false;
+        async montar(nodo, llamar, entrar) {
+            zona = nodo; pedir = llamar; alEntrar = entrar; creando = false;
             zona.innerHTML = `<p class="dlu-cargando">Cargando lugares…</p>`;
             try { await cargar(); pintar(); }
             catch (error) {
                 zona.innerHTML = `<div class="dlu-elegir"><p>No pude cargar los lugares. Revisa tu internet.</p><button type="button" class="dlu-crear">Reintentar</button></div>`;
-                zona.querySelector("button").addEventListener("click", () => this.montar(nodo, llamar, cambio));
+                zona.querySelector("button").addEventListener("click", () => this.montar(nodo, llamar, entrar));
             }
-            cambio();
+        },
+
+        async preparar(llamar) {
+            pedir = llamar;
+            try { await cargar(); } catch (error) { /* la ficha sale sin "Esta en" */ }
         },
 
         async asignar(productoId) {
@@ -78,7 +80,6 @@
             if (!l || !productoId) return;
             await pedir(`/lugares/${l.id}/productos`, { method: "POST", body: JSON.stringify({ productoId: Number(productoId) }) });
             await cargar();
-            pintar();
         },
 
         // En la ficha de un producto que ya tienes: donde esta, y quitarlo de un lugar si se anoto mal.
@@ -90,28 +91,30 @@
                 try {
                     await pedir(`/lugares/${b.dataset.quitar}/productos/${Number(productoId)}`, { method: "DELETE" });
                     await cargar();
-                    pintar();
                     this.pintarEnFicha(nodo, productoId);
-                    alCambiar();
                 } catch (error) { b.textContent = error.message || "No se pudo"; }
             }));
         }
     };
 
     const estilo = document.createElement("style");
-    estilo.textContent = `.dlu-estas,.dlu-elegir{margin:12px 0;border:1px solid var(--line,#e6eaf1);border-radius:20px;background:var(--surface,#fff);color:var(--text,#0f172a)}
-.dlu-estas{display:flex;align-items:center;gap:10px;padding:12px 14px;border-left:5px solid #14b8a6}
-.dlu-estas span{flex:1;min-width:0}
-.dlu-estas b{display:block;font-size:19px;line-height:1.25}
-.dlu-estas small{display:block;opacity:.65;font-size:12.5px}
-.dlu-estas button{flex:none;width:auto;margin:0;padding:10px 14px;border:0;border-radius:12px;background:rgba(37,99,255,.14);color:#2f74ff;font-weight:800}
+    estilo.textContent = `.dlu-elegir{margin:12px 0;border:1px solid var(--line,#e6eaf1);border-radius:20px;background:var(--surface,#fff);color:var(--text,#0f172a)}
 .dlu-elegir{padding:16px}
 .dlu-elegir h3{margin:0 0 10px;font-size:18px}
 .dlu-elegir p{margin:8px 0;opacity:.7;font-size:13.5px}
-.dlu-lista{display:grid;gap:8px;max-height:260px;overflow-y:auto}
-.dlu-lista button{display:block;width:100%;margin:0;padding:12px 14px;border:1px solid var(--line,#e6eaf1);border-radius:14px;background:transparent;color:inherit;text-align:left}
-.dlu-lista b{display:block;font-size:15.5px}
-.dlu-lista small{display:block;opacity:.65;font-size:12.5px}
+.dlu-lista{display:grid;gap:10px;margin:12px 0}
+.dlu-lista button,.dlu-todos{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:15px 16px;border:1px solid var(--line,#e6eaf1);border-radius:20px;background:var(--surface,#fff);color:var(--text,#0f172a);text-align:left}
+.dlu-lista button{border-left:5px solid #14b8a6}
+.dlu-lista span{flex:1;min-width:0}
+.dlu-lista b{display:block;font-size:17px}
+.dlu-lista small,.dlu-todos small{display:block;opacity:.65;font-size:12.5px}
+.dlu-lista em{flex:none;min-width:34px;padding:6px 9px;border-radius:999px;background:rgba(20,184,166,.16);font-size:14px;font-style:normal;font-weight:800;text-align:center}
+.dlu-nuevo{width:100%;margin:0;padding:15px;border:2px dashed rgba(47,116,255,.55);border-radius:20px;background:transparent;color:#2f74ff;font-size:16px;font-weight:800}
+.dlu-todos{display:block;margin-top:22px}
+.dlu-todos b{display:block;font-size:15.5px}
+.dlu-volver{width:auto;margin:0 0 8px;padding:8px 14px;border:0;border-radius:999px;background:rgba(47,116,255,.16);color:#2f74ff;font-size:14px;font-weight:800}
+.dlu-termine{width:100%;margin:16px 0 8px;padding:16px;border:0;border-radius:18px;background:linear-gradient(135deg,#2563ff,#14b8a6);color:#fff;font-size:17px;font-weight:800}
+.dlu-cargando{opacity:.65}
 .dlu-tipos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .dlu-tipos button{flex:1 0 auto;width:auto;margin:0;padding:10px 12px;border:1px solid var(--line,#e6eaf1);border-radius:12px;background:transparent;color:inherit;font-weight:700}
 .dlu-tipos button.activo{border-color:transparent;background:#2563ff;color:#fff}
