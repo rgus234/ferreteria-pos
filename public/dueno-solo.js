@@ -427,7 +427,7 @@
                 <input id="${idEntrada}" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(placeholder)}">
                 <button type="button" id="dsBtnCamara" class="ds-btn-camara" aria-label="Escanear con la cámara">${icono("camara")}</button>
             </div>
-            <div id="dsCamara" class="ds-camara" hidden><video id="dsVideo" playsinline muted></video><button type="button" id="dsCerrarCamara">Cerrar cámara</button></div>`;
+            <div id="dsCamara" class="ds-camara" hidden><video id="dsVideo" playsinline muted></video><button type="button" id="dsCerrarCamara" aria-label="Cerrar cámara">Cerrar cámara</button></div>`;
     }
 
     function enlazarCamara(alCodigo) {
