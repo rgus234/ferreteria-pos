@@ -607,11 +607,29 @@
         capa.className = "ds-final";
         capa.innerHTML = `<i class="ds-final-palomita"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>
             <span>Total a pagar</span><strong>${dinero(totalCuenta())}</strong><p>${piezas} ${piezas === 1 ? "pieza" : "piezas"}</p>
+            <div class="ds-feria">
+                <label><span>¿Cuánto te dio?</span><div><i>$</i><input type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div></label>
+                <div class="ds-billetes">${[["Exacto", totalCuenta()], ...[20, 50, 100, 200, 500, 1000].filter(b => b > totalCuenta()).slice(0, 4).map(b => [`$${b}`, b])].map(([t, v]) => `<button type="button" data-billete="${Math.round(v * 100) / 100}">${t}</button>`).join("")}</div>
+                <div class="ds-cambio" hidden><span></span><strong></strong></div>
+            </div>
             <ul>${cuenta.map(x => `<li><span>${x.kg ? kilos(x.kg) : `${x.cant} ×`} ${esc(x.nombre)}</span><b>${dinero(importeDe(x))}</b></li>`).join("")}</ul>
             <button type="button" class="ds-primario" data-nueva>Nueva cuenta</button>
             <button type="button" class="ds-secundario" data-seguir>Seguir agregando</button>
             <small>Solo suma: no registra la venta ni descuenta existencias.</small>`;
         el("dsPantalla").appendChild(capa);
+        // Feria: lo que dio el cliente menos el total (en centavos, para que no salgan decimales raros)
+        const campo = capa.querySelector(".ds-feria input"), cambio = capa.querySelector(".ds-cambio");
+        const calcularFeria = () => {
+            const dio = Number(campo.value) || 0;
+            const diferencia = (Math.round(dio * 100) - Math.round(totalCuenta() * 100)) / 100;
+            cambio.hidden = !campo.value;
+            cambio.classList.toggle("falta", diferencia < 0);
+            cambio.querySelector("span").textContent = diferencia < 0 ? "Faltan" : "Feria";
+            cambio.querySelector("strong").textContent = dinero(Math.abs(diferencia));
+        };
+        campo.addEventListener("input", () => { campo.value = campo.value.replace(",", ".").replace(/[^d.]/g, "").replace(/(..*)./g, "$1"); calcularFeria(); });
+        campo.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); campo.blur(); } });
+        capa.querySelectorAll("[data-billete]").forEach(b => b.addEventListener("click", () => { campo.value = b.dataset.billete; campo.blur(); calcularFeria(); }));
         capa.querySelector("[data-seguir]").addEventListener("click", () => capa.remove());
         capa.querySelector("[data-nueva]").addEventListener("click", () => { cuenta = []; capa.remove(); pintarModoMostrador(); });
     }
