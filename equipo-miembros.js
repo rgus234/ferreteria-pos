@@ -13,7 +13,10 @@ const RUTAS_EMPLEADO = [
     ["POST", /^\/(agregar-producto|ajustes-inventario|recargas\/recargar|recargas\/pagar)$/],
     ["POST", /^\/productos\/\d+\/generar-codigo$/],
     ["POST", /^\/fotos-producto\/[^/]+\/principal$/],
-    ["PATCH", /^\/productos\/\d+\/edicion-rapida$/]
+    ["PATCH", /^\/productos\/\d+\/edicion-rapida$/],
+    ["GET", /^\/lugares$/],
+    ["POST", /^\/lugares(\/\d+\/productos)?$/],
+    ["DELETE", /^\/lugares\/\d+\/productos\/\d+$/]
 ];
 const RUTAS_ENCARGADO = [["GET", /^\/equipo-miembros$/], ["POST", /^\/equipo-miembros\/\d+$/]];
 
