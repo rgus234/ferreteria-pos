@@ -129,6 +129,11 @@
         for (let i = 0; i < 4; i++) siguiente();
     }
 
+    const porKilo = p => /kilo|kg|granel/i.test(String(p?.unidad_venta || ""));
+    const sinCodigoDeFabrica = p => porKilo(p) || /^NX-/i.test(String(p.codigo || ""));
+    const seAcaba = p => !porKilo(p) && Number(p.stock || 0) <= Number(p.stock_minimo == null ? 3 : p.stock_minimo);
+    const kilos = n => `${Number(n.toFixed(3))} kg`;
+
     function fotoHtml(url, nombre) {
         const letra = esc(String(nombre || "?").charAt(0).toUpperCase());
         return url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${letra}'}))">` : `<b>${letra}</b>`;
@@ -250,7 +255,7 @@
     // ---------------------------------------------------------------------
     async function pintarInicio() {
         const pantalla = el("dsPantalla");
-        const acabando = productos.filter(p => Number(p.stock || 0) <= Number(p.stock_minimo == null ? 3 : p.stock_minimo)).length;
+        const acabando = productos.filter(seAcaba).length;
         const sinProductos = cargados && productos.length === 0;
         const hoy = leerHoy();
 
@@ -426,6 +431,7 @@
             <div id="dsSugerencias" class="ds-sugerencias" hidden></div>
             <div id="dsEscena" class="ds-escena"></div>
             <div id="dsCuenta"></div>
+            <section id="dsPropios"></section>
             <button type="button" id="dsMas" class="ds-mas-boton" aria-label="Sumar productos">+<em hidden></em></button>`;
         el("dsMas").addEventListener("click", () => cambiarSuma(true));
         el("dsSalirSuma").addEventListener("click", () => cambiarSuma(false));
@@ -437,15 +443,94 @@
 
         pintarEscena();
         pintarModoMostrador();
-        if (!productos.length) await cargarProductos();
+        if (!productos.length) { await cargarProductos(); pintarPropios(); }
+    }
+
+    // Tarjetas de lo que no trae codigo (queso, requeson, lo que preparan): se venden con un toque.
+    function pintarPropios() {
+        const zona = el("dsPropios");
+        if (!zona) return;
+        const lista = modo === "solo" ? productos.filter(sinCodigoDeFabrica).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es")).slice(0, 60) : [];
+        zona.innerHTML = lista.length ? `<h3 class="ds-propios-titulo">Sin código de barras</h3><div class="ds-propios">${lista.map(p => `<button type="button" data-id="${esc(p.id)}"><span class="ds-mini">${fotoHtml(fotoConocida(p), p.nombre)}</span><b>${esc(p.nombre)}</b><small>${dinero(precioDe(p))}${porKilo(p) ? " / kg" : ""}</small></button>`).join("")}</div>` : "";
+        completarFotos(zona, lista);
+        zona.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+            const producto = productos.find(p => String(p.id) === b.dataset.id);
+            if (!producto) return;
+            elegirMostrador(producto);
+            if (!sumando) el("dsPantalla").scrollTo({ top: 0, behavior: "smooth" });
+        }));
+    }
+
+    // Lo que va por kilo: cuanto pesa, o cuanto dinero quiere el cliente.
+    function pedirKilos(p) {
+        detenerCamara();
+        el("dsPantalla").querySelector(".ds-kilos")?.remove();
+        const precio = precioDe(p);
+        let porPesos = false;
+        const capa = document.createElement("div");
+        capa.className = "ds-final ds-kilos";
+        capa.innerHTML = `<h3>${esc(p.nombre)}</h3><p>${dinero(precio)} el kilo</p>
+            <div class="ds-segmentos"><button type="button" data-modo="kilos" class="activo">Kilos</button><button type="button" data-modo="pesos">Pesos</button></div>
+            <input type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Cantidad">
+            <div class="ds-atajos"></div>
+            <strong class="ds-resultado"></strong>
+            <button type="button" class="ds-primario" data-listo>Sumar</button>
+            <button type="button" class="ds-secundario" data-no>Cancelar</button>`;
+        el("dsPantalla").appendChild(capa);
+
+        const campo = capa.querySelector("input");
+        const calcular = () => {
+            const v = Number(campo.value) || 0;
+            const importe = porPesos ? Math.round(v * 100) / 100 : Math.round(v * precio * 100) / 100;
+            const kg = porPesos ? (precio > 0 ? v / precio : 0) : v;
+            return { kg, importe };
+        };
+        const refrescar = () => {
+            const { kg, importe } = calcular();
+            capa.querySelector(".ds-resultado").textContent = porPesos ? `Son ${kilos(kg)}` : dinero(importe);
+        };
+        const atajos = () => {
+            const opciones = porPesos ? [["$20", 20], ["$50", 50], ["$100", 100]] : [["1/4", 0.25], ["1/2", 0.5], ["3/4", 0.75], ["1 kg", 1]];
+            const zona = capa.querySelector(".ds-atajos");
+            zona.innerHTML = opciones.map(([t, v]) => `<button type="button" data-v="${v}">${t}</button>`).join("");
+            zona.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { campo.value = b.dataset.v; refrescar(); }));
+        };
+        const listo = () => {
+            const { kg, importe } = calcular();
+            if (!(kg > 0 && importe > 0)) { campo.focus(); return; }
+            sumando = true;
+            cuenta.unshift({ id: p.id, nombre: p.nombre, precio, cant: 1, kg, importe });
+            noEncontrado = "";
+            capa.remove();
+            pintarModoMostrador();
+            aviso(`${p.nombre} · ${dinero(importe)}`);
+        };
+
+        capa.querySelectorAll("[data-modo]").forEach(b => b.addEventListener("click", () => {
+            porPesos = b.dataset.modo === "pesos";
+            capa.querySelectorAll("[data-modo]").forEach(x => x.classList.toggle("activo", x === b));
+            campo.value = "";
+            atajos();
+            refrescar();
+            campo.focus();
+        }));
+        campo.addEventListener("input", () => { campo.value = campo.value.replace(",", ".").replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); refrescar(); });
+        campo.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); listo(); } });
+        capa.querySelector("[data-listo]").addEventListener("click", listo);
+        capa.querySelector("[data-no]").addEventListener("click", () => capa.remove());
+        atajos();
+        refrescar();
+        campo.focus();
     }
 
     function cambiarSuma(prender) {
         sumando = prender;
         noEncontrado = "";
         // Lo que ya se estaba viendo entra a la cuenta nueva
-        if (prender && !cuenta.length && actual && !actual.desconocido) agregarACuenta(actual);
+        const pendiente = prender && !cuenta.length && actual && !actual.desconocido ? actual : null;
+        if (pendiente && !porKilo(pendiente)) agregarACuenta(pendiente);
         pintarModoMostrador();
+        if (pendiente && porKilo(pendiente)) pedirKilos(pendiente);
     }
 
     function pintarModoMostrador() {
@@ -461,12 +546,14 @@
         insignia.hidden = !piezas;
         el("dsPantalla").classList.toggle("ds-con-total", sumando && cuenta.length > 0);
         pintarCuenta();
+        pintarPropios();
     }
 
-    const totalCuenta = () => cuenta.reduce((s, x) => s + Math.round(x.precio * 100) * x.cant, 0) / 100;
+    const importeDe = x => x.importe ?? x.precio * x.cant;
+    const totalCuenta = () => cuenta.reduce((s, x) => s + Math.round(importeDe(x) * 100), 0) / 100;
 
     function agregarACuenta(p) {
-        const ya = cuenta.find(x => x.id === p.id);
+        const ya = cuenta.find(x => x.id === p.id && !x.kg);
         if (ya) { ya.cant += 1; cuenta = [ya, ...cuenta.filter(x => x !== ya)]; }
         else cuenta.unshift({ id: p.id, nombre: p.nombre, precio: precioDe(p), cant: 1 });
         noEncontrado = "";
@@ -480,9 +567,9 @@
         const piezas = cuenta.reduce((s, x) => s + x.cant, 0);
         zona.innerHTML = `${noEncontrado ? `<div class="ds-no-esta"><span>No tengo registrado <b>${esc(noEncontrado)}</b></span><button type="button" id="dsAgregarNuevo" class="ds-secundario">Agregarlo</button></div>` : ""}
             ${cuenta.length ? cuenta.map((x, i) => `<div class="ds-renglon">
-                    <div class="ds-fila-info"><b>${esc(x.nombre)}</b><small>${dinero(x.precio)} c/u</small></div>
-                    <div class="ds-cantidad"><button type="button" data-menos="${i}" aria-label="Quitar uno">−</button><strong>${x.cant}</strong><button type="button" data-sumar="${i}" aria-label="Poner uno más">+</button></div>
-                    <strong class="ds-importe">${dinero(x.precio * x.cant)}</strong></div>`).join("")
+                    <div class="ds-fila-info"><b>${esc(x.nombre)}</b><small>${x.kg ? `${kilos(x.kg)} × ${dinero(x.precio)}` : `${dinero(x.precio)} c/u`}</small></div>
+                    <div class="ds-cantidad">${x.kg ? `<button type="button" data-menos="${i}" aria-label="Quitar">✕</button>` : `<button type="button" data-menos="${i}" aria-label="Quitar uno">−</button><strong>${x.cant}</strong><button type="button" data-sumar="${i}" aria-label="Poner uno más">+</button>`}</div>
+                    <strong class="ds-importe">${dinero(importeDe(x))}</strong></div>`).join("")
                 : `<p class="ds-sin">Aquí se van sumando los productos.</p>`}
             ${cuenta.length ? `<div class="ds-total"><div><span>${piezas} ${piezas === 1 ? "pieza" : "piezas"}</span><strong>${dinero(totalCuenta())}</strong></div><button type="button" id="dsTerminar" class="ds-primario">Terminar</button></div>` : ""}`;
 
@@ -514,6 +601,7 @@
     // Lo escaneado o escogido: se suma a la cuenta, o solo se muestra su precio.
     function elegirMostrador(p) {
         pitar(true);
+        if (sumando && porKilo(p)) { pedirKilos(p); return; }
         if (sumando) { agregarACuenta(p); aviso(`${p.nombre} · ${dinero(precioDe(p))}`); } else mostrarProducto(p);
     }
 
@@ -587,7 +675,7 @@
         }
 
         const p = actual;
-        const porKg = /kilo|kg|granel/i.test(String(p.unidad_venta || ""));
+        const porKg = porKilo(p);
         e.innerHTML = `<div class="ds-producto"><div class="ds-foto">${fotoHtml(fotoConocida(p), p.nombre)}</div>
             <div class="ds-nombre">${esc(p.nombre)}</div>
             ${p.marca ? `<div class="ds-marca">${esc(p.marca)}</div>` : ""}
@@ -602,6 +690,7 @@
         el("dsPantalla").innerHTML = `<header class="ds-cab"><h2>Mi mercancía</h2><p>Escanea cada producto. Si Nexo ya lo conoce, solo pones el precio.</p><div class="ds-numeros ds-claro" id="dsContadores"></div></header>
             ${cajaEscaner("Escanea o escribe el nombre", "dsEntrada")}
             <div id="dsSugerencias" class="ds-sugerencias" hidden></div>
+            ${modo === "solo" ? `<div class="ds-sin-codigo"><button type="button" id="dsNuevoPropio" class="ds-primario">+ Producto sin código</button><button type="button" id="dsEtiquetas" class="ds-secundario">Imprimir códigos</button></div>` : ""}
             <section id="dsFicha"></section>
             <section class="ds-lista">
                 <div class="ds-lista-cab"><h3>Lo que ya tienes <small id="dsTotal"></small></h3>
@@ -614,6 +703,8 @@
         enlazarCamara(codigo => { entrada.value = ""; alEscanear(codigo); });
         entrada.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = entrada.value; entrada.value = ""; alEscanear(t); } });
         el("dsBuscar").addEventListener("input", pintarLista);
+        el("dsNuevoPropio")?.addEventListener("click", () => { detenerCamara(); mostrarError(""); ficha = { tipo: "propio", unidad: "kilo", codigo: "", nombre: "", marca: "", catalogoMaestroId: null, foto: "" }; pintarFicha(); });
+        el("dsEtiquetas")?.addEventListener("click", mostrarEtiquetas);
         document.querySelectorAll(".ds-filtros button").forEach(b => b.addEventListener("click", () => { filtroAcabando = b.dataset.f === "acabando"; pintarFiltros(); pintarLista(); }));
 
         pintarFiltros();
@@ -642,7 +733,9 @@
             return;
         }
 
-        const titulos = { existe: "Ya lo tienes", catalogo: "Nexo lo reconoce", nuevo: "Producto nuevo" };
+        const titulos = { existe: "Ya lo tienes", catalogo: "Nexo lo reconoce", nuevo: "Producto nuevo", propio: "Producto sin código" };
+        const esPropio = ficha.tipo === "propio";
+        const kg = esPropio ? ficha.unidad === "kilo" : porKilo(ficha.producto);
         const p = ficha.producto;
         const precio = p ? precioDe(p) : "";
         const stock = p ? Number(p.stock || 0) : "";
@@ -656,16 +749,24 @@
                 <input type="file" id="dsFotoArchivo" accept="image/*" hidden>
             </div>
             <label><span>Nombre</span><input id="dsNombre" value="${esc(ficha.nombre)}" placeholder="¿Cómo se llama?" autocomplete="off"></label>
+            ${esPropio ? `<div class="ds-segmentos"><button type="button" data-unidad="kilo" class="${kg ? "activo" : ""}">Por kilo</button><button type="button" data-unidad="pieza" class="${kg ? "" : "activo"}">Por pieza</button></div>` : ""}
             <div class="ds-campos">
-                <label><span>Precio de venta</span><div class="ds-caja"><i>$</i><input id="dsPrecio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${precio === "" ? "" : esc(precio)}"></div></label>
-                <label><span>Cuántas tienes</span><div class="ds-caja"><input id="dsStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>
+                <label><span id="dsPrecioTitulo">${kg ? "Precio por kilo" : "Precio de venta"}</span><div class="ds-caja"><i>$</i><input id="dsPrecio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${precio === "" ? "" : esc(precio)}"></div></label>
+                <label id="dsStockCampo" ${kg ? "hidden" : ""}><span>Cuántas tienes</span><div class="ds-caja"><input id="dsStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>
             </div>
+            ${esPropio ? `<label><span>Proveedor (si quieres)</span><input id="dsProveedor" autocomplete="off" placeholder="¿Quién te lo trae?"></label>` : ""}
             <p class="ds-error" id="dsError" role="alert" hidden></p>
             <div class="ds-acciones"><button type="button" class="ds-primario" id="dsGuardar">${ficha.tipo === "existe" ? "Guardar cambios" : "Agregar a mi mercancía"}</button><button type="button" class="ds-secundario" id="dsCancelar">Cancelar</button></div>
         </div>`;
 
         el("dsGuardar").addEventListener("click", guardar);
         el("dsCancelar").addEventListener("click", cancelar);
+        zona.querySelectorAll("[data-unidad]").forEach(b => b.addEventListener("click", () => {
+            ficha.unidad = b.dataset.unidad;
+            zona.querySelectorAll("[data-unidad]").forEach(x => x.classList.toggle("activo", x === b));
+            el("dsPrecioTitulo").textContent = ficha.unidad === "kilo" ? "Precio por kilo" : "Precio de venta";
+            el("dsStockCampo").hidden = ficha.unidad === "kilo";
+        }));
         el("dsFotoBoton").addEventListener("click", () => el("dsFotoArchivo").click());
         el("dsFotoArchivo").addEventListener("change", async evento => {
             const archivo = evento.target.files && evento.target.files[0];
@@ -694,7 +795,7 @@
 
         const q = plano(el("dsBuscar")?.value || "");
         let base = q ? productos.filter(p => plano(`${p.nombre} ${p.marca || ""} ${p.codigo || ""}`).includes(q)) : [...productos].sort((a, b) => Number(b.id) - Number(a.id));
-        if (filtroAcabando) base = base.filter(p => Number(p.stock || 0) <= Number(p.stock_minimo == null ? 3 : p.stock_minimo));
+        if (filtroAcabando) base = base.filter(seAcaba);
         const lista = base.slice(0, MAXIMO_FILAS);
 
         const total = el("dsTotal");
@@ -704,10 +805,10 @@
 
         filas.innerHTML = lista.map(p => {
             const stock = Number(p.stock || 0);
-            const bajo = stock <= Number(p.stock_minimo == null ? 3 : p.stock_minimo);
+            const bajo = seAcaba(p);
             return `<button type="button" class="ds-fila" data-id="${esc(p.id)}"><span class="ds-mini">${fotoHtml(fotoConocida(p), p.nombre)}</span>
                 <span class="ds-fila-info"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span>
-                <span class="ds-fila-precio">${dinero(precioDe(p))}<small class="${bajo ? "ds-bajo" : ""}">${stock} pzas</small></span></button>`;
+                <span class="ds-fila-precio">${dinero(precioDe(p))}<small class="${bajo ? "ds-bajo" : ""}">${porKilo(p) ? "por kilo" : `${stock} pzas`}</small></span></button>`;
         }).join("") + (base.length > lista.length ? `<p class="ds-sin">Mostrando ${lista.length} de ${base.length}. Usa el buscador para encontrar otro.</p>` : "");
 
         completarFotos(filas, lista);
@@ -719,6 +820,71 @@
     }
 
     function mostrarError(texto) { const c = el("dsError"); if (c) { c.textContent = texto || ""; c.hidden = !texto; } }
+
+    // Hoja con los codigos de lo que no trae: se comparte como imagen para imprimirla o mandarla a quien imprima.
+    async function mostrarEtiquetas() {
+        detenerCamara();
+        const capa = document.createElement("div");
+        capa.className = "ds-final ds-etiquetas";
+        capa.innerHTML = `<h3>Códigos para imprimir</h3><p>Armando la hoja…</p><button type="button" class="ds-secundario" data-no>Cerrar</button>`;
+        el("dsPantalla").appendChild(capa);
+        const cerrar = () => capa.querySelector("[data-no]").addEventListener("click", () => capa.remove());
+        cerrar();
+
+        try {
+            const { etiquetas } = await llamar("/etiquetas-codigos-propios");
+            if (!etiquetas.length) { capa.querySelector("p").textContent = "Todavía no tienes productos sin código. Agrega el primero con “+ Producto sin código”."; return; }
+
+            const lienzo = await dibujarHoja(etiquetas);
+            const archivo = await new Promise(ok => lienzo.toBlob(ok, "image/png"));
+            const url = lienzo.toDataURL("image/png");
+            capa.innerHTML = `<h3>Códigos para imprimir</h3><img src="${url}" alt="Hoja de códigos">
+                <button type="button" class="ds-primario" data-compartir>Imprimir o compartir</button>
+                <button type="button" class="ds-secundario" data-no>Cerrar</button>`;
+            cerrar();
+            capa.querySelector("[data-compartir]").addEventListener("click", async () => {
+                const file = new File([archivo], "codigos.png", { type: "image/png" });
+                if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (error) { /* se cerro el menu */ } return; }
+                const enlace = document.createElement("a");
+                enlace.href = url;
+                enlace.download = "codigos.png";
+                enlace.click();
+            });
+        } catch (error) {
+            const p = capa.querySelector("p");
+            if (p) p.textContent = "No se pudo armar la hoja. Revisa tu internet e intenta otra vez.";
+        }
+    }
+
+    async function dibujarHoja(etiquetas) {
+        const ancho = 520, alto = 290, columnas = 2;
+        const lienzo = document.createElement("canvas");
+        lienzo.width = ancho * columnas;
+        lienzo.height = alto * Math.ceil(etiquetas.length / columnas);
+        const g = lienzo.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, lienzo.width, lienzo.height);
+        g.textAlign = "center";
+
+        for (let i = 0; i < etiquetas.length; i++) {
+            const e = etiquetas[i];
+            const x = (i % columnas) * ancho, y = Math.floor(i / columnas) * alto;
+            const barras = new Image();
+            barras.src = e.imagen;
+            await barras.decode();
+            g.strokeStyle = "#999";
+            g.setLineDash([8, 8]);
+            g.strokeRect(x, y, ancho, alto);
+            g.fillStyle = "#000";
+            g.font = "bold 32px sans-serif";
+            g.fillText(e.nombre, x + ancho / 2, y + 50, ancho - 36);
+            g.font = "bold 28px sans-serif";
+            g.fillText(`${dinero(e.precio)}${/kilo/i.test(e.unidad || "") ? " / kg" : ""}`, x + ancho / 2, y + 90);
+            const escala = Math.min((ancho - 50) / barras.width, 170 / barras.height);
+            g.drawImage(barras, x + (ancho - barras.width * escala) / 2, y + 105, barras.width * escala, barras.height * escala);
+        }
+        return lienzo;
+    }
 
     function abrirFichaExistente(producto) {
         ficha = { tipo: "existe", producto, codigo: producto.codigo || "", nombre: producto.nombre || "", marca: producto.marca || "", catalogoMaestroId: producto.catalogo_maestro_id || null, foto: fotoConocida(producto) };
@@ -804,7 +970,8 @@
 
         const nombre = String(el("dsNombre")?.value || "").trim();
         const precio = Number(el("dsPrecio")?.value);
-        const stockTexto = String(el("dsStock")?.value || "").trim();
+        const kg = ficha.tipo === "propio" ? ficha.unidad === "kilo" : porKilo(ficha.producto);
+        const stockTexto = kg ? "" : String(el("dsStock")?.value || "").trim();
 
         if (!nombre) { mostrarError("Escribe cómo se llama el producto."); el("dsNombre")?.focus(); return; }
         if (!(precio > 0)) { mostrarError("Escribe el precio de venta."); el("dsPrecio")?.focus(); return; }
@@ -826,7 +993,9 @@
                     await llamar("/ajustes-inventario", { method: "POST", body: JSON.stringify({ productoId: p.id, tipo: "conteo", cantidad: Number(stockTexto), motivo: "Conteo desde Mi mercancía" }) });
                 }
             } else {
-                const cuerpo = { nombre, precio, precioPublico: precio, stock: stockTexto === "" ? 0 : Number(stockTexto), stockMinimo: 3, codigo: ficha.codigo || "", unidadVenta: "pieza" };
+                const cuerpo = { nombre, precio, precioPublico: precio, stock: stockTexto === "" ? 0 : Number(stockTexto), stockMinimo: 3, codigo: ficha.codigo || "", unidadVenta: kg ? "kilo" : "pieza" };
+                const proveedor = String(el("dsProveedor")?.value || "").trim();
+                if (proveedor) cuerpo.proveedor = proveedor;
                 if (ficha.marca) cuerpo.marca = ficha.marca;
                 if (ficha.catalogoMaestroId) cuerpo.catalogoMaestroId = ficha.catalogoMaestroId;
 

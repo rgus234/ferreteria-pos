@@ -1,4 +1,5 @@
 const { responderError } = require("./error-utils");
+const bwipjs = require("bwip-js");
 
 // Codigos de barras -- generacion de codigo interno para productos sin
 // codigo de fabrica, y plantillas de diseno guardables para el editor
@@ -91,6 +92,30 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             );
 
             res.json({ ok: true, id: Number(req.params.id), codigo });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    // Etiquetas listas para imprimir de los productos sin codigo de fabrica (los que Nexo codifico), con su
+    // codigo de barras ya dibujado: el celular no carga ninguna libreria para armarlas.
+    app.get("/etiquetas-codigos-propios", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocio = await negocioActual(req);
+            const productos = await pool.query(
+                `SELECT nombre, codigo, COALESCE(precio_publico, precio) AS precio, unidad_venta
+                 FROM public.productos WHERE negocio_id = $1 AND codigo LIKE 'NX-%'
+                 ORDER BY nombre LIMIT 40`,
+                [negocio.id]
+            );
+            const etiquetas = await Promise.all(productos.rows.map(async p => ({
+                nombre: p.nombre,
+                codigo: p.codigo,
+                precio: Number(p.precio),
+                unidad: p.unidad_venta,
+                imagen: "data:image/png;base64," + (await bwipjs.toBuffer({ bcid: "code128", text: p.codigo, scale: 3, height: 11, includetext: true, textxalign: "center", backgroundcolor: "FFFFFF" })).toString("base64")
+            })));
+            res.json({ ok: true, etiquetas });
         } catch (error) {
             responderError(res, error);
         }

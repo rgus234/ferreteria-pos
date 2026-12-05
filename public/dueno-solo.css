@@ -230,3 +230,25 @@ html.dueno-solo-minimo .ds-nav button.activo { background: rgba(120, 120, 128, .
     html.dueno-solo-minimo .ds-nav { background: var(--surface, #fff); }
 }
 html.dueno-solo-minimo #duenoMas { min-height: 100dvh; }
+
+/* Productos sin codigo: alta, tarjetas del mostrador, kilos o pesos y hoja de codigos */
+.ds-sin-codigo { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin: 10px 0; }
+.ds-segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; margin: 8px 0; padding: 4px; border-radius: 16px; background: var(--surface-soft, #eef2f7); }
+.ds-segmentos button { border: 0; border-radius: 12px; padding: 11px; background: transparent; color: var(--muted, #66738a); font-size: 15px; font-weight: 800; }
+.ds-segmentos button.activo { background: var(--brand, #2563ff); color: #fff; }
+.ds-ficha [hidden] { display: none !important; }
+.ds-propios-titulo { margin: 18px 0 8px; font-size: 15px; }
+.ds-propios { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.ds-propios button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 10px 6px; border: 1px solid var(--line, #e6eaf1); border-radius: 16px; background: var(--surface, #fff); color: var(--text, #0f172a); text-align: center; }
+.ds-propios .ds-mini { width: 64px; height: 64px; }
+.ds-propios b { font-size: 12.5px; line-height: 1.2; }
+.ds-propios small { color: var(--green, #16a34a); font-size: 13px; font-weight: 800; }
+.ds-kilos, .ds-etiquetas { justify-content: flex-start; overflow-y: auto; padding-top: calc(24px + env(safe-area-inset-top)); }
+.ds-kilos h3, .ds-etiquetas h3 { margin: 0; font-size: 22px; }
+.ds-final.ds-kilos p { margin: 0; }
+.ds-kilos .ds-segmentos, .ds-kilos input, .ds-kilos .ds-atajos { width: min(320px, 100%); }
+.ds-kilos input { flex: none; box-sizing: border-box; padding: 10px; border: 2px solid var(--brand, #2563ff); border-radius: 18px; background: var(--surface, #fff); color: var(--text, #0f172a); text-align: center; font-size: 44px; font-weight: 900; }
+.ds-atajos { display: flex; gap: 6px; }
+.ds-atajos button { flex: 1; width: auto !important; padding: 11px 0; border: 0; border-radius: 12px; background: var(--surface-soft, #eef2f7); color: var(--text, #0f172a); font-weight: 800; }
+.ds-final .ds-resultado { color: var(--green, #16a34a); font-size: 40px; font-weight: 900; }
+.ds-etiquetas img { width: min(340px, 100%); border: 1px solid var(--line, #e6eaf1); border-radius: 10px; background: #fff; }
