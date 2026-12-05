@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v166";
+const CACHE_NAME = "nexo-dueno-shell-v167";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -112,6 +112,44 @@ self.addEventListener("activate", evento => {
     self.clients.claim();
 });
 
+// La pagina se pide primero a la red, para que una publicacion se vea a la primera al abrir la app. Si no hay
+// internet, o tarda mas de 3 segundos, se abre con la copia guardada (y la nueva se guarda para la otra).
+const ESPERA_PAGINA_MS = 3000;
+
+function guardarEnCascaron(peticion, respuesta) {
+    if (!respuesta.ok) return;
+    const copia = respuesta.clone();
+    caches.open(CACHE_NAME).then(cache => cache.put(peticion, copia));
+}
+
+function paginaMasNueva(evento) {
+    const guardada = () => caches.match("/dueno");
+    const red = fetch(evento.request).then(respuesta => {
+        guardarEnCascaron("/dueno", respuesta);
+        return respuesta;
+    });
+    evento.waitUntil(red.catch(() => {}));
+
+    const espera = new Promise(resolver => setTimeout(resolver, ESPERA_PAGINA_MS))
+        .then(guardada)
+        .then(copia => copia || red);
+
+    return Promise.race([
+        red.then(async respuesta => (respuesta.status >= 500 && await guardada()) || respuesta),
+        espera
+    ]).catch(async () => (await guardada()) || Response.error());
+}
+
+// Los demas archivos: la copia de ESA version; si es una version nueva se baja, y sin internet sirve la que haya.
+function archivoDelCascaron(peticion) {
+    return caches.match(peticion).then(exacta => exacta || fetch(peticion)
+        .then(respuesta => {
+            guardarEnCascaron(peticion, respuesta);
+            return respuesta;
+        })
+        .catch(() => caches.match(peticion, { ignoreSearch: true })));
+}
+
 self.addEventListener("fetch", evento => {
     const url = new URL(evento.request.url);
 
@@ -121,15 +159,7 @@ self.addEventListener("fetch", evento => {
         ARCHIVOS_CASCARON.some(archivo => url.pathname === archivo.split("?")[0]);
 
     if (esCascaron) {
-        evento.respondWith(
-            caches.match(evento.request, { ignoreSearch: true }).then(respuestaCache =>
-                respuestaCache ||
-                fetch(evento.request).then(respuestaRed => {
-                    caches.open(CACHE_NAME).then(cache => cache.put(evento.request, respuestaRed.clone()));
-                    return respuestaRed;
-                })
-            )
-        );
+        evento.respondWith(url.pathname === "/dueno" ? paginaMasNueva(evento) : archivoDelCascaron(evento.request));
         return;
     }
 

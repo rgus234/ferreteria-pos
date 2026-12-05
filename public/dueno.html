@@ -89,14 +89,10 @@ html.nexo-intro-activa .ds-pantalla>*{animation-play-state:paused!important}
 <div class="ni-nombre">NEXO</div>
 </div>
 <script>
-// Animacion de entrada: sale una vez al abrir la app y tapa la carga. Se quita cuando la app ya decidio que
+// Animacion de entrada: sale cada vez que se abre la app y tapa la carga. Se quita cuando la app ya decidio que
 // mostrar, nunca antes de que termine la animacion y a mas tardar a los 4 segundos.
 (function () {
     var capa = document.getElementById("nexoIntro"), raiz = document.documentElement;
-    try {
-        if (sessionStorage.getItem("nexoIntroVista")) { capa.remove(); return; }
-        sessionStorage.setItem("nexoIntroVista", "1");
-    } catch (e) {}
     var tema = document.querySelector('meta[name="theme-color"]'), color = tema && tema.content;
     if (tema) tema.content = "#0a1c42";
     raiz.classList.add("nexo-intro-activa");
