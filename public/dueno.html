@@ -49,9 +49,76 @@
     <link rel="stylesheet" href="dueno-oscuro-auto.css?v=oscuro-auto-20261126-03">
     <link rel="stylesheet" href="dueno-estilo.css?v=estilo-20261126-08">
     <link rel="stylesheet" href="dueno-envases-alcohol.css?v=envasesalc-20261105-01">
+<style>
+#nexoIntro{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(120% 90% at 50% 40%,#0d2658 0%,#071530 55%,#030a1a 100%)}
+#nexoIntro svg{width:min(168px,44vw);height:auto;overflow:visible;filter:drop-shadow(0 22px 40px rgba(0,110,255,.45))}
+#nexoIntro .ni-cuerpo{transform-origin:256px 256px;animation:ni-cuerpo .75s cubic-bezier(.16,1,.3,1) .05s backwards}
+#nexoIntro .ni-punta{animation:ni-punta .7s cubic-bezier(.16,1,.3,1) .42s backwards}
+#nexoIntro .ni-corte{stroke-dasharray:370;animation:ni-corte .65s cubic-bezier(.65,0,.35,1) .32s backwards}
+#nexoIntro .ni-brillo{animation:ni-brillo .8s cubic-bezier(.4,0,.2,1) .85s both}
+#nexoIntro .ni-nombre{display:flex;padding-left:.42em;color:#fff;font:700 25px/1 -apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.42em;animation:ni-nombre .8s cubic-bezier(.16,1,.3,1) .7s backwards}
+#nexoIntro.ni-sale{pointer-events:none;animation:ni-sale .45s cubic-bezier(.4,0,.2,1) forwards}
+#nexoIntro.ni-sale svg,#nexoIntro.ni-sale .ni-nombre{transition:transform .45s cubic-bezier(.5,0,.75,0);transform:scale(1.18)}
+html.nexo-intro-activa .ds-pantalla>*{animation-play-state:paused!important}
+@keyframes ni-cuerpo{from{opacity:0;transform:scale(.72)}}
+@keyframes ni-punta{from{opacity:0;transform:translate(46px,-46px)}}
+@keyframes ni-corte{from{stroke-dashoffset:370}}
+@keyframes ni-brillo{from{transform:translateX(-420px) skewX(-18deg)}to{transform:translateX(640px) skewX(-18deg)}}
+@keyframes ni-nombre{from{opacity:0;letter-spacing:.9em;transform:translateY(8px)}}
+@keyframes ni-sale{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#nexoIntro *{animation:none!important;transform:none!important}#nexoIntro .ni-brillo{display:none}}
+</style>
 </head>
 
 <body>
+<div id="nexoIntro" aria-hidden="true">
+<svg viewBox="80 60 350 370">
+<defs>
+<linearGradient id="niAzul" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18b6ff"/><stop offset=".55" stop-color="#0a7cf5"/><stop offset="1" stop-color="#0457d6"/></linearGradient>
+<linearGradient id="niSombra" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a4fd0" stop-opacity=".35"/><stop offset="1" stop-color="#03227e"/></linearGradient>
+<linearGradient id="niLuz" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="niHueco" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><path class="ni-corte" d="M194 440V214C194 194 212 188 224 204L298 294" fill="none" stroke="#000" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></mask>
+<clipPath id="niForma"><path d="M98 165C98 112 135 77 185 77H212C232 77 248 86 260 101L400 280C408 290 411 300 411 312V368C411 392 392 411 368 411H132C112 411 98 397 98 377Z"/><path d="M318 117C318 94 336 77 360 77H370C394 77 412 95 412 119V205C412 226 398 235 385 218L325 142C320 134 318 126 318 117Z"/></clipPath>
+</defs>
+<g mask="url(#niHueco)">
+<g class="ni-cuerpo"><path d="M98 165C98 112 135 77 185 77H212C232 77 248 86 260 101L400 280C408 290 411 300 411 312V368C411 392 392 411 368 411H132C112 411 98 397 98 377Z" fill="url(#niAzul)"/><path d="M98 330L196 205L372 411H132C112 411 98 397 98 377Z" fill="url(#niSombra)"/></g>
+<path class="ni-punta" d="M318 117C318 94 336 77 360 77H370C394 77 412 95 412 119V205C412 226 398 235 385 218L325 142C320 134 318 126 318 117Z" fill="url(#niAzul)"/>
+<g clip-path="url(#niForma)"><rect class="ni-brillo" x="0" y="40" width="130" height="420" fill="url(#niLuz)"/></g>
+</g>
+</svg>
+<div class="ni-nombre">NEXO</div>
+</div>
+<script>
+// Animacion de entrada: sale una vez al abrir la app y tapa la carga. Se quita cuando la app ya decidio que
+// mostrar, nunca antes de que termine la animacion y a mas tardar a los 4 segundos.
+(function () {
+    var capa = document.getElementById("nexoIntro"), raiz = document.documentElement;
+    try {
+        if (sessionStorage.getItem("nexoIntroVista")) { capa.remove(); return; }
+        sessionStorage.setItem("nexoIntroVista", "1");
+    } catch (e) {}
+    var tema = document.querySelector('meta[name="theme-color"]'), color = tema && tema.content;
+    if (tema) tema.content = "#0a1c42";
+    raiz.classList.add("nexo-intro-activa");
+    var inicio = Date.now(), cargada = false, fuera = false;
+    function salir() {
+        if (fuera) return;
+        fuera = true;
+        raiz.classList.remove("nexo-intro-activa");
+        if (tema) tema.content = color;
+        capa.classList.add("ni-sale");
+        setTimeout(function () { capa.remove(); }, 500);
+    }
+    function revisar() {
+        if (fuera) return;
+        if (cargada && Date.now() - inicio >= 1800 && !raiz.classList.contains("dueno-decidiendo")) return salir();
+        setTimeout(revisar, 100);
+    }
+    window.addEventListener("load", function () { cargada = true; });
+    setTimeout(salir, 4000);
+    revisar();
+})();
+</script>
     <main id="duenoOnboarding" class="dueno-onboarding" style="display:none;">
         <div class="dueno-onboarding-slides" id="duenoOnboardingSlides">
             <section class="dueno-onboarding-slide">
