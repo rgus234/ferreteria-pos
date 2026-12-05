@@ -11,7 +11,7 @@
     const esc = valor => String(valor == null ? "" : valor).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     let instalado = false;
     // Iconos de linea (en vez de emojis, que se ven genericos). Son fijos: no llevan datos del usuario.
-    const ICONOS = {"mostrador":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 12V4h8l10 10-8 8z\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.2\"/></svg>","mercancia":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 8 12 3 3 8v8l9 5 9-5z\"/><path d=\"M3 8l9 5 9-5M12 13v8\"/></svg>","recargas":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"2.5\"/><path d=\"M11 18h2\"/></svg>","proveedores":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2 6h12v10H2zM14 10h4l3 3v3h-7\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"1.8\"/></svg>","acabando":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v5M12 18h.01\"/></svg>"};
+    const ICONOS = {"mostrador":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 12V4h8l10 10-8 8z\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.2\"/></svg>","mercancia":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 8 12 3 3 8v8l9 5 9-5z\"/><path d=\"M3 8l9 5 9-5M12 13v8\"/></svg>","recargas":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"2.5\"/><path d=\"M11 18h2\"/></svg>","proveedores":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2 6h12v10H2zM14 10h4l3 3v3h-7\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"1.8\"/></svg>","equipo":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6M17 8v6M14 11h6\"/></svg>","acabando":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v5M12 18h.01\"/></svg>"};
 
     function aplicarClase() {
         document.body.classList.toggle("solo-mostrador", activo());
@@ -51,7 +51,8 @@
             { icono: ICONOS.mercancia, titulo: "Meter mi mercancía", texto: "Escaneas cada producto y solo le pones el precio. Nexo ya conoce su nombre y su foto.", accion: "mercancia" },
             { icono: ICONOS.recargas, titulo: "Recargas y servicios", texto: "Tiempo aire, luz, teléfono y tarjetas de regalo.", accion: "recargas" },
             { icono: ICONOS.proveedores, titulo: "Mis proveedores", texto: "A quién le compras y cuándo viene.", accion: "proveedores" },
-            { icono: ICONOS.acabando, titulo: "Se está acabando", texto: "Lo que ya casi no tienes y conviene pedir.", accion: "acabando", etiqueta: numeros && numeros.acabando ? `${numeros.acabando} por pedir` : "" }
+            { icono: ICONOS.acabando, titulo: "Se está acabando", texto: "Lo que ya casi no tienes y conviene pedir.", accion: "acabando", etiqueta: numeros && numeros.acabando ? `${numeros.acabando} por pedir` : "" },
+            { icono: ICONOS.equipo, titulo: "Invitar a mi equipo", texto: "Tus empleados escanean un código y ponen Nexo en su celular.", accion: "equipo" }
         ];
 
         raiz.innerHTML = `<div class="si-shell">
@@ -68,11 +69,42 @@
             const accion = boton.dataset.accion;
 
             if (accion === "mostrador") { if (window.nexoMostrador) window.nexoMostrador.abrir(); return; }
+            if (accion === "equipo") { invitarEquipo(); return; }
             if (accion === "mercancia") { if (typeof window.mostrarMiMercancia === "function") window.mostrarMiMercancia(); return; }
             if (accion === "acabando") { abrirModulo("inventario-bajo"); return; }
 
             abrirModulo(accion);
         }));
+    }
+
+    // ---- QR para que los empleados instalen Nexo y queden unidos a la tienda ----
+    async function invitarEquipo() {
+        const capa = document.createElement("div");
+        capa.style.cssText = "position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,10,26,.72)";
+        capa.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Invitar a mi equipo" style="width:min(420px,100%);max-height:100%;overflow:auto;padding:26px;border-radius:26px;background:#fff;color:#0f172a;text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.6)">
+            <h2 style="margin:0;font-size:24px;color:#0f172a">Invitar a mi equipo</h2>
+            <p style="margin:8px 0 14px;color:#64748b">Que cada quien lo escanee con la <b>cámara de su celular</b>.</p>
+            <div data-qr style="display:grid;place-items:center;min-height:260px">Preparando el código…</div>
+            <p style="margin:12px 0 16px;color:#64748b;font-size:13px">El código no da acceso a tus productos ni a tus ventas: solo identifica a tu tienda.</p>
+            <button type="button" data-nuevo style="margin-right:8px;padding:11px 16px;border:0;border-radius:12px;background:#eef2f7;color:#0f172a;font-weight:700;cursor:pointer">Cambiar código</button>
+            <button type="button" data-cerrar style="padding:11px 22px;border:0;border-radius:12px;background:#2563ff;color:#fff;font-weight:800;cursor:pointer">Listo</button></div>`;
+        document.body.appendChild(capa);
+
+        const pedir = async nuevo => {
+            const zona = capa.querySelector("[data-qr]");
+            try {
+                const r = await fetch("/equipo-invitacion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nuevo }) });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(d.error || "No se pudo crear el código.");
+                zona.innerHTML = d.qrSvg;
+                const svg = zona.querySelector("svg");
+                if (svg) svg.style.cssText = "width:260px;height:260px;fill:initial;stroke:initial";
+            } catch (error) { zona.textContent = error.message || "No se pudo crear el código. Revisa tu internet."; }
+        };
+
+        capa.querySelector("[data-cerrar]").addEventListener("click", () => capa.remove());
+        capa.querySelector("[data-nuevo]").addEventListener("click", () => pedir(true));
+        await pedir(false);
     }
 
     // ---- Vender en Market: Inicio con los pasos para publicar la tienda ----

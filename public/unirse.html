@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nexo">
+<link rel="manifest" href="/unirse/manifest.json?i=__CODIGO__">
+<link rel="apple-touch-icon" href="/icons/nexo-pos-icon-192.png">
+<title>Únete con Nexo</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100vh; padding: calc(28px + env(safe-area-inset-top)) 18px calc(36px + env(safe-area-inset-bottom)); background: #071530 radial-gradient(ellipse 100% 40% at 50% 0%, #14387f, rgba(7, 21, 48, 0) 100%) no-repeat; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; }
+main { max-width: 420px; margin: 0 auto; }
+[hidden] { display: none !important; }
+.logo { width: 84px; height: 84px; border-radius: 24px; box-shadow: 0 22px 44px -16px rgba(0, 120, 255, .85); animation: entra .6s cubic-bezier(.16, 1, .3, 1) backwards; }
+h1 { margin-top: 20px; font-size: 27px; line-height: 1.2; letter-spacing: -.4px; }
+.sub { margin-top: 8px; color: rgba(255, 255, 255, .72); font-size: 15px; line-height: 1.45; }
+ol { margin-top: 26px; list-style: none; text-align: left; }
+li { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 15px; border: 1px solid rgba(255, 255, 255, .11); border-radius: 22px; background: rgba(255, 255, 255, .07); animation: entra .5s cubic-bezier(.16, 1, .3, 1) backwards; }
+li:nth-child(2) { animation-delay: .08s; } li:nth-child(3) { animation-delay: .16s; }
+li i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: linear-gradient(145deg, #2563ff, #14b8a6); }
+li svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+li b { display: block; font-size: 15.5px; }
+li small { display: block; margin-top: 2px; color: rgba(255, 255, 255, .65); font-size: 13px; line-height: 1.4; }
+.fin { margin-top: 20px; padding: 16px; border-radius: 20px; background: rgba(20, 184, 166, .16); font-size: 14px; line-height: 1.5; }
+.seguir { display: block; margin-top: 18px; padding: 14px; color: #8fc2ff; font-size: 14px; font-weight: 700; text-decoration: none; }
+@keyframes entra { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body data-estado="__ESTADO__">
+<main id="vencida" hidden>
+    <img class="logo" src="/icons/nexo-pos-icon-192.png" alt="Nexo">
+    <h1>Esta invitación ya no sirve</h1>
+    <p class="sub">Pide que te enseñen el código nuevo en la computadora de la tienda y escanéalo otra vez.</p>
+</main>
+<main id="valida" hidden>
+    <img class="logo" src="/icons/nexo-pos-icon-192.png" alt="Nexo">
+    <h1>Únete a __NEGOCIO__</h1>
+    <p class="sub">Pon Nexo en tu pantalla de inicio. Son 3 toques.</p>
+
+    <ol id="ios" hidden>
+        <li><i><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></i><div><b>1. Toca Compartir</b><small>Está en la barra de tu navegador. Si no la ves, toca primero los tres puntos.</small></div></li>
+        <li><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><div><b>2. “Añadir a pantalla de inicio”</b><small>Desliza el menú hacia arriba para encontrarlo.</small></div></li>
+        <li><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><div><b>3. Toca “Añadir”</b><small>Aparece el icono de Nexo junto a tus apps.</small></div></li>
+    </ol>
+    <ol id="android" hidden>
+        <li><i><svg viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.5"/></svg></i><div><b>1. Abre el menú</b><small>Los tres puntos, arriba a la derecha.</small></div></li>
+        <li><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><div><b>2. “Agregar a pantalla principal”</b><small>En algunos celulares dice “Instalar app”.</small></div></li>
+        <li><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><div><b>3. Confirma</b><small>Aparece el icono de Nexo junto a tus apps.</small></div></li>
+    </ol>
+
+    <p class="fin">Después <b>abre Nexo desde el icono nuevo</b>: ya estarás en la tienda.</p>
+    <a class="seguir" href="/dueno?equipo=__CODIGO__">Continuar sin instalar</a>
+</main>
+<script>
+var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+document.getElementById(document.body.dataset.estado).hidden = false;
+document.getElementById(ios ? "ios" : "android").hidden = false;
+</script>
+</body>
+</html>
