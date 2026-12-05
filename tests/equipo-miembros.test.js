@@ -64,3 +64,39 @@ test("el encargado aprueba empleados pero no nombra ni toca encargados, y nadie 
     const duenoOtro = await crearSesionCuentaPrueba(otro.negocioId);
     assert.equal((await pedir(`/equipo-miembros/${idLuis}`, conDueno(duenoOtro), { accion: "baja" })).status, 404);
 });
+
+test("el horario se mide con hora de Mexico, incluido el turno que cruza la medianoche", () => {
+    const { dentroDeHorario } = require("../equipo-miembros");
+    const sabado = { 6: { de: "09:00", a: "15:00" } }, noche = { 6: { de: "22:00", a: "02:00" } };
+    const mx = texto => new Date(`${texto}-06:00`); // 2026-12-05 es sabado
+    assert.equal(dentroDeHorario(sabado, mx("2026-12-05T09:00:00")), true);
+    assert.equal(dentroDeHorario(sabado, mx("2026-12-05T15:00:00")), false);
+    assert.equal(dentroDeHorario(sabado, mx("2026-12-06T10:00:00")), false);
+    assert.equal(dentroDeHorario(noche, mx("2026-12-05T23:30:00")), true);
+    assert.equal(dentroDeHorario(noche, mx("2026-12-06T01:00:00")), true);
+    assert.equal(dentroDeHorario(noche, mx("2026-12-05T01:00:00")), false);
+});
+
+test("fuera de horario solo se consulta, hasta que el encargado o el dueño dan tiempo extra", async () => {
+    const pepe = await solicitar("Pepe");
+    const idPepe = await idDe("Pepe");
+    await pedir(`/equipo-miembros/${idPepe}`, conDueno(dueno), { accion: "aprobar", horario: {} }); // sin dias = siempre fuera
+    const guardar = () => pedir("/ajustes-inventario", conEquipo(pepe), {});
+
+    assert.equal((await pedir("/productos", conEquipo(pepe))).status, 200);
+    const bloqueada = await guardar();
+    assert.equal(bloqueada.status, 403);
+    assert.equal((await bloqueada.json()).fueraHorario, true);
+    assert.equal((await pedir("/recargas/recargar", conEquipo(pepe), {})).status, 403);
+    assert.equal((await (await pedir("/unirse/estado", conEquipo(pepe))).json()).fueraHorario, true);
+
+    // Eva es la encargada de la prueba anterior
+    assert.equal((await pedir("/unirse/tiempo-extra", conEquipo(pepe), { pin: "0000", minutos: 60 })).status, 400);
+    assert.equal((await pedir("/unirse/tiempo-extra", conEquipo(pepe), { pin: "4821", minutos: 60 })).status, 200);
+    assert.notEqual((await guardar()).status, 403);
+
+    await pool.query(`UPDATE public.equipo_miembros SET extra_hasta = NOW() - INTERVAL '1 minute' WHERE id = $1`, [idPepe]);
+    assert.equal((await guardar()).status, 403);
+    assert.equal((await pedir(`/equipo-miembros/${idPepe}`, conDueno(dueno), { accion: "extra", minutos: 30 })).status, 200);
+    assert.notEqual((await guardar()).status, 403);
+});

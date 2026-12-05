@@ -13,6 +13,47 @@
     window.nexoEquipoPuedeAdministrar = () => (window.nexoEquipoSesion() ? leer(ROL) === "encargado" : Boolean(leer("nexoCuentaSesionToken")));
     window.nexoEquipoSalir = () => { guardar(ABIERTO, "", sessionStorage); location.reload(); };
 
+    // ---- Fuera de horario: aviso abajo y tiempo extra con el PIN del encargado ----
+    let bloqueado = false;
+    window.nexoEquipoBloqueado = () => bloqueado;
+
+    function pintarAviso() {
+        let aviso = document.querySelector(".deq-aviso");
+        if (!bloqueado) { aviso?.remove(); return; }
+        if (aviso) return;
+        aviso = document.createElement("div");
+        aviso.className = "deq-aviso";
+        aviso.innerHTML = `<span><b>Fuera de tu horario</b>Solo puedes ver precios</span><button type="button">Tiempo extra</button>`;
+        aviso.querySelector("button").addEventListener("click", () => window.nexoEquipoPedirTiempo());
+        document.body.appendChild(aviso);
+    }
+
+    window.nexoEquipoPedirTiempo = () => {
+        if (document.querySelector(".deq-extra")) return;
+        const c = document.createElement("div");
+        c.className = "deq-capa deq-extra";
+        c.innerHTML = `<div class="deq-dentro"><h1>Estás fuera de tu horario</h1><p>Puedes ver precios. Para lo demás, pásale el celular al encargado: elige el tiempo y pone su PIN.</p>
+            <div class="deq-minutos">${[[30, "30 min"], [60, "1 hora"], [120, "2 horas"]].map(([m, t]) => `<button type="button" data-min="${m}" class="${m === 60 ? "activo" : ""}">${t}</button>`).join("")}</div>
+            <input class="deq-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" aria-label="PIN del encargado"><p class="deq-error" hidden></p>
+            <button type="button" class="deq-link">Volver</button></div>`;
+        document.body.appendChild(c);
+        const campo = c.querySelector(".deq-pin"), error = c.querySelector(".deq-error");
+        c.querySelectorAll("[data-min]").forEach(b => b.addEventListener("click", () => c.querySelectorAll("[data-min]").forEach(x => x.classList.toggle("activo", x === b))));
+        c.querySelector(".deq-link").addEventListener("click", () => c.remove());
+        campo.addEventListener("input", async () => {
+            campo.value = campo.value.replace(/\D/g, "");
+            if (campo.value.length !== 4) return;
+            try {
+                await pedir("/unirse/tiempo-extra", { method: "POST", body: JSON.stringify({ pin: campo.value, minutos: Number(c.querySelector("[data-min].activo").dataset.min) }) });
+                bloqueado = false;
+                pintarAviso();
+                c.remove();
+                if (typeof mostrarToastDueno === "function") mostrarToastDueno("Tiempo extra autorizado.");
+            } catch (x) { error.textContent = x.message; error.hidden = false; campo.value = ""; }
+        });
+        campo.focus();
+    };
+
     async function pedir(ruta, opciones = {}) {
         const r = await fetch(ruta, { ...opciones, headers: { "Content-Type": "application/json", "x-equipo-token": leer(TOKEN) } });
         const d = await r.json().catch(() => ({}));
@@ -106,7 +147,16 @@
         if (leer(TOKEN)) {
             try {
                 const d = await pedir("/unirse/estado");
-                if (d.estado === "activo") { if (!leer(ABIERTO, sessionStorage)) pedirPin(d); else guardar(ROL, d.rol); return; }
+                if (d.estado === "activo") {
+                    if (!leer(ABIERTO, sessionStorage)) { pedirPin(d); return; }
+                    guardar(ROL, d.rol);
+                    bloqueado = Boolean(d.fueraHorario);
+                    pintarAviso();
+                    // Se vuelve a revisar: el horario termina o empieza con la app abierta
+                    clearTimeout(reloj);
+                    reloj = setTimeout(revisar, 45000);
+                    return;
+                }
                 if (d.estado === "pendiente") { esperando(d); return; }
             } catch (error) {
                 if (error.status !== 404) { reloj = setTimeout(revisar, 8000); return; }
@@ -129,7 +179,14 @@
     }
 
     const estilo = document.createElement("style");
-    estilo.textContent = `html.nexo-equipo #duenoMas button[id$="Entrada"]{display:none!important}
+    estilo.textContent = `.deq-aviso{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:2147481000;display:flex;align-items:center;gap:10px;padding:11px 12px 11px 16px;border-radius:18px;background:#7c2d12;color:#fff;box-shadow:0 18px 34px -16px rgba(0,0,0,.7)}
+.deq-aviso span{flex:1;font-size:13px;line-height:1.35}
+.deq-aviso b{display:block;font-size:14.5px}
+.deq-aviso button{flex:none;width:auto;margin:0;padding:10px 13px;border:0;border-radius:12px;background:#fff;color:#7c2d12;font-weight:800}
+.deq-capa .deq-minutos{display:flex;gap:8px;width:100%}
+.deq-capa .deq-minutos button{flex:1;margin:0;padding:13px 4px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:transparent;color:#fff;font-weight:800}
+.deq-capa .deq-minutos button.activo{border-color:transparent;background:#2563ff}
+html.nexo-equipo #duenoMas button[id$="Entrada"]{display:none!important}
 .deq-capa{position:fixed;inset:0;z-index:2147482000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#071530 radial-gradient(ellipse 100% 45% at 50% 0%,#14387f,rgba(7,21,48,0)) no-repeat;color:#fff;text-align:center}
 .deq-dentro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;min-height:100%;max-width:420px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(32px + env(safe-area-inset-bottom))}
 .deq-dentro>*{flex:none}
@@ -158,6 +215,12 @@
             // Dentro como empleado: nada de las opciones del dueño, y "Cerrar sesion" solo bloquea (vuelve a pedir el PIN)
             document.documentElement.classList.add("nexo-equipo");
             window.cerrarSesionDuenoApp = window.nexoEquipoSalir;
+            document.addEventListener("click", e => {
+                if (!bloqueado || !e.target.closest("#dsNuevoPropio")) return;
+                e.preventDefault(); e.stopPropagation();
+                window.nexoEquipoPedirTiempo();
+            }, true);
+            document.addEventListener("visibilitychange", () => { if (!document.hidden) revisar(); });
         }
         revisar();
     });

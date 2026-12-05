@@ -71,6 +71,8 @@
                 return `<details class="equ-persona" data-id="${m.id}"><summary><span class="equ-foto">${m.foto ? `<img src="${esc(m.foto)}" alt="">` : esc(String(m.nombre).slice(0, 1).toUpperCase())}</span>
                     <span><b>${esc(m.nombre)}${soyYo ? " (tú)" : ""}</b><small>${m.rol === "encargado" ? "Encargado · " : ""}${esc([m.area, resumen(m.horario)].filter(Boolean).join(" · "))}</small></span></summary>
                     <div class="equ-detalle">${m.telefono ? `<small class="equ-aviso">Teléfono: ${esc(m.telefono)}</small>` : ""}
+                    ${puede && !nueva && m.rol !== "encargado" ? `<h3>Tiempo extra${m.extra_hasta ? ` · hasta las ${new Date(m.extra_hasta).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : ""}</h3>
+                        <div class="equ-botones">${[[30, "30 min"], [60, "1 hora"], [120, "2 horas"]].map(([min, t]) => `<button type="button" data-accion="extra" data-minutos="${min}">${t}</button>`).join("")}</div><h3>Horario</h3>` : ""}
                     ${puede ? `${horarioHtml(m.horario)}
                         ${d.quien === "dueno" ? `<select aria-label="Puesto"><option value="empleado">Empleado</option><option value="encargado" ${m.rol === "encargado" ? "selected" : ""}>Encargado (puede aprobar)</option></select>` : ""}
                         <div class="equ-botones"><button type="button" class="equ-no" data-accion="${nueva ? "rechazar" : "baja"}">${nueva ? "Rechazar" : "Quitar"}</button>
@@ -92,7 +94,7 @@
                 if (accion === "baja" && b.dataset.seguro !== "si") { b.dataset.seguro = "si"; b.textContent = "¿Seguro? Toca otra vez"; return; }
                 b.disabled = true;
                 try {
-                    await pedir(`/equipo-miembros/${persona.dataset.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion, rol: persona.querySelector("select")?.value, horario: leerHorario(persona) }) });
+                    await pedir(`/equipo-miembros/${persona.dataset.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion, rol: persona.querySelector("select")?.value, horario: leerHorario(persona), minutos: Number(b.dataset.minutos) || undefined }) });
                     await cargar();
                 } catch (error) { b.disabled = false; b.textContent = error.message || "No se pudo"; }
             }));

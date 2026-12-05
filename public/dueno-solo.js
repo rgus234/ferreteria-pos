@@ -48,6 +48,7 @@
         mas: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
         acabando: '<path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18h.01"/>',
         camara: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.4"/>',
+        equipo: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.8 3.5 5.6"/>',
         pedidos: '<path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
         carrito: '<path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9.5" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>'
     };
@@ -201,6 +202,11 @@
     function ir(destino) {
         if (destino === "equipo") {
             window.nexoEquipoUi?.abrirLista((ruta, opciones) => llamar(ruta, opciones));
+            return;
+        }
+        // Empleado fuera de su horario: solo precios (el servidor tambien lo bloquea)
+        if ((destino === "mercancia" || destino === "recargas") && window.nexoEquipoBloqueado?.()) {
+            window.nexoEquipoPedirTiempo();
             return;
         }
         detenerCamara();

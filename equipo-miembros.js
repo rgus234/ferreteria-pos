@@ -17,6 +17,22 @@ const RUTAS_EMPLEADO = [
 ];
 const RUTAS_ENCARGADO = [["GET", /^\/equipo-miembros$/], ["POST", /^\/equipo-miembros\/\d+$/]];
 
+// ---- Horario (hora de Mexico) ----
+// Fuera de su horario un empleado solo consulta: nada que guarde o cobre, salvo tiempo extra autorizado. El encargado y el dueño no se bloquean.
+const DIAS_SEMANA = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function dentroDeHorario(horario, ahora = new Date()) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Mexico_City", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(ahora).map(x => [x.type, x.value]));
+    const dia = DIAS_SEMANA.indexOf(p.weekday), hora = `${p.hour}:${p.minute}`;
+    const hoy = horario?.[dia], ayer = horario?.[(dia + 6) % 7];
+    // Si la salida no es mayor que la entrada, el turno cruza la medianoche
+    if (hoy && (hoy.de < hoy.a ? hora >= hoy.de && hora < hoy.a : hora >= hoy.de)) return true;
+    return Boolean(ayer && ayer.de >= ayer.a && hora < ayer.a);
+}
+const conTiempoExtra = (m, ahora = new Date()) => Boolean(m.extra_hasta && new Date(m.extra_hasta) > ahora);
+const fueraDeHorario = (m, ahora = new Date()) => m.rol !== "encargado" && !dentroDeHorario(m.horario, ahora) && !conTiempoExtra(m, ahora);
+const MINUTOS_EXTRA = [30, 60, 120, 240];
+
 const sha256 = v => crypto.createHash("sha256").update(String(v)).digest("hex");
 const hashPin = (pin, sal = crypto.randomBytes(16).toString("hex")) => `${sal}:${crypto.scryptSync(String(pin), sal, 32).toString("hex")}`;
 const pinCorrecto = (pin, guardado) => {
@@ -54,6 +70,7 @@ async function asegurarTabla(pool) {
         creado_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         aprobado_at TIMESTAMPTZ
     )`);
+    await pool.query(`ALTER TABLE public.equipo_miembros ADD COLUMN IF NOT EXISTS extra_hasta TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS extra_por TEXT`);
     tablaLista = true;
 }
 
@@ -93,6 +110,11 @@ async function autorizar(pool, req, res, next) {
             return;
         }
 
+        if (req.method !== "GET" && fueraDeHorario(miembro)) {
+            res.status(403).json({ ok: false, fueraHorario: true, error: "Estás fuera de tu horario: solo puedes consultar. Pide tiempo extra al encargado." });
+            return;
+        }
+
         delete req.headers["x-empleado-id"];
         delete req.headers["x-dispositivo-token"];
         delete req.headers.authorization;
@@ -108,6 +130,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
     const { resolverIdentidadNexo } = require("./rbac");
     const puedeSolicitar = limitador(10, 10 * 60 * 1000);
     const puedeProbarPin = limitador(8, 5 * 60 * 1000);
+    const puedePedirExtra = limitador(5, 60 * 60 * 1000); // PIN de 4 numeros de otra persona: pocos intentos
 
     app.post("/unirse/solicitud", async (req, res) => {
         try {
@@ -148,7 +171,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
         try {
             const m = await miembroDeToken(pool, req.headers["x-equipo-token"]);
             if (!m) { res.status(404).json({ ok: false, error: "No encontramos tu solicitud." }); return; }
-            res.json({ ok: true, estado: m.estado, nombre: m.nombre, rol: m.rol, negocio: m.negocio_nombre });
+            res.json({ ok: true, estado: m.estado, nombre: m.nombre, rol: m.rol, negocio: m.negocio_nombre, fueraHorario: m.estado === "activo" && fueraDeHorario(m), extraHasta: conTiempoExtra(m) ? m.extra_hasta : null });
         } catch (error) {
             responderError(res, error);
         }
@@ -161,6 +184,25 @@ function rutas(app, pool, requerirAccesoNegocio) {
             if (!puedeProbarPin(m.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
             if (!pinCorrecto(req.body?.pin, m.pin_hash)) { res.status(400).json({ ok: false, error: "PIN incorrecto" }); return; }
             res.json({ ok: true, rol: m.rol });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    // El empleado fuera de horario le pasa su celular al encargado para que ponga SU PIN
+    app.post("/unirse/tiempo-extra", async (req, res) => {
+        try {
+            const m = await miembroDeToken(pool, req.headers["x-equipo-token"]);
+            if (!m || m.estado !== "activo") { res.status(401).json({ ok: false, error: "Tu acceso a la tienda ya no está activo." }); return; }
+            const minutos = Number(req.body?.minutos);
+            if (!MINUTOS_EXTRA.includes(minutos)) { res.status(400).json({ ok: false, error: "Elige cuánto tiempo extra." }); return; }
+            if (!puedePedirExtra(m.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera un rato." }); return; }
+            const encargados = (await pool.query(`SELECT nombre, pin_hash FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' AND rol = 'encargado' AND id <> $2`, [m.negocio_id, m.id])).rows;
+            if (!encargados.length) { res.status(400).json({ ok: false, error: "Todavía no hay encargado. Pide al dueño que te dé tiempo extra desde Mi equipo." }); return; }
+            const quien = encargados.find(e => pinCorrecto(req.body?.pin, e.pin_hash));
+            if (!quien) { res.status(400).json({ ok: false, error: "Ese no es el PIN de un encargado." }); return; }
+            const r = await pool.query(`UPDATE public.equipo_miembros SET extra_hasta = NOW() + make_interval(mins => $2), extra_por = $3 WHERE id = $1 RETURNING extra_hasta`, [m.id, minutos, quien.nombre]);
+            res.json({ ok: true, extraHasta: r.rows[0].extra_hasta, autorizo: quien.nombre });
         } catch (error) {
             responderError(res, error);
         }
@@ -183,7 +225,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
             if (!quien) return;
             await asegurarTabla(pool);
             const miembros = (await pool.query(
-                `SELECT id, nombre, telefono, area, horario, foto, estado, rol FROM public.equipo_miembros
+                `SELECT id, nombre, telefono, area, horario, foto, estado, rol, CASE WHEN extra_hasta > NOW() THEN extra_hasta END AS extra_hasta FROM public.equipo_miembros
                  WHERE negocio_id = $1 AND estado IN ('pendiente', 'activo') ORDER BY (estado = 'pendiente') DESC, nombre`,
                 [negocioDe(req)]
             )).rows;
@@ -220,6 +262,8 @@ function rutas(app, pool, requerirAccesoNegocio) {
                      WHERE id = $1`,
                     [id, rol, JSON.stringify(horario), accion === "aprobar"]
                 );
+            } else if (accion === "extra" && MINUTOS_EXTRA.includes(Number(req.body?.minutos)) && actual.estado === "activo") {
+                await pool.query(`UPDATE public.equipo_miembros SET extra_hasta = NOW() + make_interval(mins => $2), extra_por = $3 WHERE id = $1`, [id, Number(req.body.minutos), req.equipoMiembro?.nombre || "Dueño"]);
             } else if (accion === "rechazar" || accion === "baja") {
                 await pool.query(`UPDATE public.equipo_miembros SET estado = $2 WHERE id = $1`, [id, accion === "baja" ? "baja" : "rechazado"]);
             } else {
@@ -233,4 +277,4 @@ function rutas(app, pool, requerirAccesoNegocio) {
     });
 }
 
-module.exports = { autorizar, rutas, horarioLimpio };
+module.exports = { autorizar, rutas, horarioLimpio, dentroDeHorario };
