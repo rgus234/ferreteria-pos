@@ -39,6 +39,7 @@ const FUNCIONES = {
     recargas: "Recargas",
     mostrador: "Mostrador de precios",
     solo_mostrador: "Solo lo necesario: mostrador, mercancía y recargas",
+    conteo_existencias: "Llevar conteo de existencias (con Solo lo necesario)",
     vendedor_market: "Vender en Market: panel sencillo para vender en línea sin punto de venta",
     pedidos_unico: "Pedidos: crear, sugerir y hechos",
     agenda_pagos: "Agenda de pagos a proveedores",
@@ -62,7 +63,7 @@ async function asegurarColumna(pool) {
 // Un negocio con "_todas": true (solo se pone a mano en la base, p. ej. la cuenta de demostracion) recibe TODAS las funciones nuevas,
 // tambien las que se agreguen despues, sin tener que encenderlas; lo que su dueño apague a proposito (false) se respeta.
 // Estas NO se encienden solas con "_todas": cambian lo que imprime el ticket y lo que ve el cliente, asi que el negocio las prende a proposito.
-const SOLO_EXPLICITAS = ["autofactura", "solo_mostrador", "vendedor_market"]; // solo_mostrador recorta el menu: JAMAS se enciende solo
+const SOLO_EXPLICITAS = ["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias"]; // solo_mostrador recorta el menu: JAMAS se enciende solo
 
 function limpiar(valor) {
     const salida = {};

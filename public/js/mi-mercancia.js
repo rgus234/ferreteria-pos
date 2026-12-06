@@ -19,6 +19,8 @@
     let audio = null;
 
     const esc = valor => String(valor == null ? "" : valor).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    // Sin "Llevar conteo de existencias", Solo lo necesario es foto, precio y suma: no se pide ni se muestra cuantas piezas hay.
+    const sinConteo = () => typeof window.funcionBeta === "function" && window.funcionBeta("solo_mostrador") && !window.funcionBeta("conteo_existencias");
     const dinero = valor => "$" + Number(valor || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const codigoNorm = codigo => String(codigo || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     const plano = texto => String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -147,7 +149,7 @@
                 <small class="mm-codigo">${esc([ficha.marca, ficha.codigo].filter(Boolean).join(" · ") || "Sin código: Nexo le pondrá uno")}</small>
                 <div class="mm-campos">
                     <label><span>Precio de venta</span><div class="mm-caja"><i>$</i><input id="mmPrecio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${precio === "" ? "" : esc(precio)}"></div></label>
-                    <label><span>${ficha.tipo === "existe" ? "Cuántas tienes" : "¿Cuántas tienes? (si no sabes, déjalo vacío)"}</span><div class="mm-caja"><input id="mmStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>
+                    ${sinConteo() ? "" : `<label><span>${ficha.tipo === "existe" ? "Cuántas tienes" : "¿Cuántas tienes? (si no sabes, déjalo vacío)"}</span><div class="mm-caja"><input id="mmStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>`}
                 </div>
                 <div class="mm-acciones">
                     <button type="button" class="mm-guardar" id="mmGuardar">${ficha.tipo === "existe" ? "Guardar cambios" : "Agregar a mi mercancía"}</button>
@@ -183,7 +185,7 @@
         });
 
         el("mmPrecio").addEventListener("input", evento => { evento.target.value = evento.target.value.replace(",", ".").replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); });
-        el("mmStock").addEventListener("input", evento => { evento.target.value = evento.target.value.replace(/\D/g, ""); });
+        el("mmStock")?.addEventListener("input", evento => { evento.target.value = evento.target.value.replace(/\D/g, ""); });
 
         zona.scrollIntoView({ block: "nearest", behavior: "smooth" });
         // lo siguiente que se necesita: el precio (casi siempre) o el nombre (si es nuevo y no tiene)
@@ -214,7 +216,7 @@
                 <span class="mm-mini">${fotoHtml(p.imagenUrl || fotosBanco.get(p.codigo)?.url, p.nombre)}</span>
                 <span class="mm-fila-info"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span>
                 <span class="mm-fila-precio">${dinero(precioDe(p))}</span>
-                <span class="mm-stock ${bajo ? "mm-stock-bajo" : ""}">${stock} pzas</span>
+                ${sinConteo() ? "" : `<span class="mm-stock ${bajo ? "mm-stock-bajo" : ""}">${stock} pzas</span>`}
             </button>`;
         }).join("") + (base.length > lista.length ? `<p class="mm-sin">Mostrando ${lista.length} de ${base.length}. Escribe en el buscador para encontrar otro.</p>` : "");
 
@@ -267,8 +269,8 @@
                 <div class="mm-hoja-menu" role="menu" hidden><button type="button" role="menuitem" data-editar>Editar producto</button></div></div>
             <div class="mm-hoja-precio"><strong>${dinero(precioDe(producto))}</strong><span>${kg ? "por kilo" : "cada uno"}</span></div>
             <div class="mm-hoja-datos">
-                <div><small>${kg ? "Se vende" : "Cuántas hay"}</small><b>${kg ? "Por kilo" : (stock ? `${stock} ${stock === 1 ? "pieza" : "piezas"}` : "Sin cantidad anotada")}</b></div>
-                ${!kg && stock && bajo ? `<div><small>Aviso</small><b class="mm-bajo">Se está acabando</b></div>` : ""}
+                ${sinConteo() ? "" : `<div><small>${kg ? "Se vende" : "Cuántas hay"}</small><b>${kg ? "Por kilo" : (stock ? `${stock} ${stock === 1 ? "pieza" : "piezas"}` : "Sin cantidad anotada")}</b></div>`}
+                ${!sinConteo() && !kg && stock && bajo ? `<div><small>Aviso</small><b class="mm-bajo">Se está acabando</b></div>` : ""}
             </div>
             <button type="button" class="mm-cancelar mm-hoja-cerrar" data-cerrar>Cerrar</button></div>`;
         document.body.appendChild(fondo);

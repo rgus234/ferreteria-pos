@@ -46,12 +46,13 @@
         const sinProductos = numeros && numeros.total === 0;
         const hoy = window.nexoMiMercancia ? window.nexoMiMercancia.hoy() : 0;
 
+        const conteo = !(typeof window.funcionBeta === "function") || window.funcionBeta("conteo_existencias");
         const tarjetas = [
             { icono: ICONOS.mostrador, titulo: "Mostrador de precios", texto: "Escaneas un producto y ves su foto y su precio en grande, para enseñárselo al cliente.", accion: "mostrador" },
             { icono: ICONOS.mercancia, titulo: "Meter mi mercancía", texto: "Escaneas cada producto y solo le pones el precio. Nexo ya conoce su nombre y su foto.", accion: "mercancia" },
             { icono: ICONOS.recargas, titulo: "Recargas y servicios", texto: "Tiempo aire, luz, teléfono y tarjetas de regalo.", accion: "recargas" },
             { icono: ICONOS.proveedores, titulo: "Mis proveedores", texto: "A quién le compras y cuándo viene.", accion: "proveedores" },
-            { icono: ICONOS.acabando, titulo: "Se está acabando", texto: "Lo que ya casi no tienes y conviene pedir.", accion: "acabando", etiqueta: numeros && numeros.acabando ? `${numeros.acabando} por pedir` : "" },
+            ...(conteo ? [{ icono: ICONOS.acabando, titulo: "Se está acabando", texto: "Lo que ya casi no tienes y conviene pedir.", accion: "acabando", etiqueta: numeros && numeros.acabando ? `${numeros.acabando} por pedir` : "" }] : []),
             { icono: ICONOS.equipo, titulo: "Mi equipo", texto: "Invita con un código y aprueba quién entra.", accion: "equipo" }
         ];
 

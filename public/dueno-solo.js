@@ -15,6 +15,9 @@
 
     let activo = false;
     let modo = "solo"; // "solo" = Solo lo necesario; "vendedor" = Vender en Market
+    // "Llevar conteo de existencias" (funcion conteo_existencias): sin ella, "Solo lo necesario" es foto, precio y suma: no pide, ni muestra ni avisa de cuantas piezas hay.
+    let conteo = (() => { try { return localStorage.getItem("nexoSoloConteo") === "1"; } catch (error) { return false; } })();
+    const sinConteo = () => modo === "solo" && !conteo;
     let vista = "inicio";
     let productos = [];
     let cargados = false; // todavia no llega la lista: no decir "0 productos"
@@ -160,7 +163,7 @@
 
     const porKilo = p => /kilo|kg|granel/i.test(String(p?.unidad_venta || ""));
     const sinCodigoDeFabrica = p => porKilo(p) || /^NX-/i.test(String(p.codigo || ""));
-    const seAcaba = p => !porKilo(p) && Number(p.stock || 0) <= Number(p.stock_minimo == null ? 3 : p.stock_minimo);
+    const seAcaba = p => !sinConteo() && !porKilo(p) && Number(p.stock || 0) <= Number(p.stock_minimo == null ? 3 : p.stock_minimo);
     const kilos = n => `${Number(n.toFixed(3))} kg`;
 
     function fotoHtml(url, nombre) {
@@ -302,7 +305,7 @@
             { id: "mostrador", titulo: "Mostrador de precios", texto: "Escaneas y ves el precio en grande." },
             { id: "mercancia", titulo: "Meter mi mercancía", texto: "Escaneas y solo le pones el precio." },
             { id: "recargas", titulo: "Recargas y servicios", texto: "Tiempo aire, luz y tarjetas de regalo." },
-            { id: "acabando", titulo: "Se está acabando", texto: "Lo que conviene pedir.", etiqueta: acabando ? `${acabando} por pedir` : "" },
+            ...(sinConteo() ? [] : [{ id: "acabando", titulo: "Se está acabando", texto: "Lo que conviene pedir.", etiqueta: acabando ? `${acabando} por pedir` : "" }]),
             ...(administra ? [{ id: "equipo", titulo: "Mi equipo", texto: "Aprueba a quien pide entrar y sus horarios." }] : [])
         ];
 
@@ -789,7 +792,7 @@
             <section class="ds-lista">
                 <div class="ds-lista-cab"><h3>${enLugar ? "Aquí llevas" : "Lo que ya tienes"} <small id="dsTotal"></small></h3>
                     ${enLugar ? "" : `<input id="dsBuscar" type="search" autocomplete="off" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos">
-                    <div class="ds-filtros"><button type="button" data-f="todo">Todo</button><button type="button" data-f="acabando">Se está acabando</button></div>`}</div>
+                    ${sinConteo() ? "" : `<div class="ds-filtros"><button type="button" data-f="todo">Todo</button><button type="button" data-f="acabando">Se está acabando</button></div>`}`}</div>
                 <div id="dsFilas" class="ds-filas"></div>
             </section>
             ${enLugar ? `<button type="button" class="dlu-termine" id="dsTermine">Terminé este lugar</button>` : ""}`;
@@ -878,7 +881,7 @@
             ${esPropio ? `<div class="ds-segmentos"><button type="button" data-unidad="kilo" class="${kg ? "activo" : ""}">Por kilo</button><button type="button" data-unidad="pieza" class="${kg ? "" : "activo"}">Por pieza</button></div>` : ""}
             <div class="ds-campos">
                 <label><span id="dsPrecioTitulo">${kg ? "Precio por kilo" : "Precio de venta"}</span><div class="ds-caja"><i>$</i><input id="dsPrecio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${precio === "" ? "" : esc(precio)}"></div></label>
-                <label id="dsStockCampo" ${kg ? "hidden" : ""}><span>Cuántas tienes (opcional)</span><div class="ds-caja"><input id="dsStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>
+                <label id="dsStockCampo" ${kg || sinConteo() ? "hidden" : ""}><span>Cuántas tienes (opcional)</span><div class="ds-caja"><input id="dsStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>
             </div>
             ${esPropio ? `<label><span>Proveedor (si quieres)</span><input id="dsProveedor" autocomplete="off" placeholder="¿Quién te lo trae?"></label>` : ""}
             <p class="ds-error" id="dsError" role="alert" hidden></p>
@@ -892,7 +895,7 @@
             ficha.unidad = b.dataset.unidad;
             zona.querySelectorAll("[data-unidad]").forEach(x => x.classList.toggle("activo", x === b));
             el("dsPrecioTitulo").textContent = ficha.unidad === "kilo" ? "Precio por kilo" : "Precio de venta";
-            el("dsStockCampo").hidden = ficha.unidad === "kilo";
+            el("dsStockCampo").hidden = ficha.unidad === "kilo" || sinConteo();
         }));
         el("dsFotoBoton").addEventListener("click", () => el("dsFotoArchivo").click());
         el("dsFotoArchivo").addEventListener("change", async evento => {
@@ -938,7 +941,7 @@
             const bajo = seAcaba(p);
             return `<button type="button" class="ds-fila" data-id="${esc(p.id)}"><span class="ds-mini">${fotoHtml(fotoConocida(p), p.nombre)}</span>
                 <span class="ds-fila-info"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span>
-                <span class="ds-fila-precio">${dinero(precioDe(p))}<small class="${bajo ? "ds-bajo" : ""}">${porKilo(p) ? "por kilo" : enLugar && !stock ? "" : `${stock} pzas`}</small></span></button>`;
+                <span class="ds-fila-precio">${dinero(precioDe(p))}<small class="${bajo ? "ds-bajo" : ""}">${porKilo(p) ? "por kilo" : sinConteo() || (enLugar && !stock) ? "" : `${stock} pzas`}</small></span></button>`;
         }).join("") + (base.length > lista.length ? `<p class="ds-sin">Mostrando ${lista.length} de ${base.length}. Usa el buscador para encontrar otro.</p>` : "");
 
         completarFotos(filas, lista);
@@ -968,7 +971,7 @@
                 </div></div>
             <div class="ds-hoja-precio"><strong>${dinero(precioDe(producto))}</strong><span>${kg ? "por kilo" : "cada uno"}</span></div>
             <div class="ds-hoja-datos">
-                <div><small>${kg ? "Se vende" : "Cuántas hay"}</small><b>${kg ? "Por kilo" : stock ? `${stock} ${stock === 1 ? "pieza" : "piezas"}` : "Sin cantidad anotada"}</b></div>
+                ${sinConteo() ? "" : `<div><small>${kg ? "Se vende" : "Cuántas hay"}</small><b>${kg ? "Por kilo" : stock ? `${stock} ${stock === 1 ? "pieza" : "piezas"}` : "Sin cantidad anotada"}</b></div>`}
                 ${!kg && stock && seAcaba(producto) ? `<div><small>Aviso</small><b class="ds-bajo">Se está acabando</b></div>` : ""}
             </div>
             ${lugares.length ? `<div class="ds-hoja-lugares"><small>Está en</small>${lugares.map(l => `<span>${esc(l.nombre)}</span>`).join("")}</div>` : ""}
@@ -1148,7 +1151,7 @@
         const nombre = String(el("dsNombre")?.value || "").trim();
         const precio = Number(el("dsPrecio")?.value);
         const kg = ficha.tipo === "propio" ? ficha.unidad === "kilo" : porKilo(ficha.producto);
-        const stockTexto = kg ? "" : String(el("dsStock")?.value || "").trim();
+        const stockTexto = kg || sinConteo() ? "" : String(el("dsStock")?.value || "").trim();
 
         if (!nombre) { mostrarError("Escribe cómo se llama el producto."); el("dsNombre")?.focus(); return; }
         if (!(precio > 0)) { mostrarError("Escribe el precio de venta."); el("dsPrecio")?.focus(); return; }
@@ -1215,6 +1218,8 @@
         try {
             const r = await fetchAutenticado("/funciones-beta");
             const f = (r && r.funciones) || {};
+            conteo = f.conteo_existencias === true;
+            try { localStorage.setItem("nexoSoloConteo", conteo ? "1" : "0"); } catch (error) { /* sin almacenamiento */ }
             return f.solo_mostrador === true ? "solo" : f.vendedor_market === true ? "vendedor" : "";
         } catch (error) { return null; }
     }
