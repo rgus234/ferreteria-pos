@@ -222,7 +222,7 @@
 
         filas.querySelectorAll(".mm-fila").forEach(boton => boton.addEventListener("click", () => {
             const producto = productos.find(p => String(p.id) === boton.dataset.id);
-            if (producto) abrirFichaExistente(producto);
+            if (producto) abrirTarjeta(producto);
         }));
     }
 
@@ -237,9 +237,58 @@
     // Escaneo
     // ---------------------------------------------------------------------
     function abrirFichaExistente(producto) {
-        ficha = { tipo: "existe", producto, codigo: producto.codigo || "", nombre: producto.nombre || "", marca: producto.marca || "", catalogoMaestroId: producto.catalogo_maestro_id || null, foto: producto.imagenUrl || "" };
+        ficha = { tipo: "existe", producto, codigo: producto.codigo || "", nombre: producto.nombre || "", marca: producto.marca || "", catalogoMaestroId: producto.catalogo_maestro_id || null, foto: producto.imagenUrl || fotosBanco.get(producto.codigo)?.url || "" };
         limpiarSugerencias();
         pintarFicha();
+        // Sin foto propia: se busca la del banco de Nexo (la misma que sale en la lista).
+        if (!ficha.foto && producto.codigo) {
+            const codigo = producto.codigo;
+            fotoDeCodigo(codigo).then(url => {
+                if (!url) return;
+                fotosBanco.set(codigo, { url, t: Date.now() });
+                if (ficha && ficha.producto === producto && !ficha.foto && !ficha.fotoNueva) { ficha.foto = url; const foto = raiz()?.querySelector(".mm-foto"); if (foto) foto.innerHTML = fotoHtml(url, ficha.nombre); }
+            });
+        }
+    }
+
+    // Tarjeta de informacion: al tocar un producto de la lista solo se ve. Cambiarlo queda detras de los tres puntos.
+    function abrirTarjeta(producto) {
+        document.querySelector(".mm-hoja-fondo")?.remove();
+        const stock = Number(producto.stock || 0);
+        const bajo = stock <= Number(producto.stock_minimo == null ? 3 : producto.stock_minimo);
+        const kg = producto.unidad_venta === "kg";
+        const foto = producto.imagenUrl || fotosBanco.get(producto.codigo)?.url || "";
+        const fondo = document.createElement("div");
+        fondo.className = "mm-hoja-fondo";
+        fondo.innerHTML = `<div class="mm-hoja" role="dialog" aria-modal="true" aria-label="Información del producto">
+            <div class="mm-hoja-top"><span class="mm-mini mm-mini-grande">${fotoHtml(foto, producto.nombre)}</span>
+                <div class="mm-hoja-titulo"><b>${esc(producto.nombre)}</b><small>${esc([producto.marca, producto.codigo].filter(Boolean).join(" · ") || "Sin código de barras")}</small></div>
+                <button type="button" class="mm-puntos" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+                <div class="mm-hoja-menu" role="menu" hidden><button type="button" role="menuitem" data-editar>Editar producto</button></div></div>
+            <div class="mm-hoja-precio"><strong>${dinero(precioDe(producto))}</strong><span>${kg ? "por kilo" : "cada uno"}</span></div>
+            <div class="mm-hoja-datos">
+                <div><small>${kg ? "Se vende" : "Cuántas hay"}</small><b>${kg ? "Por kilo" : (stock ? `${stock} ${stock === 1 ? "pieza" : "piezas"}` : "Sin cantidad anotada")}</b></div>
+                ${!kg && stock && bajo ? `<div><small>Aviso</small><b class="mm-bajo">Se está acabando</b></div>` : ""}
+            </div>
+            <button type="button" class="mm-cancelar mm-hoja-cerrar" data-cerrar>Cerrar</button></div>`;
+        document.body.appendChild(fondo);
+
+        const alTecla = e => { if (e.key === "Escape") cerrar(); };
+        const cerrar = () => { fondo.remove(); document.removeEventListener("keydown", alTecla); };
+        document.addEventListener("keydown", alTecla);
+        const menu = fondo.querySelector(".mm-hoja-menu"), puntos = fondo.querySelector(".mm-puntos");
+        fondo.addEventListener("click", e => {
+            if (e.target === fondo || e.target.closest("[data-cerrar]")) { cerrar(); return; }
+            if (!e.target.closest(".mm-hoja-menu, .mm-puntos")) menu.hidden = true;
+        });
+        puntos.addEventListener("click", () => { menu.hidden = !menu.hidden; puntos.setAttribute("aria-expanded", String(!menu.hidden)); });
+        fondo.querySelector("[data-editar]").addEventListener("click", () => { cerrar(); abrirFichaExistente(producto); });
+        if (!foto && producto.codigo) fotoDeCodigo(producto.codigo).then(url => {
+            if (!url) return;
+            fotosBanco.set(producto.codigo, { url, t: Date.now() });
+            const mini = fondo.querySelector(".mm-mini-grande");
+            if (mini && fondo.isConnected) mini.innerHTML = fotoHtml(url, producto.nombre);
+        });
     }
 
     // Fotos del banco de Nexo para lo que no tiene foto propia. El enlace vence: se vuelve a pedir pasados 10 minutos.

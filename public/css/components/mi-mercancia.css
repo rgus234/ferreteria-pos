@@ -181,3 +181,35 @@ body.oscuro .si-publicar span { color: #cbd5e1; }
 
 /* Foto propia del producto (Mi mercancia) */
 .mm-foto-fila { display: flex; margin-bottom: 6px; }
+
+/* Tarjeta de informacion de un producto (sale al tocarlo en la lista) */
+.mm-hoja-fondo { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 20px; background: rgba(6, 16, 31, .5); backdrop-filter: blur(3px); animation: mm-hoja-fondo .18s ease-out; }
+.mm-hoja { position: relative; display: grid; gap: 16px; box-sizing: border-box; width: min(520px, 100%); max-height: 88vh; overflow-y: auto; padding: 22px; border-radius: 26px; background: #fff; color: #0f172a; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .5); animation: mm-hoja .26s cubic-bezier(.2, .9, .3, 1); }
+.mm-hoja-top { position: relative; display: flex; align-items: center; gap: 16px; }
+.mm-mini-grande { width: 88px; height: 88px; border-radius: 18px; }
+.mm-mini-grande b { font-size: 34px; }
+.mm-hoja-titulo { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.mm-hoja-titulo b { font-size: 19px; line-height: 1.25; }
+.mm-hoja-titulo small { color: #64748b; font-size: 13px; overflow-wrap: anywhere; }
+.mm-puntos { flex: none; display: grid; place-items: center; align-self: flex-start; width: 40px; height: 40px; margin: 0; padding: 0; border: 1px solid #e2e8f0; border-radius: 50%; background: #f1f5f9; color: #0f172a; cursor: pointer; }
+.mm-puntos:hover { background: #e2e8f0; }
+.mm-puntos svg { width: 20px; height: 20px; fill: currentColor; }
+.mm-hoja-menu { position: absolute; z-index: 2; top: 46px; right: 0; display: grid; min-width: 200px; padding: 6px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .45); }
+.mm-hoja-menu[hidden] { display: none; }
+.mm-hoja-menu button { width: 100%; padding: 12px 14px; border: 0; border-radius: 10px; background: transparent; color: #0f172a; font-size: 15px; font-weight: 700; font-family: inherit; text-align: left; cursor: pointer; }
+.mm-hoja-menu button:hover { background: #f1f5f9; }
+.mm-hoja-precio { display: flex; align-items: baseline; gap: 8px; }
+.mm-hoja-precio strong { font-size: 42px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+.mm-hoja-precio span { color: #64748b; font-size: 15px; font-weight: 700; }
+.mm-hoja-datos { display: flex; flex-wrap: wrap; gap: 10px; }
+.mm-hoja-datos > div { display: grid; flex: 1 1 150px; gap: 2px; padding: 12px 14px; border-radius: 16px; background: #f1f5f9; }
+.mm-hoja-datos small { color: #64748b; font-size: 12px; font-weight: 700; }
+.mm-hoja-datos b { font-size: 16px; }
+.mm-hoja-datos b.mm-bajo { color: #b91c1c; }
+.mm-hoja-cerrar { width: 100%; }
+body.oscuro .mm-hoja { background: #1b2740; color: #e8eefc; }
+body.oscuro .mm-hoja-datos > div, body.oscuro .mm-puntos { background: #243148; border-color: #334155; color: #e8eefc; }
+body.oscuro .mm-hoja-menu { background: #1b2740; border-color: #334155; }
+body.oscuro .mm-hoja-menu button { color: #e8eefc; }
+@keyframes mm-hoja { from { transform: translateY(30px); opacity: 0; } }
+@keyframes mm-hoja-fondo { from { opacity: 0; } }
