@@ -151,6 +151,8 @@
   const mapa = document.getElementById("pantallaMapaTienda");
   if (mapa && mapa.style.display !== "none" && typeof window.mtRecibirCodigo === "function" && window.mtRecibirCodigo(codigo)) return;
 
+  if (typeof window.cdRecibirCodigo === "function" && window.cdRecibirCodigo(codigo)) return;
+
   // Escanear lo que llegó (factura): cada codigo del celular cuenta como un escaneo de la pistola.
   const escInput = document.getElementById("riEscInput");
   if (escInput && escInput.getClientRects().length && typeof window.riEscanear === "function") {

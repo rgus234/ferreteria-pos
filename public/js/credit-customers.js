@@ -928,12 +928,13 @@ async function editarCompraCreditoPOS(indice) {
 
  if (typeof abrirCambioProductoPOS !== "function") return;
 
- const resultado =
- await abrirCambioProductoPOS(productoElegidoId, pin);
+ // El cambio ahora es una pantalla propia (Cambios y devoluciones); al terminar se vuelve a la cuenta del cliente.
+ const clienteVolver = creditoActual?.id;
 
- if (resultado && creditoActual?.id) {
-  await abrirCuentaCliente(creditoActual.id);
- }
+ await abrirCambioProductoPOS(productoElegidoId, pin, async () => {
+  await mostrarCreditos();
+  if (clienteVolver) await abrirCuentaCliente(clienteVolver);
+ });
 }
 
 // Cancela la compra completa -- reusa el mismo endpoint que ya usa

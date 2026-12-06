@@ -8578,6 +8578,12 @@ async function obtenerDetalleVenta(client, negocioId, filtro, valor) {
         [negocioId, venta.id]
     );
 
+    await asegurarCambiosVenta(client);
+    const cambiosLote = await client.query(
+        `SELECT * FROM public.cambios_venta WHERE negocio_id = $1 AND historial_id = $2 ORDER BY created_at DESC`,
+        [negocioId, venta.id]
+    );
+
     const productosVenta = Array.isArray(venta.productos) ? venta.productos : [];
     const idsProductos = [...new Set(
         productosVenta.map(item => Number(item?.id)).filter(id => Number.isInteger(id))
@@ -8616,7 +8622,8 @@ async function obtenerDetalleVenta(client, negocioId, filtro, valor) {
         venta_id: venta.venta_id || venta.venta_id_resuelto,
         comprobantes: comprobantes.rows,
         bitacora: bitacora.rows,
-        cambios: cambios.rows
+        cambios: cambios.rows,
+        cambiosLote: cambiosLote.rows
     };
 }
 
@@ -8908,6 +8915,258 @@ app.post("/ventas/:id/cambios", requerirAccesoNegocio, async (req, res) => {
         res.json({ ok: true, cambio: cambioInsertado.rows[0], diferencia, folio: venta.folio });
     } catch (error) {
         await client.query("ROLLBACK");
+        responderError(res, error);
+    } finally {
+        client.release();
+    }
+});
+
+// Cambio / devolucion de VARIOS productos en un solo paso (pantalla "Cambios y devoluciones").
+// A diferencia de /cambios (uno por uno): todo ocurre en una transaccion, se queda un solo
+// registro (cambios_venta) y la diferencia de dinero entra o sale de la CAJA DE HOY
+// (movimientos_caja del turno abierto), no del turno en que se hizo la venta original.
+// En ventas a credito no se mueve caja: la diferencia se suma o resta a la deuda (PIN de admin).
+const METODOS_CAMBIO = ["efectivo", "tarjeta", "transferencia"];
+
+let cambiosVentaListo = false;
+
+async function asegurarCambiosVenta(client) {
+    if (cambiosVentaListo) return;
+    await client.query(`
+        CREATE TABLE IF NOT EXISTS public.cambios_venta (
+            id SERIAL PRIMARY KEY,
+            negocio_id INTEGER NOT NULL REFERENCES public.negocios(id) ON DELETE CASCADE,
+            historial_id INTEGER NOT NULL REFERENCES public.historial_ventas(id) ON DELETE CASCADE,
+            folio TEXT NOT NULL,
+            devueltos JSONB NOT NULL DEFAULT '[]',
+            nuevos JSONB NOT NULL DEFAULT '[]',
+            diferencia NUMERIC(12,2) NOT NULL DEFAULT 0,
+            metodo_pago TEXT NOT NULL DEFAULT 'efectivo',
+            turno_id INTEGER,
+            usuario_nombre TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_cambios_venta_historial ON public.cambios_venta (historial_id, created_at DESC)`);
+    cambiosVentaListo = true;
+}
+
+function juntarLineasCambio(lista) {
+    const porId = new Map();
+    for (const item of Array.isArray(lista) ? lista : []) {
+        const id = Number(item?.productoId);
+        const cantidad = Number(item?.cantidad);
+        if (!Number.isInteger(id) || !(cantidad > 0)) return null;
+        porId.set(id, (porId.get(id) || 0) + cantidad);
+    }
+    return [...porId.entries()].map(([id, cantidad]) => ({ id, cantidad })).sort((a, b) => a.id - b.id);
+}
+
+app.post("/ventas/:id/cambio-lote", requerirAccesoNegocio, async (req, res) => {
+    const client = await pool.connect();
+
+    try {
+        const negocio = await negocioActual(req);
+        const historialId = Number(req.params.id);
+        const { usuarioNombre, adminPin } = req.body;
+        const metodo = String(req.body.metodoPago || "efectivo").toLowerCase();
+        const devueltos = juntarLineasCambio(req.body.devueltos);
+        const nuevos = juntarLineasCambio(req.body.nuevos || []);
+
+        if (!Number.isInteger(historialId) || !devueltos || !devueltos.length || !nuevos) {
+            res.status(400).json({ ok: false, error: "Elige al menos un producto que regresa y revisa las cantidades" });
+            return;
+        }
+
+        if (!METODOS_CAMBIO.includes(metodo)) {
+            res.status(400).json({ ok: false, error: "Metodo de pago no valido" });
+            return;
+        }
+
+        if (nuevos.some(n => devueltos.some(d => d.id === n.id))) {
+            res.status(400).json({ ok: false, error: "No puedes cambiar un producto por el mismo" });
+            return;
+        }
+
+        await asegurarCambiosVenta(client);
+        await client.query("BEGIN");
+
+        const ventaRow = await client.query(
+            `SELECT id, folio, total, productos, estado FROM public.historial_ventas WHERE id = $1 AND negocio_id = $2 FOR UPDATE`,
+            [historialId, negocio.id]
+        );
+
+        if (!ventaRow.rows.length) {
+            await client.query("ROLLBACK");
+            res.status(404).json({ ok: false, error: "Venta no encontrada" });
+            return;
+        }
+
+        const venta = ventaRow.rows[0];
+
+        if (venta.estado === "cancelada") {
+            await client.query("ROLLBACK");
+            res.status(400).json({ ok: false, error: "Esta venta esta cancelada, ya no se puede cambiar" });
+            return;
+        }
+
+        const creditoLigado = await client.query(
+            `SELECT id, cliente_id FROM public.movimientos_credito WHERE historial_id = $1 FOR UPDATE`,
+            [historialId]
+        );
+        const esCredito = creditoLigado.rows.length > 0;
+        let admin = null;
+
+        if (esCredito) {
+            admin = await validarPinAdministrador(client, negocio.id, adminPin);
+            if (!admin) {
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: "PIN de administrador invalido para editar esta compra" });
+                return;
+            }
+        }
+
+        const productosVenta = Array.isArray(venta.productos) ? venta.productos : [];
+        const idsLock = [...new Set([...devueltos.map(d => d.id), ...nuevos.map(n => n.id)])].sort((a, b) => a - b);
+        const filas = await client.query(
+            `SELECT id, nombre, stock, stock_resto, precio, unidad_venta, admite_cambios FROM public.productos WHERE negocio_id = $1 AND id = ANY($2) ORDER BY id FOR UPDATE`,
+            [negocio.id, idsLock]
+        );
+        const porId = new Map(filas.rows.map(f => [Number(f.id), f]));
+
+        let totalDevuelto = 0;
+        let totalNuevo = 0;
+        const detalleDevueltos = [];
+        const detalleNuevos = [];
+
+        for (const d of devueltos) {
+            const linea = productosVenta.find(item => Number(item?.id) === d.id);
+            const fila = porId.get(d.id);
+            if (!linea || !fila) {
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: "Uno de los productos no forma parte de esta venta" });
+                return;
+            }
+            if (fila.admite_cambios === false) {
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: `"${fila.nombre}" no admite cambios` });
+                return;
+            }
+            if (d.cantidad > Number(linea.cantidad || 0) + 0.0005) {
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: `Solo se vendieron ${Number(linea.cantidad)} de "${fila.nombre}"` });
+                return;
+            }
+            const precio = Number(linea.precio || 0);
+            totalDevuelto += precio * d.cantidad;
+            detalleDevueltos.push({ id: d.id, nombre: fila.nombre, cantidad: d.cantidad, precio, modoVenta: linea.modoVenta === "pieza" ? "pieza" : "bolsa", unidadVenta: linea.unidadVenta || fila.unidad_venta || "pieza" });
+        }
+
+        for (const n of nuevos) {
+            const fila = porId.get(n.id);
+            if (!fila) {
+                await client.query("ROLLBACK");
+                res.status(404).json({ ok: false, error: "Un producto nuevo no se encontro" });
+                return;
+            }
+            const existencia = Number(fila.stock) + Number(fila.stock_resto || 0);
+            if (existencia + 0.0005 < n.cantidad) {
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: `No hay suficiente stock de "${fila.nombre}" (quedan ${Number(existencia.toFixed(3))} ${fila.unidad_venta || "pieza"})` });
+                return;
+            }
+            const precio = Number(fila.precio || 0);
+            totalNuevo += precio * n.cantidad;
+            detalleNuevos.push({ id: n.id, nombre: fila.nombre, cantidad: n.cantidad, precio, unidadVenta: fila.unidad_venta || "pieza" });
+        }
+
+        const diferencia = Number((totalNuevo - totalDevuelto).toFixed(2));
+
+        // Con dinero de por medio (no credito) la caja de hoy tiene que estar abierta.
+        let turno = null;
+        if (!esCredito && diferencia !== 0) {
+            turno = await turnoActivoVenta(client, negocio.id, Number(req.headers["x-empleado-id"]) || null);
+            if (!turno) {
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: "Abre tu caja de hoy antes de cobrar o devolver dinero de un cambio." });
+                return;
+            }
+        }
+
+        // Igual que cancelar/vender: una linea vendida por pieza suelta regresa a las piezas sueltas, no a las bolsas.
+        for (const d of detalleDevueltos) await restaurarStockVentaProducto(client, negocio.id, { id: d.id, cantidad: d.cantidad, modoVenta: d.modoVenta });
+        for (const n of detalleNuevos) await descontarStockVentaProducto(client, negocio.id, { id: n.id, cantidad: n.cantidad, modoVenta: "bolsa" });
+
+        let productosActualizados = productosVenta.map(item => ({ ...item }));
+
+        for (const d of detalleDevueltos) {
+            const linea = productosActualizados.find(item => Number(item?.id) === d.id);
+            const resto = Number((Number(linea.cantidad || 0) - d.cantidad).toFixed(3));
+            if (resto > 0.0005) {
+                linea.cantidad = resto;
+                linea.importe = Number((Number(linea.precio || 0) * resto).toFixed(2));
+            } else {
+                productosActualizados = productosActualizados.filter(item => item !== linea);
+            }
+        }
+
+        for (const n of detalleNuevos) {
+            const existente = productosActualizados.find(item => Number(item?.id) === n.id);
+            if (existente) {
+                existente.cantidad = Number(existente.cantidad || 0) + n.cantidad;
+                existente.importe = Number((n.precio * existente.cantidad).toFixed(2));
+            } else {
+                productosActualizados.push({
+                    id: n.id,
+                    nombre: n.nombre,
+                    cantidad: n.cantidad,
+                    precio: n.precio,
+                    importe: Number((n.precio * n.cantidad).toFixed(2)),
+                    unidadVenta: n.unidadVenta,
+                    modoVenta: "bolsa"
+                });
+            }
+        }
+
+        await client.query(
+            `UPDATE public.historial_ventas SET productos = $1, total = total + $2 WHERE id = $3`,
+            [JSON.stringify(productosActualizados), diferencia, historialId]
+        );
+
+        if (esCredito) {
+            const credito = creditoLigado.rows[0];
+            await client.query(`UPDATE public.movimientos_credito SET monto = monto + $1 WHERE id = $2`, [diferencia, credito.id]);
+            await marcarVentasLiquidadasCliente(client, negocio.id, credito.cliente_id);
+            await registrarBitacora(client, negocio.id, Number(req.headers["x-empleado-id"]) || null, "compra_credito_editada", {
+                historialId, folio: venta.folio, adminId: admin.id, adminNombre: admin.usuario, diferencia
+            });
+        } else if (turno && diferencia !== 0) {
+            await client.query(
+                `INSERT INTO public.movimientos_caja (negocio_id, turno_id, tipo, concepto, monto, metodo, referencia)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+                [
+                    negocio.id,
+                    turno.id,
+                    diferencia > 0 ? "entrada" : "salida",
+                    `${diferencia > 0 ? "Diferencia cobrada" : "Devolucion de dinero"} por cambio del ticket ${venta.folio}`,
+                    Math.abs(diferencia),
+                    metodo,
+                    venta.folio
+                ]
+            );
+        }
+
+        const registro = await client.query(
+            `INSERT INTO public.cambios_venta (negocio_id, historial_id, folio, devueltos, nuevos, diferencia, metodo_pago, turno_id, usuario_nombre)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+            [negocio.id, historialId, venta.folio, JSON.stringify(detalleDevueltos), JSON.stringify(detalleNuevos), diferencia, esCredito ? "credito" : metodo, turno?.id || null, usuarioNombre || ""]
+        );
+
+        await client.query("COMMIT");
+
+        res.json({ ok: true, cambio: registro.rows[0], diferencia, folio: venta.folio, aCaja: Boolean(turno && diferencia !== 0), aCredito: esCredito });
+    } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
         responderError(res, error);
     } finally {
         client.release();
