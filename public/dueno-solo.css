@@ -351,9 +351,10 @@ html.dueno-solo-minimo #duenoMas { min-height: 100dvh; }
 .ds-final .ds-feria { flex: none; display: grid; gap: 10px; width: min(340px, 100%); margin: 4px 0 8px; }
 .ds-final .ds-feria label { display: grid; gap: 6px; margin: 0; }
 .ds-final .ds-feria label span { font-size: 14px; font-weight: 700; }
-.ds-final .ds-feria label div { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 16px; border: 2px solid var(--brand, #2563ff); border-radius: 18px; background: var(--surface, #fff); }
+.ds-final .ds-feria label div { display: flex; align-items: center; justify-content: flex-start; gap: 4px; padding: 4px 16px; border: 2px solid var(--brand, #2563ff); border-radius: 18px; background: var(--surface, #fff); }
 .ds-final .ds-feria i { font-size: 26px; font-style: normal; font-weight: 800; opacity: .6; color: var(--text, #0f172a); }
-.ds-final .ds-feria input { width: 100%; min-width: 0; margin: 0; padding: 4px 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--text, #0f172a); text-align: center; font-size: 36px; font-weight: 900; }
+.ds-final .ds-feria input { width: 100%; min-width: 0; margin: 0; padding: 4px 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--text, #0f172a); text-align: left; font-size: 36px; font-weight: 900; }
+.ds-final .ds-feria input::placeholder { opacity: .35; }
 .ds-final .ds-billetes { display: flex; gap: 6px; }
 .ds-final .ds-billetes button { flex: 1; width: auto; margin: 0; padding: 11px 2px; border: 1px solid var(--line, #e6eaf1); border-radius: 13px; background: var(--surface, #fff); color: var(--text, #0f172a); font-size: 14px; font-weight: 800; }
 .ds-final .ds-cambio { display: grid; gap: 2px; padding: 14px; border-radius: 22px; background: linear-gradient(135deg, #15803d, #0f766e); color: #fff; text-align: center; }

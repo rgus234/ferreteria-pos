@@ -697,7 +697,7 @@
             cambio.querySelector("span").textContent = diferencia < 0 ? "Faltan" : "Feria";
             cambio.querySelector("strong").textContent = dinero(Math.abs(diferencia));
         };
-        campo.addEventListener("input", () => { campo.value = campo.value.replace(",", ".").replace(/[^d.]/g, "").replace(/(..*)./g, "$1"); calcularFeria(); });
+        campo.addEventListener("input", () => { campo.value = campo.value.replace(",", ".").replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); calcularFeria(); });
         campo.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); campo.blur(); } });
         capa.querySelectorAll("[data-billete]").forEach(b => b.addEventListener("click", () => { campo.value = b.dataset.billete; campo.blur(); calcularFeria(); }));
         capa.querySelector("[data-seguir]").addEventListener("click", () => capa.remove());
