@@ -10,8 +10,11 @@
     const PAUSA_NATIVA_MS = 60;
     const MISMO_CODIGO_MS = 2500;
 
-    function restricciones() {
-        return { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, advanced: [{ focusMode: "continuous" }] } };
+    // cfg.cara: "environment" (trasera) o "user" (frontal). cfg.estricto: pide esa camara de verdad (exact); con "ideal" algunos celulares abren la frontal.
+    function restricciones(cfg) {
+        const cara = (cfg && cfg.cara) || "environment";
+        const modo = cfg && cfg.estricto ? { exact: cara } : { ideal: cara };
+        return { audio: false, video: { facingMode: modo, width: { ideal: 1280 }, height: { ideal: 720 }, advanced: [{ focusMode: "continuous" }] } };
     }
 
     function instalarEstilos() {
@@ -51,7 +54,7 @@
     }
 
     // Lector nativo del celular. Devuelve null si no existe o no funciona, para caer en ZXing.
-    async function iniciarNativo(video, enviar, conQr) {
+    async function iniciarNativo(video, enviar, conQr, cfg) {
         if (!("BarcodeDetector" in window)) return null;
 
         let formatos;
@@ -63,7 +66,7 @@
         if (!formatos.length) return null;
 
         const detector = new window.BarcodeDetector({ formats: formatos });
-        const flujo = await navigator.mediaDevices.getUserMedia(restricciones());
+        const flujo = await navigator.mediaDevices.getUserMedia(restricciones(cfg));
 
         video.setAttribute("playsinline", "");
         video.muted = true;
@@ -106,7 +109,7 @@
         };
     }
 
-    async function iniciarZxing(video, enviar, conQr) {
+    async function iniciarZxing(video, enviar, conQr, cfg) {
         if (typeof duenoPedCargarZxing === "function") await duenoPedCargarZxing();
 
         const Z = window.ZXingBrowser;
@@ -115,7 +118,7 @@
         const pistas = new Map([[2, formatos], [3, true]]);
         const opciones = { delayBetweenScanAttempts: 80, delayBetweenScanSuccess: 250 };
         const lector = conQr ? new Z.BrowserMultiFormatReader(pistas, opciones) : new Z.BrowserMultiFormatOneDReader(pistas, opciones);
-        const controles = await lector.decodeFromConstraints(restricciones(), video, resultado => { if (resultado) enviar(resultado.getText()); });
+        const controles = await lector.decodeFromConstraints(restricciones(cfg), video, resultado => { if (resultado) enviar(resultado.getText()); });
         const pista = video.srcObject && video.srcObject.getVideoTracks ? video.srcObject.getVideoTracks()[0] : null;
         pedirEnfoque(pista);
         const boton = agregarLinterna(video, pista);
@@ -125,7 +128,7 @@
 
     // video: <video> donde se ve la camara. alCodigo(texto): se llama con cada codigo leido (sin repetir el mismo antes de 2.5 s).
     // opciones.qr: tambien lee codigos QR (solo para enlazar el celular). Devuelve { stop() }.
-    window.iniciarLectorCodigosDueno = async function (video, alCodigo, opciones = {}) {
+    async function arrancar(video, alCodigo, opciones, cfg) {
         const conQr = Boolean(opciones.qr);
         let ultimo = { codigo: "", t: 0 };
 
@@ -140,13 +143,55 @@
         };
 
         let nativo = null;
-        try { nativo = await iniciarNativo(video, enviar, conQr); } catch (error) {
+        try { nativo = await iniciarNativo(video, enviar, conQr, cfg); } catch (error) {
             // sin permiso o sin camara no tiene caso intentar con la otra libreria: se avisa tal cual
             if (error && ["NotAllowedError", "NotFoundError", "SecurityError"].includes(error.name)) throw error;
             nativo = null;
         }
         if (nativo) return nativo;
 
-        return iniciarZxing(video, enviar, conQr);
+        return iniciarZxing(video, enviar, conQr, cfg);
+    }
+
+    // Abre la camara trasera de verdad (exact); si el celular no la reconoce, cae a "ideal". Deja un boton para cambiar de camara.
+    window.iniciarLectorCodigosDueno = async function (video, alCodigo, opciones = {}) {
+        let cara = "environment";
+        let actual = null;
+        let boton = null;
+
+        const abrir = async () => {
+            try { return await arrancar(video, alCodigo, opciones, { cara, estricto: true }); } catch (error) {
+                if (error && ["NotAllowedError", "SecurityError"].includes(error.name)) throw error;
+                return arrancar(video, alCodigo, opciones, { cara, estricto: false });
+            }
+        };
+
+        actual = await abrir();
+
+        if (video.parentElement) {
+            instalarEstilos();
+            const padre = video.parentElement;
+            if (getComputedStyle(padre).position === "static") padre.style.position = "relative";
+            boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = "dueno-linterna dueno-cambiar-camara";
+            boton.style.right = "auto";
+            boton.style.left = "10px";
+            boton.textContent = "Cambiar cámara";
+            boton.addEventListener("click", async () => {
+                boton.disabled = true;
+                const previa = cara;
+                try { actual.stop(); } catch (error) { /* ya estaba detenido */ }
+                cara = cara === "environment" ? "user" : "environment";
+                try { actual = await abrir(); } catch (error) {
+                    cara = previa;
+                    try { actual = await abrir(); } catch (otro) { /* sin camara */ }
+                }
+                boton.disabled = false;
+            });
+            padre.appendChild(boton);
+        }
+
+        return { stop() { try { actual.stop(); } catch (error) { /* ya estaba detenido */ } if (boton) boton.remove(); } };
     };
 })();
