@@ -21,3 +21,10 @@ test("el empleado conserva su PIN y el archivo va en la pagina y en el cache", (
     assert.match(leer("dueno.html"), /dueno-huella\.js\?v=/);
     assert.match(leer("dueno-sw.js"), /\/dueno-huella\.js\?v=/);
 });
+
+test("tocar un producto abre su tarjeta; editar queda detras de los tres puntos", () => {
+    const js = leer("dueno-solo.js");
+    assert.match(js, /if \(producto\) abrirTarjeta\(producto\)/);
+    assert.match(js, /data-editar>Editar producto/);
+    assert.match(js, /Quitar de este lugar/);
+});

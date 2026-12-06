@@ -117,6 +117,13 @@
             });
         },
 
+        // Para la tarjeta de informacion: en que lugares esta un producto, y quitarlo de uno.
+        donde: productoId => lugares.filter(l => l.productos.includes(Number(productoId))).map(l => ({ id: l.id, nombre: l.nombre })),
+        async quitar(lugarId, productoId) {
+            await pedir(`/lugares/${Number(lugarId)}/productos/${Number(productoId)}`, { method: "DELETE" });
+            await cargar();
+        },
+
         // En la ficha de un producto que ya tienes: donde esta, y quitarlo de un lugar si se anoto mal.
         pintarEnFicha(nodo, productoId) {
             const donde = lugares.filter(l => l.productos.includes(Number(productoId)));

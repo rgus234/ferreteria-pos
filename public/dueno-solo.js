@@ -945,8 +945,54 @@
 
         filas.querySelectorAll(".ds-fila").forEach(b => b.addEventListener("click", () => {
             const producto = productos.find(p => String(p.id) === b.dataset.id);
-            if (producto) abrirFichaExistente(producto);
+            if (producto) abrirTarjeta(producto);
         }));
+    }
+
+    // Tarjeta de informacion de un producto: solo se ve. Cambiarlo queda detras de los tres puntos, para no tocar nada sin querer.
+    function abrirTarjeta(producto) {
+        document.querySelector(".ds-hoja-fondo")?.remove();
+        const stock = Number(producto.stock || 0);
+        const kg = porKilo(producto);
+        const enEsteLugar = seccion === "lugar" && window.nexoLugares.productos().includes(Number(producto.id));
+        const lugares = window.nexoLugares?.donde(producto.id) || [];
+        const fondo = document.createElement("div");
+        fondo.className = "ds-hoja-fondo";
+        fondo.innerHTML = `<div class="ds-hoja" role="dialog" aria-modal="true" aria-label="Información del producto">
+            <div class="ds-hoja-top"><span class="ds-mini ds-mini-grande">${fotoHtml(fotoConocida(producto), producto.nombre)}</span>
+                <div class="ds-hoja-titulo"><b>${esc(producto.nombre)}</b><small>${esc([producto.marca, producto.codigo].filter(Boolean).join(" · ") || "Sin código de barras")}</small></div>
+                <button type="button" class="ds-puntos" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+                <div class="ds-hoja-menu" role="menu" hidden>
+                    <button type="button" role="menuitem" data-editar>Editar producto</button>
+                    ${enEsteLugar ? `<button type="button" role="menuitem" data-quitar>Quitar de este lugar</button>` : ""}
+                </div></div>
+            <div class="ds-hoja-precio"><strong>${dinero(precioDe(producto))}</strong><span>${kg ? "por kilo" : "cada uno"}</span></div>
+            <div class="ds-hoja-datos">
+                <div><small>${kg ? "Se vende" : "Cuántas hay"}</small><b>${kg ? "Por kilo" : stock ? `${stock} ${stock === 1 ? "pieza" : "piezas"}` : "Sin cantidad anotada"}</b></div>
+                ${!kg && stock && seAcaba(producto) ? `<div><small>Aviso</small><b class="ds-bajo">Se está acabando</b></div>` : ""}
+            </div>
+            ${lugares.length ? `<div class="ds-hoja-lugares"><small>Está en</small>${lugares.map(l => `<span>${esc(l.nombre)}</span>`).join("")}</div>` : ""}
+            <button type="button" class="ds-secundario ds-hoja-cerrar" data-cerrar>Cerrar</button></div>`;
+        document.body.appendChild(fondo);
+
+        const cerrar = () => fondo.remove();
+        const menu = fondo.querySelector(".ds-hoja-menu"), puntos = fondo.querySelector(".ds-puntos");
+        fondo.addEventListener("click", e => {
+            if (e.target === fondo || e.target.closest("[data-cerrar]")) { cerrar(); return; }
+            if (!e.target.closest(".ds-hoja-menu, .ds-puntos")) menu.hidden = true;
+        });
+        puntos.addEventListener("click", () => { menu.hidden = !menu.hidden; puntos.setAttribute("aria-expanded", String(!menu.hidden)); });
+        fondo.querySelector("[data-editar]").addEventListener("click", () => { cerrar(); abrirFichaExistente(producto); });
+        const quitar = fondo.querySelector("[data-quitar]");
+        quitar?.addEventListener("click", async () => {
+            if (quitar.dataset.seguro !== "si") { quitar.dataset.seguro = "si"; quitar.textContent = "¿Quitar? Toca otra vez"; return; }
+            try {
+                await window.nexoLugares.quitar(window.nexoLugares.actual().id, producto.id);
+                cerrar();
+                pintarLista();
+            } catch (error) { quitar.textContent = error.message || "No se pudo. Revisa tu internet."; }
+        });
+        if (!fotoConocida(producto)) fotoDeProducto(producto).then(url => { const mini = fondo.querySelector(".ds-mini-grande"); if (url && mini && fondo.isConnected) mini.innerHTML = fotoHtml(url, producto.nombre); });
     }
 
     function mostrarError(texto) { const c = el("dsError"); if (c) { c.textContent = texto || ""; c.hidden = !texto; } }
