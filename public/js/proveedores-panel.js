@@ -13,6 +13,8 @@
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const money = v => (typeof dinero === "function" ? dinero(v) : "$" + Number(v || 0).toFixed(2));
     const activa = () => typeof window.funcionBeta === "function" && window.funcionBeta("proveedores_nuevo");
+    // Negocios chicos con "Solo lo necesario" (La Rinconada): la misma pantalla, pero sin deudas, creditos ni precios; solo contacto, WhatsApp, llamar y productos.
+    const sencillo = () => typeof window.funcionBeta === "function" && window.funcionBeta("solo_mostrador");
     const llave = p => String(p.nombre || "").trim().toLowerCase();
     const datosDe = p => (panel && panel[llave(p)]) || {};
 
@@ -110,6 +112,7 @@
         const filtrados = lista();
         const chip = (k, t) => `<button type="button" class="pp-filtro${filtro === k ? " activo" : ""}" data-filtro="${k}">${t}</button>`;
 
+        caja.classList.toggle("pp-sencillo", sencillo());
         caja.innerHTML = `
             <div class="pp-resumen">
                 <div><small>${baja ? "Proveedores de baja" : "Proveedores"}</small><b>${todos.length}</b></div>
@@ -135,7 +138,7 @@
         const p = (window.proveedores || proveedores).find(x => Number(x.id) === Number(id));
         if (!p) return;
         const menu = document.createElement("div");
-        menu.className = "pp-menu";
+        menu.className = "pp-menu" + (sencillo() ? " pp-sencillo" : "");
         menu.innerHTML = `<button data-a="ficha">Ver ficha</button><button data-a="editar">Editar</button><button data-a="productos">Ver productos</button><button data-a="precios">Reglas de precios</button><button data-a="baja" class="pp-peligro">Dar de baja</button>`;
         const r = boton.getBoundingClientRect();
         menu.style.top = Math.min(r.bottom + 4, window.innerHeight - 230) + "px";
@@ -200,6 +203,7 @@
         }
         const ficha = document.querySelector("#ppFicha .pp-ficha");
         if (!ficha) return;
+        ficha.classList.toggle("pp-sencillo", sencillo());
         ficha.innerHTML = `<header class="pp-ficha-cab"><span class="pp-avatar">${esc(String(p.nombre || "?").charAt(0).toUpperCase())}</span><div><h3>${esc(p.nombre)}</h3>${p.no_da_factura ? `<i class="pp-etiqueta">No da factura</i>` : ""}</div><button class="pp-x" data-cerrar aria-label="Cerrar">×</button></header>
             <div class="pp-acciones"><button class="pp-btn pp-principal" data-pedir="${p.id}">Pedir</button>${wa ? `<a class="pp-btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}<button class="pp-btn" data-editar="${p.id}">Editar</button></div>
             <nav class="pp-tabs">${tab("resumen", "Resumen")}${tab("productos", "Productos")}${tab("precios", "Precios")}${tab("compras", "Compras")}${tab("pagos", "Pagos")}</nav>

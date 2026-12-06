@@ -93,3 +93,12 @@ body.oscuro .pp-barra input { background: var(--pp-solido); border-color: var(--
 body.oscuro .pp-btn { background: var(--pp-solido); border-color: var(--pp-borde); color: var(--pp-texto); }
 body.oscuro .pp-principal, body.oscuro .pp-ficha .pp-principal { background: #2563eb; border-color: #2563eb; color: #fff; }
 .pp-menu .pp-peligro { color: #ef4444; }
+
+/* Version sencilla (Solo lo necesario): sin deudas, creditos, precios ni pedidos; contacto, WhatsApp, llamar y productos */
+.pp-sencillo .pp-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pp-sencillo .pp-resumen > div:nth-child(2), .pp-sencillo .pp-resumen > div:nth-child(3),
+.pp-sencillo .pp-filtros, .pp-sencillo .pp-chip, .pp-sencillo .pp-etiqueta, .pp-sencillo .pp-aviso,
+.pp-sencillo .pp-datos > div:nth-child(n+2), .pp-sencillo [data-pedir],
+.pp-sencillo .pp-menu [data-a="precios"], .pp-sencillo .pp-tab[data-tab="precios"], .pp-sencillo .pp-tab[data-tab="compras"], .pp-sencillo .pp-tab[data-tab="pagos"],
+.pp-sencillo .pp-kv > div:nth-child(n+4) { display: none !important; }
+.pp-sencillo .pp-datos { grid-template-columns: 1fr; }
