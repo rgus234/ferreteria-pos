@@ -154,6 +154,7 @@
                 error.textContent = "No se pudo. Usa tu PIN."; error.hidden = false;
             });
             campo.before(boton);
+            huella.alAbrir(async () => { if (await huella.pedir("equipo")) entrar(d.rol); });
             return;
         }
         campo.focus();

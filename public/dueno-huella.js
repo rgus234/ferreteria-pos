@@ -38,7 +38,11 @@
     }
 
     // true solo si el celular confirmo a la persona. Cancelar o fallar regresa false.
-    async function pedir(quien) {
+    // Una sola peticion a la vez: tocar el boton mientras ya se esta pidiendo no marca error.
+    let enCurso = null;
+    const pedir = quien => enCurso || (enCurso = pedirUna(quien).finally(() => { enCurso = null; }));
+
+    async function pedirUna(quien) {
         const d = guardada(quien);
         if (!d) return false;
         try {
@@ -51,8 +55,19 @@
         } catch (error) { return false; }
     }
 
+    // Al abrir se pide sola, sin tocar nada (cuando la pantalla ya se ve).
+    function alAbrir(accion) {
+        const ya = () => setTimeout(accion, 300);
+        if (!document.hidden) { ya(); return; }
+        document.addEventListener("visibilitychange", function esperar() {
+            if (document.hidden) return;
+            document.removeEventListener("visibilitychange", esperar);
+            ya();
+        });
+    }
+
     window.nexoHuella = {
-        nombre: NOMBRE, disponible, activar, pedir,
+        nombre: NOMBRE, disponible, activar, pedir, alAbrir,
         activada: quien => Boolean(guardada(quien)),
         quitar: () => poner(LLAVE, ""),
         rechazada: () => Boolean(leer(NO)),
@@ -70,6 +85,7 @@
         c.querySelector(".deq-si").addEventListener("click", async () => {
             if (await pedir("dueno")) c.remove(); else c.querySelector(".deq-error").hidden = false;
         });
+        alAbrir(async () => { if (await pedir("dueno")) c.remove(); });
         // Sin cara ni huella: se cierra la sesion y se entra con correo y contraseña
         c.querySelector(".deq-link").addEventListener("click", async () => {
             if (!confirm("Se cerrará la sesión y tendrás que entrar con tu correo y contraseña.")) return;
