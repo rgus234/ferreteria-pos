@@ -889,3 +889,4 @@
 
 /* Nexo Mostrador: solo lo que un mostrador necesita (sin cobro de ventas, cajon, moneda, giros ni restablecer) */
 .config-shell.config-mostrador [data-mostrador="oculto"] { display: none !important; }
+.config-shell.config-mostrador .config-ticket-layout { grid-template-columns: minmax(0, 1fr); }

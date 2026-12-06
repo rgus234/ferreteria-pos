@@ -1828,7 +1828,7 @@ function mostrarConfiguracion() {
  <option value="58" ${config.ticketAncho === "58" ? "selected" : ""}>58 mm</option>
  </select>
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Alineacion encabezado</span>
  <select id="configTicketAlineacion" onchange="renderVistaPreviaTicket()">
  <option value="center" ${config.ticketAlineacion === "left" ? "" : "selected"}>Centrado</option>
@@ -1839,37 +1839,37 @@ function mostrarConfiguracion() {
  <span>Nombre en ticket</span>
  <input id="configTicketNombre" value="${config.ticketNombre || config.nombre || ""}" oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Subtitulo</span>
  <input id="configTicketSubtitulo" value="${config.ticketSubtitulo || config.slogan || ""}" oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Mensaje final</span>
  <input id="configMensajeTicket" value="${config.mensajeTicket || "Gracias por su compra"}" oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Nota extra</span>
  <input id="configNotaTicket" value="${config.notaTicket || ""}" placeholder="Cambios solo con ticket, garantia, etc." oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Sitio web</span>
  <input id="configSitioWebNegocio" value="${config.sitioWebNegocio || ""}" placeholder="www.tunegocio.com" oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Facebook</span>
  <input id="configFacebookNegocio" value="${config.facebookNegocio || ""}" placeholder="@tunegocio" oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Instagram</span>
  <input id="configInstagramNegocio" value="${config.instagramNegocio || ""}" placeholder="@tunegocio" oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>WhatsApp</span>
  <input id="configWhatsappNegocio" value="${config.whatsappNegocio || ""}" placeholder="55 1234 5678" oninput="renderVistaPreviaTicket()">
  </label>
  </div>
 
- <div class="ticket-options-grid">
+ <div class="ticket-options-grid" data-mostrador="oculto">
  <label class="config-check"><input id="configMostrarLogoTicket" type="checkbox" ${config.mostrarLogoTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Logo</label>
  <label class="config-check"><input id="configMostrarNombreTicket" type="checkbox" ${config.mostrarNombreTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Nombre</label>
  <label class="config-check"><input id="configMostrarDireccionTicket" type="checkbox" ${config.mostrarDireccionTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Direccion</label>
@@ -1881,11 +1881,11 @@ function mostrarConfiguracion() {
  <label class="config-check"><input id="configMostrarIvaTicket" type="checkbox" ${config.mostrarIvaTicket === true ? "checked" : ""} onchange="renderVistaPreviaTicket()"> Desglosar IVA (informativo)</label>
  <label class="config-check"><input id="configMostrarQrTicket" type="checkbox" ${config.mostrarQrTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Codigo QR del recibo digital</label>
  </div>
- <p style="font-size:12px;opacity:.7;margin-top:4px;">El codigo QR se genera con cada venta real; no aparece en esta vista previa.</p>
- <p class="config-ayuda-texto">El desglose de IVA es solo informativo: muestra cuanto del total ya cobrado corresponde a impuesto (asumiendo que tus precios ya lo incluyen). No cambia lo que le cobras al cliente.</p>
+ <p data-mostrador="oculto" style="font-size:12px;opacity:.7;margin-top:4px;">El codigo QR se genera con cada venta real; no aparece en esta vista previa.</p>
+ <p class="config-ayuda-texto" data-mostrador="oculto">El desglose de IVA es solo informativo: muestra cuanto del total ya cobrado corresponde a impuesto (asumiendo que tus precios ya lo incluyen). No cambia lo que le cobras al cliente.</p>
  </section>
 
- <aside class="config-panel ticket-preview-panel">
+ <aside class="config-panel ticket-preview-panel" data-mostrador="oculto">
  <div>
  <h3>Vista previa</h3>
  <span>Asi se vera impreso el comprobante.</span>
