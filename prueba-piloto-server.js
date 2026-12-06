@@ -97,14 +97,16 @@ function calcularEstado(fila, ahora = Date.now()) {
         fase = ahora <= vence + graciaMs ? "gracia" : "vencida";
     }
 
+    // Si a este negocio se le dio una prueba mas larga (extendida, o de cuando eran 45 dias), la barra se mide contra esa duracion.
+    const totalDias = Math.max(DIAS_PRUEBA_PILOTO, diasRestantes || 0);
     const progreso = diasRestantes === null
         ? 0
-        : Math.min(100, Math.max(0, Math.round(((DIAS_PRUEBA_PILOTO - diasRestantes) / DIAS_PRUEBA_PILOTO) * 100)));
+        : Math.min(100, Math.max(0, Math.round(((totalDias - diasRestantes) / totalDias) * 100)));
 
     return {
         fase,
         diasRestantes,
-        diasTotales: DIAS_PRUEBA_PILOTO,
+        diasTotales: totalDias,
         progreso,
         fechaFin: vence === null ? null : new Date(vence).toISOString(),
         fechaFinTexto: vence === null ? null : fechaLarga(vence)
