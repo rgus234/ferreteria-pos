@@ -1083,6 +1083,9 @@
         capa.id = "rcCapa";
         capa.className = `rc-capa ${clase}`;
         capa.innerHTML = html;
+        // El color de la compañia se define en el contenido; el fondo de la capa tambien lo necesita (sin el, el fondo salia transparente).
+        const contenido = capa.querySelector(".rc-cap-cont");
+        ["--rc-color", "--rc-tinta"].forEach(v => { const valor = contenido?.style.getPropertyValue(v); if (valor) capa.style.setProperty(v, valor); });
         document.body.appendChild(capa);
         enlazarAcciones(capa);
 

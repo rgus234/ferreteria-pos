@@ -291,7 +291,7 @@ body.oscuro .rc-promo { color: #cbd5e1; }
 .rc-conf-botones .rc-principal { border-color: transparent; background: #10b981; color: #fff; box-shadow: 0 14px 24px -14px #10b981; }
 
 /* enviando */
-.rc-capa-envia { background: radial-gradient(circle at 50% 30%, var(--rc-color), color-mix(in srgb, var(--rc-color) 45%, #000)); color: var(--rc-tinta, #fff); }
+.rc-capa-envia { background: radial-gradient(circle at 50% 30%, var(--rc-color, #1d5fd1), color-mix(in srgb, var(--rc-color, #1d5fd1) 45%, #000)); color: var(--rc-tinta, #fff); }
 .rc-capa-envia .rc-cap-cont { --rc-color: #1d5fd1; }
 .rc-ondas { position: relative; display: grid; place-items: center; width: 190px; height: 190px; }
 .rc-ondas i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid currentColor; opacity: 0; animation: rcOnda 2.4s ease-out infinite; }
@@ -469,3 +469,13 @@ body.oscuro .rc-marca:not(.rc-sin-logo) { background: #fff; border-color: rgba(2
 .rc-shell .rc-op .rc-marca.rc-sin-logo, .rc-shell .rc-svc .rc-marca.rc-sin-logo { width: 66px; }
 .rc-frecuentes button em { margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: rgba(245, 158, 11, .18); color: #b45309; font-size: 11px; font-style: normal; font-weight: 800; }
 body.oscuro .rc-frecuentes button em { background: rgba(245, 158, 11, .25); color: #fcd34d; }
+
+/* theme-runtime.css pinta todos los h2/h3 con !important y los p/span en gris: dentro de las capas a pantalla completa el texto hereda el color de la capa. */
+.rc-capa .rc-cap-cont h2 { color: inherit !important; }
+.rc-capa .rc-cap-cont :is(p, small, span, b) { color: inherit; }
+.rc-capa .rc-ticket span { color: rgba(255, 255, 255, .8); }
+.rc-capa .rc-gana b { color: #fef08a; }
+.rc-capa .rc-acciones .rc-principal { color: #065f46; }
+.rc-capa .rc-tarjeta-confirma h3 { color: #0f172a !important; }
+.rc-capa .rc-tarjeta-confirma :is(.rc-digitos span, .rc-chip-op) { color: #0f172a; }
+.rc-capa .rc-tarjeta-confirma p { color: #64748b; }
