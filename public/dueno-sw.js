@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v179";
+const CACHE_NAME = "nexo-dueno-shell-v180";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -40,7 +40,7 @@ const ARCHIVOS_CASCARON = [
     "/dueno-escaner.css?v=escanerpc-20261106-02",
     "/dueno-recargas.js?v=wa-20261120-01",
     "/dueno-recargas.css?v=recargas-20261106-03",
-    "/dueno-solo.js?v=camara-20261206-01",
+    "/dueno-solo.js?v=fotos-20261206-01",
     "/dueno-huella.js?v=huella-20261206-02",
     "/dueno-solo.css?v=camara-20261206-01",
     "/dueno-gafi.js?v=gafi-20261106-02",
@@ -164,6 +164,20 @@ self.addEventListener("fetch", evento => {
 
     if (esCascaron) {
         evento.respondWith(url.pathname === "/dueno" ? paginaMasNueva(evento) : archivoDelCascaron(evento.request));
+        return;
+    }
+
+    // Foto del Banco: la direccion trae un permiso que cambia cada vez, asi que se guarda sin el. "v" cambia si cambia la foto.
+    if (url.pathname.startsWith("/banco-imagenes/") && url.pathname.endsWith("/principal")) {
+        const llave = new URL(url.href);
+        llave.searchParams.delete("token");
+        evento.respondWith(
+            caches.open(CACHE_FOTOS).then(cache => cache.match(llave.href).then(guardada => guardada || fetch(evento.request).then(respuesta => {
+                // las <img> llegan como "no-cors" del mismo origen: respuesta normal, se puede guardar
+                if (respuesta.ok) cache.put(llave.href, respuesta.clone());
+                return respuesta;
+            })))
+        );
         return;
     }
 

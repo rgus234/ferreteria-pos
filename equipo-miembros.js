@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const { responderError } = require("./error-utils");
 
 const RUTAS_EMPLEADO = [
-    ["GET", /^\/(productos|funciones-beta|negocio-actual|etiquetas-codigos-propios|explorar-nexo\/buscar)$/],
+    ["GET", /^\/(productos|funciones-beta|negocio-actual|etiquetas-codigos-propios|explorar-nexo\/buscar|explorar-nexo\/fotos)$/],
     ["GET", /^\/(explorar-nexo\/foto|fotos-producto-existe)\/[^/]+$/],
     ["GET", /^\/recargas\/(modo|saldo|productos|historial|\d+)$/],
     ["POST", /^\/(agregar-producto|ajustes-inventario|recargas\/recargar|recargas\/pagar)$/],

@@ -1132,9 +1132,18 @@ function registrarRutasBancoImagenes(app, pool, requerirAccesoNegocio) {
                 return;
             }
 
-            res.set("Content-Type", fila.imagen_principal_tipo || "image/jpeg");
+            let imagen = fila.imagen_principal;
+            let tipo = fila.imagen_principal_tipo || "image/jpeg";
+            if (req.query.mini) {
+                try {
+                    imagen = await sharp(imagen).flatten({ background: "#fff" }).resize({ width: 480, height: 480, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer();
+                    tipo = "image/jpeg";
+                } catch (error) { /* si no se puede achicar, va la original */ }
+            }
+
+            res.set("Content-Type", tipo);
             res.set("Cache-Control", "public, max-age=2592000, immutable");
-            res.send(fila.imagen_principal);
+            res.send(imagen);
         } catch (error) {
             responderError(res, error);
         }

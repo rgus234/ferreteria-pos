@@ -28,6 +28,18 @@
     // Fotos del banco de Nexo para los productos sin foto propia. El enlace vence, por eso se vuelve a pedir pasados 10 minutos.
     const fotosBanco = new Map();
     const VIGENCIA_FOTO_MS = 10 * 60 * 1000;
+    // Direcciones de fotos de la vez anterior: se pintan al instante (la imagen ya esta guardada en el celular) mientras se revisan.
+    const LLAVE_FOTOS = "nexoDuenoSoloFotos";
+    let fotosViejas = {};
+    try { fotosViejas = JSON.parse(localStorage.getItem(LLAVE_FOTOS) || "{}") || {}; } catch (error) { fotosViejas = {}; }
+    const sinToken = url => String(url || "").replace(/^https?:\/\/[^/]+/, "").replace(/[?&](token|mini)=[^&]*/g, "");
+    let porGuardarFotos = null;
+    function anotarFoto(codigo, url) {
+        fotosBanco.set(codigo, { url, t: Date.now() });
+        if (String(url).startsWith("/banco-imagenes/")) fotosViejas[codigo] = url; else delete fotosViejas[codigo];
+        clearTimeout(porGuardarFotos);
+        porGuardarFotos = setTimeout(() => { try { localStorage.setItem(LLAVE_FOTOS, JSON.stringify(fotosViejas)); } catch (error) { /* sin espacio */ } }, 400);
+    }
     let camara = null;
     let audio = null;
     let nombreNegocio = "";
@@ -105,26 +117,42 @@
     }
 
     const fotoGuardada = codigo => { const f = fotosBanco.get(codigoNorm(codigo)); return f && Date.now() - f.t < VIGENCIA_FOTO_MS ? f : null; };
-    const fotoConocida = p => p.imagenUrl || (p.codigo && fotoGuardada(p.codigo)?.url) || "";
+    const fotoConocida = p => p.imagenUrl || (p.codigo && (fotoGuardada(p.codigo)?.url ?? fotosViejas[codigoNorm(p.codigo)])) || "";
 
     async function fotoDeProducto(p) {
         if (p.imagenUrl || !p.codigo) return p.imagenUrl || "";
         const ya = fotoGuardada(p.codigo);
         if (ya) return ya.url;
         const url = await fotoDeCodigo(codigoNorm(p.codigo));
-        fotosBanco.set(codigoNorm(p.codigo), { url, t: Date.now() });
+        anotarFoto(codigoNorm(p.codigo), url);
         return url;
     }
 
-    // Pone en cada renglon la foto que falta, de cuatro en cuatro para no atorar el celular.
-    function completarFotos(contenedor, lista) {
-        const pendientes = lista.filter(p => !p.imagenUrl && p.codigo && !fotoGuardada(p.codigo));
+    // Pone en cada renglon la foto que falta: primero todas las del Banco en una sola pregunta; las demas, de cuatro en cuatro.
+    async function completarFotos(contenedor, lista) {
+        let pendientes = lista.filter(p => !p.imagenUrl && p.codigo && !fotoGuardada(p.codigo));
+        const poner = (p, url) => {
+            const mini = url && contenedor.querySelector(`[data-id="${p.id}"] .ds-mini`);
+            const ya = mini?.querySelector("img");
+            // Si ya se ve esa misma foto no se vuelve a pintar (evita el parpadeo)
+            if (mini && !(ya && sinToken(ya.getAttribute("src")) === sinToken(url))) mini.innerHTML = fotoHtml(url, p.nombre);
+        };
+
+        for (let i = 0; i < pendientes.length; i += 200) {
+            const grupo = pendientes.slice(i, i + 200);
+            let fotos = {};
+            try { fotos = (await llamar(`/explorar-nexo/fotos?codigos=${encodeURIComponent(grupo.map(p => codigoNorm(p.codigo)).join(","))}`))?.fotos || {}; } catch (error) { /* se piden una por una */ }
+            grupo.forEach(p => {
+                const url = fotos[codigoNorm(p.codigo)];
+                if (url) { anotarFoto(codigoNorm(p.codigo), url); poner(p, url); }
+            });
+        }
+
+        pendientes = pendientes.filter(p => !fotoGuardada(p.codigo));
         const siguiente = async () => {
             const p = pendientes.shift();
             if (!p || !contenedor.isConnected) return;
-            const url = await fotoDeProducto(p);
-            const mini = url && contenedor.querySelector(`[data-id="${p.id}"] .ds-mini`);
-            if (mini) mini.innerHTML = fotoHtml(url, p.nombre);
+            poner(p, await fotoDeProducto(p));
             return siguiente();
         };
         for (let i = 0; i < 4; i++) siguiente();

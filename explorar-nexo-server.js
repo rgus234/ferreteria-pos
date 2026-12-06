@@ -312,6 +312,26 @@ async function resolverFotoPrincipal(pool, codigoCrudo) {
 }
 
 module.exports = (app, pool, requerirAccesoNegocio) => {
+    // Las direcciones de muchas fotos del Banco en una sola consulta, ya en tamaño chico (para las listas del celular).
+    app.get("/explorar-nexo/fotos", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const { normalizarCodigoFoto, firmarTokenBancoImagen } = require("./banco-imagenes-server");
+            const pedidos = String(req.query.codigos || "").split(",").slice(0, 200).filter(Boolean);
+            const porNormal = new Map(pedidos.map(c => [normalizarCodigoFoto(c), c]).filter(([n]) => n));
+            const filas = (await pool.query(
+                `SELECT codigo, actualizado_at FROM public.banco_imagenes_producto WHERE codigo = ANY($1)`,
+                [[...porNormal.keys()]]
+            )).rows;
+            const fotos = {};
+            filas.forEach(f => {
+                fotos[porNormal.get(f.codigo)] = `/banco-imagenes/${encodeURIComponent(f.codigo)}/principal?v=${new Date(f.actualizado_at).getTime()}&mini=1&token=${firmarTokenBancoImagen(f.codigo)}`;
+            });
+            res.json({ ok: true, fotos });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
     app.get("/explorar-nexo/foto/:codigo", requerirAccesoNegocio, async (req, res) => {
         const url = await resolverFotoPrincipal(pool, req.params.codigo);
         res.json({ ok: true, url });
