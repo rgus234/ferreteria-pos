@@ -128,17 +128,46 @@
         const c = pantalla(`<h1>Hola, ${esc(d.nombre)}</h1><p>${esc(d.negocio)} · pon tu PIN</p>
             <input class="deq-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN"><p class="deq-error" hidden></p>`);
         const campo = c.querySelector(".deq-pin"), error = c.querySelector(".deq-error");
+        const huella = window.nexoHuella;
+        const entrar = rol => {
+            guardar(ROL, rol);
+            guardar(ABIERTO, "1", sessionStorage);
+            location.replace("/dueno");
+        };
         campo.addEventListener("input", async () => {
             campo.value = campo.value.replace(/\D/g, "");
             if (campo.value.length !== 4) return;
             try {
                 const r = await pedir("/unirse/entrar", { method: "POST", body: JSON.stringify({ pin: campo.value }) });
-                guardar(ROL, r.rol);
-                guardar(ABIERTO, "1", sessionStorage);
-                location.replace("/dueno");
+                if (huella && !huella.activada("equipo") && !huella.rechazada() && await huella.disponible()) { ofrecerHuella(d.nombre, () => entrar(r.rol)); return; }
+                entrar(r.rol);
             } catch (x) { error.textContent = x.message; error.hidden = false; campo.value = ""; }
         });
+        // Con cara o huella activada en este celular, el PIN queda de respaldo
+        if (huella?.activada("equipo")) {
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = "deq-si";
+            boton.textContent = `Entrar con ${huella.nombre}`;
+            boton.addEventListener("click", async () => {
+                if (await huella.pedir("equipo")) { entrar(d.rol); return; }
+                error.textContent = "No se pudo. Usa tu PIN."; error.hidden = false;
+            });
+            campo.before(boton);
+            return;
+        }
         campo.focus();
+    }
+
+    function ofrecerHuella(nombre, seguir) {
+        const huella = window.nexoHuella;
+        const c = pantalla(`<h1>¿Entrar con ${huella.nombre}?</h1><p>La próxima vez ya no escribes tu PIN. Tu cara o tu huella no salen de este celular.</p>
+            <button type="button" class="deq-si">Sí, activarlo</button><button type="button" class="deq-link">Ahora no</button>`);
+        c.querySelector(".deq-si").addEventListener("click", async () => {
+            try { await huella.activar("equipo", nombre); } catch (error) { /* cancelo: sigue con su PIN */ }
+            seguir();
+        });
+        c.querySelector(".deq-link").addEventListener("click", () => { huella.rechazar(); seguir(); });
     }
 
     async function revisar() {
