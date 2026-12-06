@@ -5295,6 +5295,8 @@ const CATEGORIAS_MAS_SOLO_CUENTA_PERSONAL = new Set(["cuenta", "plan", "segurida
 
 // "Solo lo necesario" (dueno-solo.js): en Mas queda unicamente esto.
 const DUENO_MAS_SOLO_LO_NECESARIO = new Set(["cuenta", "apariencia", "ayuda", "cambiar-usuario"]);
+// Nexo Mostrador + Inventario (conteo encendido): se suman estas dos.
+const DUENO_MAS_CON_CONTEO = new Set(["inventario-tab", "precios-lote"]);
 
 function renderCategoriasMasDueno() {
     const enModoDispositivo =
@@ -5303,11 +5305,12 @@ function renderCategoriasMasDueno() {
     const esEmpleado = duenoRolSesion === "employee";
 
     const soloLoNecesario = Boolean(window.nexoDuenoSolo?.minimo());
-    if (soloLoNecesario) document.getElementById("duenoMasSubtitulo").textContent = "Tu cuenta, la apariencia y ayuda";
+    const conConteo = Boolean(window.nexoDuenoSolo?.conteo?.());
+    if (soloLoNecesario) document.getElementById("duenoMasSubtitulo").textContent = conConteo ? "Inventario, precios, tu cuenta y ayuda" : "Tu cuenta, la apariencia y ayuda";
 
     const categorias =
     CATEGORIAS_MAS_DUENO.filter(categoria => {
-        if (soloLoNecesario && !DUENO_MAS_SOLO_LO_NECESARIO.has(categoria.id)) return false;
+        if (soloLoNecesario && !DUENO_MAS_SOLO_LO_NECESARIO.has(categoria.id) && !(conConteo && DUENO_MAS_CON_CONTEO.has(categoria.id))) return false;
         // Empleado con su propio celular: nada de la cuenta del dueño
         if (window.nexoEquipoSesion?.() && !["apariencia", "ayuda"].includes(categoria.id)) return false;
         // Un empleado solo ve lo suyo (notificaciones, apariencia, ayuda y

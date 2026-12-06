@@ -190,7 +190,9 @@
 
         try {
             const datos = await fetchAutenticado("/funciones-beta");
-            const encendida = datos && datos.funciones && datos.funciones.precios_lote === true;
+            const fn = (datos && datos.funciones) || {};
+            // Nexo Mostrador + Inventario (conteo encendido) tambien la trae.
+            const encendida = fn.precios_lote === true || (fn.solo_mostrador === true && fn.conteo_existencias === true);
             if (encendida !== Boolean(window.duenoPreciosLote)) { window.duenoPreciosLote = encendida; document.dispatchEvent(new CustomEvent("nexo-menu-simple-dueno")); }
         } catch (error) { /* sin conexion: se queda como estaba */ }
     }

@@ -1705,7 +1705,7 @@ function mostrarConfiguracion() {
  String(config.perfilNegocio || config.giroNegocio || "ferreteria").toLowerCase();
 
  pantalla.innerHTML = `
- <div class="config-shell">
+ <div class="config-shell${document.body.classList.contains("solo-mostrador") ? " config-mostrador" : ""}">
  <div class="config-header config-header-pro">
  <div>
  <span>Centro de control</span>
@@ -1748,7 +1748,7 @@ function mostrarConfiguracion() {
  <span>Slogan</span>
  <input id="configSloganNegocio" value="${config.slogan || ""}" oninput="previewConfiguracionEmpresa(); renderVistaPreviaTicket();">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Precio con el que empieza cada venta</span>
  <select id="configNivelPrecio" onchange="guardarNivelPrecioNegocio(this.value)">
  <option value="publico" ${config.nivelPrecioPorDefecto === "publico" ? "selected" : ""}>Publico</option>
@@ -1768,7 +1768,7 @@ function mostrarConfiguracion() {
  </div>
  </section>
 
- <section class="config-panel">
+ <section class="config-panel" data-mostrador="oculto">
  <h3>Datos para transferencia</h3>
  <p class="config-panel-hint">Se muestran al cajero cuando el cliente paga por transferencia, para que sepa a que cuenta pedirle el deposito.</p>
  <div class="config-form-grid">
@@ -1921,13 +1921,13 @@ function mostrarConfiguracion() {
  <label class="config-check"><input id="configUsaLector" type="checkbox" ${config.usaLector === false ? "" : "checked"}> Uso lector de codigo de barras</label>
  <label class="config-check"><input id="configImpresionSilenciosa" type="checkbox" ${config.impresionSilenciosa === true ? "checked" : ""}> Impresion silenciosa</label>
  <label class="config-check"><input id="configImprimirAutomatico" type="checkbox" ${config.imprimirAutomatico === false ? "" : "checked"}> Imprimir al cobrar</label>
- <label class="config-check"><input id="configAbrirCajonDespuesTicket" type="checkbox" ${config.abrirCajonDespuesTicket === true ? "checked" : ""}> Abrir cajon al imprimir</label>
- <label class="config-check"><input id="configAbrirCajonPrueba" type="checkbox" ${config.abrirCajonPrueba === true ? "checked" : ""}> Abrir cajon en prueba</label>
+ <label class="config-check" data-mostrador="oculto"><input id="configAbrirCajonDespuesTicket" type="checkbox" ${config.abrirCajonDespuesTicket === true ? "checked" : ""}> Abrir cajon al imprimir</label>
+ <label class="config-check" data-mostrador="oculto"><input id="configAbrirCajonPrueba" type="checkbox" ${config.abrirCajonPrueba === true ? "checked" : ""}> Abrir cajon en prueba</label>
  <label class="config-check"><input id="configCortarPapelTicket" type="checkbox" ${config.cortarPapelTicket === false ? "" : "checked"}> Cortar papel</label>
  </div>
  <div class="config-actions-stack config-actions-row hardware-actions">
  <button type="button" onclick="imprimirTicketPruebaPOS()">Impresion de prueba</button>
- <button type="button" onclick="abrirCajonPruebaPOS()">Abrir cajon</button>
+ <button type="button" data-mostrador="oculto" onclick="abrirCajonPruebaPOS()">Abrir cajon</button>
  </div>
  <div class="config-note" id="estadoHardwarePOS">
  En navegador se abrira el dialogo de impresion. En la app de escritorio se puede imprimir directo y mandar pulso al cajon.
@@ -1949,11 +1949,11 @@ function mostrarConfiguracion() {
  <section class="config-panel">
  <h3>Operacion</h3>
  <div class="config-form-grid">
- <label>
+ <label data-mostrador="oculto">
  <span>Moneda</span>
  <input id="configMoneda" value="${config.moneda || "MXN"}" oninput="renderVistaPreviaTicket()">
  </label>
- <label>
+ <label data-mostrador="oculto">
  <span>Sucursal</span>
  <input id="configSucursal" value="${config.sucursal || ""}">
  </label>
@@ -1969,10 +1969,10 @@ function mostrarConfiguracion() {
  </select>
  </label>
  </div>
- <div class="config-note">
+ <div class="config-note" data-mostrador="oculto">
  Estos datos se guardan en esta computadora y se usan para inicio, menu, ticket y apariencia.
  </div>
- <div class="config-note config-giro-note">
+ <div class="config-note config-giro-note" data-mostrador="oculto">
  <strong>Tipo de negocio</strong>
  <span>${(PLANTILLAS_GIRO_NEGOCIO[tipoPrincipalConfig] || { nombre: tipoPrincipalConfig }).nombre}. Define como se ve y como se comporta Nexo, por eso no se cambia desde aqui. Si necesitas cambiarlo, escribenos y lo hacemos por ti.</span>
  <strong style="margin-top:12px;">Tambien vendo</strong>
@@ -1987,12 +1987,12 @@ function mostrarConfiguracion() {
  `).join("")}
  </div>
  </div>
- <div class="config-giro-note">
+ <div class="config-giro-note" data-mostrador="oculto">
  <strong>Margen por categoria</strong>
  <span>El margen que Nexo sugiere al agregar un producto nuevo solo con el costo (sin factura ni proveedor de por medio) -- ej. "Tornilleria y fijacion" siempre con 40%.</span>
  <button type="button" class="config-margen-categoria-btn" onclick="mostrarMargenesCategoria()">Configurar margenes por categoria</button>
  </div>
- <div class="config-danger-zone">
+ <div class="config-danger-zone" data-mostrador="oculto">
  <div>
  <strong>Restablecer configuracion inicial</strong>
  <span>Vuelve a mostrar la pantalla donde se captura nombre, logo, color y administrador. No borra inventario, ventas, clientes ni catalogos.</span>

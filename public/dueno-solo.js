@@ -1253,6 +1253,7 @@
         pintarBarra();
         document.documentElement.classList.add("dueno-solo");
         document.documentElement.classList.toggle("dueno-solo-minimo", modo === "solo");
+        document.documentElement.classList.toggle("dueno-solo-conteo", modo === "solo" && conteo); // Nexo Mostrador + Inventario: la pantalla Inventario si se deja ver
         el("dsRaiz").hidden = false;
         recordar(LLAVE_MODO, modo);
 
@@ -1271,7 +1272,7 @@
     function desactivar() {
         recordar(LLAVE_MODO, "");
         recordar(LLAVE_NOMBRE, "");
-        document.documentElement.classList.remove("dueno-solo", "dueno-solo-minimo", "dueno-decidiendo");
+        document.documentElement.classList.remove("dueno-solo", "dueno-solo-minimo", "dueno-solo-conteo", "dueno-decidiendo");
         if (!activo) return;
         activo = false;
         detenerCamara();
@@ -1327,7 +1328,7 @@
     else if (recordado(LLAVE_MODO)) desactivar();
     else if (typeof haySesionActivaDueno === "function" && haySesionActivaDueno()) { taparMientrasSeDecide(); vigilar(); }
 
-    window.nexoDuenoSolo = { activo: () => activo, minimo: () => activo && modo === "solo", ir };
+    window.nexoDuenoSolo = { activo: () => activo, minimo: () => activo && modo === "solo", conteo: () => activo && modo === "solo" && conteo, ir };
 
     // Se revisa cada pocos segundos (el login y el PIN no avisan): barato, y solo hace una consulta mientras no este activo.
     let intentos = 0;

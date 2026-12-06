@@ -886,3 +886,6 @@
    lo que trae color propio en linea (la insignia negra, notas en gris) lo conserva. */
 .ticket-paper :is(h1, h2, h3, p, strong, b, small, span, td, th, div, li):not([style*="color"]) { color: #111827 !important; }
 .ticket-paper :is(table, thead, tbody, tr, td, th) { background: transparent !important; }
+
+/* Nexo Mostrador: solo lo que un mostrador necesita (sin cobro de ventas, cajon, moneda, giros ni restablecer) */
+.config-shell.config-mostrador [data-mostrador="oculto"] { display: none !important; }
