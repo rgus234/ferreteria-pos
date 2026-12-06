@@ -821,37 +821,103 @@
         pintar();
     }
 
-    function textoTicketSvc(r) {
-        const s = servicioPorId(String(r.operadora || "").replace(/^c/, ""));
-        const nombre = s ? s.nombre : "Servicio";
-        const lineas = [`${esTarjeta(r) ? "Tarjeta" : "Pago de servicio"} ${nombre}`, `${s ? s.campo.nombre : "Referencia"}: ${esTarjeta(r) ? formatoNumero(r.numero) : r.numero}`, `Monto: ${dinero(r.monto)}`];
+    // Comprobante de recarga / pago de servicio / tarjeta: mismo formato de ticket del POS (58 u 80 mm, impresion silenciosa si esta activa).
+    function htmlComprobante(r) {
+        const cfg = typeof configuracionNegocio === "function" ? configuracionNegocio() || {} : {};
+        const negocio = esc(cfg.ticketNombre || cfg.nombre || "Mi negocio");
+        const tipoTarjeta = esTarjeta(r), tipoPago = esPago(r) && !tipoTarjeta;
+        let titulo, quien, cuenta, nombreCuenta;
 
-        if (r.cargo) lineas.push(`Comisión por servicio: ${dinero(r.cargo)}`, `Total: ${dinero(Number(r.monto) + Number(r.cargo))}`);
-        if (r.pin) lineas.push(`CÓDIGO: ${r.pin}`);
+        if (esPago(r)) {
+            const sv = servicioPorId(String(r.operadora || "").replace(/^c/, ""));
+            quien = sv ? sv.nombre : "Servicio";
+            titulo = tipoTarjeta ? "TARJETA DIGITAL" : "PAGO DE SERVICIO";
+            nombreCuenta = sv ? sv.campo.nombre : "Referencia";
+            cuenta = tipoTarjeta ? formatoNumero(r.numero) : r.numero;
+        } else {
+            quien = (operadora(r.operadora) || {}).nombre || "";
+            titulo = "RECARGA DE TIEMPO AIRE";
+            nombreCuenta = "Número";
+            cuenta = formatoNumero(r.numero);
+        }
 
-        lineas.push(`Folio: ${r.folio}`, new Date(r.t).toLocaleString("es-MX"));
-        if (modoPantalla !== "produccion") lineas.push("(Prueba)");
+        const fecha = new Date(r.t).toLocaleString("es-MX", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        const fila = (a, b, fuerte) => `<div style="display:flex;justify-content:space-between;gap:8px;margin:2px 0;${fuerte ? "font-weight:bold;" : ""}"><span>${a}</span><span style="text-align:right">${b}</span></div>`;
+        const total = Number(r.monto) + Number(r.cargo || 0);
+        const prueba = modoPantalla !== "produccion";
 
-        return lineas.join("\n");
+        return `<div style="width:300px;font-family:monospace;padding:12px 8px;color:#000;">
+            <div style="text-align:center;">
+                <div style="font-size:16px;font-weight:bold;">${negocio}</div>
+                <div style="margin-top:6px;font-size:12px;letter-spacing:1px;font-weight:bold;">${titulo}</div>
+                ${prueba ? `<div style="margin-top:2px;font-size:11px;">*** DEMOSTRACIÓN ***</div>` : ""}
+            </div>
+            <hr>
+            <div style="text-align:center;margin:6px 0 8px;">
+                <div style="font-size:30px;font-weight:bold;line-height:1.1;">${dinero(r.monto)}</div>
+                <div style="font-size:13px;margin-top:2px;">${esc(quien)}</div>
+                ${tipoTarjeta ? "" : `<div style="font-size:14px;font-weight:bold;margin-top:2px;">${esc(cuenta)}</div>`}
+            </div>
+            ${tipoTarjeta && r.pin ? `<div style="border:2px dashed #000;padding:6px 4px;text-align:center;margin:6px 0;"><div style="font-size:11px;">CÓDIGO</div><div style="font-size:17px;font-weight:bold;letter-spacing:1px;word-break:break-all;">${esc(r.pin)}</div></div>` : ""}
+            <hr>
+            ${tipoPago ? fila(esc(nombreCuenta), esc(cuenta)) : ""}
+            ${fila("Fecha", esc(fecha))}
+            ${fila("Folio", esc(r.folio || "—"))}
+            ${r.cargo ? fila("Comisión", dinero(r.cargo)) + fila("TOTAL", dinero(total), true) : ""}
+            <hr>
+            <div style="text-align:center;font-size:12px;margin-top:6px;">
+                <div style="font-weight:bold;">¡Gracias por tu preferencia!</div>
+                <div style="margin-top:2px;">Conserva este comprobante</div>
+            </div>
+        </div>`;
     }
 
-    function imprimirSvc(r) {
+    async function imprimirComprobante(r) {
+        if (typeof imprimirTicketPOS === "function") {
+            const enviado = await imprimirTicketPOS(htmlComprobante(r), null, { abrirCajon: false, manual: true });
+            if (enviado !== false) return;
+        }
+
         const ventana = window.open("", "_blank", "width=380,height=560");
         if (!ventana) return;
-
-        ventana.document.write(`<pre style="font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:18px;white-space:pre-wrap">${esc(textoTicketSvc(r))}</pre>`);
+        ventana.document.write(`<body style="margin:0">${htmlComprobante(r)}</body>`);
         ventana.document.close();
         ventana.focus();
         ventana.print();
     }
 
-    function whatsappSvc(r) {
-        const s = servicioPorId(String(r.operadora || "").replace(/^c/, ""));
-        const texto = esTarjeta(r)
-            ? `Tu tarjeta ${s ? s.nombre : ""} de ${dinero(r.monto)} está lista. Código: ${r.pin || "(en proceso)"}. Folio ${r.folio}. ¡Gracias!`
-            : `Tu pago de ${dinero(r.monto)} a ${s ? s.nombre : "tu servicio"} fue exitoso. Folio ${r.folio}. ¡Gracias!`;
+    // Texto del comprobante para mandarlo por WhatsApp (o copiarlo y pegarlo en un SMS).
+    function textoComprobante(r) {
+        const cfg = typeof configuracionNegocio === "function" ? configuracionNegocio() || {} : {};
+        const negocio = cfg.ticketNombre || cfg.nombre || "";
+        const fecha = new Date(r.t).toLocaleString("es-MX", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-        nexoWA.enviar({ telefono: esTarjeta(r) ? r.numero : "", texto });
+        if (esPago(r)) {
+            const sv = servicioPorId(String(r.operadora || "").replace(/^c/, ""));
+            const nombre = sv ? sv.nombre : "tu servicio";
+            if (esTarjeta(r)) return `✅ Tu tarjeta ${nombre} de ${dinero(r.monto)} está lista.
+Código: ${r.pin || "(en proceso)"}
+Folio: ${r.folio}
+${fecha}
+Gracias por tu compra${negocio ? " en " + negocio : ""}.`;
+            return `✅ Pago recibido
+${nombre}: ${dinero(r.monto)}
+Referencia: ${r.numero}
+Folio: ${r.folio}
+${fecha}
+Gracias${negocio ? " — " + negocio : ""}.`;
+        }
+
+        const o = operadora(r.operadora) || {};
+        return `✅ Recarga exitosa
+${o.nombre || ""} ${dinero(r.monto)} al ${formatoNumero(r.numero)}
+Folio: ${r.folio}
+${fecha}
+Gracias${negocio ? " — " + negocio : ""}.`;
+    }
+
+    function whatsappSvc(r) {
+        nexoWA.enviar({ telefono: esTarjeta(r) ? r.numero : "", texto: textoComprobante(r) });
     }
 
     async function copiarTexto(texto, aviso) {
@@ -1181,23 +1247,10 @@
     }
 
 
-    function textoTicket(r) {
-        const o = operadora(r.operadora);
-        return `Recarga ${o.nombre}\nNúmero: ${formatoNumero(r.numero)}\nMonto: ${dinero(r.monto)}\nFolio: ${r.folio}\n${new Date(r.t).toLocaleString("es-MX")}\n(Demostración)`;
-    }
-
     function imprimir() {
         const r = resultado?.registro;
         if (!r) return;
-        if (esPago(r)) { imprimirSvc(r); return; }
-
-        const ventana = window.open("", "_blank", "width=380,height=520");
-        if (!ventana) return;
-
-        ventana.document.write(`<pre style="font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:18px">${esc(textoTicket(r))}</pre>`);
-        ventana.document.close();
-        ventana.focus();
-        ventana.print();
+        imprimirComprobante(r);
     }
 
     function whatsapp() {
@@ -1205,7 +1258,7 @@
         if (!r) return;
         if (esPago(r)) { whatsappSvc(r); return; }
 
-        nexoWA.enviar({ telefono: r.numero, texto: `Tu recarga de ${dinero(r.monto)} ${operadora(r.operadora).nombre} fue exitosa. Folio ${r.folio}. ¡Gracias!` });
+        nexoWA.enviar({ telefono: r.numero, texto: textoComprobante(r) });
     }
 
     async function consultarPendiente(id) {
