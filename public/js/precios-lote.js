@@ -16,7 +16,7 @@
     const esFerr = () => !(typeof perfilEsSimple === "function" && perfilEsSimple());
     const valorActual = (p, campo) => (campo === "precio_publico" ? (p.precio_publico !== null && p.precio_publico !== undefined ? p.precio_publico : p.precio) : p[campo]);
     const REDONDEOS = { ninguno: "Sin redondeo", peso: "Al peso", medio: "A 50 centavos", cinco: "Múltiplo de 5", diez: "Múltiplo de 10" };
-    const TIPOS = { subir_pct: "Subir %", bajar_pct: "Bajar %", subir_monto: "Subir $", bajar_monto: "Bajar $", fijo: "Precio fijo" };
+    const TIPOS = { subir_pct: "Subir %", bajar_pct: "Bajar %", subir_monto: "Subir $", bajar_monto: "Bajar $", fijo: "Precio fijo", margen_pct: "Costo + ganancia %" };
     const ORIGENES = { edicion: "Edición", alta: "Producto nuevo", lote: "Lote de precios", deshacer: "Se deshizo un lote" };
 
     let est = null;
@@ -77,11 +77,12 @@
 
         pantalla.innerHTML = `<div class="pl-shell">
             <header class="pl-cab"><h2>Actualizar precios</h2><p>Elige qué productos, cuánto cambian y revisa el antes y el después. Todo queda en el historial y un lote se puede deshacer.</p></header>
-            <div class="pl-pestanas">${[["nuevo", "Nuevo cambio"], ["lotes", "Cambios anteriores"], ["producto", "Historial de un producto"]].map(([id, t]) => `<button type="button" class="${est.pestana === id ? "activo" : ""}" onclick="plPestana('${id}')">${t}</button>`).join("")}</div>
+            <div class="pl-pestanas">${[["nuevo", "Nuevo cambio"], ["lotes", "Cambios anteriores"], ["lista", "Subir lista de precios"], ["producto", "Historial de un producto"]].map(([id, t]) => `<button type="button" class="${est.pestana === id ? "activo" : ""}" onclick="plPestana('${id}')">${t}</button>`).join("")}</div>
             <div id="plCuerpo"></div></div>`;
 
         if (est.pestana === "nuevo") pintarNuevo();
         else if (est.pestana === "lotes") pintarLotes();
+        else if (est.pestana === "lista") pintarLista();
         else pintarProducto();
     }
 
@@ -132,10 +133,10 @@
                 <div class="pl-form">
                     ${esFerr() ? nivelesHtml() : `<label>Qué precio<select onchange="plCfg('campo', this.value)">${Object.entries(CAMPOS).map(([k, t]) => `<option value="${k}" ${est.cfg.campo === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>`}
                     <label>Cómo<select onchange="plCfg('tipo', this.value)">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${est.cfg.tipo === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-                    <label>${est.cfg.tipo.endsWith("pct") ? "Porcentaje" : "Cantidad ($)"}<input type="number" step="any" min="0" inputmode="decimal" placeholder="0" value="${esc(est.cfg.valor)}" oninput="plCfg('valor', this.value, true)"></label>
+                    <label>${est.cfg.tipo === "margen_pct" ? "Ganancia sobre el costo (%)" : est.cfg.tipo.endsWith("pct") ? "Porcentaje" : "Cantidad ($)"}<input type="number" step="any" min="0" inputmode="decimal" placeholder="0" value="${esc(est.cfg.valor)}" oninput="plCfg('valor', this.value, true)"></label>
                     <label>Redondeo<select onchange="plCfg('redondeo', this.value)">${Object.entries(REDONDEOS).map(([k, t]) => `<option value="${k}" ${est.cfg.redondeo === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
                 </div>
-                ${esFerr() || est.cfg.tipo === "fijo" ? "" : `<label class="pl-check"><input type="checkbox" ${est.cfg.ambos ? "checked" : ""} onchange="plCfg('ambos', this.checked)"> Mover también ${est.cfg.campo === "costo" ? "el precio de venta" : "el costo"} en la misma cantidad</label>`}
+                ${esFerr() || est.cfg.tipo === "fijo" || est.cfg.tipo === "margen_pct" ? "" : `<label class="pl-check"><input type="checkbox" ${est.cfg.ambos ? "checked" : ""} onchange="plCfg('ambos', this.checked)"> Mover también ${est.cfg.campo === "costo" ? "el precio de venta" : "el costo"} en la misma cantidad</label>`}
                 <button type="button" class="pl-principal" onclick="plVistaPrevia()" ${seleccionados.length ? "" : "disabled"}>Ver cómo quedaría</button></section>
             <section class="pl-paso" id="plPrevia"></section>`;
 
@@ -170,12 +171,15 @@
         const valor = Number(est.cfg.valor);
         if (!(valor >= 0) || est.cfg.valor === "") { if (typeof alertaPOS === "function") alertaPOS("Escribe cuánto va a cambiar.", "Falta la cantidad", "alerta"); return; }
 
-        const acompaña = !esFerr() && est.cfg.ambos && est.cfg.tipo !== "fijo";
-        let campos = acompaña ? [est.cfg.campo, est.cfg.campo === "costo" ? "precio_publico" : "costo"] : [est.cfg.campo];
+        const margen = est.cfg.tipo === "margen_pct";
+        const acompaña = !esFerr() && est.cfg.ambos && est.cfg.tipo !== "fijo" && !margen;
+        let campos = margen && !esFerr() ? ["precio_publico"] : acompaña ? [est.cfg.campo, est.cfg.campo === "costo" ? "precio_publico" : "costo"] : [est.cfg.campo];
 
         if (esFerr()) {
             campos = (est.cfg.niveles || []).slice();
             if (!campos.length) { if (typeof alertaPOS === "function") alertaPOS("Marca al menos un precio para cambiar.", "Falta elegir el precio", "alerta"); return; }
+            if (margen) campos = campos.filter(c => c !== "costo");
+            if (margen && !campos.length) { if (typeof alertaPOS === "function") alertaPOS("Con costo + ganancia elige un precio de venta (Público, Medio mayoreo o Distribuidor).", "Elige el precio", "alerta"); return; }
             if (est.cfg.tipo === "fijo" && campos.length > 1) { if (typeof alertaPOS === "function") alertaPOS("Con precio fijo elige un solo precio; para mover varios usa subir o bajar.", "Elige un solo precio", "alerta"); return; }
         }
         const filas = [];
@@ -186,7 +190,9 @@
             campos.forEach(campo => {
                 const actual = valorActual(p, campo);
                 if (actual === null || actual === undefined || !(Number(actual) > 0)) return;
-                const despues = calcular(actual, est.cfg, campo);
+                // Costo + ganancia: el precio nuevo sale del costo del producto (sin costo puesto, no se toca).
+                if (margen && !(Number(p.costo) > 0)) return;
+                const despues = margen ? calcular(p.costo, { ...est.cfg, tipo: "subir_pct", campo }, campo) : calcular(actual, est.cfg, campo);
                 if (despues === null || Math.abs(despues - Number(actual)) < 0.005) return;
                 cambios[campo] = { antes: Math.round(Number(actual) * 100) / 100, despues };
             });
@@ -208,7 +214,7 @@
 
         const campos = [...new Set(est.filas.flatMap(f => Object.keys(f.cambios)))];
         const incluidas = est.filas.filter(f => f.incluido);
-        const pct = f => { const c = f.cambios.precio_publico || f.cambios.costo; return c ? ((c.despues - c.antes) / c.antes * 100) : 0; };
+        const pct = f => { const c = f.cambios.precio_publico || Object.values(f.cambios)[0]; return c && Number(c.antes) > 0 ? ((c.despues - c.antes) / c.antes * 100) : 0; };
         const promedio = incluidas.length ? incluidas.reduce((s, f) => s + pct(f), 0) / incluidas.length : 0;
 
         caja.innerHTML = `<h3><span>3</span> Vista previa</h3>
@@ -252,6 +258,79 @@
         est.filas = null; est.elegidos = new Set(); est.motivo = ""; est.cfg.valor = ""; est.lotes = null; est.pestana = "lotes";
         pintar();
         cargarLotes();
+    };
+
+    // ---------- Subir lista de precios (codigo y precio nuevo, pegado desde Excel o de un archivo CSV) ----------
+
+    function leerLista(texto) {
+        const filas = [];
+        String(texto || "").split(/\r?\n/).forEach(linea => {
+            const partes = linea.split(/[\t;,]/).map(x => x.trim()).filter(x => x !== "");
+            if (partes.length < 2) return;
+            const precio = Number(String(partes[partes.length - 1]).replace(/[$\s]/g, ""));
+            const codigo = partes[0].replace(/^["']|["']$/g, "");
+            if (!codigo || !Number.isFinite(precio) || precio < 0) return;
+            filas.push({ codigo, precio });
+        });
+        return filas;
+    }
+
+    function pintarLista() {
+        const c = document.getElementById("plCuerpo");
+        if (!c) return;
+        const campos = esFerr() ? NIVELES : CAMPOS;
+        est.lista = est.lista || { texto: "", campo: "precio_publico", sinCodigo: [] };
+        c.innerHTML = `<section class="pl-paso"><h3><span>1</span> Pega la lista de tu proveedor</h3>
+                <p class="pl-ayuda">Una línea por producto: primero el <b>código de barras</b> y luego el <b>precio nuevo</b>. Puedes copiarlas de Excel o subir un archivo .csv.</p>
+                <textarea id="plListaTexto" class="pl-lista-texto" rows="8" placeholder="7501234567890    32.50&#10;7509876543210    18" oninput="plListaTexto(this.value)">${esc(est.lista.texto)}</textarea>
+                <label class="pl-archivo">o sube un archivo <input type="file" accept=".csv,.txt,text/csv,text/plain" onchange="plListaArchivo(this)"></label></section>
+            <section class="pl-paso"><h3><span>2</span> ¿Qué precio es?</h3>
+                <div class="pl-form"><label>Esa lista trae<select onchange="plListaCampo(this.value)">${Object.entries(campos).map(([k, t]) => `<option value="${k}" ${est.lista.campo === k ? "selected" : ""}>${t === "Público" ? "Precio de venta (público)" : t}</option>`).join("")}</select></label></div>
+                <button type="button" class="pl-principal" onclick="plListaPrevia()">Ver cómo quedaría</button></section>
+            <section class="pl-paso" id="plPrevia"></section>`;
+        if (est.filas && est.listaActiva) pintarPrevia();
+    }
+
+    window.plListaTexto = function (texto) { est.lista.texto = texto; est.filas = null; est.listaActiva = false; const p = document.getElementById("plPrevia"); if (p) p.innerHTML = ""; };
+    window.plListaCampo = function (campo) { est.lista.campo = campo; est.filas = null; est.listaActiva = false; const p = document.getElementById("plPrevia"); if (p) p.innerHTML = ""; };
+    window.plListaArchivo = function (entrada) {
+        const archivo = entrada.files && entrada.files[0];
+        if (!archivo) return;
+        const lector = new FileReader();
+        lector.onload = () => { est.lista.texto = String(lector.result || ""); est.filas = null; est.listaActiva = false; pintarLista(); };
+        lector.readAsText(archivo);
+    };
+
+    window.plListaPrevia = function () {
+        const lista = leerLista(est.lista.texto);
+        if (!lista.length) { if (typeof alertaPOS === "function") alertaPOS("Pega al menos una línea con código y precio.", "Falta la lista", "alerta"); return; }
+
+        const porCodigo = new Map();
+        est.productos.forEach(p => { const k = String(p.codigo || "").trim(); if (k) porCodigo.set(k, p); });
+        const campo = est.lista.campo;
+        const filas = [];
+        const sinCodigo = [];
+        const vistos = new Set();
+
+        lista.forEach(x => {
+            const p = porCodigo.get(x.codigo);
+            if (!p) { sinCodigo.push(x.codigo); return; }
+            if (vistos.has(p.id)) return;
+            vistos.add(p.id);
+            const actual = valorActual(p, campo);
+            const antes = actual === null || actual === undefined || actual === "" ? null : Math.round(Number(actual) * 100) / 100;
+            const despues = Math.round(x.precio * 100) / 100;
+            if (antes !== null && Math.abs(antes - despues) < 0.005) return;
+            filas.push({ p, cambios: { [campo]: { antes, despues } }, incluido: true });
+        });
+
+        est.filas = filas;
+        est.listaActiva = true;
+        est.motivo = est.motivo || "Lista de precios del proveedor";
+        pintarPrevia();
+        const caja = document.getElementById("plPrevia");
+        if (caja && sinCodigo.length) caja.insertAdjacentHTML("beforeend", `<p class="pl-vacio">${sinCodigo.length} código${sinCodigo.length === 1 ? "" : "s"} de tu lista ${sinCodigo.length === 1 ? "no está" : "no están"} en tus productos y no se tocan: ${esc(sinCodigo.slice(0, 8).join(", "))}${sinCodigo.length > 8 ? "…" : ""}</p>`);
+        caja?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
     // ---------- Cambios anteriores ----------

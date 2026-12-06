@@ -188,7 +188,10 @@
     const recepcionUnica = () => typeof perfilEsSimple === "function" && perfilEsSimple() && disponible(original("recibir-marca"));
 
     // "Solo lo necesario" (negocios chicos): del menu solo quedan estos modulos. Nada se borra: al apagar la funcion vuelve todo.
-    const SOLO_MODULOS = new Set(["inicio", "mostrador-precios", "mi-mercancia", "recargas", "proveedores", "inventario-bajo", "configuracion", "cuenta"]);
+    const SOLO_MODULOS = new Set(["inicio", "mostrador-precios", "mi-mercancia", "recargas", "proveedores", "configuracion", "cuenta"]);
+    // Nexo Mostrador + Inventario (con "Llevar conteo de existencias" encendido): se suman las pantallas de un inventario de verdad.
+    const CONTEO_MODULOS = new Set(["inventario", "agregar-producto", "carga-inventario", "inventario-bajo", "pedido-sugerido", "recepcion-inteligente", "recibir-marca", "ajustes", "por-vencer", "categorias", "codigos-barras", "precios-lote"]);
+    const conteoActivo = () => typeof window.funcionBeta === "function" && window.funcionBeta("conteo_existencias");
     // "Vender en Market": solo lo que ocupa quien vende en linea y no tiene (o todavia no usa) el punto de venta.
     const VENDEDOR_MODULOS = new Set(["inicio", "mi-mercancia", "pedidos-market", "sitio-web", "configuracion", "cuenta"]);
 
@@ -197,7 +200,7 @@
         if (boton.style.display === "none") return false;
 
         const cuerpo = document.body.classList;
-        if (cuerpo.contains("solo-mostrador") && !SOLO_MODULOS.has(boton.dataset.shellModule)) return false;
+        if (cuerpo.contains("solo-mostrador") && !SOLO_MODULOS.has(boton.dataset.shellModule) && !(conteoActivo() && CONTEO_MODULOS.has(boton.dataset.shellModule))) return false;
         if (cuerpo.contains("vendedor-market")) return VENDEDOR_MODULOS.has(boton.dataset.shellModule); // el perfil (abarrotes) no oculta lo que el vendedor necesita
         if (boton.dataset.perfilOculto === "1" && cuerpo.contains("perfil-simple") && !cuerpo.contains("perfil-ver-todo")) return false;
         if (boton.classList.contains("solo-perfil-simple") && !cuerpo.contains("perfil-simple") && !cuerpo.contains("perfil-con-abarrotes")) return false;
@@ -234,7 +237,7 @@
             });
         }
 
-        const visibles = HUBS.filter(h => h.directo ? disponible(original(h.directo)) : totalTarjetas(h) > 0).filter(h => !(h.id === "productos" && (document.body.classList.contains("solo-mostrador") || document.body.classList.contains("vendedor-market"))))
+        const visibles = HUBS.filter(h => h.directo ? disponible(original(h.directo)) : totalTarjetas(h) > 0).filter(h => !(h.id === "productos" && ((document.body.classList.contains("solo-mostrador") && !conteoActivo()) || document.body.classList.contains("vendedor-market"))))
             .filter(h => !(h.id === "enlinea" && document.body.classList.contains("vendedor-market"))) // sus piezas ya salen sueltas: Pedidos de Market y Mi tienda en línea; // en "Solo lo necesario" el inventario es Mi mercancia
         const huella = visibles.map(h => h.id + ":" + valorDe(h.etiqueta)).join("|");
 

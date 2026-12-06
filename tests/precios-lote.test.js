@@ -143,3 +143,11 @@ test("el historial de un producto cuenta su historia completa", async () => {
     assert.ok(r.cambios.some(c => c.origen === "lote") && r.cambios.some(c => c.origen === "deshacer") && r.cambios.some(c => c.origen === "edicion"));
     assert.equal(r.cambios[0].origen, "deshacer", "el mas reciente primero");
 });
+
+test("la pantalla tiene costo + ganancia y subir lista de precios (codigo y precio nuevo)", () => {
+    const js = require("fs").readFileSync(require("path").join(__dirname, "..", "public/js/precios-lote.js"), "utf8");
+    assert.match(js, /margen_pct: "Costo \+ ganancia %"/);
+    assert.match(js, /calcular\(p\.costo, \{ \.\.\.est\.cfg, tipo: "subir_pct", campo \}, campo\)/, "el precio sale del costo");
+    assert.match(js, /\["lista", "Subir lista de precios"\]/);
+    assert.match(js, /window\.plListaPrevia/);
+});

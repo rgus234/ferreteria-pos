@@ -62,3 +62,9 @@
 .pl-niveles-t { font-weight: 800; margin-right: 4px; }
 .pl-nivel { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 2px solid var(--pos-line, #cbd5e1); border-radius: 999px; background: var(--pos-card, #fff); font-weight: 700; cursor: pointer; }
 .pl-nivel.activo { border-color: var(--brand-color, #1d4ed8); background: color-mix(in srgb, var(--brand-color, #1d4ed8) 10%, var(--pos-card, #fff)); }
+
+/* Subir lista de precios (codigo y precio nuevo) */
+.pl-ayuda { margin: 0 0 10px; color: #475569; font-size: 14px; }
+.pl-lista-texto { width: 100%; box-sizing: border-box; padding: 12px; border: 2px solid #cbd5e1; border-radius: 12px; font: 14px/1.5 ui-monospace, Consolas, monospace; color: #0f172a; background: #fff; resize: vertical; }
+.pl-archivo { display: block; margin-top: 10px; color: #334155; font-size: 14px; font-weight: 600; }
+.pl-archivo input { margin-left: 8px; }

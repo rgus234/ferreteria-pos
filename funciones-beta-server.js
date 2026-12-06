@@ -11,7 +11,7 @@
 //   bascula           Vender por importe ("quiero $50") y bascula digital con barra de color en la ventana de peso (abarrotes y ferreteria)
 //   gafi_captura      Pantalla "Gafi: codigos y fotos" (solo administrador): busca un producto de la lista de Gafi, guarda su codigo de barras y su foto
 //   recargas          Pantalla "Recargas" (tiempo aire): compañia, numero, monto y listo. Hoy en modo demostracion hasta conectar al proveedor
-//   solo_mostrador    "Solo lo necesario" (negocios chicos como La Rinconada): el menu se queda en Inicio sencillo, Mostrador de precios, Mi mercancia (escanear y poner precio), Recargas, Proveedores y Se esta acabando
+//   solo_mostrador    "Solo lo necesario" = Nexo Mostrador (negocios chicos como La Rinconada): el menu se queda en Inicio sencillo, Mostrador de precios, Mi mercancia (escanear y poner precio), Recargas, Proveedores y Se esta acabando
 //   vendedor_market   Vender en Market (negocios con tienda fisica que solo quieren vender en linea): menu corto con Inicio de pasos, Mi mercancia, Pedidos de Market, Mi tienda en linea y Configuracion. JAMAS se enciende solo
 //   mostrador         Mostrador de precios: pantalla completa para un monitor junto a la caja (escaneas, ves foto y precio en grande, y vas sumando una cuenta). No cobra ni mueve inventario
 //   pedidos_unico     Pedidos (abarrotes): una sola puerta con Crear pedido (por marca), Sugerir pedido y Pedidos hechos
@@ -38,8 +38,8 @@ const FUNCIONES = {
     gafi_captura: "Gafi: códigos y fotos",
     recargas: "Recargas",
     mostrador: "Mostrador de precios",
-    solo_mostrador: "Solo lo necesario: mostrador, mercancía y recargas",
-    conteo_existencias: "Llevar conteo de existencias (con Solo lo necesario)",
+    solo_mostrador: "Nexo Mostrador: mostrador, mercancía y recargas",
+    conteo_existencias: "Llevar conteo de existencias (con Nexo Mostrador)",
     vendedor_market: "Vender en Market: panel sencillo para vender en línea sin punto de venta",
     pedidos_unico: "Pedidos: crear, sugerir y hechos",
     agenda_pagos: "Agenda de pagos a proveedores",

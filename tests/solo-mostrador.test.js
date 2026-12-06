@@ -58,7 +58,11 @@ test("el menu: dos entradas nuevas y solo quedan los modulos necesarios", () => 
     assert.match(menu, /directo: "mi-mercancia"/);
 
     const lista = /const SOLO_MODULOS = new Set\(\[([^\]]*)\]\)/.exec(menu)[1];
-    ["inicio", "mostrador-precios", "mi-mercancia", "recargas", "proveedores", "inventario-bajo"].forEach(m => assert.ok(lista.includes(`"${m}"`), `${m} se queda en el menu`));
+    ["inicio", "mostrador-precios", "mi-mercancia", "recargas", "proveedores"].forEach(m => assert.ok(lista.includes(`"${m}"`), `${m} se queda en el menu`));
+    // Con el conteo encendido (Nexo Mostrador + Inventario) se suman las pantallas de inventario; sin el, no.
+    const conteo = /const CONTEO_MODULOS = new Set\(\[([^\]]*)\]\)/.exec(menu)[1];
+    ["inventario", "inventario-bajo", "recepcion-inteligente", "por-vencer", "precios-lote", "pedido-sugerido"].forEach(m => assert.ok(conteo.includes(`"${m}"`), `${m} entra con el conteo`));
+    ["creditos", "reportes", "venta", "caja"].forEach(m => assert.ok(!conteo.includes(`"${m}"`), `${m} sigue oculto`));
     ["venta", "creditos", "facturacion", "reportes", "caja", "agregar-producto"].forEach(m => assert.ok(!lista.includes(`"${m}"`), `${m} se oculta`));
     assert.match(menu, /cuerpo\.contains\("solo-mostrador"\) && !SOLO_MODULOS\.has\(boton\.dataset\.shellModule\)/, "el filtro solo actua con la clase del modo");
 });
