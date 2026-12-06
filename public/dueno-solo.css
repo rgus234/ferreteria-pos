@@ -393,3 +393,10 @@ html.dueno-solo-minimo #dxEntrada { display: none !important; }
 @keyframes ds-hoja { from { transform: translateY(40px); opacity: 0; } }
 @keyframes ds-hoja-fondo { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ds-hoja, .ds-hoja-fondo { animation: none; } }
+
+/* Etiquetas de bascula: las del mismo producto van juntas en un renglon y se despliegan al tocarlo */
+.ds-grupo-cab { cursor: pointer; }
+.ds-grupo-det { display: grid; gap: 6px; margin: 6px 0 2px 14px; padding-left: 10px; border-left: 3px solid var(--brand-soft, #eaf0ff); }
+.ds-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 14px; background: var(--surface-soft, #eef2f7); font-size: 14px; }
+.ds-sub span { color: var(--muted, #66738a); }
+.ds-sub button { width: 30px; height: 30px; border: 0; border-radius: 999px; background: var(--surface, #fff); color: var(--text, #0f172a); font-size: 15px; }
