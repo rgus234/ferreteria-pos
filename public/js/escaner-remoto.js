@@ -153,6 +153,9 @@
 
   if (typeof window.cdRecibirCodigo === "function" && window.cdRecibirCodigo(codigo)) return;
 
+  // Mostrador de precios abierto: el codigo del celular entra como si se hubiera escaneado ahi (incluye las etiquetas de la bascula).
+  if (window.nexoMostrador && typeof window.nexoMostrador.recibirCodigo === "function" && window.nexoMostrador.recibirCodigo(codigo)) return;
+
   // Escanear lo que llegó (factura): cada codigo del celular cuenta como un escaneo de la pistola.
   const escInput = document.getElementById("riEscInput");
   if (escInput && escInput.getClientRects().length && typeof window.riEscanear === "function") {

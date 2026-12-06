@@ -164,6 +164,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./precios-lote-server")(app, pool, requerirAccesoNegocio);
     });
 
+    cargarModuloPOS("etiquetas de bascula (codigo de producto con peso o importe)", () => {
+        require("./bascula-etiquetas-server")(app, pool, requerirAccesoNegocio);
+    });
+
     cargarModuloPOS("agenda de pagos -- aviso diario de pagos por vencer", () => {
         require("./agenda-pagos-avisos")(app, pool);
     });

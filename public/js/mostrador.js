@@ -10,6 +10,7 @@
     let productos = [];
     let porCodigo = new Map();
     let actual = null;
+    let actualEtiqueta = null; // { kg, importe } cuando lo que se ve vino de una etiqueta de bascula
     let cuenta = [];
     let temporizador = null;
     let raiz = null;
@@ -22,6 +23,9 @@
     const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
 
     const precioDe = p => Number(p.precio_publico ?? p.precio ?? 0);
+    const importeDe = c => c.importe ?? c.precio * c.cant;
+    const kilos = n => `${Number(Number(n).toFixed(3))} kg`;
+    const pedir = (ruta, opciones) => fetch(ruta, { headers: { "Content-Type": "application/json" }, ...(opciones || {}) }).then(r => r.json());
 
     async function cargarProductos() {
         try {
@@ -37,6 +41,7 @@
                     if (k && !porCodigo.has(k)) porCodigo.set(k, p);
                 });
             });
+            if (window.etiquetaBascula) window.etiquetaBascula.cargar(pedir);
             const n = raiz?.querySelector("#mosTotalProductos");
             if (n) n.textContent = `${lista.length} ${lista.length === 1 ? "producto" : "productos"}`;
         } catch (e) { /* se queda con lo que ya tenia */ }
@@ -81,7 +86,7 @@
         entrada.addEventListener("keypress", e => e.stopPropagation());
         entrada.addEventListener("keyup", e => e.stopPropagation());
         entrada.addEventListener("input", () => sugerir(entrada.value));
-        entrada.addEventListener("blur", () => setTimeout(() => { if (abierto && !raiz.querySelector("#mosPanel").contains(document.activeElement)) entrada.focus(); }, 120));
+        entrada.addEventListener("blur", () => setTimeout(() => { if (abierto && !document.querySelector(".eb-fondo") && !raiz.querySelector("#mosPanel").contains(document.activeElement)) entrada.focus(); }, 120));
 
         raiz.querySelector("#mosAuto").checked = guardado(CLAVE_AUTO, "0") === "1";
         raiz.querySelector("#mosAuto").addEventListener("change", e => { guardar(CLAVE_AUTO, e.target.checked ? "1" : "0"); entrada.focus(); });
@@ -114,7 +119,7 @@
 
         // Todo lo que se teclee aqui NO debe llegar al punto de venta que esta debajo.
         window.addEventListener("keydown", e => {
-            if (!abierto) return;
+            if (!abierto || document.querySelector(".eb-fondo")) return; // la ventana de pregunta de la etiqueta usa su propio teclado
             if (e.target !== entrada) {
                 if (e.key === "F2") { e.preventDefault(); alternarPanel(); }
                 else if (e.key === "F4") { e.preventDefault(); nuevaCuenta(); }
@@ -140,10 +145,38 @@
             return;
         }
 
+        // Etiqueta de la bascula (codigo de 13 digitos que empieza con 2): foto, monto y directo a la cuenta.
+        const etiqueta = window.etiquetaBascula && window.etiquetaBascula.leer(t);
+        if (etiqueta) { procesarEtiqueta(etiqueta); return; }
+
         if (/^\d{6,}$/.test(t)) { actual = { desconocido: t }; sonido(false); pintarEscena(); return; }
 
         const r = buscar(t);
         if (r.length) { sonido(true); mostrar(r[0]); } else { actual = { desconocido: t }; sonido(false); pintarEscena(); }
+    }
+
+    async function procesarEtiqueta(lec) {
+        const conocida = window.etiquetaBascula.buscar(lec);
+        let producto = conocida ? productos.find(x => Number(x.id) === conocida.productoId) : null;
+        let formato = conocida && producto ? conocida.formato : "";
+
+        if (!producto) {
+            const r = await window.etiquetaBascula.preguntar({ lec, productos, precioDe, pedir });
+            raiz.querySelector("#mosEntrada").focus();
+            if (!r) return;
+            producto = r.producto;
+            formato = r.formato;
+        }
+
+        const c = window.etiquetaBascula.calcular(formato, lec.valor, precioDe(producto));
+        if (!(c.importe > 0)) { actual = { desconocido: lec.codigo }; sonido(false); pintarEscena(); return; }
+
+        sonido(true);
+        mostrar(producto, c);
+        cuenta.push({ id: producto.id, nombre: producto.nombre, precio: precioDe(producto), cant: 1, kg: c.kg, importe: c.importe, etiqueta: true });
+        pintarCuenta();
+        const b = raiz.querySelector("#mosCarrito");
+        b.classList.remove("mos-pulso"); void b.offsetWidth; b.classList.add("mos-pulso");
     }
 
     function buscar(texto) {
@@ -164,11 +197,12 @@
 
     function ocultarSugerencias() { raiz.querySelector("#mosSugerencias").hidden = true; }
 
-    function limpiarActual() { actual = null; pintarEscena(); }
+    function limpiarActual() { actual = null; actualEtiqueta = null; pintarEscena(); }
 
-    async function mostrar(p) {
+    async function mostrar(p, etiqueta) {
         if (!p) return;
         actual = p;
+        actualEtiqueta = etiqueta || null;
         pintarEscena();
         if (!p.imagenUrl && p.codigo && !p.__fotoBuscada) {
             p.__fotoBuscada = true;
@@ -217,8 +251,10 @@
             <div class="mos-datos">
                 <div class="mos-nombre">${esc(p.nombre)}</div>
                 ${p.marca || p.presentacion_compra ? `<div class="mos-sub">${esc([p.marca, p.presentacion_compra].filter(Boolean).join(" · "))}</div>` : ""}
-                <div class="mos-precio">${dinero(precioDe(p))}${porKg ? `<small> / kg</small>` : ""}</div>
-                <button type="button" id="mosSumar" class="mos-sumar">+ Sumar a la cuenta${dentro ? ` <span>(ya hay ${dentro.cant})</span>` : ""}</button>
+                ${actualEtiqueta
+                    ? `<div class="mos-precio">${dinero(actualEtiqueta.importe)}${actualEtiqueta.kg ? `<small> · ${kilos(actualEtiqueta.kg)}</small>` : ""}</div><div class="mos-sub mos-sumado">✓ Ya está en la cuenta</div>`
+                    : `<div class="mos-precio">${dinero(precioDe(p))}${porKg ? `<small> / kg</small>` : ""}</div>
+                <button type="button" id="mosSumar" class="mos-sumar">+ Sumar a la cuenta${dentro ? ` <span>(ya hay ${dentro.cant})</span>` : ""}</button>`}
             </div>`;
     }
 
@@ -233,14 +269,14 @@
     }
 
     function pintarCuenta() {
-        const total = cuenta.reduce((s, c) => s + c.precio * c.cant, 0);
+        const total = cuenta.reduce((s, c) => s + Math.round(importeDe(c) * 100), 0) / 100;
         const piezas = cuenta.reduce((s, c) => s + c.cant, 0);
         raiz.querySelector("#mosCarritoCant").textContent = piezas;
         raiz.querySelector("#mosCarrito").classList.toggle("mos-vacio-carrito", piezas === 0);
         raiz.querySelector("#mosCarritoTotal").textContent = dinero(total);
         raiz.querySelector("#mosPanelTotal").textContent = dinero(total);
         raiz.querySelector("#mosLista").innerHTML = cuenta.length
-            ? cuenta.map((c, i) => `<div class="mos-fila"><div class="mos-fila-nombre">${esc(c.nombre)}<small>${dinero(c.precio)} c/u</small></div><div class="mos-fila-cant"><button type="button" data-acc="menos" data-i="${i}">−</button><b>${c.cant}</b><button type="button" data-acc="mas" data-i="${i}">+</button></div><div class="mos-fila-importe">${dinero(c.precio * c.cant)}</div><button type="button" class="mos-quitar" data-acc="quitar" data-i="${i}" aria-label="Quitar">✕</button></div>`).join("")
+            ? cuenta.map((c, i) => `<div class="mos-fila"><div class="mos-fila-nombre">${esc(c.nombre)}<small>${c.etiqueta ? (c.kg ? `${kilos(c.kg)} × ${dinero(c.precio)} el kilo` : "Etiqueta de báscula") : `${dinero(c.precio)} c/u`}</small></div><div class="mos-fila-cant">${c.etiqueta ? "" : `<button type="button" data-acc="menos" data-i="${i}">−</button><b>${c.cant}</b><button type="button" data-acc="mas" data-i="${i}">+</button>`}</div><div class="mos-fila-importe">${dinero(importeDe(c))}</div><button type="button" class="mos-quitar" data-acc="quitar" data-i="${i}" aria-label="Quitar">✕</button></div>`).join("")
             : `<p class="mos-lista-vacia">Todavía no hay productos en la cuenta.</p>`;
     }
 
@@ -312,7 +348,8 @@
     }
 
     // Para que el menu y el inicio sencillo (solo-mostrador.js) lo puedan abrir.
-    window.nexoMostrador = { abrir, cerrar: () => cerrar(true), estaAbierto: () => abierto };
+    // Un codigo que llega del celular usado como escaner (escaner-remoto.js) entra como si se hubiera escrito y dado Enter.
+    window.nexoMostrador = { abrir, cerrar: () => cerrar(true), estaAbierto: () => abierto, recibirCodigo: codigo => { if (!abierto) return false; procesarEntrada(codigo); return true; } };
 
     document.addEventListener("nexo-funciones-beta", alCambiarFunciones);
     // La barra lateral se arma despues de cargar: se vuelve a acomodar el boton cuando ya existe su pie.

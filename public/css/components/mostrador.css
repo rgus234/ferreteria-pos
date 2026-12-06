@@ -95,3 +95,5 @@ html.mostrador-abierto, html.mostrador-abierto body { overflow: hidden; }
 .mos-agregar:hover { background: #164fb0; }
 body.solo-mostrador .mos-carrito.mos-vacio-carrito { padding: 10px 18px; font-size: 18px; opacity: .9; }
 body.solo-mostrador .mos-carrito.mos-vacio-carrito strong { font-size: 22px; }
+
+.mos-sumado { color: #15803d; font-weight: 800; margin-top: 14px; font-size: 22px; }

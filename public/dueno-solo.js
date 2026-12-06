@@ -105,6 +105,7 @@
 
             productos = lista;
             cargados = true;
+            if (window.etiquetaBascula) window.etiquetaBascula.cargar(llamar);
             porCodigo = new Map();
             lista.forEach(p => {
                 [p.codigo, ...(Array.isArray(p.codigos_relacionados) ? p.codigos_relacionados.map(c => c.codigo) : [])].forEach(c => {
@@ -480,7 +481,7 @@
         el("dsSalirSuma").addEventListener("click", () => cambiarSuma(false));
 
         const entrada = el("dsEntrada");
-        enlazarCamara(codigo => { entrada.value = ""; procesarMostrador(codigo); });
+        enlazarCamara(codigo => { entrada.value = ""; procesarMostrador(codigo, true); });
         entrada.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = entrada.value; entrada.value = ""; ocultarSugerencias(); procesarMostrador(t); } });
         entrada.addEventListener("input", () => sugerirMostrador(entrada.value));
 
@@ -614,8 +615,8 @@
         zona.innerHTML = `${noEncontrado ? `<div class="ds-no-esta"><span>No tengo registrado <b>${esc(noEncontrado)}</b></span><button type="button" id="dsAgregarNuevo" class="ds-secundario">Agregarlo</button></div>` : ""}
             ${cuenta.length ? cuenta.map((x, i) => `<div class="ds-renglon">
                     <span class="ds-mini">${fotoHtml(fotoConocida(productos.find(p => p.id === x.id) || {}), x.nombre)}</span>
-                    <div class="ds-fila-info"><b>${esc(x.nombre)}</b><small>${x.kg ? `${kilos(x.kg)} × ${dinero(x.precio)}` : `${dinero(x.precio)} c/u`}</small></div>
-                    <div class="ds-cantidad">${x.kg ? `<button type="button" data-menos="${i}" aria-label="Quitar">✕</button>` : `<button type="button" data-menos="${i}" aria-label="Quitar uno">−</button><strong>${x.cant}</strong><button type="button" data-sumar="${i}" aria-label="Poner uno más">+</button>`}</div>
+                    <div class="ds-fila-info"><b>${esc(x.nombre)}</b><small>${x.kg ? `${kilos(x.kg)} × ${dinero(x.precio)}` : x.etiqueta ? "Etiqueta de báscula" : `${dinero(x.precio)} c/u`}</small></div>
+                    <div class="ds-cantidad">${x.kg || x.etiqueta ? `<button type="button" data-menos="${i}" aria-label="Quitar">✕</button>` : `<button type="button" data-menos="${i}" aria-label="Quitar uno">−</button><strong>${x.cant}</strong><button type="button" data-sumar="${i}" aria-label="Poner uno más">+</button>`}</div>
                     <strong class="ds-importe">${dinero(importeDe(x))}</strong></div>`).join("")
                 : `<p class="ds-sin">Aquí se van sumando los productos.</p>`}
             ${cuenta.length ? `<div class="ds-total"><div><span>${piezas} ${piezas === 1 ? "pieza" : "piezas"}</span><strong>${dinero(totalCuenta())}</strong></div><button type="button" id="dsTerminar" class="ds-primario">Terminar</button></div>` : ""}`;
@@ -679,12 +680,44 @@
         pintarEscena();
     }
 
-    function procesarMostrador(texto) {
+    // Etiqueta de la bascula (13 digitos que empiezan con 2): foto y monto directo a la cuenta. La camara lee la misma etiqueta varias veces seguidas: se ignora la repetida.
+    let ultimaEtiqueta = { codigo: "", en: 0 };
+
+    async function procesarEtiqueta(lec, delCamara) {
+        if (delCamara && lec.codigo === ultimaEtiqueta.codigo && Date.now() - ultimaEtiqueta.en < 2500) return;
+        ultimaEtiqueta = { codigo: lec.codigo, en: Date.now() };
+
+        const conocida = window.etiquetaBascula.buscar(lec);
+        let producto = conocida ? productos.find(x => Number(x.id) === conocida.productoId) : null;
+        let formato = conocida && producto ? conocida.formato : "";
+
+        if (!producto) {
+            const r = await window.etiquetaBascula.preguntar({ lec, productos, precioDe, pedir: llamar });
+            if (!r) return;
+            producto = r.producto;
+            formato = r.formato;
+        }
+
+        const c = window.etiquetaBascula.calcular(formato, lec.valor, precioDe(producto));
+        if (!(c.importe > 0)) { noLoTengo(lec.codigo); return; }
+
+        pitar(true);
+        sumando = true;
+        noEncontrado = "";
+        cuenta.unshift({ id: producto.id, nombre: producto.nombre, precio: precioDe(producto), cant: 1, kg: c.kg || 0, importe: c.importe, etiqueta: true });
+        pintarModoMostrador();
+        aviso(`${producto.nombre} · ${dinero(c.importe)}`);
+    }
+
+    function procesarMostrador(texto, delCamara) {
         const t = String(texto || "").trim();
         if (!t) return;
 
         const p = porCodigo.get(codigoNorm(t));
         if (p) { elegirMostrador(p); return; }
+
+        const etiqueta = window.etiquetaBascula && window.etiquetaBascula.leer(t);
+        if (etiqueta) { procesarEtiqueta(etiqueta, delCamara); return; }
 
         if (/^\d{6,}$/.test(t)) { noLoTengo(t); return; }
 
