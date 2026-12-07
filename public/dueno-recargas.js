@@ -1,6 +1,6 @@
 /* Recargas de tiempo aire en el celular (/dueno): mismas reglas que la pantalla de la computadora (js/recargas-view.js) y el mismo servidor (/recargas/*).
    - Tarjeta delgada en el Inicio con el saldo y la ganancia de hoy.
-   - Pantalla completa: compañia, numero, monto, y una barra fija abajo con el boton de recargar.
+   - Pantalla completa por apartados, uno a la vez: compañia → numero → monto → confirmar; servicios y tarjetas igual.
    Hoy corre en MODO DEMOSTRACION (no se recarga ni se cobra nada de verdad) hasta que el servidor tenga las claves de Taecel; entonces usa el servidor solo.
    Aparece solo si la funcion "recargas" esta encendida para el negocio. El historial de demostracion se comparte con la pantalla de la computadora. */
 
@@ -8,7 +8,7 @@
     const LLAVE = "nexoRecargasDemo";
     const TOPE_MONTO = 500;
 
-    // Colores de marca aproximados (no son logotipos). Montos y comision = catalogo real de Taecel (ejemplo de getProducts).
+    // Colores de marca aproximados (respaldo si falta el logo de /img/marcas). Montos y comision = catalogo real de Taecel (ejemplo de getProducts).
     const OPERADORAS = [
         { id: "telcel", nombre: "Telcel", sigla: "T", color: "#0a6dd8", tinta: "#fff", comision: 4, montos: [10, 20, 30, 50, 80, 100, 150, 200, 300, 500] },
         { id: "att", nombre: "AT&T", sigla: "A", color: "#00a3e0", tinta: "#fff", comision: 4, montos: [10, 20, 30, 50, 70, 100, 120, 150, 200, 300] },
@@ -20,6 +20,39 @@
         { id: "otra", nombre: "Otra", sigla: "+", color: "#475569", tinta: "#fff", comision: 4, montos: [10, 20, 30, 50, 100, 150, 200, 300, 500] }
     ];
     const CARRIER_IDS = { telcel: "1", movistar: "2", att: "5", unefon: "4", bait: "239", virgin: "11", weex: "93" };
+
+    // Pago de servicios y tarjetas de regalo: mismo catalogo y mismas reglas que la computadora (js/recargas-view.js).
+    const SERVICIOS_DEMO = [
+        { id: "7", nombre: "CFE", logo: "", categoria: "Servicios", libre: true, cargo: 5, campo: { nombre: "Número de servicio (12 dígitos)", min: 12, max: 12, alfanumerico: false }, productos: [{ codigo: "CFEON", monto: 0, nombre: "" }] },
+        { id: "6", nombre: "Telmex", logo: "", categoria: "Servicios", libre: true, cargo: 5, campo: { nombre: "Número de teléfono Telmex", min: 10, max: 10, alfanumerico: false }, productos: [{ codigo: "TMX001", monto: 0, nombre: "" }] },
+        { id: "10", nombre: "SKY", logo: "", categoria: "Servicios", libre: true, cargo: 5, campo: { nombre: "Número de cuenta", min: 12, max: 12, alfanumerico: false }, productos: [{ codigo: "SKY000", monto: 0, nombre: "" }] },
+        { id: "43", nombre: "Izzi", logo: "", categoria: "Servicios", libre: true, cargo: 5, campo: { nombre: "Número de cuenta (8 dígitos)", min: 8, max: 8, alfanumerico: false }, productos: [{ codigo: "IZZ000", monto: 0, nombre: "" }] },
+        { id: "18", nombre: "Megacable", logo: "", categoria: "Servicios", libre: true, cargo: 5, campo: { nombre: "Número de suscriptor", min: 10, max: 10, alfanumerico: false }, productos: [{ codigo: "MEG000", monto: 0, nombre: "" }] },
+        { id: "64", nombre: "Gas Natural", logo: "", categoria: "Servicios", libre: true, cargo: 5, campo: { nombre: "Referencia", min: 14, max: 28, alfanumerico: false }, productos: [{ codigo: "GAS000", monto: 0, nombre: "" }] },
+        { id: "211", nombre: "Google Play", logo: "", categoria: "GiftCards", libre: false, cargo: 0, campo: { nombre: "Celular de quien recibe", min: 10, max: 10, alfanumerico: false }, productos: [{ codigo: "GPLAY50", monto: 50, nombre: "" }, { codigo: "GOO01", monto: 100, nombre: "" }, { codigo: "GOO03", monto: 200, nombre: "" }, { codigo: "GOO500", monto: 500, nombre: "" }] },
+        { id: "87", nombre: "Netflix", logo: "", categoria: "GiftCards", libre: false, cargo: 0, campo: { nombre: "Celular de quien recibe", min: 10, max: 10, alfanumerico: false }, productos: [{ codigo: "NET300", monto: 300, nombre: "" }, { codigo: "NET500", monto: 500, nombre: "" }] },
+        { id: "166", nombre: "Amazon Gift Card", logo: "", categoria: "GiftCards", libre: false, cargo: 0, campo: { nombre: "Celular de quien recibe", min: 10, max: 10, alfanumerico: false }, productos: [{ codigo: "AGC100", monto: 100, nombre: "" }, { codigo: "AGC200", monto: 200, nombre: "" }, { codigo: "AGC500", monto: 500, nombre: "" }] },
+        { id: "294", nombre: "Roblox", logo: "", categoria: "GiftCards", libre: false, cargo: 0, campo: { nombre: "Celular de quien recibe", min: 10, max: 10, alfanumerico: false }, productos: [{ codigo: "Roblox200", monto: 200, nombre: "" }, { codigo: "Roblox300", monto: 300, nombre: "" }] }
+    ];
+
+    // Lo que mas se paga va primero.
+    const POPULARES = {
+        Servicios: ["CFE", "Telmex", "TELCEL POSPAGO", "SKY", "IZZI", "TotalPlay", "Megacable", "Dish", "Gas Natural", "Infonavit", "Agua de"],
+        GiftCards: ["Google Play", "Netflix", "Amazon Gift Card", "Xbox Gift Card", "Roblox", "Nintendo", "Uber", "Free Fire", "Minecraft", "Cinepolis"]
+    };
+    const MONTO_MAXIMO_SERVICIO = 50000;
+
+    // Taecel (2026-11-20): Amazon, Netflix, Google Play y Uber no dejan que un mismo celular reciba mas de $2,000 al dia; al llegar al tope la venta se bloquea.
+    const TARJETAS_CON_LIMITE = ["166", "87", "211", "147"];
+    const LIMITE_DIARIO_TARJETA = 2000;
+
+    function recibidoHoy(carrierId, numero) {
+        const hoyTexto = new Date().toDateString();
+
+        return datos.historial
+            .filter(r => r.tipo === "giftcard" && r.numero === numero && r.operadora === `c${carrierId}` && ["exitosa", "pendiente"].includes(r.estado) && new Date(r.t).toDateString() === hoyTexto)
+            .reduce((suma, r) => suma + Number(r.monto), 0);
+    }
 
     const esc = valor => String(valor ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const dinero = valor => "$" + Number(valor || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -58,7 +91,12 @@
         },
 
         guardar(datos) { try { localStorage.setItem(LLAVE, JSON.stringify(datos)); } catch (error) { /* sin almacenamiento */ } },
-        async estado() { await pausa(150); return this.leer(); },
+        async estado() {
+            await pausa(150);
+            const datos = this.leer();
+            if (typeof datos.saldoServicios !== "number") { datos.saldoServicios = 1500; this.guardar(datos); }
+            return datos;
+        },
 
         async recargar({ operadora: id, numero, monto }) {
             await pausa(1700);
@@ -77,7 +115,30 @@
             return { ok: true, registro };
         },
 
-        async agregarSaldo(monto) { const datos = this.leer(); datos.saldo = redondear(datos.saldo + monto); this.guardar(datos); return { ok: true }; }
+        async agregarSaldo(monto) { const datos = this.leer(); datos.saldo = redondear(datos.saldo + monto); this.guardar(datos); return { ok: true }; },
+
+        // Pago de un servicio o compra de una tarjeta de regalo (saldo de servicios, aparte del de recargas).
+        async pagar({ carrierId, referencia, monto }) {
+            await pausa(1700);
+
+            const datos = this.leer();
+            const sv = servicioPorId(carrierId);
+            const cargo = sv ? sv.cargo : 0;
+            const tarjeta = Boolean(sv) && sv.categoria === "GiftCards";
+
+            if (typeof datos.saldoServicios !== "number") datos.saldoServicios = 1500;
+            if (monto + cargo > datos.saldoServicios) return { ok: false, error: "Saldo de servicios insuficiente." };
+
+            const trozo = () => Math.random().toString(36).slice(2, 7).toUpperCase();
+            const registro = { id: `d${Date.now()}`, operadora: `c${carrierId}`, numero: referencia, monto, cargo, comision: 0, estado: "exitosa", t: Date.now(), folio: `DM-${100000 + Math.floor(Math.random() * 899999)}`, tipo: tarjeta ? "giftcard" : "servicio", pin: tarjeta ? `DEMO-${trozo()}-${trozo()}-${trozo()}` : "" };
+
+            datos.saldoServicios = redondear(datos.saldoServicios - monto - cargo);
+            datos.historial.unshift(registro);
+            datos.historial = datos.historial.slice(0, 60);
+            this.guardar(datos);
+
+            return { ok: true, registro };
+        }
     };
 
     const ADAPTADOR_REAL = {
@@ -91,7 +152,7 @@
 
         async estado() {
             const [saldo, historial] = await Promise.all([this.llamar("/recargas/saldo"), this.llamar("/recargas/historial")]);
-            this.cache = { saldo: saldo.ok ? Number(saldo.cuerpo.saldoRecargas || 0) : this.cache.saldo, historial: historial.ok ? historial.cuerpo.recargas || [] : this.cache.historial };
+            this.cache = { saldo: saldo.ok ? Number(saldo.cuerpo.saldoRecargas || 0) : this.cache.saldo, saldoServicios: saldo.ok ? Number(saldo.cuerpo.saldoServicios || 0) : this.cache.saldoServicios || 0, historial: historial.ok ? historial.cuerpo.recargas || [] : this.cache.historial };
             return this.cache;
         },
 
@@ -103,6 +164,16 @@
             if (r.cuerpo.pendiente && r.cuerpo.recarga) return { ok: false, pendiente: true, registro: r.cuerpo.recarga, error: r.cuerpo.error };
 
             return { ok: false, error: r.cuerpo.error || "No se pudo completar la recarga." };
+        },
+
+        async pagar({ carrierId, producto, referencia, monto }) {
+            const token = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `t${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
+            const r = await this.llamar("/recargas/pagar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, carrierId, producto, referencia, monto }) });
+
+            if (r.cuerpo.ok && r.cuerpo.recarga) return { ok: true, registro: r.cuerpo.recarga };
+            if (r.cuerpo.pendiente && r.cuerpo.recarga) return { ok: false, pendiente: true, registro: r.cuerpo.recarga, error: r.cuerpo.error };
+
+            return { ok: false, error: r.cuerpo.error || "No se pudo completar el pago." };
         },
 
         async consultar(idRecarga) {
@@ -179,7 +250,7 @@
         if (modo !== "demostracion") {
             try {
                 const c = await fetchAutenticado("/recargas/productos");
-                catalogo = c && c.ok && c.productos?.length ? { productos: c.productos, carriers: c.carriers || [] } : null;
+                catalogo = c && c.ok && c.productos?.length ? { productos: c.productos, carriers: c.carriers || [], servicios: c.servicios || [] } : null;
             } catch (error) { catalogo = null; }
         }
     }
@@ -264,7 +335,9 @@
 
         await cargarModo();
         datos = await adaptador.estado();
-        if (fase === "enviando") fase = "captura";
+        pestana = "recargar";
+        reiniciarRecarga();
+        reiniciarSvc();
         pintar();
     };
 
@@ -280,118 +353,300 @@
         return "Modo demostración: no se recarga ni se cobra nada de verdad.";
     }
 
+    const plano = texto => String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const listaSvc = () => (catalogo && catalogo.servicios && catalogo.servicios.length ? catalogo.servicios : modo === "demostracion" ? SERVICIOS_DEMO : []);
+    const servicioPorId = id => listaSvc().find(x => x.id === String(id)) || SERVICIOS_DEMO.find(x => x.id === String(id)) || null;
+    const grupos = texto => String(texto || "").replace(/(.{4})/g, "$1 ").trim();
+    const esPago = r => r && r.tipo && r.tipo !== "recarga";
+    const enServicios = () => pestana === "servicios";
+
+    // ---- Logos: /img/marcas/<id de Taecel>.png; si falta, queda la inicial con el color de la marca ----
+    function marca(carrierId, inicial, color = "#475569", tinta = "#fff") {
+        return `<span class="drc-marca${carrierId ? "" : " drc-sin-logo"}" style="--mc:${color};--mt:${tinta}">${carrierId ? `<img src="/img/marcas/${encodeURIComponent(carrierId)}.png" alt="" onerror="this.parentNode.classList.add('drc-sin-logo');this.remove()">` : ""}<b>${esc(inicial)}</b></span>`;
+    }
+    const marcaOp = o => marca(carrierIdDe(o.id), o.sigla, o.color, o.tinta);
+    const marcaSvc = x => marca(x.id, x.nombre.charAt(0).toUpperCase());
+
+    // ---- Estado de los apartados ----
+    let svc = null;
+    let paso = 1;
+
+    function reiniciarRecarga(conservar) {
+        eleg = { operadora: conservar ? eleg.operadora : null, numero: "", monto: null };
+        paso = conservar && eleg.operadora ? 2 : 1;
+        fase = "captura";
+        resultado = null;
+        error = "";
+    }
+
+    function reiniciarSvc() {
+        svc = { categoria: svc?.categoria || "Servicios", busca: "", todos: false, id: null, referencia: "", monto: "", codigo: null, paso: 1 };
+        fase = "captura";
+        resultado = null;
+        error = "";
+    }
+
+    const svcServicio = () => servicioPorId(svc.id);
+    const svcProducto = () => { const x = svcServicio(); return x ? (x.libre ? x.productos[0] : x.productos.find(p => p.codigo === svc.codigo) || null) : null; };
+    const svcMonto = () => { const x = svcServicio(); if (!x) return 0; return x.libre ? redondear(Number(svc.monto) || 0) : svcProducto()?.monto || 0; };
+    const svcCargo = () => svcServicio()?.cargo || 0;
+    const svcTotal = () => redondear(svcMonto() + svcCargo());
+    const svcRefValida = () => { const x = svcServicio(); return Boolean(x) && svc.referencia.length >= x.campo.min && svc.referencia.length <= x.campo.max; };
+    const svcMontoValido = () => svcMonto() >= 1 && svcMonto() <= MONTO_MAXIMO_SERVICIO;
+    const refBonita = (x, ref) => (x && x.categoria === "GiftCards" ? formatoNumero(ref) : grupos(ref));
+
+    function validarSvc() {
+        const x = svcServicio();
+        const monto = svcMonto();
+
+        if (!x) return "Elige el servicio";
+        if (!svcRefValida()) return "Falta el número completo";
+        if (!svcProducto() || monto < 1) return "Falta el monto";
+        if (monto > MONTO_MAXIMO_SERVICIO) return `Máximo ${entero(MONTO_MAXIMO_SERVICIO)}`;
+        if (svcTotal() > (datos.saldoServicios || 0)) return "Saldo de servicios insuficiente";
+
+        if (x.categoria === "GiftCards" && TARJETAS_CON_LIMITE.includes(x.id)) {
+            const ya = recibidoHoy(x.id, svc.referencia);
+            if (ya + monto > LIMITE_DIARIO_TARJETA) return `Ese celular ya recibió ${entero(ya)} hoy (tope ${entero(LIMITE_DIARIO_TARJETA)})`;
+        }
+        return "";
+    }
+
+    // ---- Piezas ----
     function tarjetaSaldo() {
-        const hoy = hoyLista();
-        const ganancia = redondear(hoy.reduce((s, r) => s + (r.comision || 0), 0));
-        const bajo = datos.saldo < 500;
-        const porcentaje = Math.max(4, Math.min(100, Math.round((datos.saldo / 3000) * 100)));
+        const deServicios = enServicios();
+        const saldo = deServicios ? datos.saldoServicios || 0 : datos.saldo;
+        const hoy = hoyLista().filter(r => (deServicios ? esPago(r) : !esPago(r)));
+        const ganancia = redondear(hoy.reduce((t, r) => t + (r.comision || 0), 0));
+        const bajo = saldo < (deServicios ? 300 : 500);
 
         return `<section class="drc-saldo ${bajo ? "drc-bajo" : ""}">
             <div class="drc-brillo" aria-hidden="true"></div>
-            <div class="drc-saldo-fila"><span class="drc-etiqueta">Saldo de recargas</span>${etiquetaModo()}</div>
-            <strong class="drc-saldo-monto">${dinero(datos.saldo)}</strong>
-            <div class="drc-barra-saldo" aria-hidden="true"><i style="width:${porcentaje}%"></i></div>
-            <div class="drc-mini">
-                <div><span>Vendido hoy</span><b>${entero(hoy.reduce((s, r) => s + r.monto, 0))}</b></div>
-                <div class="drc-verde"><span>Ganancia hoy</span><b>${dinero(ganancia)}</b></div>
-                <div><span>Recargas</span><b>${hoy.length}</b></div>
-            </div>
-            ${bajo ? `<small class="drc-aviso">⚠ Saldo bajo: agrega para no quedarte sin recargar.</small>` : ""}
+            <div class="drc-saldo-fila"><span class="drc-etiqueta">${deServicios ? "Saldo de servicios" : "Saldo de recargas"}</span>${etiquetaModo()}</div>
+            <strong class="drc-saldo-monto">${dinero(saldo)}</strong>
+            <small class="drc-saldo-hoy">Hoy: ${hoy.length} ${deServicios ? "pago" : "recarga"}${hoy.length === 1 ? "" : "s"}${deServicios ? "" : ` · ganancia ${dinero(ganancia)}`}</small>
+            ${bajo ? `<small class="drc-aviso">⚠ Saldo bajo: agrega para no quedarte sin ${deServicios ? "pagar" : "recargar"}.</small>` : ""}
         </section>`;
     }
 
+    function barraPasos(nombres, actual) {
+        return `<ol class="drc-pasos">${nombres.map((n, i) => `<li class="${i + 1 < actual ? "drc-hecho" : i + 1 === actual ? "drc-actual" : ""}"><button type="button" data-drc="ir" data-paso="${i + 1}" ${i + 1 < actual ? "" : "disabled"}><i>${i + 1 < actual ? "✓" : i + 1}</i><span>${n}</span></button></li>`).join("")}</ol>`;
+    }
+
+    function errorHtml() { return error ? `<p class="drc-error" role="alert">${esc(error)}</p>` : ""; }
+
+    // ---- Recargas: un apartado a la vez ----
     function pasoOperadora() {
         const otras = catalogo && (eleg.operadora === "otra" || /^c\d+$/.test(eleg.operadora || ""))
             ? catalogo.carriers.filter(c => !Object.values(CARRIER_IDS).includes(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre))
             : null;
 
         return `<section class="drc-paso">
-            <h3><span>1</span>Compañía</h3>
-            <div class="drc-operadoras">${OPERADORAS.map(o => `<button type="button" class="drc-op ${esElegida(o.id) ? "drc-sel" : ""}" data-drc="operadora" data-id="${o.id}" style="--drc-color:${o.color};--drc-tinta:${o.tinta}" aria-pressed="${esElegida(o.id)}"><i>${esc(o.sigla)}</i><span>${esc(o.nombre)}</span></button>`).join("")}</div>
+            <h3>¿De qué compañía?</h3>
+            <div class="drc-operadoras">${OPERADORAS.map(o => `<button type="button" class="drc-op ${esElegida(o.id) ? "drc-sel" : ""}" data-drc="operadora" data-id="${o.id}" style="--drc-color:${o.color};--drc-tinta:${o.tinta}" aria-pressed="${esElegida(o.id)}">${marcaOp(o)}<span>${esc(o.nombre)}</span></button>`).join("")}</div>
             ${otras ? `<select id="drcOtra" class="drc-select" aria-label="Elige la compañía"><option value="">Elige la compañía…</option>${otras.map(c => `<option value="c${esc(c.id)}" ${eleg.operadora === "c" + c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select>` : ""}
         </section>`;
     }
 
     function pasoNumero() {
         const frecuentes = [];
-        datos.historial.forEach(r => { if (!frecuentes.find(f => f.numero === r.numero) && frecuentes.length < 4) frecuentes.push(r); });
+        datos.historial.filter(r => !esPago(r)).forEach(r => { if (!frecuentes.find(f => f.numero === r.numero) && frecuentes.length < 4) frecuentes.push(r); });
 
         return `<section class="drc-paso">
-            <h3><span>2</span>Número de celular</h3>
+            <h3>Número de celular</h3>
             <div class="drc-numero ${eleg.numero.length === 10 ? "drc-ok" : ""}" id="drcNumeroCaja">
                 <span class="drc-lada">+52</span>
                 <input id="drcNumero" type="tel" inputmode="numeric" autocomplete="off" placeholder="(442) 123-4567" maxlength="14" value="${esc(formatoNumero(eleg.numero))}" aria-label="Número de celular a 10 dígitos">
                 <i class="drc-check" aria-hidden="true">✓</i>
             </div>
-            ${frecuentes.length ? `<div class="drc-frecuentes">${frecuentes.map(f => `<button type="button" data-drc="frecuente" data-numero="${esc(f.numero)}" data-op="${esc(f.operadora)}">${esc(formatoNumero(f.numero))}</button>`).join("")}</div>` : ""}
+            ${frecuentes.length ? `<div class="drc-frecuentes">${frecuentes.map(f => `<button type="button" data-drc="frecuente" data-numero="${esc(f.numero)}">${esc(formatoNumero(f.numero))}</button>`).join("")}</div>` : ""}
+            <button type="button" class="drc-sigue" data-drc="seguir-numero" ${eleg.numero.length === 10 ? "" : "disabled"}>Continuar</button>
         </section>`;
     }
 
     function pasoMonto() {
         const o = operadora(eleg.operadora);
-        const montos = o ? o.montos : [10, 20, 30, 50, 100, 150, 200, 300, 500];
+        const montos = o ? o.montos : [];
         const carrierId = carrierIdDe(eleg.operadora);
         const producto = m => (catalogo && carrierId ? productosDe(carrierId).find(p => p.monto === m) : null);
 
         return `<section class="drc-paso">
-            <h3><span>3</span>Monto</h3>
-            ${!montos.length ? `<p class="drc-nota">Elige la compañía para ver sus montos.</p>` : ""}
+            <h3>¿De cuánto?</h3>
             <div class="drc-montos">${montos.map(m => { const p = producto(m); return `<button type="button" class="drc-monto ${eleg.monto === m ? "drc-sel" : ""}" data-drc="monto" data-monto="${m}">${entero(m)}${p && p.vigencia ? `<small>${esc(p.vigencia.toLowerCase())}</small>` : ""}</button>`; }).join("")}</div>
         </section>`;
     }
 
+    function pasoConfirmar() {
+        const o = operadora(eleg.operadora);
+        const problema = validar();
+        const ganancia = o && eleg.monto ? redondear(eleg.monto * (o.comision / 100)) : 0;
+
+        return `<section class="drc-paso">
+            <h3>Revisa y confirma</h3>
+            <div class="drc-ficha">
+                <span class="drc-ficha-marca">${o ? marcaOp(o) : ""}<b>${esc(o?.nombre || "")}</b></span>
+                <strong class="drc-grande">${entero(eleg.monto)}</strong>
+                <span class="drc-numerote">${esc(formatoNumero(eleg.numero))}</span>
+                ${ganancia ? `<small class="drc-ganas">Ganas +${dinero(ganancia)}</small>` : ""}
+            </div>
+            ${errorHtml()}
+            <button type="button" class="drc-recargar${problema ? " drc-incompleto" : ""}" data-drc="recargar" ${problema ? "disabled" : ""}>${problema ? esc(problema) : `Recargar ${entero(eleg.monto)}`}</button>
+        </section>`;
+    }
+
+    function vistaRecargar() {
+        const o = operadora(eleg.operadora);
+        const cuerpo = paso === 1 ? pasoOperadora() : paso === 2 ? pasoNumero() : paso === 3 ? pasoMonto() : pasoConfirmar();
+        const color = o ? ` style="--drc-color:${o.color};--drc-tinta:${o.tinta}"` : ` style="--drc-color:#1d5fd1;--drc-tinta:#fff"`;
+        const nota = paso === 1 && notaModo() ? `<p class="drc-nota">${esc(notaModo())}</p>` : "";
+
+        return `${paso === 1 ? tarjetaSaldo() : ""}<div class="drc-flujo"${color}>${barraPasos(["Compañía", "Número", "Monto", "Confirmar"], paso)}${cuerpo}</div>${nota}`;
+    }
+
+    // ---- Servicios y tarjetas ----
+    function listaMostrada() {
+        const todos = listaSvc().filter(x => x.categoria === svc.categoria);
+        const q = plano(svc.busca);
+
+        if (q) return { lista: todos.filter(x => plano(x.nombre).includes(q)), total: todos.length, recortado: false };
+
+        const pop = POPULARES[svc.categoria] || [];
+        const orden = x => { const i = pop.findIndex(n => plano(x.nombre).startsWith(plano(n))); return i < 0 ? 999 : i; };
+        const ordenados = [...todos].sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre));
+
+        return svc.todos || todos.length <= 12 ? { lista: ordenados, total: todos.length, recortado: false } : { lista: ordenados.slice(0, 12), total: todos.length, recortado: true };
+    }
+
+    function htmlGridSvc() {
+        const { lista, total, recortado } = listaMostrada();
+
+        if (!lista.length) return `<p class="drc-nota">${listaSvc().length ? `No encontramos “${esc(svc.busca)}”.` : "No se pudo cargar el catálogo. Revisa tu conexión."}</p>`;
+
+        return `<div class="drc-operadoras drc-svcs">${lista.map(x => `<button type="button" class="drc-op" data-drc="svc-pick" data-id="${esc(x.id)}">${marcaSvc(x)}<span>${esc(x.nombre)}</span></button>`).join("")}</div>
+            ${recortado ? `<button type="button" class="drc-ver-todos" data-drc="svc-todos">Ver los ${total}</button>` : ""}`;
+    }
+
+    function svcPaso1() {
+        return `<section class="drc-paso">
+            <h3>¿Qué vas a pagar?</h3>
+            <div class="drc-seg">${[["Servicios", "Servicios"], ["GiftCards", "Tarjetas de regalo"]].map(([id, n]) => `<button type="button" class="${svc.categoria === id ? "drc-seg-activo" : ""}" data-drc="svc-cat" data-id="${id}">${n}</button>`).join("")}</div>
+            <input id="drcBusca" class="drc-select" type="search" autocomplete="off" placeholder="Buscar: CFE, agua, Netflix…" value="${esc(svc.busca)}" aria-label="Buscar servicio o tarjeta">
+            <div id="drcGridSvc">${htmlGridSvc()}</div>
+        </section>`;
+    }
+
+    function svcPaso2() {
+        const x = svcServicio();
+        const tarjeta = x.categoria === "GiftCards";
+        const largo = x.campo.min === x.campo.max ? `${x.campo.min}` : `${x.campo.min} a ${x.campo.max}`;
+        const recientes = [...new Set(datos.historial
+            .filter(r => (tarjeta ? r.tipo === "giftcard" : r.tipo === "servicio" && r.operadora === `c${x.id}`))
+            .map(r => String(r.numero || ""))
+            .filter(n => n.length >= x.campo.min && n.length <= x.campo.max))].slice(0, 3);
+
+        return `<section class="drc-paso">
+            <h3>${esc(x.campo.nombre)}</h3>
+            <p class="drc-sub">${tarjeta ? "El celular del cliente: ahí le llega el código." : "Cópialo tal como viene en el recibo."} Lleva ${largo} ${x.campo.alfanumerico ? "caracteres" : "dígitos"}.</p>
+            <div class="drc-numero ${svcRefValida() ? "drc-ok" : ""}" id="drcNumeroCaja">
+                <input id="drcRef" type="text" inputmode="${x.campo.alfanumerico ? "text" : "numeric"}" autocomplete="off" maxlength="${x.campo.max}" value="${esc(svc.referencia)}" aria-label="${esc(x.campo.nombre)}">
+                <i class="drc-check" aria-hidden="true">✓</i>
+            </div>
+            ${recientes.length ? `<div class="drc-frecuentes">${recientes.map(n => `<button type="button" data-drc="svc-reciente" data-ref="${esc(n)}">${esc(refBonita(x, n))}</button>`).join("")}</div>` : ""}
+            <button type="button" class="drc-sigue" data-drc="svc-seguir-ref" ${svcRefValida() ? "" : "disabled"}>Continuar</button>
+        </section>`;
+    }
+
+    function svcPaso3() {
+        const x = svcServicio();
+
+        if (!x.libre) {
+            return `<section class="drc-paso"><h3>¿De cuánto es la tarjeta?</h3><div class="drc-montos">${x.productos.map(p => `<button type="button" class="drc-monto ${svc.codigo === p.codigo ? "drc-sel" : ""}" data-drc="svc-monto" data-codigo="${esc(p.codigo)}">${entero(p.monto)}</button>`).join("")}</div></section>`;
+        }
+
+        return `<section class="drc-paso">
+            <h3>¿Cuánto vas a pagar?</h3>
+            <p class="drc-sub">El total que dice el recibo.${x.cargo ? ` Comisión por pago: ${dinero(x.cargo)}.` : ""}</p>
+            <div class="drc-numero ${svcMontoValido() ? "drc-ok" : ""}" id="drcNumeroCaja">
+                <span class="drc-lada">$</span>
+                <input id="drcMontoSvc" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(svc.monto)}" aria-label="Monto a pagar">
+                <i class="drc-check" aria-hidden="true">✓</i>
+            </div>
+            <button type="button" class="drc-sigue" data-drc="svc-seguir-monto" ${svcMontoValido() ? "" : "disabled"}>Continuar</button>
+        </section>`;
+    }
+
+    function svcPaso4() {
+        const x = svcServicio();
+        const problema = validarSvc();
+
+        return `<section class="drc-paso">
+            <h3>Revisa y confirma</h3>
+            <div class="drc-ficha">
+                <span class="drc-ficha-marca">${marcaSvc(x)}<b>${esc(x.nombre)}</b></span>
+                <strong class="drc-grande">${dinero(svcMonto())}</strong>
+                <span class="drc-numerote">${esc(refBonita(x, svc.referencia))}</span>
+                ${svcCargo() ? `<small>Comisión ${dinero(svcCargo())} · <b>cobra ${dinero(svcTotal())}</b></small>` : ""}
+            </div>
+            ${errorHtml()}
+            <button type="button" class="drc-recargar${problema ? " drc-incompleto" : ""}" data-drc="pagar" ${problema ? "disabled" : ""}>${problema ? esc(problema) : `${x.categoria === "GiftCards" ? "Comprar" : "Pagar"} ${dinero(svcMonto())}`}</button>
+        </section>`;
+    }
+
+    function vistaServicios() {
+        const cuerpo = svc.paso === 1 ? svcPaso1() : svc.paso === 2 ? svcPaso2() : svc.paso === 3 ? svcPaso3() : svcPaso4();
+        const nota = svc.paso === 1 && notaModo() ? `<p class="drc-nota">${esc(notaModo())}</p>` : "";
+
+        return `${svc.paso === 1 ? tarjetaSaldo() : ""}<div class="drc-flujo" style="--drc-color:#0f766e;--drc-tinta:#fff">${barraPasos(["Servicio", "Número", "Monto", "Confirmar"], svc.paso)}${cuerpo}</div>${nota}`;
+    }
+
+    // ---- Historial ----
     function filaHistorial(r) {
-        const o = operadora(r.operadora) || OPERADORAS[0];
+        const pago = esPago(r);
+        const sv = pago ? servicioPorId(String(r.operadora || "").replace(/^c/, "")) : null;
+        const o = pago ? null : operadora(r.operadora) || OPERADORAS[0];
+        const nombre = pago ? sv?.nombre || "Servicio" : o.nombre;
         const est = { exitosa: ["drc-ok-est", "Exitosa"], pendiente: ["drc-pend", "Pendiente"], fallida: ["drc-mal", "Fallida"], verificar: ["drc-pend", "Verificar"] }[r.estado] || ["drc-ok-est", "Exitosa"];
 
         return `<article class="drc-fila">
-            <span class="drc-op-mini" style="background:${o.color};color:${o.tinta}">${esc(o.sigla)}</span>
-            <div class="drc-fila-info"><b>${esc(formatoNumero(r.numero))}</b><small>${esc(o.nombre)} · ${hace(r.t)}</small></div>
+            ${pago ? (sv ? marcaSvc(sv) : marca("", "S")) : marcaOp(o)}
+            <div class="drc-fila-info"><b>${esc(pago ? refBonita(sv, r.numero) : formatoNumero(r.numero))}</b><small>${esc(nombre)} · ${hace(r.t)}</small></div>
             <div class="drc-fila-der"><strong>${entero(r.monto)}</strong><span class="drc-est ${est[0]}">${est[1]}</span></div>
-            <button type="button" class="drc-repetir" data-drc="repetir" data-id="${esc(r.id)}" aria-label="Repetir recarga a ${esc(formatoNumero(r.numero))}">↻</button>
+            ${pago ? "" : `<button type="button" class="drc-repetir" data-drc="repetir" data-id="${esc(r.id)}" aria-label="Repetir recarga">↻</button>`}
         </article>`;
     }
 
-    function barraInferior() {
-        const o = operadora(eleg.operadora);
-        const monto = eleg.monto || 0;
-        const problema = validar();
-        const ganancia = o && monto ? redondear(monto * (o.comision / 100)) : 0;
-        const color = o ? o.color : "#1d5fd1";
-        const tinta = o ? o.tinta : "#fff";
-
-        return `<footer class="drc-barra" style="--drc-color:${color};--drc-tinta:${tinta}">
-            ${error ? `<p class="drc-error" role="alert">${esc(error)}</p>` : ""}
-            <div class="drc-resumen"><span>${o ? esc(o.nombre) : "Sin compañía"}${eleg.numero ? ` · ${esc(formatoNumero(eleg.numero))}` : ""}</span><b>${ganancia ? `Ganas +${dinero(ganancia)}` : "&nbsp;"}</b></div>
-            <button type="button" class="drc-recargar${problema ? " drc-incompleto" : ""}" data-drc="recargar">${problema ? esc(problema) : `Recargar ${entero(monto)}`}</button>
-        </footer>`;
-    }
-
     function hojaResultado() {
+        const sv = enServicios() ? svcServicio() : null;
+        const o = enServicios() ? null : operadora(eleg.operadora);
+        const color = enServicios() ? "#0f766e" : o?.color || "#1d5fd1";
+
         if (fase === "enviando") {
-            const o = operadora(eleg.operadora);
-            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-enviando" style="--drc-color:${o?.color || "#1d5fd1"}"><div class="drc-spinner" aria-hidden="true"></div><h3>Enviando recarga…</h3><p>${esc(o?.nombre || "")} · ${esc(formatoNumero(eleg.numero))} · ${entero(eleg.monto)}</p><small>No cierres esta pantalla</small></section></div>`;
+            const detalle = enServicios() ? `${sv?.nombre || ""} · ${dinero(svcMonto())}` : `${o?.nombre || ""} · ${formatoNumero(eleg.numero)} · ${entero(eleg.monto)}`;
+            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-enviando" style="--drc-color:${color}"><div class="drc-spinner" aria-hidden="true"></div><h3>${enServicios() ? "Enviando pago…" : "Enviando recarga…"}</h3><p>${esc(detalle)}</p><small>No cierres esta pantalla</small></section></div>`;
         }
 
         if (fase === "listo" && resultado?.pendiente) {
-            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-pendiente"><div class="drc-reloj" aria-hidden="true">⏳</div><h3>Recarga por confirmar</h3><p>Taecel todavía no confirma esta recarga de ${entero(resultado.registro.monto)} al ${esc(formatoNumero(resultado.registro.numero))}. Puede que ya se haya hecho: <b>no la repitas</b> hasta confirmar.</p><div class="drc-acciones"><button type="button" class="drc-principal" data-drc="consultar" data-id="${esc(resultado.registro.id)}">Consultar de nuevo</button><button type="button" data-drc="nueva">Hacer otra</button></div></section></div>`;
+            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-pendiente"><div class="drc-reloj" aria-hidden="true">⏳</div><h3>Por confirmar</h3><p>Taecel todavía no confirma esta operación de ${entero(resultado.registro.monto)}. Puede que ya se haya hecho: <b>no la repitas</b> hasta confirmar.</p><div class="drc-acciones"><button type="button" class="drc-principal" data-drc="consultar" data-id="${esc(resultado.registro.id)}">Consultar de nuevo</button><button type="button" data-drc="nueva">Hacer otra</button></div></section></div>`;
         }
 
         if (fase === "listo" && resultado?.ok) {
             const r = resultado.registro;
-            const o = operadora(r.operadora) || OPERADORAS[0];
+            const pago = enServicios();
+            const nombre = pago ? sv?.nombre || "Servicio" : (operadora(r.operadora) || OPERADORAS[0]).nombre;
 
-            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-listo" style="--drc-color:${o.color};--drc-tinta:${o.tinta}">
+            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-listo" style="--drc-color:${color};--drc-tinta:${pago ? "#fff" : o?.tinta || "#fff"}">
                 <svg class="drc-palomita" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>
-                <h3>¡Recarga exitosa!</h3>
+                <h3>${pago ? (r.tipo === "giftcard" ? "¡Tarjeta lista!" : "¡Pago exitoso!") : "¡Recarga exitosa!"}</h3>
                 <div class="drc-ticket">
-                    <div><span>Compañía</span><b>${esc(o.nombre)}</b></div>
-                    <div><span>Número</span><b>${esc(formatoNumero(r.numero))}</b></div>
+                    <div><span>${pago ? "Servicio" : "Compañía"}</span><b>${esc(nombre)}</b></div>
+                    <div><span>Número</span><b>${esc(pago ? refBonita(sv, r.numero) : formatoNumero(r.numero))}</b></div>
                     <div><span>Monto</span><b>${dinero(r.monto)}</b></div>
+                    ${r.cargo ? `<div><span>Cobrado al cliente</span><b>${dinero(redondear(Number(r.monto) + Number(r.cargo)))}</b></div>` : ""}
+                    ${r.pin ? `<div><span>Código</span><b class="drc-mono">${esc(r.pin)}</b></div>` : ""}
                     <div><span>Folio</span><b class="drc-mono">${esc(r.folio || "—")}</b></div>
-                    <div class="drc-gana"><span>Tu ganancia</span><b>+${dinero(r.comision)}</b></div>
+                    ${pago ? "" : `<div class="drc-gana"><span>Tu ganancia</span><b>+${dinero(r.comision)}</b></div>`}
                 </div>
-                <div class="drc-acciones"><button type="button" class="drc-principal" data-drc="nueva">Nueva recarga</button><button type="button" data-drc="whatsapp">Avisar por WhatsApp</button></div>
+                <div class="drc-acciones"><button type="button" class="drc-principal" data-drc="nueva">${pago ? "Nuevo pago" : "Nueva recarga"}</button><button type="button" data-drc="whatsapp">Enviar por WhatsApp</button></div>
             </section></div>`;
         }
 
@@ -401,59 +656,67 @@
     function pintar() {
         obtenerCapa();
 
-        const contenido = pestana === "recargar"
-            ? `${tarjetaSaldo()}${pasoOperadora()}${pasoNumero()}${pasoMonto()}${notaModo() ? `<p class="drc-nota">${esc(notaModo())}</p>` : ""}`
-            : `<section class="drc-historial"><div class="drc-historial-cab"><h3>Historial</h3><small>${datos.historial.length} movimiento${datos.historial.length === 1 ? "" : "s"}</small></div>${datos.historial.length ? datos.historial.map(filaHistorial).join("") : `<p class="drc-nota">Todavía no hay recargas.</p>`}</section>`;
+        const contenido = pestana === "recargar" ? vistaRecargar()
+            : pestana === "servicios" ? vistaServicios()
+            : `<section class="drc-historial"><div class="drc-historial-cab"><h3>Historial</h3><small>${datos.historial.length} movimiento${datos.historial.length === 1 ? "" : "s"}</small></div>${datos.historial.length ? datos.historial.map(filaHistorial).join("") : `<p class="drc-nota">Todavía no hay movimientos.</p>`}</section>`;
 
         capa.innerHTML = `<div class="drc-marco">
-            <header class="drc-cabecera"><button type="button" class="drc-atras" onclick="cerrarRecargasDueno()" aria-label="Atrás">&larr;</button><div class="drc-titulo"><h2>Recargas</h2><small>Tiempo aire en segundos</small></div><span class="drc-atras drc-vacio"></span></header>
-            <nav class="drc-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected="${pestana === "recargar"}" class="${pestana === "recargar" ? "drc-tab-activa" : ""}" data-drc="tab" data-id="recargar">Recargar</button>
-                <button type="button" role="tab" aria-selected="${pestana === "historial"}" class="${pestana === "historial" ? "drc-tab-activa" : ""}" data-drc="tab" data-id="historial">Historial</button>
-            </nav>
-            <main class="drc-cuerpo ${pestana === "recargar" ? "drc-con-barra" : ""}">${contenido}</main>
-            ${pestana === "recargar" ? barraInferior() : ""}
+            <header class="drc-cabecera"><button type="button" class="drc-atras" data-drc="atras" aria-label="Atrás">&larr;</button><div class="drc-titulo"><h2>Recargas y servicios</h2><small>Tiempo aire, recibos y tarjetas</small></div><span class="drc-atras drc-vacio"></span></header>
+            <nav class="drc-tabs" role="tablist">${[["recargar", "Recargar"], ["servicios", "Servicios"], ["historial", "Historial"]].map(([id, n]) => `<button type="button" role="tab" aria-selected="${pestana === id}" class="${pestana === id ? "drc-tab-activa" : ""}" data-drc="tab" data-id="${id}">${n}</button>`).join("")}</nav>
+            <main class="drc-cuerpo">${contenido}</main>
             ${hojaResultado()}
         </div>`;
 
         enlazar();
     }
 
-    // Al escribir el numero solo se actualizan la caja y la barra de abajo (no se redibuja todo: el teclado no se cierra).
-    function actualizarBarra() {
-        const barra = capa.querySelector(".drc-barra");
-        if (barra) barra.outerHTML = barraInferior();
-        capa.querySelector(".drc-barra [data-drc=recargar]")?.addEventListener("click", recargar);
-    }
-
     // ------------------------------------------------------------------
     // Acciones
     // ------------------------------------------------------------------
-    async function recargar() {
-        const problema = validar();
+    // Cambia de apartado y, si es de escribir, abre el teclado (dentro del mismo toque, para que el iPhone lo permita).
+    function irPaso(n) {
+        error = "";
+        if (enServicios()) svc.paso = n; else paso = n;
+        pintar();
+        capa.querySelector("#drcNumero, #drcRef, #drcMontoSvc")?.focus();
+    }
 
-        if (problema) { error = problema; pintar(); return; }
+    function atras() {
+        if (fase === "enviando") return;
+        if (pestana === "recargar" && paso > 1) return irPaso(paso - 1);
+        if (pestana === "servicios" && svc.paso > 1) return irPaso(svc.paso - 1);
+        window.cerrarRecargasDueno();
+    }
 
+    async function enviar(llamada) {
         error = "";
         fase = "enviando";
         pintar();
 
-        const respuesta = await adaptador.recargar({ operadora: eleg.operadora, numero: eleg.numero, monto: eleg.monto });
+        const respuesta = await llamada();
         resultado = respuesta;
         fase = "listo";
 
         if (respuesta.ok || respuesta.pendiente) datos = await adaptador.estado();
         if (respuesta.ok && navigator.vibrate) navigator.vibrate([60, 40, 60]);
-        if (!respuesta.ok && !respuesta.pendiente) { error = respuesta.error || "No se pudo completar la recarga."; fase = "captura"; resultado = null; }
+        if (!respuesta.ok && !respuesta.pendiente) { error = respuesta.error || "No se pudo completar."; fase = "captura"; resultado = null; }
 
         pintar();
     }
 
+    function recargar() {
+        if (fase !== "captura" || validar()) return;
+        enviar(() => adaptador.recargar({ operadora: eleg.operadora, numero: eleg.numero, monto: eleg.monto }));
+    }
+
+    function pagar() {
+        if (fase !== "captura" || validarSvc()) return;
+        const x = svcServicio();
+        enviar(() => adaptador.pagar({ carrierId: x.id, producto: svcProducto().codigo, referencia: svc.referencia, monto: svcMonto() }));
+    }
+
     function nueva() {
-        eleg = { operadora: eleg.operadora, numero: "", monto: null };
-        fase = "captura";
-        resultado = null;
-        error = "";
+        if (enServicios()) reiniciarSvc(); else reiniciarRecarga(true);
         pintar();
         capa.querySelector("#drcNumero")?.focus();
     }
@@ -461,6 +724,15 @@
     function whatsapp() {
         const r = resultado?.registro;
         if (!r) return;
+
+        if (esPago(r)) {
+            const x = servicioPorId(String(r.operadora || "").replace(/^c/, ""));
+            const texto = r.tipo === "giftcard"
+                ? `Tu tarjeta ${x?.nombre || ""} de ${dinero(r.monto)}. Código: ${r.pin || ""}. ¡Gracias!`
+                : `Tu pago de ${dinero(r.monto)} a ${x?.nombre || "tu servicio"} quedó hecho. Folio ${r.folio || ""}. ¡Gracias!`;
+            nexoWA.enviar({ telefono: r.tipo === "giftcard" ? r.numero : "", texto });
+            return;
+        }
 
         const nombre = (operadora(r.operadora) || OPERADORAS[0]).nombre;
         nexoWA.enviar({ telefono: r.numero, texto: `Tu recarga de ${dinero(r.monto)} ${nombre} fue exitosa. Folio ${r.folio || ""}. ¡Gracias!` });
@@ -470,53 +742,102 @@
         const registro = await adaptador.consultar?.(id);
 
         if (registro && registro.estado === "exitosa") { resultado = { ok: true, registro }; datos = await adaptador.estado(); }
-        else if (registro && registro.estado === "fallida") { resultado = null; fase = "captura"; error = registro.mensaje || "La recarga no se completó."; datos = await adaptador.estado(); }
+        else if (registro && registro.estado === "fallida") { resultado = null; fase = "captura"; error = registro.mensaje || "No se completó."; datos = await adaptador.estado(); }
 
         pintar();
     }
 
+    function alTocar(el) {
+        const accion = el.dataset.drc;
+
+        if (accion === "atras") return atras();
+        if (accion === "tab") { pestana = el.dataset.id; fase = "captura"; resultado = null; error = ""; return pintar(); }
+        if (accion === "ir") return irPaso(Number(el.dataset.paso));
+        if (accion === "operadora") {
+            eleg.operadora = el.dataset.id;
+            const o = operadora(eleg.operadora);
+            if (o && !o.montos.includes(eleg.monto)) eleg.monto = null;
+            if (catalogo && eleg.operadora === "otra") return pintar(); // falta elegir cual en la lista
+            return irPaso(2);
+        }
+        if (accion === "frecuente") { eleg.numero = el.dataset.numero; return irPaso(3); }
+        if (accion === "seguir-numero") { if (eleg.numero.length === 10) irPaso(3); return; }
+        if (accion === "monto") { eleg.monto = Number(el.dataset.monto); return irPaso(4); }
+        if (accion === "recargar") return recargar();
+        if (accion === "svc-cat") { svc.categoria = el.dataset.id; svc.busca = ""; svc.todos = false; return pintar(); }
+        if (accion === "svc-todos") { svc.todos = true; return pintar(); }
+        if (accion === "svc-pick") {
+            if (svc.id !== el.dataset.id) Object.assign(svc, { id: el.dataset.id, referencia: "", monto: "", codigo: null });
+            return irPaso(2);
+        }
+        if (accion === "svc-reciente") { svc.referencia = el.dataset.ref; return irPaso(3); }
+        if (accion === "svc-seguir-ref") { if (svcRefValida()) irPaso(3); return; }
+        if (accion === "svc-monto") { svc.codigo = el.dataset.codigo; return irPaso(4); }
+        if (accion === "svc-seguir-monto") { if (svcMontoValido()) irPaso(4); return; }
+        if (accion === "pagar") return pagar();
+        if (accion === "nueva") return nueva();
+        if (accion === "whatsapp") return whatsapp();
+        if (accion === "consultar") return consultar(el.dataset.id);
+        if (accion === "repetir") {
+            const r = datos.historial.find(x => x.id === el.dataset.id);
+            if (!r) return;
+            eleg = { operadora: r.operadora, numero: r.numero, monto: r.monto };
+            pestana = "recargar";
+            fase = "captura";
+            resultado = null;
+            return irPaso(4);
+        }
+    }
+
+    // Al escribir solo se actualizan la caja y el boton Continuar (no se redibuja todo: el teclado no se cierra).
+    function alEscribir(valido, boton) {
+        capa.querySelector("#drcNumeroCaja")?.classList.toggle("drc-ok", valido);
+        const b = capa.querySelector(`[data-drc="${boton}"]`);
+        if (b) b.disabled = !valido;
+    }
+
     function enlazar() {
-        capa.querySelectorAll("[data-drc]").forEach(el => {
-            if (el.dataset.drc === "recargar") { el.addEventListener("click", recargar); return; }
-
-            el.addEventListener("click", () => {
-                const accion = el.dataset.drc;
-
-                if (accion === "tab") { pestana = el.dataset.id; pintar(); return; }
-                if (accion === "operadora") { eleg.operadora = el.dataset.id; error = ""; const nueva = operadora(eleg.operadora); if (nueva && !nueva.montos.includes(eleg.monto)) eleg.monto = null; pintar(); return; }
-                if (accion === "monto") { eleg.monto = Number(el.dataset.monto); error = ""; pintar(); return; }
-                if (accion === "frecuente") { eleg.numero = el.dataset.numero; eleg.operadora = eleg.operadora || el.dataset.op; error = ""; pintar(); return; }
-                if (accion === "nueva") { nueva(); return; }
-                if (accion === "whatsapp") { whatsapp(); return; }
-                if (accion === "consultar") { consultar(el.dataset.id); return; }
-
-                if (accion === "repetir") {
-                    const r = datos.historial.find(x => x.id === el.dataset.id);
-                    if (!r) return;
-                    eleg = { operadora: r.operadora, numero: r.numero, monto: r.monto };
-                    pestana = "recargar";
-                    fase = "captura";
-                    resultado = null;
-                    error = "";
-                    pintar();
-                }
-            });
-        });
+        capa.querySelectorAll("[data-drc]").forEach(el => el.addEventListener("click", () => alTocar(el)));
 
         const numero = capa.querySelector("#drcNumero");
+        numero?.addEventListener("input", () => {
+            eleg.numero = soloDigitos(numero.value);
+            numero.value = formatoNumero(eleg.numero);
+            alEscribir(eleg.numero.length === 10, "seguir-numero");
+        });
+        numero?.addEventListener("keydown", e => { if (e.key === "Enter" && eleg.numero.length === 10) irPaso(3); });
 
-        if (numero) {
-            numero.addEventListener("input", () => {
-                eleg.numero = soloDigitos(numero.value);
-                numero.value = formatoNumero(eleg.numero);
-                error = "";
-                capa.querySelector("#drcNumeroCaja")?.classList.toggle("drc-ok", eleg.numero.length === 10);
-                actualizarBarra();
-            });
-        }
+        const ref = capa.querySelector("#drcRef");
+        ref?.addEventListener("input", () => {
+            const campo = svcServicio().campo;
+            svc.referencia = ref.value.replace(campo.alfanumerico ? /[^A-Za-z0-9]/g : /\D/g, "").slice(0, campo.max);
+            ref.value = svc.referencia;
+            alEscribir(svcRefValida(), "svc-seguir-ref");
+        });
+        ref?.addEventListener("keydown", e => { if (e.key === "Enter" && svcRefValida()) irPaso(3); });
+
+        const monto = capa.querySelector("#drcMontoSvc");
+        monto?.addEventListener("input", () => {
+            monto.value = monto.value.replace(",", ".").replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+            svc.monto = monto.value;
+            alEscribir(svcMontoValido(), "svc-seguir-monto");
+        });
+        monto?.addEventListener("keydown", e => { if (e.key === "Enter" && svcMontoValido()) irPaso(4); });
+
+        const busca = capa.querySelector("#drcBusca");
+        busca?.addEventListener("input", () => {
+            svc.busca = busca.value;
+            const grid = capa.querySelector("#drcGridSvc");
+            grid.innerHTML = htmlGridSvc();
+            grid.querySelectorAll("[data-drc]").forEach(el => el.addEventListener("click", () => alTocar(el)));
+        });
 
         const otra = capa.querySelector("#drcOtra");
-        if (otra) otra.addEventListener("change", () => { eleg.operadora = otra.value || "otra"; eleg.monto = null; error = ""; pintar(); });
+        otra?.addEventListener("change", () => {
+            eleg.operadora = otra.value || "otra";
+            eleg.monto = null;
+            if (otra.value) irPaso(2); else pintar();
+        });
     }
 
     window.drcEstado = () => ({ modo, saldo: datos.saldo });

@@ -161,3 +161,45 @@
 /* La tarjeta de saldo no recorta su contenido (con overflow:hidden se aplastaba dentro de la lista): el brillo se redondea solo. */
 .drc-saldo { overflow: visible; }
 .drc-brillo { border-radius: inherit; }
+
+/* ---- Apartados (uno a la vez), logos y servicios ---- */
+.drc-flujo { display: grid; gap: 12px; }
+.drc-pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.drc-pasos button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0; border: 0; background: transparent !important; color: #64748b !important; font: inherit; font-size: 11px; font-weight: 800; opacity: 1; }
+.drc-pasos i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #dbe2ea; color: #475569; font-style: normal; font-size: 12.5px; }
+.drc-pasos .drc-actual i { background: var(--drc-color); color: var(--drc-tinta); }
+.drc-pasos .drc-actual button { color: #0f172a !important; }
+.drc-pasos .drc-hecho i { background: #10b981; color: #fff; }
+.drc-flujo .drc-paso h3 { font-size: 19px; }
+.drc-flujo .drc-operadoras:not(.drc-svcs) { grid-template-columns: repeat(2, 1fr); }
+.drc-flujo .drc-svcs { grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+.drc-svcs .drc-op span { line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.drc-marca { display: grid; place-items: center; width: 48px; height: 48px; flex: none; overflow: hidden; border: 1px solid rgba(15, 23, 42, .08); border-radius: 14px; background: #fff; }
+.drc-marca img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.drc-marca b { display: none; }
+.drc-marca.drc-sin-logo { background: var(--mc); }
+.drc-marca.drc-sin-logo b { display: block; color: var(--mt); font-size: 20px; font-weight: 800; }
+.drc-sigue { width: 100%; min-height: 56px; margin-top: 14px; border: 0; border-radius: 16px; background: var(--drc-color) !important; color: var(--drc-tinta) !important; font: inherit; font-size: 18px; font-weight: 800; }
+.drc-sigue:disabled { background: #e2e8f0 !important; color: #94a3b8 !important; }
+.drc-flujo .drc-recargar { width: 100%; margin-top: 14px; }
+.drc-ficha { display: grid; justify-items: center; gap: 6px; padding: 18px 12px; border-radius: 18px; background: #f8fafc; text-align: center; }
+.drc-ficha-marca { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.drc-grande { font-size: 44px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+.drc-numerote { font-size: 22px; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.drc-ganas { color: #059669; font-size: 14px; font-weight: 800; }
+.drc-sub { margin: -4px 0 12px; color: #64748b; font-size: 13.5px; line-height: 1.4; }
+.drc-seg { display: flex; gap: 6px; padding: 5px; border-radius: 14px; background: rgba(15, 23, 42, .07); }
+.drc-seg button { flex: 1; min-height: 40px; border: 0; border-radius: 10px; background: transparent !important; color: #475569 !important; font: inherit; font-size: 13.5px; font-weight: 800; }
+.drc-seg .drc-seg-activo { background: #fff !important; color: #0f172a !important; }
+.drc-ver-todos { width: 100%; min-height: 44px; margin-top: 10px; border: 0; border-radius: 12px; background: #eef2f7 !important; color: #334155 !important; font: inherit; font-size: 14px; font-weight: 800; }
+.drc-saldo-hoy { color: rgba(255, 255, 255, .8); font-size: 12.5px; font-weight: 700; }
+:root.oscuro .drc-pasos i { background: #243148; color: #94a3b8; }
+:root.oscuro .drc-pasos .drc-actual i { background: var(--drc-color); color: var(--drc-tinta); }
+:root.oscuro .drc-pasos .drc-hecho i { background: #10b981; color: #fff; }
+:root.oscuro .drc-pasos .drc-actual button { color: #f1f5f9 !important; }
+:root.oscuro .drc-ficha { background: #1e293b; }
+:root.oscuro .drc-sub { color: #94a3b8; }
+:root.oscuro .drc-seg { background: rgba(148, 163, 184, .14); }
+:root.oscuro .drc-seg button { color: #94a3b8 !important; }
+:root.oscuro .drc-seg .drc-seg-activo { background: #243148 !important; color: #f1f5f9 !important; }
+:root.oscuro .drc-ver-todos, :root.oscuro .drc-sigue:disabled { background: #243148 !important; color: #94a3b8 !important; }
