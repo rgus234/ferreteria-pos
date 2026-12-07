@@ -327,7 +327,7 @@
         return capa;
     }
 
-    window.cerrarRecargasDueno = function () { capa?.classList.remove("abierta"); refrescarTarjeta(); };
+    window.cerrarRecargasDueno = function () { cerrarLector(); capa?.classList.remove("abierta"); refrescarTarjeta(); };
 
     window.abrirRecargasDueno = async function () {
         obtenerCapa();
@@ -336,6 +336,8 @@
         await cargarModo();
         datos = await adaptador.estado();
         pestana = "recargar";
+        confirma = false;
+        avisoLector = "";
         reiniciarRecarga();
         reiniciarSvc();
         pintar();
@@ -370,10 +372,13 @@
     // ---- Estado de los apartados ----
     let svc = null;
     let paso = 1;
+    let confirma = false; // pantalla "¿Es este el número?"
+    let lector = null; // camara para leer el codigo de barras del recibo
+    let avisoLector = "";
 
-    function reiniciarRecarga(conservar) {
-        eleg = { operadora: conservar ? eleg.operadora : null, numero: "", monto: null };
-        paso = conservar && eleg.operadora ? 2 : 1;
+    function reiniciarRecarga() {
+        eleg = { operadora: null, numero: "", monto: null };
+        paso = 1;
         fase = "captura";
         resultado = null;
         error = "";
@@ -431,6 +436,10 @@
 
     function barraPasos(nombres, actual) {
         return `<ol class="drc-pasos">${nombres.map((n, i) => `<li class="${i + 1 < actual ? "drc-hecho" : i + 1 === actual ? "drc-actual" : ""}"><button type="button" data-drc="ir" data-paso="${i + 1}" ${i + 1 < actual ? "" : "disabled"}><i>${i + 1 < actual ? "✓" : i + 1}</i><span>${n}</span></button></li>`).join("")}</ol>`;
+    }
+
+    function botonRegresar(actual) {
+        return actual > 1 ? `<button type="button" class="drc-regresar" data-drc="atras">‹ Regresar al paso anterior</button>` : "";
     }
 
     function errorHtml() { return error ? `<p class="drc-error" role="alert">${esc(error)}</p>` : ""; }
@@ -500,7 +509,7 @@
         const color = o ? ` style="--drc-color:${o.color};--drc-tinta:${o.tinta}"` : ` style="--drc-color:#1d5fd1;--drc-tinta:#fff"`;
         const nota = paso === 1 && notaModo() ? `<p class="drc-nota">${esc(notaModo())}</p>` : "";
 
-        return `${paso === 1 ? tarjetaSaldo() : ""}<div class="drc-flujo"${color}>${barraPasos(["Compañía", "Número", "Monto", "Confirmar"], paso)}${cuerpo}</div>${nota}`;
+        return `${paso === 1 ? tarjetaSaldo() : ""}<div class="drc-flujo"${color}>${barraPasos(["Compañía", "Número", "Monto", "Confirmar"], paso)}${cuerpo}${botonRegresar(paso)}</div>${nota}`;
     }
 
     // ---- Servicios y tarjetas ----
@@ -551,6 +560,8 @@
                 <input id="drcRef" type="text" inputmode="${x.campo.alfanumerico ? "text" : "numeric"}" autocomplete="off" maxlength="${x.campo.max}" value="${esc(svc.referencia)}" aria-label="${esc(x.campo.nombre)}">
                 <i class="drc-check" aria-hidden="true">✓</i>
             </div>
+            ${tarjeta ? "" : `<button type="button" class="drc-escanear" data-drc="escanear">Escanear el código del recibo</button>`}
+            ${avisoLector ? `<p class="drc-error" role="alert">${esc(avisoLector)}</p>` : ""}
             ${recientes.length ? `<div class="drc-frecuentes">${recientes.map(n => `<button type="button" data-drc="svc-reciente" data-ref="${esc(n)}">${esc(refBonita(x, n))}</button>`).join("")}</div>` : ""}
             <button type="button" class="drc-sigue" data-drc="svc-seguir-ref" ${svcRefValida() ? "" : "disabled"}>Continuar</button>
         </section>`;
@@ -596,7 +607,7 @@
         const cuerpo = svc.paso === 1 ? svcPaso1() : svc.paso === 2 ? svcPaso2() : svc.paso === 3 ? svcPaso3() : svcPaso4();
         const nota = svc.paso === 1 && notaModo() ? `<p class="drc-nota">${esc(notaModo())}</p>` : "";
 
-        return `${svc.paso === 1 ? tarjetaSaldo() : ""}<div class="drc-flujo" style="--drc-color:#0f766e;--drc-tinta:#fff">${barraPasos(["Servicio", "Número", "Monto", "Confirmar"], svc.paso)}${cuerpo}</div>${nota}`;
+        return `${svc.paso === 1 ? tarjetaSaldo() : ""}<div class="drc-flujo" style="--drc-color:#0f766e;--drc-tinta:#fff">${barraPasos(["Servicio", "Número", "Monto", "Confirmar"], svc.paso)}${cuerpo}${botonRegresar(svc.paso)}</div>${nota}`;
     }
 
     // ---- Historial ----
@@ -615,10 +626,27 @@
         </article>`;
     }
 
+    // "¿Es este el número?": los dígitos van apareciendo uno por uno, como en la computadora.
+    function hojaConfirma() {
+        const x = enServicios() ? svcServicio() : null;
+        const o = x ? null : operadora(eleg.operadora);
+        const texto = x ? refBonita(x, svc.referencia) : formatoNumero(eleg.numero);
+
+        return `<div class="drc-hoja-fondo"><section class="drc-hoja" role="dialog" aria-modal="true" style="--drc-color:${o?.color || "#0f766e"};--drc-tinta:${o?.tinta || "#fff"}">
+            <span class="drc-ficha-marca">${x ? marcaSvc(x) : marcaOp(o)}<b>${esc(x ? x.nombre : o.nombre)}</b></span>
+            <h3>¿Es este el número?</h3>
+            <div class="drc-digitos${texto.length > 15 ? " drc-largo" : ""}" aria-label="${esc(texto)}">${texto.split("").map((c, i) => `<span style="--i:${i}">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")}</div>
+            <p>Revísalo bien con el cliente: si va a un número equivocado no se puede regresar.</p>
+            <div class="drc-acciones"><button type="button" class="drc-principal" data-drc="si-numero">Sí, es correcto</button><button type="button" data-drc="corregir">Corregir</button></div>
+        </section></div>`;
+    }
+
     function hojaResultado() {
         const sv = enServicios() ? svcServicio() : null;
         const o = enServicios() ? null : operadora(eleg.operadora);
         const color = enServicios() ? "#0f766e" : o?.color || "#1d5fd1";
+
+        if (confirma && fase === "captura") return hojaConfirma();
 
         if (fase === "enviando") {
             const detalle = enServicios() ? `${sv?.nombre || ""} · ${dinero(svcMonto())}` : `${o?.nombre || ""} · ${formatoNumero(eleg.numero)} · ${entero(eleg.monto)}`;
@@ -675,6 +703,9 @@
     // ------------------------------------------------------------------
     // Cambia de apartado y, si es de escribir, abre el teclado (dentro del mismo toque, para que el iPhone lo permita).
     function irPaso(n) {
+        cerrarLector();
+        confirma = false;
+        avisoLector = "";
         error = "";
         if (enServicios()) svc.paso = n; else paso = n;
         pintar();
@@ -683,9 +714,59 @@
 
     function atras() {
         if (fase === "enviando") return;
+        if (confirma) { confirma = false; return pintar(); }
         if (pestana === "recargar" && paso > 1) return irPaso(paso - 1);
         if (pestana === "servicios" && svc.paso > 1) return irPaso(svc.paso - 1);
         window.cerrarRecargasDueno();
+    }
+
+    function pedirConfirmacion() {
+        confirma = true;
+        avisoLector = "";
+        document.activeElement?.blur?.();
+        pintar();
+    }
+
+    // ---- Escanear el recibo ----
+    function cerrarLector() {
+        try { lector?.stop(); } catch (error) { /* ya estaba detenida */ }
+        lector = null;
+        capa?.querySelector(".drc-lector")?.remove();
+    }
+
+    // El recibo de CFE trae un codigo de 30 digitos: 01 + numero de servicio (12) + fecha limite (6) + importe (9) + control.
+    // De ahi solo se toma el numero de servicio (se revisa en la pantalla siguiente).
+    function referenciaDeCodigo(servicio, codigo) {
+        const limpio = String(codigo || "").replace(servicio.campo.alfanumerico ? /[^A-Za-z0-9]/g : /\D/g, "");
+        if (servicio.nombre.toUpperCase().startsWith("CFE") && servicio.campo.max === 12 && limpio.length === 30 && limpio.startsWith("01")) return limpio.slice(2, 14);
+        return limpio.length >= servicio.campo.min && limpio.length <= servicio.campo.max ? limpio : "";
+    }
+
+    async function escanear() {
+        document.activeElement?.blur?.();
+        cerrarLector();
+
+        const caja = document.createElement("div");
+        caja.className = "drc-lector";
+        caja.innerHTML = `<div class="drc-lector-video"><video playsinline muted></video></div><p>Apunta al código de barras del recibo</p><button type="button">Cancelar</button>`;
+        capa.querySelector(".drc-marco").appendChild(caja);
+        caja.querySelector("button:last-of-type").addEventListener("click", cerrarLector);
+
+        try {
+            const abierto = await window.iniciarLectorCodigosDueno(caja.querySelector("video"), codigo => {
+                if (!caja.isConnected) return;
+                const referencia = referenciaDeCodigo(svcServicio(), codigo);
+                cerrarLector();
+                if (!referencia) { avisoLector = "Ese código no es el de este servicio. Escribe el número."; pintar(); return; }
+                svc.referencia = referencia;
+                pedirConfirmacion();
+            });
+            if (caja.isConnected) lector = abierto; else abierto.stop();
+        } catch (error) {
+            cerrarLector();
+            avisoLector = "No se pudo abrir la cámara. Escribe el número.";
+            pintar();
+        }
     }
 
     async function enviar(llamada) {
@@ -716,9 +797,8 @@
     }
 
     function nueva() {
-        if (enServicios()) reiniciarSvc(); else reiniciarRecarga(true);
+        if (enServicios()) reiniciarSvc(); else reiniciarRecarga();
         pintar();
-        capa.querySelector("#drcNumero")?.focus();
     }
 
     function whatsapp() {
@@ -751,7 +831,10 @@
         const accion = el.dataset.drc;
 
         if (accion === "atras") return atras();
-        if (accion === "tab") { pestana = el.dataset.id; fase = "captura"; resultado = null; error = ""; return pintar(); }
+        if (accion === "escanear") return escanear();
+        if (accion === "si-numero") return irPaso(3);
+        if (accion === "corregir") { confirma = false; pintar(); capa.querySelector("#drcNumero, #drcRef")?.focus(); return; }
+        if (accion === "tab") { cerrarLector(); confirma = false; avisoLector = ""; pestana = el.dataset.id; fase = "captura"; resultado = null; error = ""; return pintar(); }
         if (accion === "ir") return irPaso(Number(el.dataset.paso));
         if (accion === "operadora") {
             eleg.operadora = el.dataset.id;
@@ -760,8 +843,8 @@
             if (catalogo && eleg.operadora === "otra") return pintar(); // falta elegir cual en la lista
             return irPaso(2);
         }
-        if (accion === "frecuente") { eleg.numero = el.dataset.numero; return irPaso(3); }
-        if (accion === "seguir-numero") { if (eleg.numero.length === 10) irPaso(3); return; }
+        if (accion === "frecuente") { eleg.numero = el.dataset.numero; return pedirConfirmacion(); }
+        if (accion === "seguir-numero") { if (eleg.numero.length === 10) pedirConfirmacion(); return; }
         if (accion === "monto") { eleg.monto = Number(el.dataset.monto); return irPaso(4); }
         if (accion === "recargar") return recargar();
         if (accion === "svc-cat") { svc.categoria = el.dataset.id; svc.busca = ""; svc.todos = false; return pintar(); }
@@ -770,8 +853,8 @@
             if (svc.id !== el.dataset.id) Object.assign(svc, { id: el.dataset.id, referencia: "", monto: "", codigo: null });
             return irPaso(2);
         }
-        if (accion === "svc-reciente") { svc.referencia = el.dataset.ref; return irPaso(3); }
-        if (accion === "svc-seguir-ref") { if (svcRefValida()) irPaso(3); return; }
+        if (accion === "svc-reciente") { svc.referencia = el.dataset.ref; return pedirConfirmacion(); }
+        if (accion === "svc-seguir-ref") { if (svcRefValida()) pedirConfirmacion(); return; }
         if (accion === "svc-monto") { svc.codigo = el.dataset.codigo; return irPaso(4); }
         if (accion === "svc-seguir-monto") { if (svcMontoValido()) irPaso(4); return; }
         if (accion === "pagar") return pagar();
@@ -805,7 +888,7 @@
             numero.value = formatoNumero(eleg.numero);
             alEscribir(eleg.numero.length === 10, "seguir-numero");
         });
-        numero?.addEventListener("keydown", e => { if (e.key === "Enter" && eleg.numero.length === 10) irPaso(3); });
+        numero?.addEventListener("keydown", e => { if (e.key === "Enter" && eleg.numero.length === 10) pedirConfirmacion(); });
 
         const ref = capa.querySelector("#drcRef");
         ref?.addEventListener("input", () => {
@@ -814,7 +897,7 @@
             ref.value = svc.referencia;
             alEscribir(svcRefValida(), "svc-seguir-ref");
         });
-        ref?.addEventListener("keydown", e => { if (e.key === "Enter" && svcRefValida()) irPaso(3); });
+        ref?.addEventListener("keydown", e => { if (e.key === "Enter" && svcRefValida()) pedirConfirmacion(); });
 
         const monto = capa.querySelector("#drcMontoSvc");
         monto?.addEventListener("input", () => {

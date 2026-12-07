@@ -203,3 +203,19 @@
 :root.oscuro .drc-seg button { color: #94a3b8 !important; }
 :root.oscuro .drc-seg .drc-seg-activo { background: #243148 !important; color: #f1f5f9 !important; }
 :root.oscuro .drc-ver-todos, :root.oscuro .drc-sigue:disabled { background: #243148 !important; color: #94a3b8 !important; }
+
+/* ---- Regresar, rectificar numero y escanear el recibo ---- */
+.drc-regresar { width: 100%; min-height: 48px; border: 2px solid rgba(15, 23, 42, .14); border-radius: 16px; background: #fff !important; color: #334155 !important; font: inherit; font-size: 15px; font-weight: 800; }
+.drc-digitos { font-size: 38px; line-height: 1.2; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drc-digitos.drc-largo { font-size: 24px; white-space: normal; }
+.drc-digitos span { display: inline-block; animation: drcDigito .45s both; animation-delay: calc(var(--i) * 50ms + .15s); }
+@keyframes drcDigito { from { opacity: 0; transform: translateY(16px) scale(.6); } to { opacity: 1; transform: none; } }
+.drc-escanear { width: 100%; min-height: 50px; margin-top: 10px; border: 2px dashed var(--drc-color, #0f766e); border-radius: 16px; background: transparent !important; color: var(--drc-color, #0f766e) !important; font: inherit; font-size: 15px; font-weight: 800; }
+.drc-lector { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 20px; background: #0b1220; color: #fff; text-align: center; }
+.drc-lector-video { position: relative; overflow: hidden; border-radius: 18px; background: #000; }
+.drc-lector video { display: block; width: 100%; height: 300px; object-fit: cover; }
+.drc-lector p { margin: 0; font-size: 15px; font-weight: 700; }
+.drc-lector > button { min-height: 52px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .16) !important; color: #fff !important; font: inherit; font-size: 16px; font-weight: 800; }
+:root.oscuro .drc-regresar { background: #182233 !important; border-color: rgba(148, 163, 184, .25); color: #e2e8f0 !important; }
+:root.oscuro .drc-escanear { color: #5eead4 !important; border-color: #5eead4; }
+@media (prefers-reduced-motion: reduce) { .drc-digitos span { animation: none; } }

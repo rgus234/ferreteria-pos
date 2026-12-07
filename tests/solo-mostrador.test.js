@@ -220,7 +220,7 @@ test("Mi mercancia (computadora y celular): se puede poner una foto propia, que 
         assert.match(js, /subirFotoDeFicha\(codigoFinal, creado && creado\.productoId\)/);
         assert.ok(js.includes("no se pudo subir la foto"), "si la foto falla, el producto ya quedo guardado y se avisa");
     }
-    assert.match(leer("public/dueno-sw.js"), /nexo-dueno-shell-v189/);
+    assert.match(leer("public/dueno-sw.js"), /nexo-dueno-shell-v190/);
 });
 
 test("la foto propia llega al producto: se sube con su codigo y el producto la trae", async () => {
