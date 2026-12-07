@@ -28,6 +28,10 @@
 .equ-hoja button.equ-no{color:#b91c1c}
 .equ-hoja button.equ-cerrar{width:100%;margin-top:14px}
 .equ-aviso{color:#64748b;font-size:14px;line-height:1.5}
+.equ-hoja input.equ-campo{box-sizing:border-box;width:100%;margin:0 0 8px;padding:11px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;font-size:15px}
+.equ-llamar{display:grid;place-items:center;flex:1;border-radius:13px;background:#eef2f7;color:#0f172a;font-size:15px;font-weight:800;text-decoration:none}
+:is(html,body).oscuro .equ-hoja input.equ-campo{border-color:#33415c;background:#0f172a;color:#f1f5f9}
+:is(html,body).oscuro .equ-llamar{background:#243049;color:#f1f5f9}
 .equ-capa{animation:equ-fondo .25s ease-out both}
 .equ-hoja{animation:equ-sube .32s cubic-bezier(.2,.9,.3,1) both}
 .equ-capa.equ-saliendo{animation:equ-fondo .22s ease-in reverse both;pointer-events:none}
@@ -95,7 +99,12 @@
                 const nueva = m.estado === "pendiente";
                 return `<details class="equ-persona" data-id="${m.id}"><summary><span class="equ-foto">${m.foto ? `<img src="${esc(m.foto)}" alt="">` : esc(String(m.nombre).slice(0, 1).toUpperCase())}</span>
                     <span><b>${esc(m.nombre)}${soyYo ? " (tú)" : ""}</b><small>${m.rol === "encargado" ? "Encargado · " : ""}${esc([m.area, resumen(m.horario)].filter(Boolean).join(" · "))}</small></span></summary>
-                    <div class="equ-detalle">${m.telefono ? `<small class="equ-aviso">Teléfono: ${esc(m.telefono)}</small>` : ""}
+                    <div class="equ-detalle">${d.quien === "dueno" ? `<h3>Celular · ${m.verificado ? "✓ verificado" : "sin verificar"}</h3>
+                        <p class="equ-aviso">Llámale y, si suena el celular que trae, verifícalo. Ese número queda restringido para recargas.</p>
+                        <input class="equ-campo" data-telefono inputmode="tel" maxlength="10" value="${esc(m.telefono)}" placeholder="10 dígitos" aria-label="Celular">
+                        <input class="equ-campo" data-nip type="password" inputmode="numeric" placeholder="NIP del dueño" aria-label="NIP del dueño" autocomplete="off">
+                        <div class="equ-botones"><a class="equ-llamar" href="tel:${esc(m.telefono)}">Llamar</a><button type="button" class="equ-si" data-accion="verificar-telefono">Verificar</button></div>`
+                        : m.telefono ? `<small class="equ-aviso">Teléfono: ${esc(m.telefono)}</small>` : ""}
                     ${puede && !nueva && m.rol !== "encargado" ? `<h3>Tiempo extra${m.extra_hasta ? ` · hasta las ${new Date(m.extra_hasta).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : ""}</h3>
                         <div class="equ-botones">${[[30, "30 min"], [60, "1 hora"], [120, "2 horas"]].map(([min, t]) => `<button type="button" data-accion="extra" data-minutos="${min}">${t}</button>`).join("")}</div><h3>Horario</h3>` : ""}
                     ${puede ? `${horarioHtml(m.horario)}
@@ -119,7 +128,7 @@
                 if (accion === "baja" && b.dataset.seguro !== "si") { b.dataset.seguro = "si"; b.textContent = "¿Seguro? Toca otra vez"; return; }
                 b.disabled = true;
                 try {
-                    await pedir(`/equipo-miembros/${persona.dataset.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion, rol: persona.querySelector("select")?.value, horario: leerHorario(persona), minutos: Number(b.dataset.minutos) || undefined }) });
+                    await pedir(`/equipo-miembros/${persona.dataset.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion, rol: persona.querySelector("select")?.value, horario: leerHorario(persona), minutos: Number(b.dataset.minutos) || undefined, telefono: persona.querySelector("[data-telefono]")?.value, nip: persona.querySelector("[data-nip]")?.value }) });
                     await cargar();
                 } catch (error) { b.disabled = false; b.textContent = error.message || "No se pudo"; }
             }));

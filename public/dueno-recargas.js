@@ -156,9 +156,9 @@
             return this.cache;
         },
 
-        async recargar({ operadora: id, numero, monto }) {
+        async recargar({ operadora: id, numero, monto, pase }) {
             const token = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `t${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
-            const r = await this.llamar("/recargas/recargar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, operadora: id, numero, monto }) });
+            const r = await this.llamar("/recargas/recargar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, operadora: id, numero, monto, pase }) });
 
             if (r.cuerpo.ok && r.cuerpo.recarga) return { ok: true, registro: r.cuerpo.recarga };
             if (r.cuerpo.pendiente && r.cuerpo.recarga) return { ok: false, pendiente: true, registro: r.cuerpo.recarga, error: r.cuerpo.error };
@@ -166,9 +166,9 @@
             return { ok: false, error: r.cuerpo.error || "No se pudo completar la recarga." };
         },
 
-        async pagar({ carrierId, producto, referencia, monto }) {
+        async pagar({ carrierId, producto, referencia, monto, pase }) {
             const token = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `t${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
-            const r = await this.llamar("/recargas/pagar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, carrierId, producto, referencia, monto }) });
+            const r = await this.llamar("/recargas/pagar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, carrierId, producto, referencia, monto, pase }) });
 
             if (r.cuerpo.ok && r.cuerpo.recarga) return { ok: true, registro: r.cuerpo.recarga };
             if (r.cuerpo.pendiente && r.cuerpo.recarga) return { ok: false, pendiente: true, registro: r.cuerpo.recarga, error: r.cuerpo.error };
@@ -245,6 +245,7 @@
         } catch (error) { modo = "demostracion"; }
 
         adaptador = modo === "demostracion" ? ADAPTADOR_DEMO : ADAPTADOR_REAL;
+        await window.nexoRecargasControl?.cargar(fetchAutenticado);
         catalogo = null;
 
         if (modo !== "demostracion") {
@@ -266,7 +267,7 @@
 
         tarjeta.innerHTML = `
             <span class="drc-t-icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.4"/><path d="M11 18h2"/></svg></span>
-            <span class="drc-t-texto"><b>Recargas</b><small>Saldo ${entero(datos.saldo)}${hoy.length ? ` · hoy ${hoy.length} · gana ${dinero(ganancia)}` : " · tiempo aire en segundos"}</small></span>
+            <span class="drc-t-texto"><b>Recargas</b><small>Saldo ${entero(datos.saldo)}${hoy.length ? ` · hoy ${hoy.length}${window.nexoRecargasControl?.activo() ? "" : ` · gana ${dinero(ganancia)}`}` : " · tiempo aire en segundos"}</small></span>
             <span class="drc-t-boton">Recargar</span>`;
         tarjeta.classList.toggle("drc-bajo", datos.saldo < 500);
     }
@@ -429,7 +430,7 @@
             <div class="drc-brillo" aria-hidden="true"></div>
             <div class="drc-saldo-fila"><span class="drc-etiqueta">${deServicios ? "Saldo de servicios" : "Saldo de recargas"}</span>${etiquetaModo()}</div>
             <strong class="drc-saldo-monto">${dinero(saldo)}</strong>
-            <small class="drc-saldo-hoy">Hoy: ${hoy.length} ${deServicios ? "pago" : "recarga"}${hoy.length === 1 ? "" : "s"}${deServicios ? "" : ` · ganancia ${dinero(ganancia)}`}</small>
+            <small class="drc-saldo-hoy">Hoy: ${hoy.length} ${deServicios ? "pago" : "recarga"}${hoy.length === 1 ? "" : "s"}${deServicios || window.nexoRecargasControl?.activo() ? "" : ` · ganancia ${dinero(ganancia)}`}</small><button type="button" class="rq-boton" data-rq-panel>¿Quién ha recargado?</button>
             ${bajo ? `<small class="drc-aviso">⚠ Saldo bajo: agrega para no quedarte sin ${deServicios ? "pagar" : "recargar"}.</small>` : ""}
         </section>`;
     }
@@ -785,15 +786,28 @@
         pintar();
     }
 
-    function recargar() {
-        if (fase !== "captura" || validar()) return;
-        enviar(() => adaptador.recargar({ operadora: eleg.operadora, numero: eleg.numero, monto: eleg.monto }));
+    // Tiendas con equipo: quien lo hace y su NIP (ver js/recargas-quien.js).
+    let firmando = false;
+
+    async function firmar(datosOperacion) {
+        if (!window.nexoRecargasControl) return { pase: null };
+        if (firmando) return null;
+        firmando = true;
+        try { return await window.nexoRecargasControl.firmar(datosOperacion); } finally { firmando = false; }
     }
 
-    function pagar() {
+    async function recargar() {
+        if (fase !== "captura" || validar()) return;
+        const firma = await firmar({ tipo: "recarga", compania: (operadora(eleg.operadora) || {}).nombre, numero: eleg.numero, monto: eleg.monto });
+        if (firma) enviar(() => adaptador.recargar({ operadora: eleg.operadora, numero: eleg.numero, monto: eleg.monto, pase: firma.pase }));
+    }
+
+    async function pagar() {
         if (fase !== "captura" || validarSvc()) return;
         const x = svcServicio();
-        enviar(() => adaptador.pagar({ carrierId: x.id, producto: svcProducto().codigo, referencia: svc.referencia, monto: svcMonto() }));
+        const monto = svcMonto();
+        const firma = await firmar({ tipo: x.categoria === "GiftCards" ? "giftcard" : "servicio", compania: x.nombre, numero: svc.referencia, monto });
+        if (firma) enviar(() => adaptador.pagar({ carrierId: x.id, producto: svcProducto().codigo, referencia: svc.referencia, monto, pase: firma.pase }));
     }
 
     function nueva() {

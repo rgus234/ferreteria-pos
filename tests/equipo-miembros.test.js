@@ -26,7 +26,7 @@ after(async () => {
     await pool.end();
 });
 
-const solicitar = async nombre => (await (await pedir("/unirse/solicitud", { "Content-Type": "application/json" }, { invitacion, nombre, pin: "4821", horario: { 6: { de: "09:00", a: "15:00" } } })).json()).token;
+const solicitar = async nombre => (await (await pedir("/unirse/solicitud", { "Content-Type": "application/json" }, { invitacion, nombre, telefono: "4420000000", pin: "4821", horario: { 6: { de: "09:00", a: "15:00" } } })).json()).token;
 const idDe = async nombre => (await (await pedir("/equipo-miembros", conDueno(dueno))).json()).miembros.find(m => m.nombre === nombre).id;
 
 test("pendiente no ve nada; aprobado solo lo permitido; dado de baja se corta", async () => {

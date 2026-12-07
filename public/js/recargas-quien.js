@@ -1,0 +1,161 @@
+/* "¿Quién hace la recarga?" para tiendas con equipo (computadora y celular; ver recargas-control.js en el servidor).
+   firmar(datos) muestra los perfiles, pide el NIP y regresa { pase } (o null si se cancela). Sin equipo regresa { pase: null } sin mostrar nada.
+   El boton con data-rq-panel abre lo del dueño: cuanto debe entregar cada quien hoy y los numeros restringidos. */
+(function () {
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const pesos = n => `$${Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const estilo = document.createElement("style");
+    estilo.textContent = `.rq-capa{position:fixed;inset:0;z-index:2147482600;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,10,26,.72)}
+.rq-hoja{box-sizing:border-box;width:min(460px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:24px;background:#fff;color:#0f172a;text-align:center}
+.rq-hoja h2{margin:0 0 4px;font-size:22px;color:#0f172a}
+.rq-hoja h3{margin:16px 0 8px;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:#64748b;text-align:left}
+.rq-hoja p{margin:0 0 12px;color:#64748b;font-size:14px}
+.rq-quienes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.rq-hoja button{margin:0;padding:12px;border:0;border-radius:14px;background:#eef2f7;color:#0f172a;font-size:15px;font-weight:800;cursor:pointer;box-shadow:none;min-height:0}
+.rq-hoja button.rq-persona{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;font-size:13.5px}
+.rq-foto{display:grid;place-items:center;width:58px;height:58px;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#2563ff,#14b8a6);color:#fff;font-size:22px;font-weight:800}
+.rq-foto img{width:100%;height:100%;object-fit:cover}
+.rq-hoja input{box-sizing:border-box;width:100%;margin:0 0 10px;padding:13px;border:1px solid #cbd5e1;border-radius:13px;background:#fff;color:#0f172a;font-size:18px;text-align:center}
+.rq-hoja .rq-error{margin:0 0 10px;color:#b91c1c;font-weight:700}
+.rq-fila{display:flex;gap:8px;margin-top:6px}
+.rq-fila>button{flex:1}
+.rq-hoja button.rq-si{background:#2563ff;color:#fff}
+.rq-cuenta{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;padding:11px 14px;border:1px solid #e2e8f0;border-radius:14px;text-align:left}
+.rq-cuenta small{display:block;color:#64748b;font-size:12px}
+.rq-cuenta strong{font-size:18px;white-space:nowrap}
+.rq-cuenta button{padding:6px 10px;font-size:13px}
+.rq-boton{width:100%;margin:10px 0 0;padding:11px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:none}
+html:not(.rq-admin) [data-rq-panel]{display:none!important}
+html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!important}
+:is(html,body).oscuro .rq-hoja{background:#111a2c;color:#f1f5f9;color-scheme:dark}
+:is(html,body).oscuro .rq-hoja h2{color:#f1f5f9}
+:is(html,body).oscuro .rq-hoja :is(p,h3,small){color:#94a3b8}
+:is(html,body).oscuro .rq-hoja button{background:#243049;color:#f1f5f9}
+:is(html,body).oscuro .rq-hoja button.rq-si{background:#2563ff;color:#fff}
+:is(html,body).oscuro .rq-hoja input{border-color:#33415c;background:#0f172a;color:#f1f5f9}
+:is(html,body).oscuro .rq-cuenta{border-color:#2a3852}
+:is(html,body).oscuro .rq-hoja .rq-error{color:#fca5a5}`;
+    document.head.appendChild(estilo);
+
+    let pedir = null;
+    let control = { activo: false };
+
+    const post = (ruta, cuerpo) => pedir(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+
+    async function cargar(comoPedir) {
+        if (comoPedir) pedir = comoPedir;
+        try { control = await pedir("/recargas/control"); } catch (error) { control = { activo: false }; }
+        document.documentElement.classList.toggle("rq-control", Boolean(control.activo));
+        document.documentElement.classList.toggle("rq-admin", Boolean(control.activo && !control.yo));
+        return control;
+    }
+
+    // Capa propia: lo que se teclea aqui no llega a los atajos de la pantalla de atras.
+    function capa(alCerrar) {
+        const c = document.createElement("div");
+        c.className = "rq-capa";
+        c.innerHTML = `<div class="rq-hoja" role="dialog" aria-modal="true"></div>`;
+        ["keydown", "keypress", "keyup"].forEach(t => c.addEventListener(t, e => { e.stopPropagation(); if (t === "keydown" && e.key === "Escape") alCerrar(); }));
+        document.body.appendChild(c);
+        return { c, hoja: c.firstChild };
+    }
+
+    const campoNip = (nombre, texto) => `<input name="${nombre}" type="password" inputmode="numeric" maxlength="12" placeholder="${texto}" autocomplete="off">`;
+
+    async function firmar(datos) {
+        if (!pedir) return { pase: null };
+        await cargar();
+        if (!control.activo) return { pase: null };
+
+        return new Promise(resolver => {
+            const terminar = valor => { c.remove(); resolver(valor); };
+            const { c, hoja } = capa(() => terminar(null));
+            const resumen = `${esc(datos.compania || "")} · ${pesos(datos.monto)} · ${esc(datos.numero)}`;
+
+            const elegir = () => {
+                hoja.innerHTML = `<h2>¿Quién hace la ${datos.tipo === "recarga" ? "recarga" : "operación"}?</h2><p>${resumen}</p>
+                    <div class="rq-quienes">${control.quienes.map(m => `<button type="button" class="rq-persona" data-quien="${m.id}"><span class="rq-foto">${m.foto ? `<img src="${esc(m.foto)}" alt="">` : esc(String(m.nombre).charAt(0).toUpperCase())}</span>${esc(m.nombre)}</button>`).join("")}
+                    <button type="button" class="rq-persona" data-quien="dueno"><span class="rq-foto">★</span>Soy el dueño</button></div>
+                    <div class="rq-fila"><button type="button" data-cancelar>Cancelar</button></div>`;
+                hoja.querySelectorAll("[data-quien]").forEach(b => b.addEventListener("click", () => nip(b.dataset.quien)));
+                hoja.querySelector("[data-cancelar]").addEventListener("click", () => terminar(null));
+            };
+
+            const nip = quien => {
+                const persona = control.quienes.find(m => String(m.id) === String(quien));
+                hoja.innerHTML = `<h2>${esc(persona ? persona.nombre : "Dueño")}</h2><p>${resumen}</p>
+                    <form>${campoNip("nip", "Tu NIP")}<div data-extra></div><p class="rq-error" hidden></p>
+                    <div class="rq-fila"><button type="button" data-atras>${control.yo ? "Cancelar" : "Atrás"}</button><button type="submit" class="rq-si">Confirmar</button></div></form>`;
+                const forma = hoja.querySelector("form"), aviso = hoja.querySelector(".rq-error");
+                hoja.querySelector("[data-atras]").addEventListener("click", () => control.yo ? terminar(null) : elegir());
+                forma.elements.nip.focus();
+                forma.addEventListener("submit", async e => {
+                    e.preventDefault();
+                    const boton = forma.querySelector(".rq-si");
+                    boton.disabled = true;
+                    aviso.hidden = true;
+                    try {
+                        const r = await post("/recargas/autorizar", { ...datos, quien, nip: forma.elements.nip.value, autorizacion: forma.elements.autorizacion?.value || "" });
+                        terminar({ pase: r.pase });
+                    } catch (error) {
+                        boton.disabled = false;
+                        aviso.textContent = error.message || "No se pudo. Revisa tu internet.";
+                        aviso.hidden = false;
+                        if (error.datos?.bloqueado && !forma.elements.autorizacion) {
+                            hoja.querySelector("[data-extra]").innerHTML = campoNip("autorizacion", "NIP del dueño o encargado");
+                            forma.elements.autorizacion.focus();
+                        }
+                    }
+                });
+            };
+
+            if (control.yo) nip(control.yo); else elegir();
+        });
+    }
+
+    function abrirPanel() {
+        const { c, hoja } = capa(() => c.remove());
+        let nipDueno = "";
+
+        const pedirNip = mensaje => {
+            hoja.innerHTML = `<h2>Solo el dueño</h2><p>Pon tu NIP para ver quién ha recargado.</p>
+                <form>${campoNip("nip", "NIP del dueño")}<p class="rq-error" ${mensaje ? "" : "hidden"}>${esc(mensaje || "")}</p>
+                <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="submit" class="rq-si">Entrar</button></div></form>`;
+            hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
+            hoja.querySelector("input").focus();
+            hoja.querySelector("form").addEventListener("submit", e => { e.preventDefault(); nipDueno = e.target.elements.nip.value; ver(); });
+        };
+
+        const ver = async cambio => {
+            let d;
+            try { d = await post("/recargas/panel", { nip: nipDueno, ...(cambio || {}) }); } catch (error) { pedirNip(error.message); return; }
+
+            const porPersona = new Map();
+            d.movimientos.forEach(m => porPersona.set(m.quien, [...(porPersona.get(m.quien) || []), m]));
+            const hora = t => new Date(t).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+
+            hoja.innerHTML = `<h2>Hoy</h2><p>Lo que debe entregar cada quien${d.movimientos.some(m => m.modo === "demostracion") ? " (incluye práctica)" : ""}.</p>
+                ${[...porPersona].map(([quien, lista]) => `<details><summary class="rq-cuenta"><span><b>${esc(quien)}</b><small>${lista.length} ${lista.length === 1 ? "operación" : "operaciones"} · tocar para ver</small></span><strong>${pesos(lista.reduce((s, m) => s + m.monto, 0))}</strong></summary>
+                    ${lista.map(m => `<div class="rq-cuenta"><span><b>${esc(m.compania)} · ${esc(m.numero)}</b><small>${hora(m.created_at)} · ${esc(m.origen)}${m.autorizo ? ` · autorizó ${esc(m.autorizo)}` : ""}${m.modo === "demostracion" ? " · práctica" : ""}</small></span><strong>${pesos(m.monto)}</strong></div>`).join("")}</details>`).join("") || "<p>Todavía no hay movimientos hoy.</p>"}
+                <h3>Números restringidos</h3>
+                <p>Los celulares del equipo ya están restringidos. Agrega otros (familia, pareja).</p>
+                ${d.bloqueados.map(b => `<div class="rq-cuenta"><span><b>${esc(b.numero)}</b><small>${esc(b.nota)}</small></span><button type="button" data-quitar="${esc(b.numero)}">Quitar</button></div>`).join("")}
+                <form><input name="numero" inputmode="tel" maxlength="10" placeholder="Número (10 dígitos)"><input name="nota" maxlength="60" placeholder="De quién es">
+                <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="submit" class="rq-si">Restringir</button></div></form>`;
+            hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
+            hoja.querySelectorAll("[data-quitar]").forEach(b => b.addEventListener("click", () => ver({ accion: "desbloquear", numero: b.dataset.quitar })));
+            hoja.querySelector("form").addEventListener("submit", e => {
+                e.preventDefault();
+                const numero = e.target.elements.numero.value.replace(/\D/g, "");
+                if (numero.length === 10) ver({ accion: "bloquear", numero, nota: e.target.elements.nota.value });
+            });
+        };
+
+        pedirNip();
+    }
+
+    document.addEventListener("click", e => { if (e.target.closest?.("[data-rq-panel]")) abrirPanel(); });
+
+    window.nexoRecargasControl = { cargar, firmar, activo: () => Boolean(control.activo) };
+})();

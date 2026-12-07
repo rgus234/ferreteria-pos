@@ -386,3 +386,28 @@ test("pagar: una tarjeta de marca con limite (Google Play) no pasa de $2,000 al 
     const otroCelular = await pagar({ carrierId: "211", producto: "GOO01", referencia: "4425550001" });
     assert.equal(otroCelular.cuerpo.ok, true, "otro celular no se ve afectado");
 });
+
+// Al final: esto enciende el candado de equipo en el negocio de pruebas.
+test("tienda con equipo: sin pase no se manda nada a Taecel; el pase sirve una sola vez y queda el nombre de quien la hizo", async () => {
+    const equipo = require("../equipo-miembros");
+    await equipo.asegurarTabla(pool);
+    const miembro = (await pool.query(
+        `INSERT INTO public.equipo_miembros (negocio_id, nombre, telefono, pin_hash, token_hash, estado, telefono_verificado_at)
+         VALUES ($1, 'Dana', '4425550009', $2, $3, 'activo', NOW()) RETURNING id`,
+        [negocio.negocioId, `sal:${require("node:crypto").scryptSync("4444", "sal", 32).toString("hex")}`, `prueba-${Date.now()}`]
+    )).rows[0];
+
+    const numero = "5555555505";
+    const antes = solicitudes(numero);
+    assert.equal((await recargar({ numero, monto: 10 })).estado, 403);
+    assert.equal(solicitudes(numero), antes, "no salio nada hacia Taecel");
+
+    const { cuerpo: firma } = await api("/recargas/autorizar", { metodo: "POST", cuerpo: { quien: miembro.id, nip: "4444", numero, monto: 10 } });
+    assert.ok(firma.pase);
+    assert.equal((await recargar({ numero, monto: 50, pase: firma.pase })).estado, 403, "el pase es para ese monto");
+    assert.equal((await recargar({ numero, monto: 10, pase: firma.pase })).cuerpo.ok, true);
+    assert.equal((await recargar({ numero, monto: 10, pase: firma.pase })).estado, 403, "no se usa dos veces");
+
+    const fila = (await pool.query(`SELECT usuario_nombre FROM public.recargas_transacciones WHERE negocio_id = $1 ORDER BY id DESC LIMIT 1`, [negocio.negocioId])).rows[0];
+    assert.equal(fila.usuario_nombre, "Dana");
+});

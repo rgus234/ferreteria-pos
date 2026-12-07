@@ -15,6 +15,7 @@
 // y requestTXN jamas se reenvia por su cuenta.
 
 const { responderError } = require("./error-utils");
+const control = require("./recargas-control");
 const { PERMISOS, requerirPermiso } = require("./rbac");
 const { crearCliente, esperarResultado, consultarVenta, mensajeDeError, montoDeTexto } = require("./taecel-cliente");
 
@@ -203,6 +204,11 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
     const permiso = requerirPermiso(PERMISOS.HACER_VENTAS);
 
+    control.rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, asegurarTransacciones: asegurarTabla });
+
+    // El empleado en su celular no ve la ganancia.
+    const paraQuien = (req, publica) => req.equipoMiembro ? { ...publica, comision: 0 } : publica;
+
     app.get("/recargas/modo", requerirAccesoNegocio, async (req, res) => {
         try {
             res.json({ ok: true, modo: await modoDe(negocioId(req)) });
@@ -247,8 +253,13 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
     app.get("/recargas/historial", requerirAccesoNegocio, permiso, async (req, res) => {
         try {
             await asegurarTabla(pool);
-            const filas = await pool.query(`SELECT * FROM public.recargas_transacciones WHERE negocio_id = $1 ORDER BY created_at DESC LIMIT 60`, [negocioId(req)]);
-            res.json({ ok: true, recargas: filas.rows.map(filaPublica) });
+            const id = negocioId(req);
+            const filas = req.equipoMiembro && await control.activo(pool, id)
+                ? await pool.query(`SELECT t.* FROM public.recargas_transacciones t JOIN public.recargas_control c ON c.transaccion_id = t.id
+                      WHERE t.negocio_id = $1 AND c.miembro_id = $2 AND (t.created_at AT TIME ZONE 'America/Mexico_City')::date = (NOW() AT TIME ZONE 'America/Mexico_City')::date
+                      ORDER BY t.created_at DESC LIMIT 60`, [id, req.equipoMiembro.id])
+                : await pool.query(`SELECT * FROM public.recargas_transacciones WHERE negocio_id = $1 ORDER BY created_at DESC LIMIT 60`, [id]);
+            res.json({ ok: true, recargas: filas.rows.map(f => paraQuien(req, filaPublica(f))) });
         } catch (error) {
             responderError(res, error);
         }
@@ -286,11 +297,18 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
             if (!producto) { res.status(400).json({ ok: false, error: "Ese monto no está disponible para esa compañía." }); return; }
 
-            const usuario = req.empleadoActual?.nombre || req.negocioAutenticado?.usuario_nombre || null;
+            let firma = null;
+            if (await control.activo(pool, real.id)) {
+                firma = await control.usarPase(pool, real.id, req.body?.pase, numero, monto);
+                if (!firma) { res.status(403).json({ ok: false, error: "Elige quién hace la recarga y pon tu NIP." }); return; }
+            }
+
+            const usuario = firma?.quien || req.negocioAutenticado?.usuario_nombre || null;
             const fila = (await pool.query(
                 `INSERT INTO public.recargas_transacciones (negocio_id, token, operadora, numero, monto, producto, usuario_nombre) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
                 [real.id, token, operadora, numero, monto, producto, usuario]
             )).rows[0];
+            if (firma) await control.ligarTransaccion(pool, firma.id, fila.id);
 
             const desde = Date.now();
             const envio = await obtenerCliente().requestTXN({ producto, referencia: numero });
@@ -321,7 +339,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             )).rows[0];
 
             cacheSaldo = { t: 0, datos: null };
-            res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: filaPublica(actualizada) });
+            res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: paraQuien(req, filaPublica(actualizada)) });
         } catch (error) {
             responderError(res, error);
         } finally {
@@ -400,11 +418,18 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             enVuelo.add(llave);
 
             const tipo = servicio.categoria === "GiftCards" ? "giftcard" : "servicio";
-            const usuario = req.empleadoActual?.nombre || req.negocioAutenticado?.usuario_nombre || null;
+            let firma = null;
+            if (await control.activo(pool, real.id)) {
+                firma = await control.usarPase(pool, real.id, req.body?.pase, referencia, monto);
+                if (!firma) { res.status(403).json({ ok: false, error: "Elige quién hace el pago y pon tu NIP." }); return; }
+            }
+
+            const usuario = firma?.quien || req.negocioAutenticado?.usuario_nombre || null;
             const fila = (await pool.query(
                 `INSERT INTO public.recargas_transacciones (negocio_id, token, operadora, numero, monto, producto, usuario_nombre, tipo, cargo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
                 [real.id, token, `c${servicio.id}`, referencia, monto, producto.codigo, usuario, tipo, servicio.cargo || 0]
             )).rows[0];
+            if (firma) await control.ligarTransaccion(pool, firma.id, fila.id);
 
             const desde = Date.now();
             const envio = await obtenerCliente().requestTXN({ producto: producto.codigo, referencia, ...(servicio.libre ? { monto } : {}) });
@@ -434,7 +459,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             )).rows[0];
 
             cacheSaldo = { t: 0, datos: null };
-            res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: filaPublica(actualizada) });
+            res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: paraQuien(req, filaPublica(actualizada)) });
         } catch (error) {
             responderError(res, error);
         } finally {

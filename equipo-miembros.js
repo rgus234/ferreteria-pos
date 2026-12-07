@@ -9,8 +9,8 @@ const { responderError } = require("./error-utils");
 const RUTAS_EMPLEADO = [
     ["GET", /^\/(productos|funciones-beta|negocio-actual|etiquetas-codigos-propios|explorar-nexo\/buscar|explorar-nexo\/fotos)$/],
     ["GET", /^\/(explorar-nexo\/foto|fotos-producto-existe)\/[^/]+$/],
-    ["GET", /^\/recargas\/(modo|saldo|productos|historial|\d+)$/],
-    ["POST", /^\/(agregar-producto|ajustes-inventario|recargas\/recargar|recargas\/pagar)$/],
+    ["GET", /^\/recargas\/(modo|saldo|productos|historial|control|\d+)$/],
+    ["POST", /^\/(agregar-producto|ajustes-inventario|recargas\/recargar|recargas\/pagar|recargas\/autorizar)$/],
     ["POST", /^\/productos\/\d+\/generar-codigo$/],
     ["POST", /^\/fotos-producto\/[^/]+\/principal$/],
     ["PATCH", /^\/productos\/\d+\/edicion-rapida$/],
@@ -75,6 +75,7 @@ async function asegurarTabla(pool) {
         aprobado_at TIMESTAMPTZ
     )`);
     await pool.query(`ALTER TABLE public.equipo_miembros ADD COLUMN IF NOT EXISTS extra_hasta TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS extra_por TEXT`);
+    await pool.query(`ALTER TABLE public.equipo_miembros ADD COLUMN IF NOT EXISTS telefono_verificado_at TIMESTAMPTZ`);
     tablaLista = true;
 }
 
@@ -134,6 +135,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
     const { resolverIdentidadNexo } = require("./rbac");
     const puedeSolicitar = limitador(10, 10 * 60 * 1000);
     const puedeProbarPin = limitador(8, 5 * 60 * 1000);
+    const puedeProbarNipDueno = limitador(8, 5 * 60 * 1000);
     const puedePedirExtra = limitador(5, 60 * 60 * 1000); // PIN de 4 numeros de otra persona: pocos intentos
 
     app.post("/unirse/solicitud", async (req, res) => {
@@ -147,6 +149,8 @@ function rutas(app, pool, requerirAccesoNegocio) {
             if (!nombre) { res.status(400).json({ ok: false, error: "Escribe tu nombre." }); return; }
             if (!/^\d{4}$/.test(pin)) { res.status(400).json({ ok: false, error: "El PIN son 4 números." }); return; }
             if (!Object.keys(horario).length) { res.status(400).json({ ok: false, error: "Marca al menos un día con su horario." }); return; }
+            const telefono = String(b.telefono || "").replace(/\D/g, "").slice(-10);
+            if (telefono.length !== 10) { res.status(400).json({ ok: false, error: "Escribe tu número de celular a 10 dígitos." }); return; }
             if (!puedeSolicitar(req.ip)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
 
             const codigo = String(b.invitacion || "");
@@ -163,7 +167,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
             await pool.query(
                 `INSERT INTO public.equipo_miembros (negocio_id, nombre, telefono, area, horario, foto, pin_hash, token_hash)
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-                [tienda.negocio_id, nombre, String(b.telefono || "").trim().slice(0, 30), String(b.area || "").trim().slice(0, 40), JSON.stringify(horario), foto, hashPin(pin), sha256(token)]
+                [tienda.negocio_id, nombre, telefono, String(b.area || "").trim().slice(0, 40), JSON.stringify(horario), foto, hashPin(pin), sha256(token)]
             );
             res.json({ ok: true, token });
         } catch (error) {
@@ -229,7 +233,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
             if (!quien) return;
             await asegurarTabla(pool);
             const miembros = (await pool.query(
-                `SELECT id, nombre, telefono, area, horario, foto, estado, rol, CASE WHEN extra_hasta > NOW() THEN extra_hasta END AS extra_hasta FROM public.equipo_miembros
+                `SELECT id, nombre, telefono, telefono_verificado_at IS NOT NULL AS verificado, area, horario, foto, estado, rol, CASE WHEN extra_hasta > NOW() THEN extra_hasta END AS extra_hasta FROM public.equipo_miembros
                  WHERE negocio_id = $1 AND estado IN ('pendiente', 'activo') ORDER BY (estado = 'pendiente') DESC, nombre`,
                 [negocioDe(req)]
             )).rows;
@@ -268,6 +272,14 @@ function rutas(app, pool, requerirAccesoNegocio) {
                 );
             } else if (accion === "extra" && MINUTOS_EXTRA.includes(Number(req.body?.minutos)) && actual.estado === "activo") {
                 await pool.query(`UPDATE public.equipo_miembros SET extra_hasta = NOW() + make_interval(mins => $2), extra_por = $3 WHERE id = $1`, [id, Number(req.body.minutos), req.equipoMiembro?.nombre || "Dueño"]);
+            } else if (accion === "verificar-telefono") {
+                // Solo con el NIP del dueño: la computadora de la tienda esta abierta con su sesion.
+                const telefono = String(req.body?.telefono || "").replace(/\D/g, "").slice(-10);
+                if (quien !== "dueno") { res.status(403).json({ ok: false, error: "Solo el dueño puede verificar números." }); return; }
+                if (telefono.length !== 10) { res.status(400).json({ ok: false, error: "El número lleva 10 dígitos." }); return; }
+                if (!puedeProbarNipDueno(negocioDe(req))) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+                if (!(await require("./recargas-control").adminConPin(pool, negocioDe(req), req.body?.nip))) { res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
+                await pool.query(`UPDATE public.equipo_miembros SET telefono = $2, telefono_verificado_at = NOW() WHERE id = $1`, [id, telefono]);
             } else if (accion === "rechazar" || accion === "baja") {
                 await pool.query(`UPDATE public.equipo_miembros SET estado = $2 WHERE id = $1`, [id, accion === "baja" ? "baja" : "rechazado"]);
             } else {
@@ -281,4 +293,4 @@ function rutas(app, pool, requerirAccesoNegocio) {
     });
 }
 
-module.exports = { autorizar, rutas, horarioLimpio, dentroDeHorario };
+module.exports = { autorizar, rutas, horarioLimpio, dentroDeHorario, asegurarTabla, limitador, pinCorrecto };

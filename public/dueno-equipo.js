@@ -83,7 +83,7 @@
             <label class="deq-foto"><span data-vista>+<small>Tu foto</small></span><input type="file" accept="image/*" hidden></label>
             <form>
                 <input name="nombre" placeholder="Tu nombre" autocomplete="name">
-                <input name="telefono" placeholder="Tu teléfono" inputmode="tel" autocomplete="tel">
+                <input name="telefono" placeholder="Tu celular (10 dígitos)" inputmode="tel" autocomplete="tel" required>
                 <input name="area" placeholder="Tu área (abarrotes, cremería…)">
                 <h2>Qué días y a qué hora trabajas</h2>
                 <div class="deq-horario">${ui.horarioHtml({})}</div>
