@@ -355,3 +355,8 @@ body.oscuro .cd-hoja { box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .cd .cd-producto b { min-height: 0; }
 .cd .cd-producto-foto .producto-mini-icon, .cd .cd-producto-foto .cd-inicial { font-size: 24px; }
 .cd .cd-producto-foto i { right: 2px; top: 2px; width: 18px; height: 18px; font-size: 11px; }
+
+/* El diseno nuevo rellena de gris todos los campos: dentro de una caja propia (buscador, contador) van sin relleno. */
+#cdRaiz .cd-buscador input,
+#cdRaiz .cd-stepper input { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+#cdRaiz .cd-stepper input { border-inline: 1px solid var(--cd-line) !important; }
