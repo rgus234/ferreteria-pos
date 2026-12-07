@@ -5,22 +5,54 @@
    sin monkeypatching. Reusa las clases CSS de pos-payment-modal.css (ya existian,
    dejadas del sistema viejo). */
 
-function renderNotaTransferencia(total) {
+function datosTransferenciaPOS() {
  const config = (typeof configuracionNegocio === "function" ? configuracionNegocio() : null) || {};
  const titular = (config.transferTitular || "").trim();
  const banco = (config.transferBanco || "").trim();
  const cuenta = (config.transferCuenta || "").trim();
 
- if (!titular && !banco && !cuenta) {
+ return titular || banco || cuenta ? { config, titular, banco, cuenta } : null;
+}
+
+// Ticket chico para que el cliente haga la transferencia: no es comprobante de compra.
+function htmlDatosTransferencia(datos, total) {
+ const { config, titular, banco, cuenta } = datos;
+ const renglon = (etiqueta, valor, grande) => valor
+ ? `<div style="margin-top:8px;"><div style="font-size:11px;">${etiqueta}</div><div style="font-size:${grande ? 17 : 14}px;font-weight:bold;word-break:break-all;">${escaparPOS(valor)}</div></div>`
+ : "";
+
+ return `
+ <div style="width:300px;font-family:monospace;padding:12px 8px;color:#000;text-align:center;">
+  ${config.logo && config.mostrarLogoTicket !== false ? `<img src="${config.logo}" style="width:58px;height:58px;object-fit:cover;border-radius:10px;margin-bottom:8px;">` : ""}
+  <h2 style="margin:0;font-size:18px;text-transform:uppercase;">${escaparPOS(config.ticketNombre || config.nombre || "")}</h2>
+  <div style="font-size:12px;font-weight:bold;margin-top:4px;">DATOS PARA TRANSFERENCIA</div>
+  <hr>
+  ${renglon("A nombre de", titular)}
+  ${renglon("Banco", banco)}
+  ${renglon("CLABE / cuenta", cuenta, true)}
+  ${renglon("Total a transferir", dinero(total), true)}
+  <hr>
+  <div style="font-size:11px;">Esto no es un comprobante de compra.</div>
+ </div>`;
+}
+
+function renderNotaTransferencia(total) {
+ const datos = datosTransferenciaPOS();
+
+ if (!datos) {
   return `<div class="metodo-pago-nota">Se registra el total (${dinero(total)}) como pagado por transferencia. Configura los datos de tu cuenta en Configuracion &gt; Empresa para que aparezcan aqui.</div>`;
  }
+
+ const { titular, banco, cuenta } = datos;
 
  return `
  <div class="metodo-pago-transferencia">
   <span class="metodo-pago-transferencia-titulo">Datos para la transferencia (${dinero(total)})</span>
-  ${titular ? `<div><span>Titular</span><strong>${titular}</strong></div>` : ""}
-  ${banco ? `<div><span>Banco</span><strong>${banco}</strong></div>` : ""}
-  ${cuenta ? `<div><span>CLABE / cuenta</span><strong>${cuenta}</strong></div>` : ""}
+  ${titular ? `<div><span>Titular</span><strong>${escaparPOS(titular)}</strong></div>` : ""}
+  ${banco ? `<div><span>Banco</span><strong>${escaparPOS(banco)}</strong></div>` : ""}
+  ${cuenta ? `<div><span>CLABE / cuenta</span><strong>${escaparPOS(cuenta)}</strong></div>` : ""}
+  <button type="button" class="metodo-pago-imprimir-datos" data-accion="imprimir-datos">Imprimir estos datos</button>
+  <small>Cobra hasta que veas que la transferencia ya llegó.</small>
  </div>
  `;
 }
@@ -60,6 +92,10 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  const negocioCobro = (typeof configuracionNegocio === "function" ? configuracionNegocio() : null) || {};
  const preguntaTicket = negocioCobro.imprimirAutomatico !== false;
 
+ // Al elegir Transferencia se pregunta una sola vez si se imprimen los datos de la cuenta.
+ let yaPreguntoDatos = false;
+ let preguntandoDatos = false;
+
  return new Promise(resolve => {
  let modal =
  document.getElementById("modalMetodoPagoPOS");
@@ -82,8 +118,34 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  resolve(valor && preguntaTicket && !valor.accion ? { ...valor, imprimirTicket: conTicket } : valor);
  };
 
+ const tocaPreguntarDatos = () =>
+ metodos[indice] === "transferencia" && !yaPreguntoDatos && Boolean(datosTransferenciaPOS());
+
+ const preguntarDatos = () => {
+ yaPreguntoDatos = true;
+ preguntandoDatos = true;
+ render();
+ };
+
+ const imprimirDatos = async () => {
+ const datos = datosTransferenciaPOS();
+ if (datos) await imprimirTicketPOS(htmlDatosTransferencia(datos, total), null, { abrirCajon: false, manual: true });
+ };
+
+ const responderDatos = imprimir => {
+ if (!preguntandoDatos) return;
+ preguntandoDatos = false;
+ render();
+ if (imprimir) imprimirDatos();
+ };
+
  const aceptar = async () => {
  const metodo = metodos[indice];
+
+ if (tocaPreguntarDatos()) {
+ preguntarDatos();
+ return;
+ }
 
  if (metodo === "credito") {
  cerrar({ accion: "credito" });
@@ -190,6 +252,24 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  };
 
  const render = () => {
+ if (preguntandoDatos) {
+ modal.innerHTML = `
+ <div class="modal-card metodo-pago-card metodo-pago-pregunta">
+ <h4>¿Imprimir los datos para transferir?</h4>
+ <p>Sale un ticket chico con la cuenta y el total (${dinero(total)}) para dárselo al cliente.</p>
+ <div class="modal-actions-row">
+ <button type="button" data-datos="no">No</button>
+ <button type="button" class="btn-principal" data-datos="si">Sí, imprimir</button>
+ </div>
+ </div>`;
+ modal.style.display = "flex";
+ modal.querySelectorAll("[data-datos]").forEach(boton => {
+ boton.onclick = () => responderDatos(boton.dataset.datos === "si");
+ });
+ modal.querySelector('[data-datos="si"]').focus();
+ return;
+ }
+
  const metodo = metodos[indice];
  const esEfectivo = metodo === "efectivo";
  const esMixto = metodo === "mixto";
@@ -273,7 +353,7 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
 
  <div class="modal-actions-row">
  <button type="button" data-accion="cancelar">Cancelar</button>
- <button type="button" class="btn-principal" data-accion="aceptar">${esCredito ? "Continuar a credito" : "Confirmar cobro"}</button>
+ <button type="button" class="btn-principal" data-accion="aceptar">${esCredito ? "Continuar a credito" : esTransferencia && datosTransferenciaPOS() ? "Ya llegó, cobrar" : "Confirmar cobro"}</button>
  </div>
  </div>
  `;
@@ -310,7 +390,8 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  modal.querySelectorAll("[data-metodo]").forEach(boton => {
  boton.onclick = () => {
  indice = metodos.indexOf(boton.dataset.metodo);
- render();
+ if (tocaPreguntarDatos()) preguntarDatos();
+ else render();
  };
  });
 
@@ -321,12 +402,28 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  if (accion === "anterior") mover(-1);
  if (accion === "siguiente") mover(1);
  if (accion === "aceptar") aceptar();
+ if (accion === "imprimir-datos") imprimirDatos();
  };
  });
  };
 
  const manejarTeclado = event => {
  if (modal.style.display === "none") return;
+
+ if (preguntandoDatos) {
+ if (event.key === "Tab") return;
+ event.preventDefault();
+ if (event.repeat) return;
+ if (event.key === "Escape") responderDatos(false);
+ if (event.key === "Enter") responderDatos(event.target.dataset?.datos !== "no");
+ return;
+ }
+
+ // Enter sostenido no debe saltarse la espera de la transferencia.
+ if (event.key === "Enter" && event.repeat && metodos[indice] === "transferencia") {
+ event.preventDefault();
+ return;
+ }
 
  // "Recibido" queda enfocado al abrir (efectivo): con el cursor ahi tambien cambian el metodo izquierda/derecha. En los campos del pago mixto
  // se respetan (ahi se escriben varias cantidades). Sin ningun campo enfocado, las cuatro flechas cambian de metodo.

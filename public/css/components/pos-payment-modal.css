@@ -691,3 +691,10 @@ body.oscuro .modal-metodo-pago .metodo-pago-transferencia div span {
 .metodo-pago-ticket div{ display:flex; gap:6px; }
 .metodo-pago-ticket button{ margin:0; padding:9px 16px; border:2px solid var(--pos-line,#dbe3ef); border-radius:10px; background:transparent; color:inherit; font-weight:800; cursor:pointer; }
 .metodo-pago-ticket button.activo{ border-color:#1d4ed8; background:#1d4ed8; color:#fff; }
+
+/* Pregunta de imprimir los datos de la cuenta al elegir Transferencia. */
+.metodo-pago-card.metodo-pago-pregunta { max-width: 420px; text-align: center; }
+.metodo-pago-pregunta h4 { margin: 0 0 8px; font-size: 20px; }
+.metodo-pago-pregunta p { margin: 0 0 16px; opacity: .75; }
+.modal-metodo-pago .metodo-pago-imprimir-datos { margin-top: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid currentColor; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
+.metodo-pago-transferencia small { display: block; margin-top: 8px; opacity: .75; }
