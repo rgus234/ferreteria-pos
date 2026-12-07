@@ -27,7 +27,27 @@
 .equ-hoja button.equ-si{background:#2563ff;color:#fff}
 .equ-hoja button.equ-no{color:#b91c1c}
 .equ-hoja button.equ-cerrar{width:100%;margin-top:14px}
-.equ-aviso{color:#64748b;font-size:14px;line-height:1.5}`;
+.equ-aviso{color:#64748b;font-size:14px;line-height:1.5}
+.equ-capa{animation:equ-fondo .25s ease-out both}
+.equ-hoja{animation:equ-sube .32s cubic-bezier(.2,.9,.3,1) both}
+.equ-capa.equ-saliendo{animation:equ-fondo .22s ease-in reverse both;pointer-events:none}
+.equ-saliendo .equ-hoja{animation:equ-baja .22s ease-in both}
+@keyframes equ-fondo{from{opacity:0}to{opacity:1}}
+@keyframes equ-sube{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes equ-baja{to{opacity:0;transform:translateY(60px)}}
+@media (max-width:600px){.equ-capa{align-items:flex-end;padding-left:0;padding-right:0;padding-bottom:0}
+.equ-hoja{border-radius:26px 26px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+@keyframes equ-sube{from{transform:translateY(100%)}to{transform:none}}
+@keyframes equ-baja{to{transform:translateY(100%)}}}
+@media (prefers-reduced-motion:reduce){.equ-capa,.equ-hoja{animation-duration:.01s!important}}
+:is(html,body).oscuro .equ-hoja{background:#111a2c;color:#f1f5f9;color-scheme:dark}
+:is(html,body).oscuro .equ-hoja :is(h2,b,label,.equ-dia){color:#f1f5f9}
+:is(html,body).oscuro .equ-hoja :is(h3,small,.equ-aviso){color:#94a3b8}
+:is(html,body).oscuro .equ-persona{border-color:#2a3852;background:#17223a}
+:is(html,body).oscuro .equ-hoja :is(select,input[type=time]){border-color:#33415c;background:#0f172a;color:#f1f5f9}
+:is(html,body).oscuro .equ-hoja button{background:#243049;color:#f1f5f9}
+:is(html,body).oscuro .equ-hoja button.equ-si{background:#2563ff;color:#fff}
+:is(html,body).oscuro .equ-hoja button.equ-no{color:#fca5a5}`;
     document.head.appendChild(estilo);
 
     const horarioHtml = horario => `<div>${DIAS.map(([n, nombre]) => {
@@ -57,7 +77,12 @@
         capa.className = "equ-capa";
         capa.innerHTML = `<div class="equ-hoja" role="dialog" aria-modal="true" aria-label="Mi equipo"><h2>Mi equipo</h2><div data-lista class="equ-aviso">Cargando…</div><button type="button" class="equ-cerrar">Cerrar</button></div>`;
         document.body.appendChild(capa);
-        capa.querySelector(".equ-cerrar").addEventListener("click", () => capa.remove());
+        // Se quita al terminar la animacion de salida (con respaldo por si el telefono no la avisa).
+        capa.querySelector(".equ-cerrar").addEventListener("click", () => {
+            capa.classList.add("equ-saliendo");
+            capa.querySelector(".equ-hoja").addEventListener("animationend", () => capa.remove(), { once: true });
+            setTimeout(() => capa.remove(), 400);
+        });
         const zona = capa.querySelector("[data-lista]");
 
         const cargar = async () => {
