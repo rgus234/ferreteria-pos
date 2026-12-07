@@ -430,7 +430,7 @@
             <div class="drc-brillo" aria-hidden="true"></div>
             <div class="drc-saldo-fila"><span class="drc-etiqueta">${deServicios ? "Saldo de servicios" : "Saldo de recargas"}</span>${etiquetaModo()}</div>
             <strong class="drc-saldo-monto">${dinero(saldo)}</strong>
-            <small class="drc-saldo-hoy">Hoy: ${hoy.length} ${deServicios ? "pago" : "recarga"}${hoy.length === 1 ? "" : "s"}${deServicios || window.nexoRecargasControl?.activo() ? "" : ` · ganancia ${dinero(ganancia)}`}</small><button type="button" class="rq-boton" data-rq-panel>¿Quién ha recargado?</button>
+            <small class="drc-saldo-hoy">Hoy: ${hoy.length} ${deServicios ? "pago" : "recarga"}${hoy.length === 1 ? "" : "s"}${deServicios || window.nexoRecargasControl?.activo() ? "" : ` · ganancia ${dinero(ganancia)}`}</small><button type="button" class="rq-boton" data-rq-panel>${window.nexoRecargasControl?.texto() || "Seguridad de recargas"}</button>
             ${bajo ? `<small class="drc-aviso">⚠ Saldo bajo: agrega para no quedarte sin ${deServicios ? "pagar" : "recargar"}.</small>` : ""}
         </section>`;
     }

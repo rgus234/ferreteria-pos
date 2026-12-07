@@ -56,6 +56,13 @@ function limitador(maximo, ventanaMs) {
     };
 }
 
+// Tope que cuenta solo los NIP EQUIVOCADOS: quien lo pone bien puede repetir las veces que quiera.
+function limitadorDeFallos(maximo, ventanaMs) {
+    const marcas = new Map();
+    const recientes = clave => (marcas.get(clave) || []).filter(t => Date.now() - t < ventanaMs);
+    return { puede: clave => recientes(clave).length < maximo, fallo: clave => marcas.set(clave, [...recientes(clave), Date.now()]) };
+}
+
 let tablaLista = false;
 async function asegurarTabla(pool) {
     if (tablaLista) return;
@@ -135,7 +142,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
     const { resolverIdentidadNexo } = require("./rbac");
     const puedeSolicitar = limitador(10, 10 * 60 * 1000);
     const puedeProbarPin = limitador(8, 5 * 60 * 1000);
-    const puedeProbarNipDueno = limitador(8, 5 * 60 * 1000);
+    const fallosNipDueno = limitadorDeFallos(8, 5 * 60 * 1000);
     const puedePedirExtra = limitador(5, 60 * 60 * 1000); // PIN de 4 numeros de otra persona: pocos intentos
 
     app.post("/unirse/solicitud", async (req, res) => {
@@ -277,8 +284,8 @@ function rutas(app, pool, requerirAccesoNegocio) {
                 const telefono = String(req.body?.telefono || "").replace(/\D/g, "").slice(-10);
                 if (quien !== "dueno") { res.status(403).json({ ok: false, error: "Solo el dueño puede verificar números." }); return; }
                 if (telefono.length !== 10) { res.status(400).json({ ok: false, error: "El número lleva 10 dígitos." }); return; }
-                if (!puedeProbarNipDueno(negocioDe(req))) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
-                if (!(await require("./recargas-control").adminConPin(pool, negocioDe(req), req.body?.nip))) { res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
+                if (!fallosNipDueno.puede(negocioDe(req))) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+                if (!(await require("./recargas-control").adminConPin(pool, negocioDe(req), req.body?.nip))) { fallosNipDueno.fallo(negocioDe(req)); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
                 await pool.query(`UPDATE public.equipo_miembros SET telefono = $2, telefono_verificado_at = NOW() WHERE id = $1`, [id, telefono]);
             } else if (accion === "rechazar" || accion === "baja") {
                 await pool.query(`UPDATE public.equipo_miembros SET estado = $2 WHERE id = $1`, [id, accion === "baja" ? "baja" : "rechazado"]);
@@ -293,4 +300,4 @@ function rutas(app, pool, requerirAccesoNegocio) {
     });
 }
 
-module.exports = { autorizar, rutas, horarioLimpio, dentroDeHorario, asegurarTabla, limitador, pinCorrecto };
+module.exports = { autorizar, rutas, horarioLimpio, dentroDeHorario, asegurarTabla, limitadorDeFallos, pinCorrecto };

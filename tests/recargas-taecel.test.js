@@ -397,6 +397,11 @@ test("tienda con equipo: sin pase no se manda nada a Taecel; el pase sirve una s
         [negocio.negocioId, `sal:${require("node:crypto").scryptSync("4444", "sal", 32).toString("hex")}`, `prueba-${Date.now()}`]
     )).rows[0];
 
+    await pool.query(`INSERT INTO public.recargas_ajustes (negocio_id, control) VALUES ($1, true)`, [negocio.negocioId]).catch(async () => {
+        await require("../recargas-control").activo(pool, negocio.negocioId);
+        await pool.query(`INSERT INTO public.recargas_ajustes (negocio_id, control) VALUES ($1, true)`, [negocio.negocioId]);
+    });
+
     const numero = "5555555505";
     const antes = solicitudes(numero);
     assert.equal((await recargar({ numero, monto: 10 })).estado, 403);

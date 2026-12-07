@@ -1,6 +1,7 @@
-/* "¿Quién hace la recarga?" para tiendas con equipo (computadora y celular; ver recargas-control.js en el servidor).
-   firmar(datos) muestra los perfiles, pide el NIP y regresa { pase } (o null si se cancela). Sin equipo regresa { pase: null } sin mostrar nada.
-   El boton con data-rq-panel abre lo del dueño: cuanto debe entregar cada quien hoy y los numeros restringidos. */
+/* Candado de recargas (computadora y celular; ver recargas-control.js en el servidor). Viene apagado.
+   firmar(datos) regresa { pase } (o null si se cancela): apagado no muestra nada; con equipo pide quien y su NIP; sin equipo solo
+   pide el NIP del dueño cuando el numero esta restringido. preguntar() ofrece prenderlo la primera vez.
+   El boton con data-rq-panel abre lo del dueño: prender o apagar, lo de hoy por persona y los numeros restringidos. */
 (function () {
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const pesos = n => `$${Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -19,6 +20,8 @@
 .rq-hoja input{box-sizing:border-box;width:100%;margin:0 0 10px;padding:13px;border:1px solid #cbd5e1;border-radius:13px;background:#fff;color:#0f172a;font-size:18px;text-align:center}
 .rq-hoja .rq-error{margin:0 0 10px;color:#b91c1c;font-weight:700}
 .rq-fila{display:flex;gap:8px;margin-top:6px}
+.rq-lista{margin:8px 0 14px;padding-left:20px;text-align:left;font-size:14.5px;line-height:1.45}
+.rq-lista li{margin-bottom:6px}
 .rq-fila>button{flex:1}
 .rq-hoja button.rq-si{background:#2563ff;color:#fff}
 .rq-cuenta{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;padding:11px 14px;border:1px solid #e2e8f0;border-radius:14px;text-align:left}
@@ -43,11 +46,14 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
 
     const post = (ruta, cuerpo) => pedir(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
 
+    const textoBoton = () => control.activo ? "¿Quién ha recargado?" : "Seguridad de recargas";
+
     async function cargar(comoPedir) {
         if (comoPedir) pedir = comoPedir;
         try { control = await pedir("/recargas/control"); } catch (error) { control = { activo: false }; }
-        document.documentElement.classList.toggle("rq-control", Boolean(control.activo));
-        document.documentElement.classList.toggle("rq-admin", Boolean(control.activo && !control.yo));
+        document.documentElement.classList.toggle("rq-control", Boolean(control.activo && control.equipo));
+        document.documentElement.classList.toggle("rq-admin", Boolean(control.puedeConfigurar && !control.yo));
+        document.querySelectorAll("[data-rq-panel]").forEach(b => { b.textContent = textoBoton(); });
         return control;
     }
 
@@ -67,6 +73,11 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
         if (!pedir) return { pase: null };
         await cargar();
         if (!control.activo) return { pase: null };
+        if (!control.equipo) {
+            // Sin perfiles: pasa directo, salvo que el numero este restringido.
+            try { return { pase: (await post("/recargas/autorizar", datos)).pase }; }
+            catch (error) { if (!error.datos?.bloqueado) { alert(error.message || "No se pudo. Revisa tu internet."); return null; } }
+        }
 
         return new Promise(resolver => {
             const terminar = valor => { c.remove(); resolver(valor); };
@@ -110,21 +121,53 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                 });
             };
 
-            if (control.yo) nip(control.yo); else elegir();
+            const restringido = () => {
+                hoja.innerHTML = `<h2>Número restringido</h2><p>${resumen}</p>
+                    <form>${campoNip("autorizacion", "NIP del dueño")}<p class="rq-error" hidden></p>
+                    <div class="rq-fila"><button type="button" data-atras>Cancelar</button><button type="submit" class="rq-si">Autorizar</button></div></form>`;
+                const forma = hoja.querySelector("form"), aviso = hoja.querySelector(".rq-error");
+                hoja.querySelector("[data-atras]").addEventListener("click", () => terminar(null));
+                forma.elements.autorizacion.focus();
+                forma.addEventListener("submit", async e => {
+                    e.preventDefault();
+                    try { terminar({ pase: (await post("/recargas/autorizar", { ...datos, autorizacion: forma.elements.autorizacion.value })).pase }); }
+                    catch (error) { aviso.textContent = error.message || "No se pudo."; aviso.hidden = false; }
+                });
+            };
+
+            if (!control.equipo) restringido(); else if (control.yo) nip(control.yo); else elegir();
         });
     }
 
-    function abrirPanel() {
+    const EXPLICACION = `<ul class="rq-lista">
+        <li>Los celulares de tus empleados quedan <b>bloqueados</b> desde que los escriben en su formulario.</li>
+        <li>Puedes agregar otros números (familia, pareja, amigos).</li>
+        <li>Para recargar un número bloqueado se pide el NIP del dueño o del encargado.</li>
+        <li>Si tienes equipo, cada recarga pide quién la hace y su NIP.</li></ul>`;
+
+    // La primera vez que el dueño entra a Recargas. "Ahora no" solo lo calla en este aparato; el boton sigue ahi.
+    function preguntar() {
+        const AHORA_NO = "nexoRecargasSeguridadDespues";
+        if (!control.preguntar || document.querySelector(".rq-capa")) return;
+        try { if (localStorage.getItem(AHORA_NO)) return; } catch (error) { /* sin almacenamiento */ }
+        const { c, hoja } = capa(() => c.remove());
+        hoja.innerHTML = `<h2>¿Quieres bloquear los números de tus empleados?</h2>${EXPLICACION}
+            <div class="rq-fila"><button type="button" data-no>Ahora no</button><button type="button" class="rq-si" data-si>Sí, prenderlo</button></div>`;
+        hoja.querySelector("[data-no]").addEventListener("click", () => { try { localStorage.setItem(AHORA_NO, "1"); } catch (error) { /* nada */ } c.remove(); });
+        hoja.querySelector("[data-si]").addEventListener("click", () => { c.remove(); abrirPanel("encender"); });
+    }
+
+    function abrirPanel(alEntrar) {
         const { c, hoja } = capa(() => c.remove());
         let nipDueno = "";
 
         const pedirNip = mensaje => {
-            hoja.innerHTML = `<h2>Solo el dueño</h2><p>Pon tu NIP para ver quién ha recargado.</p>
+            hoja.innerHTML = `<h2>Solo el dueño</h2><p>Pon tu NIP para ver la seguridad de recargas.</p>
                 <form>${campoNip("nip", "NIP del dueño")}<p class="rq-error" ${mensaje ? "" : "hidden"}>${esc(mensaje || "")}</p>
                 <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="submit" class="rq-si">Entrar</button></div></form>`;
             hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
             hoja.querySelector("input").focus();
-            hoja.querySelector("form").addEventListener("submit", e => { e.preventDefault(); nipDueno = e.target.elements.nip.value; ver(); });
+            hoja.querySelector("form").addEventListener("submit", e => { e.preventDefault(); nipDueno = e.target.elements.nip.value; ver(alEntrar ? { accion: alEntrar } : undefined); });
         };
 
         const ver = async cambio => {
@@ -135,6 +178,15 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             d.movimientos.forEach(m => porPersona.set(m.quien, [...(porPersona.get(m.quien) || []), m]));
             const hora = t => new Date(t).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
 
+            await cargar();
+            if (!d.activo) {
+                hoja.innerHTML = `<h2>Seguridad de recargas</h2>${EXPLICACION}<p><b>Ahora está apagada.</b></p>
+                    <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="button" class="rq-si" data-encender>Prender</button></div>`;
+                hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
+                hoja.querySelector("[data-encender]").addEventListener("click", () => ver({ accion: "encender" }));
+                return;
+            }
+
             hoja.innerHTML = `<h2>Hoy</h2><p>Lo que debe entregar cada quien${d.movimientos.some(m => m.modo === "demostracion") ? " (incluye práctica)" : ""}.</p>
                 ${[...porPersona].map(([quien, lista]) => `<details><summary class="rq-cuenta"><span><b>${esc(quien)}</b><small>${lista.length} ${lista.length === 1 ? "operación" : "operaciones"} · tocar para ver</small></span><strong>${pesos(lista.reduce((s, m) => s + m.monto, 0))}</strong></summary>
                     ${lista.map(m => `<div class="rq-cuenta"><span><b>${esc(m.compania)} · ${esc(m.numero)}</b><small>${hora(m.created_at)} · ${esc(m.origen)}${m.autorizo ? ` · autorizó ${esc(m.autorizo)}` : ""}${m.modo === "demostracion" ? " · práctica" : ""}</small></span><strong>${pesos(m.monto)}</strong></div>`).join("")}</details>`).join("") || "<p>Todavía no hay movimientos hoy.</p>"}
@@ -142,7 +194,9 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                 <p>Los celulares del equipo ya están restringidos. Agrega otros (familia, pareja).</p>
                 ${d.bloqueados.map(b => `<div class="rq-cuenta"><span><b>${esc(b.numero)}</b><small>${esc(b.nota)}</small></span><button type="button" data-quitar="${esc(b.numero)}">Quitar</button></div>`).join("")}
                 <form><input name="numero" inputmode="tel" maxlength="10" placeholder="Número (10 dígitos)"><input name="nota" maxlength="60" placeholder="De quién es">
-                <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="submit" class="rq-si">Restringir</button></div></form>`;
+                <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="submit" class="rq-si">Restringir</button></div></form>
+                <button type="button" class="rq-boton" data-apagar>Apagar la seguridad de recargas</button>`;
+            hoja.querySelector("[data-apagar]").addEventListener("click", () => ver({ accion: "apagar" }));
             hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
             hoja.querySelectorAll("[data-quitar]").forEach(b => b.addEventListener("click", () => ver({ accion: "desbloquear", numero: b.dataset.quitar })));
             hoja.querySelector("form").addEventListener("submit", e => {
@@ -157,5 +211,5 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
 
     document.addEventListener("click", e => { if (e.target.closest?.("[data-rq-panel]")) abrirPanel(); });
 
-    window.nexoRecargasControl = { cargar, firmar, activo: () => Boolean(control.activo) };
+    window.nexoRecargasControl = { cargar, firmar, preguntar, texto: textoBoton, activo: () => Boolean(control.activo && control.equipo) };
 })();

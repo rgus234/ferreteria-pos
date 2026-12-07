@@ -40,10 +40,26 @@ after(async () => {
     await pool.end();
 });
 
-test("sin equipo no cambia nada; con equipo se pide quien y su NIP, solo con el numero verificado", async () => {
-    assert.equal((await pedir("/recargas/control", conDueno())).activo, false);
+test("viene apagado; sin equipo, prendido, solo pide el NIP del dueño en numeros restringidos", async () => {
+    const inicio = await pedir("/recargas/control", conDueno());
+    assert.equal(inicio.activo, false);
+    assert.equal(inicio.preguntar, true);
     assert.equal((await pedir("/recargas/autorizar", conDueno(), operacion())).pase, null);
+    assert.equal((await pedir("/recargas/panel", conDueno(), { nip: "000000", accion: "encender" })).status, 400, "prenderlo pide el NIP del dueño");
+    assert.equal((await pedir("/recargas/panel", conDueno(), { nip: NIP_DUENO, accion: "encender" })).activo, true);
 
+    await pedir("/recargas/panel", conDueno(), { nip: NIP_DUENO, accion: "bloquear", numero: "4420009999", nota: "Hermano" });
+    assert.ok((await pedir("/recargas/autorizar", conDueno(), operacion())).pase, "un numero normal pasa sin preguntar");
+    const bloqueado = operacion({ numero: "4420009999" });
+    assert.equal((await pedir("/recargas/autorizar", conDueno(), bloqueado)).bloqueado, true);
+    assert.ok((await pedir("/recargas/autorizar", conDueno(), { ...bloqueado, autorizacion: NIP_DUENO })).pase);
+
+    // El numero queda restringido desde el formulario, aunque todavia no lo aprueben.
+    await pedir("/unirse/solicitud", { "Content-Type": "application/json" }, { invitacion, nombre: "Nuevo", telefono: "4420008888", pin: "5555", horario: siempre });
+    assert.equal((await pedir("/recargas/autorizar", conDueno(), operacion({ numero: "4420008888" }))).bloqueado, true);
+});
+
+test("con equipo se pide quien y su NIP, solo con el numero verificado; apagado no pide nada", async () => {
     const ana = await nuevoMiembro("Ana", "4425550001", "1111");
     const control = await pedir("/recargas/control", conDueno());
     assert.equal(control.activo, true);
@@ -54,6 +70,11 @@ test("sin equipo no cambia nada; con equipo se pide quien y su NIP, solo con el 
     assert.equal((await verificar(ana, "000000")).status, 400, "verificar pide el NIP del dueño");
     assert.equal((await verificar(ana)).ok, true);
     assert.ok((await pedir("/recargas/autorizar", conDueno(), operacion({ quien: ana.id, nip: "1111" }))).pase);
+
+    await pedir("/recargas/panel", conDueno(), { nip: NIP_DUENO, accion: "apagar" });
+    assert.equal((await pedir("/recargas/autorizar", conDueno(), operacion())).pase, null);
+    assert.equal((await pedir("/recargas/control", conDueno())).preguntar, false, "ya lo decidio: no se le vuelve a preguntar");
+    await pedir("/recargas/panel", conDueno(), { nip: NIP_DUENO, accion: "encender" });
 });
 
 test("el celular de alguien del equipo y los agregados quedan restringidos; solo pasan con el NIP del dueño", async () => {

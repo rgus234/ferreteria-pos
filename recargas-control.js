@@ -1,7 +1,7 @@
-// Candado antirrobo de recargas y servicios para tiendas con equipo (perfiles de equipo-miembros.js). En una tienda con una sola
-// computadora abierta con la sesion del dueño, cada operacion pide QUIEN la hace y su NIP; queda registrada a su nombre.
-// Los telefonos del equipo (y los que agregue el dueño) estan restringidos: solo pasan con el NIP del dueño o de un encargado.
-// Una tienda sin equipo aprobado no cambia en nada.
+// Candado antirrobo de recargas y servicios. Cada negocio lo prende o apaga con el NIP del dueño; viene apagado.
+// Prendido: los telefonos del equipo (desde que llenan su formulario) y los que agregue el dueño estan restringidos y solo pasan
+// con el NIP del dueño o de un encargado. Si ademas la tienda tiene equipo aprobado (equipo-miembros.js), cada operacion pide
+// QUIEN la hace y su NIP, porque la computadora suele estar abierta con la sesion del dueño.
 //
 //   GET  /recargas/control    -> { activo, quienes }
 //   POST /recargas/autorizar  -> revisa NIP y numero; regresa un "pase" de un solo uso para /recargas/recargar o /pagar
@@ -46,14 +46,22 @@ async function asegurarTablas(pool) {
         nota TEXT NOT NULL DEFAULT '',
         PRIMARY KEY (negocio_id, numero)
     )`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS public.recargas_ajustes (
+        negocio_id INTEGER PRIMARY KEY REFERENCES public.negocios(id) ON DELETE CASCADE,
+        control BOOLEAN NOT NULL
+    )`);
     tablasListas = true;
 }
 
-// El control se enciende solo cuando la tienda ya tiene a alguien aprobado en su equipo.
-async function activo(pool, negocioId) {
+// true / false segun lo que eligio el dueño; null si nunca lo ha decidido (apagado).
+async function ajuste(pool, negocioId) {
     await asegurarTablas(pool);
-    return (await pool.query(`SELECT 1 FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' LIMIT 1`, [negocioId])).rowCount > 0;
+    return (await pool.query(`SELECT control FROM public.recargas_ajustes WHERE negocio_id = $1`, [negocioId])).rows[0]?.control ?? null;
 }
+
+const activo = async (pool, negocioId) => (await ajuste(pool, negocioId)) === true;
+
+const conEquipo = async (pool, negocioId) => (await pool.query(`SELECT 1 FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' LIMIT 1`, [negocioId])).rowCount > 0;
 
 async function adminConPin(pool, negocioId, pin) {
     const limpio = String(pin || "").trim();
@@ -85,21 +93,23 @@ async function usarPase(pool, negocioId, pase, numero, monto) {
 const ligarTransaccion = (pool, idControl, idTransaccion) => pool.query(`UPDATE public.recargas_control SET transaccion_id = $2 WHERE id = $1`, [idControl, idTransaccion]);
 
 function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, asegurarTransacciones }) {
-    const puedeProbarNip = equipo.limitador(8, 5 * 60 * 1000);
-    const puedeProbarAdmin = equipo.limitador(8, 5 * 60 * 1000);
+    const fallosNip = equipo.limitadorDeFallos(8, 5 * 60 * 1000);
+    const fallosAdmin = equipo.limitadorDeFallos(8, 5 * 60 * 1000);
     const avisar = (id, titulo, cuerpo) => enviarPushADuenoDelNegocio(pool, id, { titulo, cuerpo, url: "/dueno" }).catch(() => {});
 
     app.get("/recargas/control", requerirAccesoNegocio, permiso, async (req, res) => {
         try {
             const id = negocioId(req);
-            if (!(await activo(pool, id))) { res.json({ ok: true, activo: false }); return; }
+            const eligio = await ajuste(pool, id);
+            const puedeConfigurar = !req.equipoMiembro;
+            if (eligio !== true) { res.json({ ok: true, activo: false, puedeConfigurar, preguntar: puedeConfigurar && eligio === null }); return; }
             const miembros = (await pool.query(
                 `SELECT id, nombre, foto, rol, telefono_verificado_at IS NOT NULL AS verificado FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' ORDER BY nombre`,
                 [id]
             )).rows;
             // En el celular de un empleado solo puede firmar el mismo.
             const yo = req.equipoMiembro?.id || null;
-            res.json({ ok: true, activo: true, yo, quienes: yo ? miembros.filter(m => m.id === yo) : miembros });
+            res.json({ ok: true, activo: true, puedeConfigurar, equipo: miembros.length > 0, yo, quienes: yo ? miembros.filter(m => m.id === yo) : miembros });
         } catch (error) {
             responderError(res, error);
         }
@@ -118,17 +128,21 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             if (!numero || !(monto > 0)) { res.status(400).json({ ok: false, error: "Falta el número o el monto." }); return; }
 
             let miembro = null, quien;
-            if (b.quien === "dueno" && !req.equipoMiembro) {
-                if (!puedeProbarAdmin(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+            if (!(await conEquipo(pool, id))) {
+                // Sin perfiles de equipo no se pregunta quien: queda el cajero que entro a la caja.
+                const cajero = Number(req.headers["x-empleado-id"]) || 0;
+                quien = (await pool.query(`SELECT nombre FROM public.empleados WHERE id = $1 AND negocio_id = $2`, [cajero, id])).rows[0]?.nombre || "Caja";
+            } else if (b.quien === "dueno" && !req.equipoMiembro) {
+                if (!fallosAdmin.puede(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
                 const admin = await adminConPin(pool, id, b.nip);
-                if (!admin) { res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
+                if (!admin) { fallosAdmin.fallo(id); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
                 quien = "Dueño";
             } else {
                 const idMiembro = req.equipoMiembro?.id || Number(b.quien) || 0;
                 miembro = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2 AND estado = 'activo'`, [idMiembro, id])).rows[0];
                 if (!miembro) { res.status(400).json({ ok: false, error: "Elige quién hace la operación." }); return; }
-                if (!puedeProbarNip(miembro.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
-                if (!equipo.pinCorrecto(b.nip, miembro.pin_hash)) { res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
+                if (!fallosNip.puede(miembro.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+                if (!equipo.pinCorrecto(b.nip, miembro.pin_hash)) { fallosNip.fallo(miembro.id); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
                 if (!miembro.telefono_verificado_at) { res.status(403).json({ ok: false, error: "Tu número todavía no está verificado. Pide al dueño que lo verifique en Mi equipo." }); return; }
                 quien = miembro.nombre;
             }
@@ -137,13 +151,14 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             if (quien !== "Dueño" && await numeroRestringido(pool, id, numero)) {
                 let jefe = null;
                 if (b.autorizacion) {
-                    if (!puedeProbarAdmin(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+                    if (!fallosAdmin.puede(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
                     jefe = await adminConPin(pool, id, b.autorizacion);
                     if (!jefe) {
-                        const encargados = (await pool.query(`SELECT nombre, pin_hash FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' AND rol = 'encargado' AND id <> $2`, [id, miembro.id])).rows;
+                        const encargados = (await pool.query(`SELECT nombre, pin_hash FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' AND rol = 'encargado' AND id <> $2`, [id, miembro?.id || 0])).rows;
                         jefe = encargados.find(e => equipo.pinCorrecto(b.autorizacion, e.pin_hash)) || null;
                     }
                     autorizo = jefe?.nombre || null;
+                    if (!autorizo) fallosAdmin.fallo(id);
                 }
                 if (!autorizo) {
                     if (!b.autorizacion) avisar(id, "Recarga a número restringido", `${quien} intentó $${monto} al ${numero}`);
@@ -179,11 +194,13 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             const id = negocioId(req);
             await asegurarTablas(pool);
             if (req.equipoMiembro) { res.status(403).json({ ok: false, error: "Solo el dueño puede ver esto." }); return; }
-            if (!puedeProbarAdmin(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
-            if (!(await adminConPin(pool, id, req.body?.nip))) { res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
+            if (!fallosAdmin.puede(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
+            if (!(await adminConPin(pool, id, req.body?.nip))) { fallosAdmin.fallo(id); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
 
             const numero = telefonoDe(req.body?.numero);
-            if (req.body?.accion === "bloquear") {
+            if (req.body?.accion === "encender" || req.body?.accion === "apagar") {
+                await pool.query(`INSERT INTO public.recargas_ajustes (negocio_id, control) VALUES ($1, $2) ON CONFLICT (negocio_id) DO UPDATE SET control = EXCLUDED.control`, [id, req.body.accion === "encender"]);
+            } else if (req.body?.accion === "bloquear") {
                 if (numero.length !== 10) { res.status(400).json({ ok: false, error: "El número lleva 10 dígitos." }); return; }
                 await pool.query(`INSERT INTO public.recargas_numeros_bloqueados (negocio_id, numero, nota) VALUES ($1, $2, $3) ON CONFLICT (negocio_id, numero) DO UPDATE SET nota = EXCLUDED.nota`,
                     [id, numero, String(req.body?.nota || "").trim().slice(0, 60)]);
@@ -201,7 +218,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                 [id]
             )).rows.map(m => ({ ...m, monto: Number(m.monto) }));
             const bloqueados = (await pool.query(`SELECT numero, nota FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1 ORDER BY nota, numero`, [id])).rows;
-            res.json({ ok: true, movimientos, bloqueados });
+            res.json({ ok: true, activo: await activo(pool, id), movimientos, bloqueados });
         } catch (error) {
             responderError(res, error);
         }
