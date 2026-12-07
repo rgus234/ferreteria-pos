@@ -166,13 +166,6 @@ function cdPintarBase() {
  const pantalla = document.getElementById("pantallaBuscarTicket");
  pantalla.innerHTML = `
   <div class="cd" id="cdRaiz">
-   <header class="cd-cabecera">
-    <div class="cd-cabecera-icono">${cdIcono("regresa")}</div>
-    <div>
-     <h2>Cambios y devoluciones</h2>
-     <p>Cambia o devuelve productos de un ticket en 4 pasos. El dinero entra o sale de la caja de hoy.</p>
-    </div>
-   </header>
    <ol class="cd-pasos" id="cdPasos"></ol>
    <div id="cdTicket"></div>
    <main class="cd-cuerpo" id="cdCuerpo"></main>
@@ -311,6 +304,7 @@ function cdHtmlPaso2() {
   const max = Number(linea.cantidad) || 0;
   const elegido = cd.devueltos.has(id);
   const cantidad = cd.devueltos.get(id) || 0;
+  const unaSola = max <= 1 && !cdDecimal(linea.unidadVenta);
   const bloqueado = linea.admiteCambios === false || !id;
   const producto = cdProducto(id);
 
@@ -322,7 +316,7 @@ function cdHtmlPaso2() {
      <small>${cdEsc(formatearCantidad(max, linea.unidadVenta || "pieza"))} × ${dinero(linea.precio || 0)} = ${dinero((Number(linea.precio) || 0) * max)}</small>
      <span class="cd-garantia ${linea.tieneGarantia ? "cd-garantia-si" : ""}">${bloqueado ? "No admite cambios" : linea.tieneGarantia ? `${cdIcono("escudo")} Con garantía${linea.garantiaDetalle ? " · " + cdEsc(linea.garantiaDetalle) : ""}` : "Sin garantía"}</span>
     </div>
-    ${elegido ? `
+    ${elegido && unaSola ? `<span class="cd-carta-pista">Se devuelve · toca para quitar</span>` : elegido ? `
      <div class="cd-cantidad" data-no-alternar>
       <span>Regresa</span>
       <div class="cd-stepper">
@@ -465,13 +459,13 @@ function cdHtmlPaso4() {
     <span class="cd-titulo-icono">${cdIcono("check")}</span>
     <div><h3>Revisa y confirma</h3><p>Así queda el cambio. Todavía no se guarda nada.</p></div>
    </div>
+   <div class="cd-p4"><div>
    <div class="cd-balance">
     <div class="cd-balance-col cd-balance-dev">
      <h4>Regresa</h4>
      ${dev.map(l => `<p><span>${cdEsc(formatearCantidad(l.cantidad, l.unidad))} × ${cdEsc(l.nombre)}</span><b>${dinero(l.precio * l.cantidad)}</b></p>`).join("")}
      <div class="cd-balance-total"><span>Subtotal</span><b>${dinero(t.dev)}</b></div>
     </div>
-    <div class="cd-balance-flecha">${cdIcono("flecha")}</div>
     <div class="cd-balance-col cd-balance-nue">
      <h4>Se lleva</h4>
      ${nue.length ? nue.map(l => `<p><span>${cdEsc(formatearCantidad(l.cantidad, l.unidad))} × ${cdEsc(l.nombre)}</span><b>${dinero(l.precio * l.cantidad)}</b></p>`).join("") : `<p class="cd-vacio">Nada, solo devolución</p>`}
@@ -479,6 +473,7 @@ function cdHtmlPaso4() {
     </div>
    </div>
    ${banner}
+   </div><div>
    ${errorFinal}
    ${avisoCredito}
    ${bloqueMetodo}
@@ -486,6 +481,7 @@ function cdHtmlPaso4() {
     <input type="checkbox" id="cdRevisado" ${cd.revisado ? "checked" : ""}>
     <span>Revisé lo que regresa y está en condiciones de volver a venderse.</span>
    </label>
+   </div></div>
   </section>`;
 }
 
@@ -615,7 +611,7 @@ async function cdCargarRecientes() {
   caja.innerHTML = ventas.map(v => {
    const hora = v.fecha ? new Date(v.fecha).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
    return `<button type="button" class="cd-reciente" data-venta="${cdEsc(v.folio)}">
-    <b>${cdEsc(v.folio)}</b><span>${cdEsc(hora)}</span><span>${cdEsc(v.cliente_nombre || "Público general")}</span><strong>${dinero(v.total || 0)}</strong>
+    <b>${cdEsc(v.folio)}</b><span>${cdEsc(hora)} · ${cdEsc(v.cliente_nombre || "Público general")}</span><strong>${dinero(v.total || 0)}</strong>
    </button>`;
   }).join("");
  } catch (e) {
