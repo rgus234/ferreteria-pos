@@ -1,0 +1,47 @@
+/* Mis proveedores y Tu prueba (ver dueno-mi-negocio.js). */
+.dmn-capa, .dmn-capa * { box-sizing: border-box; min-width: 0; }
+.dmn-capa { position: fixed; inset: 0; z-index: 9440; display: none; background: #eef2f7; color: #0f172a; }
+.dmn-capa.abierta { display: block; }
+.dmn-marco { display: flex; flex-direction: column; max-width: 560px; height: 100%; margin: 0 auto; }
+.dmn-cabecera { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 14px 12px; background: linear-gradient(135deg, #0f2a4a, #16447a); color: #fff; }
+.dmn-cabecera h2 { margin: 0; font-size: 18px; font-weight: 800; color: #fff; }
+.dmn-atras { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .14) !important; color: #fff !important; font-size: 20px; }
+.dmn-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.dmn-cuerpo > * { flex: none; }
+.dmn-nota { margin: 0; color: #64748b; font-size: 13.5px; line-height: 1.45; text-align: center; }
+.dmn-principal, .dmn-secundario, .dmn-peligro { width: 100%; min-height: 52px; border: 0; border-radius: 16px; font: inherit; font-size: 16px; font-weight: 800; }
+.dmn-principal { background: #1d5fd1 !important; color: #fff !important; }
+.dmn-secundario { background: #e2e8f0 !important; color: #334155 !important; }
+.dmn-peligro { background: #fee2e2 !important; color: #991b1b !important; }
+.dmn-principal:disabled { opacity: .6; }
+.dmn-campo { width: 100%; min-height: 50px; padding: 12px 14px !important; border: 2px solid rgba(15, 23, 42, .12) !important; border-radius: 14px !important; background: #fff !important; color: #0f172a !important; font: inherit; font-size: 16px !important; }
+.dmn-etiqueta { display: grid; gap: 6px; color: #475569; font-size: 13px; font-weight: 800; }
+.dmn-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; font-size: 14px; font-weight: 700; }
+#dmnLista { display: grid; gap: 10px; }
+.dmn-prov { display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 8px 20px -18px rgba(15, 23, 42, .6); }
+.dmn-prov-datos { display: grid; gap: 3px; width: 100%; padding: 0; border: 0; background: transparent !important; color: inherit !important; font: inherit; text-align: left; }
+.dmn-prov-datos b { font-size: 16.5px; }
+.dmn-prov-datos small { color: #64748b; font-size: 13px; }
+.dmn-prov-datos em { color: #b45309; font-size: 13px; font-style: normal; font-weight: 800; }
+.dmn-prov-datos em.dmn-vencido { color: #b91c1c; }
+.dmn-prov-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dmn-prov-botones a, .dmn-prov-botones button { display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 12px; background: #eef2f7 !important; color: #0f172a !important; font: inherit; font-size: 14px; font-weight: 800; text-decoration: none; }
+.dmn-prov-botones button { background: #d1fae5 !important; color: #047857 !important; }
+.dmn-tarjeta { display: grid; gap: 10px; padding: 18px; border-radius: 20px; background: #fff; }
+.dmn-tarjeta strong { font-size: 28px; line-height: 1.15; }
+.dmn-tarjeta h3 { margin: 0; font-size: 16px; }
+.dmn-tarjeta p { margin: 0; color: #475569; font-size: 14px; line-height: 1.5; }
+.dmn-barra { height: 10px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.dmn-barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #1d5fd1, #18b88f); }
+.dmn-estrellas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.dmn-estrellas button { min-height: 48px; border: 0; border-radius: 12px; background: #f1f5f9 !important; color: #cbd5e1 !important; font-size: 24px; }
+.dmn-estrellas button.puesta { color: #f59e0b !important; }
+.dmn-casilla { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+.dmn-casilla input { width: 22px; height: 22px; flex: none; }
+:root.oscuro .dmn-capa { background: #0e1624; color: #f1f5f9; }
+:root.oscuro .dmn-prov, :root.oscuro .dmn-tarjeta { background: #182233; box-shadow: none; }
+:root.oscuro .dmn-campo { background: #1e293b !important; color: #f1f5f9 !important; border-color: rgba(148, 163, 184, .25) !important; }
+:root.oscuro .dmn-nota, :root.oscuro .dmn-etiqueta, :root.oscuro .dmn-prov-datos small, :root.oscuro .dmn-tarjeta p { color: #94a3b8; }
+:root.oscuro .dmn-secundario, :root.oscuro .dmn-prov-botones a, :root.oscuro .dmn-estrellas button { background: #243148 !important; color: #e2e8f0 !important; }
+:root.oscuro .dmn-estrellas button.puesta { color: #f59e0b !important; }
+:root.oscuro .dmn-barra { background: #243148; }

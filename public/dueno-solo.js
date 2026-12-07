@@ -59,6 +59,7 @@
         inicio: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
         mostrador: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
         mercancia: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+        proveedores: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
         recargas: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
         mas: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
         acabando: '<path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18h.01"/>',
@@ -232,6 +233,10 @@
     }
 
     function ir(destino) {
+        if (destino === "proveedores") {
+            window.abrirProveedoresDueno?.();
+            return;
+        }
         if (destino === "equipo") {
             window.nexoEquipoUi?.abrirLista((ruta, opciones) => llamar(ruta, opciones));
             return;
@@ -307,6 +312,7 @@
             { id: "mercancia", titulo: "Meter mi mercancía", texto: "Escaneas y solo le pones el precio." },
             { id: "recargas", titulo: "Recargas y servicios", texto: "Tiempo aire, luz y tarjetas de regalo." },
             ...(sinConteo() ? [] : [{ id: "acabando", titulo: "Se está acabando", texto: "Lo que conviene pedir.", etiqueta: acabando ? `${acabando} por pedir` : "" }]),
+            ...(administra ? [{ id: "proveedores", titulo: "Mis proveedores", texto: "A quién le compras y cuánto le debes." }] : []),
             ...(administra ? [{ id: "equipo", titulo: "Mi equipo", texto: "Aprueba a quien pide entrar y sus horarios." }] : [])
         ];
 
@@ -315,6 +321,8 @@
             ${sinProductos ? `<button type="button" class="ds-paso" data-ir="mercancia"><b>Empieza por aquí: mete tu mercancía</b><span>Pasa cada producto por la cámara y ponle su precio.</span></button>` : ""}
             <div class="ds-tarjetas">${tarjetas.map(t => `<button type="button" class="ds-tarjeta" data-ir="${t.id}"><span class="ds-icono">${icono(t.id === "acabando" ? "acabando" : t.id)}</span><span class="ds-t-cuerpo"><b>${esc(t.titulo)}</b><small>${esc(t.texto)}</small></span>${t.etiqueta ? `<em>${esc(t.etiqueta)}</em>` : ""}</button>`).join("")}</div>`;
 
+        if (administra && !window.nexoEquipoSesion?.()) ponerFranjaPrueba(pantalla);
+
         pantalla.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", () => {
             if (b.dataset.ir === "acabando") { filtroAcabando = true; ir("mercancia"); return; }
             ir(b.dataset.ir);
@@ -322,6 +330,21 @@
     }
 
     let filtroAcabando = false;
+
+    // "Te quedan N días de prueba": solo el dueño de un negocio piloto; abre dueno-mi-negocio.js.
+    async function ponerFranjaPrueba(pantalla) {
+        const p = await window.estadoPruebaDueno?.();
+        const hero = pantalla.querySelector(".ds-hero");
+        if (!p || p.fase === "suscrito" || !hero || pantalla.querySelector(".ds-prueba")) return;
+
+        const franja = document.createElement("button");
+        franja.type = "button";
+        franja.className = "ds-prueba";
+        const vencida = p.fase === "gracia" || p.fase === "vencida";
+        franja.innerHTML = `<b>${vencida ? "Tu prueba terminó" : `Te quedan ${Number(p.diasRestantes)} días de prueba`}</b><span>Ver ›</span>`;
+        franja.addEventListener("click", () => window.abrirPruebaDueno());
+        hero.insertAdjacentElement("afterend", franja);
+    }
 
     // ---------------------------------------------------------------------
     // Inicio del vendedor de Market: los pasos para publicar la tienda

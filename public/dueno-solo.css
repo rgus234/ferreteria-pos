@@ -401,3 +401,7 @@ html.dueno-solo-minimo #dxEntrada { display: none !important; }
 .ds-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 14px; background: var(--surface-soft, #eef2f7); font-size: 14px; }
 .ds-sub span { color: var(--muted, #66738a); }
 .ds-sub button { width: 30px; height: 30px; border: 0; border-radius: 999px; background: var(--surface, #fff); color: var(--text, #0f172a); font-size: 15px; }
+
+/* Franja de "Tu prueba" en el Inicio */
+.ds-prueba { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0 0 12px; padding: 13px 16px; border: 1px solid rgba(180, 83, 9, .25) !important; border-radius: 16px; background: #fef3c7 !important; color: #92400e !important; font: inherit; font-size: 14.5px; text-align: left; }
+:root.oscuro .ds-prueba { background: rgba(245, 158, 11, .16) !important; color: #fcd34d !important; }
