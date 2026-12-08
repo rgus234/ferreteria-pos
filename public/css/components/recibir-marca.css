@@ -366,3 +366,51 @@ body.oscuro .rm-linea input.rm-cantidad { background: #151f31; border-color: rgb
 .rma-foto small { color: var(--pos-muted, #687386); font-size: 11.5px; line-height: 1.35; }
 body.oscuro .rma-foto-marco { background: #0f1727; border-color: rgba(148, 163, 184, .35); }
 @media (max-width: 760px) { .rma-cuerpo { grid-template-columns: 1fr; } .rma-foto { position: static; margin: 8px 20px 0; } .rma-foto-marco { aspect-ratio: 4 / 3; } }
+
+/* Recibir facil */
+.rf-paso { display: grid; gap: 14px; justify-items: start; max-width: 900px; margin: 0 auto; }
+.rf-paso h2 { margin: 0; font-size: 26px; }
+.rf-sub { margin: 0; color: var(--pos-muted, #64748b); }
+.rf-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; width: 100%; }
+.rf-opcion { display: grid; gap: 8px; justify-items: start; align-content: start; min-height: 160px; padding: 22px; border: 2px solid var(--pos-line, #dbe3ef); border-radius: 18px; background: var(--pos-card, #fff); color: inherit; text-align: left; cursor: pointer; }
+.rf-opcion:hover, .rf-opcion:focus-visible, .rf-pedido:hover { border-color: #2563eb; }
+.rf-opcion svg { width: 38px; height: 38px; color: #2563eb; }
+.rf-opcion b { font-size: 20px; }
+.rf-opcion small, .rf-pedido small { color: var(--pos-muted, #64748b); font-size: 14px; }
+.rf-pedidos { display: grid; gap: 10px; width: 100%; }
+.rf-pedido { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border: 2px solid var(--pos-line, #dbe3ef); border-radius: 14px; background: var(--pos-card, #fff); color: inherit; text-align: left; cursor: pointer; }
+.rf-pedido span { display: grid; gap: 2px; }
+.rf-facturas { width: 100%; }
+.rf-facturas .rm-esquina { display: none; }
+.rf-facturas .rm-facturas-panel { position: static; width: 100%; box-shadow: none; }
+.rf-volver { justify-self: start; }
+.rm-facil #rmTipos, .rm-facil #rmLineas, .rm-facil #rmMarcas, .rm-facil #rmUltimo { display: none; }
+.rm-facil .rm-linea:not(:has(input[type="date"])) { display: none; }
+.rm-facil #rmGrid { display: flex; flex-direction: column; gap: 8px; }
+.rf-contadores { display: flex; flex-wrap: wrap; gap: 8px; }
+.rf-contadores span { padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 14px; }
+.rf-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 14px; border: 2px solid var(--pos-line, #dbe3ef); border-radius: 14px; background: var(--pos-card, #fff); }
+.rf-nombre { display: grid; min-width: 0; }
+.rf-nombre small { color: var(--pos-muted, #64748b); }
+.rf-estado { font-weight: 800; font-size: 14px; color: var(--pos-muted, #64748b); }
+.rf-fila.rf-completo { background: #e8f7ee; border-color: #86d5a5; }
+.rf-fila.rf-falta { background: #fdecec; border-color: #f2a7a7; }
+.rf-fila.rf-sobra { background: #fff4dc; border-color: #f4cd75; }
+.rf-completo .rf-estado, .rf-contadores .rf-completo { color: #166534; }
+.rf-falta .rf-estado, .rf-contadores .rf-falta { color: #b91c1c; }
+.rf-sobra .rf-estado, .rf-contadores .rf-sobra { color: #92400e; }
+.rf-contadores .rf-completo { background: #e8f7ee; }
+.rf-contadores .rf-falta { background: #fdecec; }
+.rf-contadores .rf-sobra { background: #fff4dc; }
+.rf-fila.rf-ultima { box-shadow: 0 0 0 3px #2563eb; }
+.rf-cantidad { display: flex; align-items: center; gap: 6px; }
+.rf-cantidad button { width: 34px; height: 34px; min-height: 0; padding: 0; border: 1px solid var(--pos-line, #dbe3ef); border-radius: 10px; background: var(--pos-card, #fff); color: inherit; font-size: 18px; cursor: pointer; }
+.rm-facil .rf-cantidad input { width: 64px; text-align: center; font-weight: 800; }
+body.oscuro .rf-opcion, body.oscuro .rf-pedido, body.oscuro .rf-fila, body.oscuro .rf-cantidad button { background: #151f31; border-color: rgba(148, 163, 184, .25); }
+body.oscuro .rf-fila.rf-completo, body.oscuro .rf-contadores .rf-completo { background: #10331f; border-color: #1f7a45; color: #bbf7d0; }
+body.oscuro .rf-fila.rf-falta, body.oscuro .rf-contadores .rf-falta { background: #3a1719; border-color: #a63a3a; color: #fecaca; }
+body.oscuro .rf-fila.rf-sobra, body.oscuro .rf-contadores .rf-sobra { background: #36290d; border-color: #92610f; color: #fde68a; }
+body.oscuro .rf-completo .rf-estado { color: #bbf7d0; }
+body.oscuro .rf-falta .rf-estado { color: #fecaca; }
+body.oscuro .rf-sobra .rf-estado { color: #fde68a; }
+@media (max-width: 700px) { .rf-fila { grid-template-columns: minmax(0, 1fr) auto; } .rf-cantidad { grid-column: 1 / -1; } }

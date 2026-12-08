@@ -49,7 +49,8 @@ const FUNCIONES = {
     unir_proveedores: "Unir proveedores repetidos",
     minimos_ventas: "Minimos y maximos con tus ventas",
     proveedores_nuevo: "Proveedores: diseño nuevo",
-    autofactura: "Autofactura: el cliente factura su ticket"
+    autofactura: "Autofactura: el cliente factura su ticket",
+    recibir_facil: "Recibir mercancía paso a paso"
 };
 
 let columnaLista = false;
@@ -63,7 +64,7 @@ async function asegurarColumna(pool) {
 // Un negocio con "_todas": true (solo se pone a mano en la base, p. ej. la cuenta de demostracion) recibe TODAS las funciones nuevas,
 // tambien las que se agreguen despues, sin tener que encenderlas; lo que su dueño apague a proposito (false) se respeta.
 // Estas NO se encienden solas con "_todas": cambian lo que imprime el ticket y lo que ve el cliente, asi que el negocio las prende a proposito.
-const SOLO_EXPLICITAS = ["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias"]; // solo_mostrador recorta el menu: JAMAS se enciende solo
+const SOLO_EXPLICITAS = ["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias", "recibir_facil"]; // solo_mostrador recorta el menu: JAMAS se enciende solo
 
 function limpiar(valor) {
     const salida = {};

@@ -216,6 +216,7 @@
         const pedidoPorRecibir = Number(window.__rmPedidoId) || 0;
         window.__rmPedidoId = null;
         if (pedidoPorRecibir && modo === "recibir") await prepararPedido(pedidoPorRecibir);
+        if (facil() && !rm.factura) { rm.paso = "elegir"; cargarPedidosAbiertos(); }
         pintar();
 
         llamar("/proveedores").then(r => { if (rm) { rm.proveedores = (r.datos.proveedores || []).map(x => ({ id: x.id, nombre: x.nombre, diasCredito: x.dias_credito })).filter(x => x.nombre); pintarResumen(); } }).catch(() => {});
@@ -259,17 +260,92 @@
 
     const esDePedido = () => Boolean(rm && rm.factura && rm.factura.esPedido);
 
+    // ---------- Recibir facil (funcion "recibir_facil"): primero como llego, despues una lista que se pinta al escanear ----------
+
+    const facil = () => Boolean(rm) && rm.modo === "recibir" && typeof window.funcionBeta === "function" && window.funcionBeta("recibir_facil") && puertaUnica();
+
+    async function cargarPedidosAbiertos() {
+        const r = await llamar("/pedidos-proveedor");
+        if (!rm) return;
+        rm.pedidosAbiertos = (r.datos.pedidos || []).filter(p => ["borrador", "enviado", "parcial"].includes(p.estado));
+        if (rm.paso && !rm.factura) pintar();
+    }
+
+    const OPCIONES_LLEGADA = [
+        ["factura", "Traigo factura", "Subes el XML o la tomas del correo", '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'],
+        ["pedido", "Es un pedido que hice", "Aunque solo traiga nota de papel", '<path d="M9 4h6v3H9z"/><path d="M9 5H6v16h12V5h-3M9 14l2 2 4-4"/>'],
+        ["escanear", "Solo escanear", "Sin factura ni pedido", '<path d="M4 6v12M8 6v12M11 6v12M13 6v12M16 6v12M20 6v12"/>']
+    ];
+
+    function pintarPaso(pantalla) {
+        const volver = `<button type="button" class="rm-enlace rf-volver" onclick="rmPaso('elegir')">← Cambiar cómo llegó</button>`;
+        const n = rm.pedidosAbiertos ? rm.pedidosAbiertos.length : 0;
+        let cuerpo;
+
+        if (rm.paso === "factura") {
+            cuerpo = `${volver}<h2>Traigo factura</h2><p class="rf-sub">Súbela o elige una de las que ya llegaron.</p><div id="rmFacturas" class="rm-facturas rf-facturas"></div>`;
+        } else if (rm.paso === "pedido") {
+            const filas = (rm.pedidosAbiertos || []).map(p => `<button type="button" class="rf-pedido" onclick="rmElegirPedido(${Number(p.id)})">
+                <span><b>${esc(p.proveedor || "Sin proveedor")}</b><small>Pedido #${Number(p.id)} · ${esc(new Date(p.created_at).toLocaleDateString("es-MX", { day: "numeric", month: "short" }))} · ${Number(p.partidas)} producto${Number(p.partidas) === 1 ? "" : "s"}${Number(p.recibido) > 0 ? " · llegó una parte" : ""}</small></span>
+                <strong>${dinero(p.total_estimado)}</strong></button>`).join("");
+            cuerpo = `${volver}<h2>¿Cuál pedido llegó?</h2>${!rm.pedidosAbiertos ? `<p class="rf-sub">Buscando tus pedidos…</p>` : n ? `<div class="rf-pedidos">${filas}</div>`
+                : `<p class="rf-sub">Todavía no tienes pedidos guardados. Cuando armes uno aquí, al llegar la mercancía solo lo escaneas contra él.</p><button type="button" class="rm-btn principal" onclick="mostrarCrearPedido()">Armar un pedido</button>`}`;
+        } else {
+            cuerpo = `<h2>¿Cómo te llegó la mercancía?</h2><div class="rf-opciones">${OPCIONES_LLEGADA.map(([clave, titulo, texto, dibujo]) => `<button type="button" class="rf-opcion" onclick="rmPaso('${clave}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dibujo}</svg>
+                <b>${titulo}</b><small>${texto}${clave === "pedido" && n ? ` · ${n} por llegar` : ""}</small></button>`).join("")}</div>
+                <button type="button" class="rm-enlace" onclick="rmHistorial()">Ver lo que ya recibí</button>`;
+        }
+
+        pantalla.innerHTML = `<div class="rm-shell rf-paso">${cuerpo}</div>`;
+        if (rm.paso === "factura") pintarFacturas();
+    }
+
+    window.rmPaso = function (paso) {
+        if (!rm) return;
+        rm.paso = paso === "escanear" ? "" : paso;
+        rm.verFacturas = rm.paso === "factura";
+        pintar();
+        if (rm.paso === "factura") cargarCorreo();
+    };
+
+    window.rmElegirPedido = async function (id) {
+        await prepararPedido(Number(id));
+        if (rm && rm.factura) pintar();
+    };
+
+    const estadoDe = (n, esperado) => (n <= 0 ? "pendiente" : n < esperado ? "falta" : n > esperado ? "sobra" : "completo");
+
+    function listaFacilHtml(lista) {
+        const cuenta = { completo: 0, falta: 0, sobra: 0 };
+        rm.todos.forEach(p => { const e = estadoDe(rm.cantidades.get(Number(p.id)) || 0, p.esperado); cuenta[e === "pendiente" ? "falta" : e]++; });
+        const filas = lista.map(p => {
+            const id = Number(p.id), n = rm.cantidades.get(id) || 0, e = estadoDe(n, p.esperado);
+            const texto = e === "completo" ? "Completo" : e === "sobra" ? `Sobra ${numero(n - p.esperado)}` : e === "falta" ? `Falta ${numero(p.esperado - n)}` : "Sin escanear";
+            return `<div class="rf-fila rf-${e}${rm.ultimo && rm.ultimo.id === id ? " rf-ultima" : ""}" data-id="${id}">
+                <div class="rf-nombre"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "")}${p.nuevoProducto ? " · Nuevo" : ""}</small></div>
+                <span class="rf-estado">${texto}</span>
+                <div class="rf-cantidad"><button type="button" onclick="rmSumar(${id}, -1)" aria-label="Quitar uno">−</button><input type="number" min="0" step="any" value="${n || ""}" placeholder="0" aria-label="Llegaron" onchange="rmEscribir(${id}, this.value)"><span>de ${numero(p.esperado)}</span><button type="button" onclick="rmSumar(${id}, 1)" aria-label="Agregar uno">+</button></div>
+            </div>`;
+        }).join("");
+
+        return `<div class="rf-contadores"><span class="rf-completo">${cuenta.completo} completo${cuenta.completo === 1 ? "" : "s"}</span><span class="rf-falta">${cuenta.falta} con faltante</span><span class="rf-sobra">${cuenta.sobra} de más</span></div>${filas || '<p class="rm-nota">No encontré nada con eso.</p>'}`;
+    }
+
     function pintar() {
         const pantalla = document.getElementById("pantallaRecibirMarca");
         if (!pantalla || !rm) return;
+        if (rm.paso && !rm.factura) { pintarPaso(pantalla); return; }
+        const enLista = facil() && Boolean(rm.factura);
 
         pantalla.innerHTML = `<div class="rm-shell">
             <header class="rm-cab"><div><h2>${rm.modo === "sugerir" ? "Sugerir pedido" : (rm.modo === "pedido" ? "Crear pedido" : (rm.factura ? (esDePedido() ? "Recibir pedido #" + rm.factura.pedidoId : "Recibir con factura") : "Recibir mercancía"))}</h2><p>${rm.modo === "sugerir" ? "Elige la marca, pon cuánto quieres tener como mínimo y como máximo de cada producto, y Nexo te dice cuánto pedir." : rm.modo === "pedido" ? "Elige la marca y anota cuántas piezas quieres pedir de cada producto." : rm.factura ? (esDePedido() ? "Confirma lo que llegó de cada producto. Lo que pediste aparece como “Esperado”; lo que no llegue queda pendiente en el pedido." : "Confirma lo que llegó de cada producto. Lo que dice la factura aparece como “Esperado”.") : (esAbarrotes() ? "Elige la marca y anota cuántas piezas llegaron de cada producto. Si traes la factura, ábrela arriba y confirma contra lo esperado." : "Escanea cada producto con la pistola, o búscalo por nombre, código o marca. Cada escaneo suma 1.")}</p></div>
                 <div id="rmFacturas" class="rm-facturas"></div></header>
-            <div class="rm-dos">
+            ${facil() && !rm.factura ? `<button type="button" class="rm-enlace rf-volver" onclick="rmPaso('elegir')">← Cambiar cómo llegó</button>` : ""}
+            <div class="rm-dos${enLista ? " rm-facil" : ""}">
                 <section class="rm-izq">
-                    <div class="rm-escaner-fila" ${rm.factura ? "style=\"display:none\"" : ""}><label class="rm-buscador"><svg class="rm-lupa" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span id="rmAlcance" class="rm-alcance-caja"></span><input id="rmBuscar" class="rm-buscar rm-escaner" type="search" autocomplete="off" placeholder="${esAbarrotes() ? "Buscar producto, código o marca" : "Escanea o escribe producto, código o marca"}" oninput="rmBuscar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();rmEscanear(this.value)}" value="${esc(rm.consulta)}"></label>
-                    ${rm.factura ? "" : `<button type="button" class="rm-btn rm-celular" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()" title="Usar el celular como escáner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Usar mi celular</span></button>`}</div>
+                    <div class="rm-escaner-fila" ${rm.factura && !enLista ? "style=\"display:none\"" : ""}><label class="rm-buscador"><svg class="rm-lupa" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span id="rmAlcance" class="rm-alcance-caja"></span><input id="rmBuscar" class="rm-buscar rm-escaner" type="search" autocomplete="off" placeholder="${esAbarrotes() ? "Buscar producto, código o marca" : "Escanea o escribe producto, código o marca"}" oninput="rmBuscar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();rmEscanear(this.value)}" value="${esc(rm.consulta)}"></label>
+                    ${rm.factura && !enLista ? "" : `<button type="button" class="rm-btn rm-celular" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()" title="Usar el celular como escáner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Usar mi celular</span></button>`}</div>
                     <div id="rmUltimo" class="rm-ultimo" aria-live="polite"></div>
                     <div id="rmTipos" class="rm-chips"></div>
                     <div id="rmLineas" class="rm-chips rm-lineas-chips"></div>
@@ -284,7 +360,7 @@
         pintarResumen();
         pintarUltimo();
         const campo = document.getElementById("rmBuscar");
-        if (campo && !rm.factura) campo.focus();
+        if (campo && (!rm.factura || enLista)) campo.focus();
         entrar();
     }
 
@@ -308,6 +384,7 @@
     }
 
     function pintarFiltros() {
+        if (!document.getElementById("rmMarcas")) return;
         pintarAlcance();
         ajustarVista();
         const tipos = tiposActivos();
@@ -398,6 +475,7 @@
         if (!g) return;
         const lista = productosVisibles();
         if (soloMarcas()) { g.innerHTML = ""; return; }
+        if (facil() && rm.factura) { g.innerHTML = listaFacilHtml(lista); return; }
         g.innerHTML = lista.length
             ? lista.slice(0, MAX_TARJETAS).map(tarjeta).join("") + (lista.length > MAX_TARJETAS ? `<p class="rm-nota rm-completo">Se muestran ${MAX_TARJETAS} de ${lista.length}. Usa el buscador para acotar.</p>` : "")
             : `<p class="rm-nota rm-completo">${rm.consulta.trim() ? (esAbarrotes() && rm.marca && !rm.factura ? `No encontré eso en ${esc(rm.marca)}. Toca la marca dentro del buscador para buscar en todas.` : "No encontré nada con eso.") : (!rm.marca ? (esAbarrotes() ? "Elige una marca, o busca un producto por su nombre o código." : "Escanea un producto con la pistola, escribe su nombre o código, o elige una marca.") : "Esta marca no tiene productos.")}</p>`;
@@ -577,6 +655,7 @@
         const r = document.getElementById("rmResumen");
         if (!r || !rm) return;
         ajustarVista();
+        if (facil() && rm.factura) pintarGrid();
         if (esPedido()) { pintarResumenPedido(r); return; }
         const ls = lineas();
         const piezas = ls.reduce((s, l) => s + l.n, 0);
@@ -828,7 +907,7 @@
 
     // El panel de facturas es un menu desplegable: se cierra al tocar fuera de el, al presionar Escape y al abrir el historial.
     function cerrarPanelFacturas() {
-        if (!rm || !rm.verFacturas) return;
+        if (!rm || !rm.verFacturas || rm.paso === "factura") return;
         rm.verFacturas = false;
         pintarFacturas();
     }
@@ -961,10 +1040,18 @@
             actualizarTarjeta(id); pintarFiltros(); pintarGrid(); pintarResumen(); pintarUltimo();
             pitido(true);
             if (campo) campo.focus();
+            if (facil() && rm.factura) document.querySelector(`#rmGrid .rf-fila[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" });
             return;
         }
 
         pitido(false);
+
+        if (facil() && rm.factura) {
+            const otro = (rm.respaldo ? rm.respaldo.todos : []).find(x => codigosDe(x).includes(codigo));
+            aviso(otro ? `${otro.nombre} no viene en ${esDePedido() ? "este pedido" : "esta factura"}. Recíbelo aparte en “Solo escanear”.` : "Ese código no está en tu catálogo.", "error");
+            if (campo) { campo.value = ""; rm.consulta = ""; pintarGrid(); campo.focus(); }
+            return;
+        }
 
         // Llegada sin factura: un codigo que no esta en el catalogo se da de alta ahi mismo, sin salir de Recibir.
         if (pideCosto() && /^\d{6,}$/.test(codigo) && typeof window.rmAltaAbrir === "function") {
@@ -1130,8 +1217,9 @@
     window.rmSalirFactura = async function () {
         if (!rm.factura) return;
         if (lineas().length && !(await confirmarPOS(esDePedido() ? "Lo que anotaste de este pedido se descarta. ¿Salir?" : "Lo que anotaste de esta factura se descarta. ¿Salir?", "Salir", "alerta"))) return;
-        if (esDePedido() && typeof mostrarPedidosHechos === "function") { await mostrarPedidosHechos(); return; }
-        Object.assign(rm, rm.respaldo, { factura: null, respaldo: null, cantidades: new Map(), caducidades: new Map(), consulta: "" });
+        if (!facil() && esDePedido() && typeof mostrarPedidosHechos === "function") { await mostrarPedidosHechos(); return; }
+        Object.assign(rm, rm.respaldo, { factura: null, respaldo: null, cantidades: new Map(), caducidades: new Map(), consulta: "", ultimo: null });
+        if (facil()) rm.paso = "elegir";
         pintar();
     };
 
