@@ -137,7 +137,7 @@
     async function completarFotos(contenedor, lista) {
         let pendientes = lista.filter(p => !p.imagenUrl && p.codigo && !fotoGuardada(p.codigo));
         const poner = (p, url) => {
-            const mini = url && contenedor.querySelector(`[data-id="${p.id}"] .ds-mini`);
+            const mini = url ? contenedor.querySelector(`[data-id="${p.id}"] .ds-mini`) : null; // sin foto, url es ""
             const ya = mini?.querySelector("img");
             // Si ya se ve esa misma foto no se vuelve a pintar (evita el parpadeo)
             if (mini && !(ya && sinToken(ya.getAttribute("src")) === sinToken(url))) mini.innerHTML = fotoHtml(url, p.nombre);

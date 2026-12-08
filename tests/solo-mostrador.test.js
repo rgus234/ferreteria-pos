@@ -200,7 +200,7 @@ test("Vender en Market (vendedor_market): nace apagada, el menu se recorta a sus
 
     assert.match(leer("public/css/components/en-linea-oculto.css"), /body:not\(\.vendedor-market\) \[data-en-linea-oculto\]/);
     assert.match(leer("public/js/solo-mostrador.js"), /pintarVendedor/);
-    assert.match(leer("funciones-beta-server.js"), /SOLO_EXPLICITAS = \["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias"]/);
+    assert.match(leer("funciones-beta-server.js"), /SOLO_EXPLICITAS = \["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias", "recibir_facil"]/);
 });
 
 test("el asistente corto tambien se usa para Vender en Market, con su propio final que manda a los pasos del Inicio", () => {
@@ -220,7 +220,7 @@ test("Mi mercancia (computadora y celular): se puede poner una foto propia, que 
         assert.match(js, /subirFotoDeFicha\(codigoFinal, creado && creado\.productoId\)/);
         assert.ok(js.includes("no se pudo subir la foto"), "si la foto falla, el producto ya quedo guardado y se avisa");
     }
-    assert.match(leer("public/dueno-sw.js"), /nexo-dueno-shell-v196/);
+    assert.match(leer("public/dueno-sw.js"), /nexo-dueno-shell-v197/);
 });
 
 test("la foto propia llega al producto: se sube con su codigo y el producto la trae", async () => {
