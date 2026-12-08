@@ -291,7 +291,7 @@
             cuerpo = `${volver}<h2>¿Cuál pedido llegó?</h2>${!rm.pedidosAbiertos ? `<p class="rf-sub">Buscando tus pedidos…</p>` : n ? `<div class="rf-pedidos">${filas}</div>`
                 : `<p class="rf-sub">Todavía no tienes pedidos guardados. Cuando armes uno aquí, al llegar la mercancía solo lo escaneas contra él.</p><button type="button" class="rm-btn principal" onclick="mostrarCrearPedido()">Armar un pedido</button>`}`;
         } else {
-            cuerpo = `<h2>¿Cómo te llegó la mercancía?</h2><div class="rf-opciones">${OPCIONES_LLEGADA.map(([clave, titulo, texto, dibujo]) => `<button type="button" class="rf-opcion" onclick="rmPaso('${clave}')">
+            cuerpo = `<span class="rf-eyebrow">Paso 1</span><h2>¿Cómo te llegó la mercancía?</h2><div class="rf-opciones">${OPCIONES_LLEGADA.map(([clave, titulo, texto, dibujo]) => `<button type="button" class="rf-opcion" onclick="rmPaso('${clave}')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dibujo}</svg>
                 <b>${titulo}</b><small>${texto}${clave === "pedido" && n ? ` · ${n} por llegar` : ""}</small></button>`).join("")}</div>
                 <button type="button" class="rm-enlace" onclick="rmHistorial()">Ver lo que ya recibí</button>`;
@@ -304,6 +304,9 @@
     window.rmPaso = function (paso) {
         if (!rm) return;
         rm.paso = paso === "escanear" ? "" : paso;
+        rm.porMarca = false;
+        rm.editando = null;
+        rm.consulta = "";
         rm.verFacturas = rm.paso === "factura";
         pintar();
         if (rm.paso === "factura") cargarCorreo();
@@ -321,31 +324,127 @@
         rm.todos.forEach(p => { const e = estadoDe(rm.cantidades.get(Number(p.id)) || 0, p.esperado); cuenta[e === "pendiente" ? "falta" : e]++; });
         const filas = lista.map(p => {
             const id = Number(p.id), n = rm.cantidades.get(id) || 0, e = estadoDe(n, p.esperado);
-            const texto = e === "completo" ? "Completo" : e === "sobra" ? `Sobra ${numero(n - p.esperado)}` : e === "falta" ? `Falta ${numero(p.esperado - n)}` : "Sin escanear";
+            const detalle = e === "completo" ? "" : e === "sobra" ? ` · sobra ${numero(n - p.esperado)}` : e === "falta" ? ` · falta ${numero(p.esperado - n)}` : " · sin escanear";
+            const abierta = rm.editando === id;
             return `<div class="rf-fila rf-${e}${rm.ultimo && rm.ultimo.id === id ? " rf-ultima" : ""}" data-id="${id}">
-                <div class="rf-nombre"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "")}${p.nuevoProducto ? " · Nuevo" : ""}</small></div>
-                <span class="rf-estado">${texto}</span>
-                <div class="rf-cantidad"><button type="button" onclick="rmSumar(${id}, -1)" aria-label="Quitar uno">−</button><input type="number" min="0" step="any" value="${n || ""}" placeholder="0" aria-label="Llegaron" onchange="rmEscribir(${id}, this.value)"><span>de ${numero(p.esperado)}</span><button type="button" onclick="rmSumar(${id}, 1)" aria-label="Agregar uno">+</button></div>
+                <button type="button" class="rf-renglon" onclick="rmCorregir(${id})" aria-expanded="${abierta}" title="Corregir la cantidad"><span class="rf-nombre">${esc(p.nombre)}${p.nuevoProducto ? " <small>Nuevo</small>" : ""}</span><span class="rf-estado">${e === "completo" ? "✓ " : ""}${numero(n)} de ${numero(p.esperado)}${detalle}</span></button>
+                ${abierta ? `<div class="rf-cantidad"><small>${esc(p.codigo || "")}</small><span>Llegaron</span><button type="button" onclick="rmSumar(${id}, -1)" aria-label="Quitar uno">−</button><input type="number" min="0" step="any" value="${n || ""}" placeholder="0" aria-label="Llegaron" onchange="rmEscribir(${id}, this.value)"><button type="button" onclick="rmSumar(${id}, 1)" aria-label="Agregar uno">+</button></div>` : ""}
             </div>`;
         }).join("");
 
         return `<div class="rf-contadores"><span class="rf-completo">${cuenta.completo} completo${cuenta.completo === 1 ? "" : "s"}</span><span class="rf-falta">${cuenta.falta} con faltante</span><span class="rf-sobra">${cuenta.sobra} de más</span></div>${filas || '<p class="rm-nota">No encontré nada con eso.</p>'}`;
     }
 
+    window.rmCorregir = function (id) {
+        if (!rm) return;
+        rm.editando = rm.editando === id ? null : id;
+        pintarGrid();
+    };
+
+    // Paso 2: una sola columna con el campo de la pistola, la lista y el boton de guardar.
+    function pintarListaFacil(pantalla) {
+        pantalla.innerHTML = `<div class="rm-shell rf-paso rf-lista">
+            <button type="button" class="rm-enlace rf-volver" onclick="rmSalirFactura()">← Cambiar cómo llegó</button>
+            <span class="rf-eyebrow">Paso 2 · ${esDePedido() ? "Pedido" : "Factura"} de ${esc(rm.factura.proveedor)}</span>
+            <h2>Escanea lo que llegó</h2>
+            <input id="rmBuscar" class="rm-escaner rf-campo" type="search" autocomplete="off" placeholder="Pasa el código con la pistola" aria-label="Código o nombre del producto" oninput="rmBuscar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();rmEscanear(this.value)}" value="${esc(rm.consulta)}">
+            <div id="rmGrid" class="rf-filas"></div>
+            <div id="rmResumen" class="rf-pie"></div>
+        </div>`;
+        pintarGrid();
+        pintarResumen();
+        document.getElementById("rmBuscar")?.focus();
+        entrar();
+    }
+
+    // El pie del paso 2: solo lo necesario para guardar.
+    function pintarPieFacil(r) {
+        const ls = lineas();
+        const sinDecidir = rm.factura.porDecidir;
+        r.innerHTML = `${!rm.factura.esPedido ? comparacionHtml() : ""}
+            ${sinDecidir ? `<p class="rm-alerta">${sinDecidir} concepto${sinDecidir === 1 ? "" : "s"} por decidir (producto nuevo o sin emparejar). Resuélvelos en <button type="button" class="rm-enlace" onclick="rmIrADecidir()">Recepción inteligente</button> antes de confirmar.</p>` : ""}
+            <div class="rm-lineas">${ls.map(l => `<div class="rm-linea"><div class="rm-linea-datos"><span>${esc(l.p.nombre)}</span>${fechaLineaHtml(l)}</div></div>`).join("")}</div>
+            ${pagoRepartidorHtml()}
+            <div class="rf-acciones"><button type="button" class="rm-enlace" onclick="rmTodoFactura()">Llegó todo</button><button type="button" class="rm-enlace" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()">Usar mi celular como escáner</button>
+            <button type="button" class="rf-guardar" id="rmConfirmar" onclick="rmConfirmar()" ${ls.length && !rm.enviando ? "" : "disabled"}>${rm.enviando ? "Guardando…" : "Guardar lo que llegó"}</button></div>`;
+    }
+
+    // "Solo escanear" con el mismo diseño. La pantalla por marcas sigue a un toque (rm.porMarca).
+    const escaneoFacil = () => facil() && !rm.factura && !rm.paso && !rm.porMarca;
+
+    function escaneoFacilHtml() {
+        const q = plano(rm.consulta).trim();
+
+        if (q) {
+            const palabras = q.split(/s+/).filter(Boolean);
+            const solo = q.replace(/[^a-z0-9]/g, "");
+            const hallados = rm.todos.filter(p => palabras.every(w => plano([p.nombre, p.marca].join(" ")).includes(w)) || (solo.length >= 3 && codigosDe(p).some(c => c.includes(solo))));
+            return hallados.slice(0, 30).map(p => `<div class="rf-fila"><button type="button" class="rf-renglon" onclick="rmAgregarFacil(${Number(p.id)})"><span class="rf-nombre">${esc(p.nombre)}</span><span class="rf-estado">+ Agregar</span></button></div>`).join("")
+                || '<p class="rm-nota">No encontré nada con eso.</p>';
+        }
+
+        return lineas().map(l => {
+            const abierta = rm.editando === l.id;
+            return `<div class="rf-fila rf-completo${rm.ultimo && rm.ultimo.id === l.id ? " rf-ultima" : ""}" data-id="${l.id}">
+                <button type="button" class="rf-renglon" onclick="rmCorregir(${l.id})" aria-expanded="${abierta}" title="Corregir"><span class="rf-nombre">${esc(l.p.nombre)}</span><span class="rf-estado">${numero(l.n)} pieza${l.n === 1 ? "" : "s"}</span></button>
+                ${abierta ? `<div class="rf-cantidad"><small>${esc(l.p.codigo || "")}</small>${fechaLineaHtml(l)}${costoLineaHtml(l)}<span>Llegaron</span><button type="button" onclick="rmSumar(${l.id}, -1)" aria-label="Quitar uno">−</button><input type="number" min="0" step="any" value="${l.n}" aria-label="Llegaron" onchange="rmEscribir(${l.id}, this.value)"><button type="button" onclick="rmSumar(${l.id}, 1)" aria-label="Agregar uno">+</button><button type="button" onclick="rmQuitar(${l.id})" aria-label="Borrar de la lista">✕</button></div>` : ""}
+            </div>`;
+        }).join("") || '<p class="rm-nota">Lo que vayas pasando aparece aquí.</p>';
+    }
+
+    window.rmAgregarFacil = function (id) {
+        rm.cantidades.set(id, (rm.cantidades.get(id) || 0) + 1);
+        rm.ultimo = { id };
+        rm.consulta = "";
+        const campo = document.getElementById("rmBuscar");
+        if (campo) { campo.value = ""; campo.focus(); }
+        pintarResumen();
+    };
+
+    window.rmPorMarca = function () {
+        rm.porMarca = true;
+        rm.consulta = "";
+        pintar();
+    };
+
+    function pintarEscaneoFacil(pantalla) {
+        pantalla.innerHTML = `<div class="rm-shell rf-paso rf-lista">
+            <button type="button" class="rm-enlace rf-volver" onclick="rmPaso('elegir')">← Cambiar cómo llegó</button>
+            <span class="rf-eyebrow">Paso 2 · Solo escanear</span>
+            <h2>Escanea lo que llegó</h2>
+            <input id="rmBuscar" class="rm-escaner rf-campo" type="search" autocomplete="off" placeholder="Pasa el código con la pistola" aria-label="Código o nombre del producto" oninput="rmBuscar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();rmEscanear(this.value)}" value="${esc(rm.consulta)}">
+            <div id="rmGrid" class="rf-filas"></div>
+            <div id="rmResumen" class="rf-pie"></div>
+        </div>`;
+        pintarResumen();
+        document.getElementById("rmBuscar")?.focus();
+        entrar();
+    }
+
+    function pintarPieEscaneo(r) {
+        const ls = lineas();
+        const elegido = document.getElementById("rmProveedor")?.value || "";
+        r.innerHTML = `${rm.proveedores.length ? `<label class="rf-proveedor">¿De qué proveedor viene? <select id="rmProveedor" onchange="rmProveedorCambio()"><option value="">Sin proveedor / no espero factura</option>${rm.proveedores.map(p => `<option value="${esc(p.nombre)}"${p.nombre === elegido ? " selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>` : ""}
+            ${pagoRepartidorHtml()}
+            <div class="rf-acciones"><button type="button" class="rm-enlace" onclick="rmPorMarca()">Elegir por marca</button><button type="button" class="rm-enlace" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()">Usar mi celular como escáner</button>${pideCosto() ? `<button type="button" class="rm-enlace" onclick="rmAltaDesdeRecibir()">Producto nuevo</button>` : ""}
+            <button type="button" class="rf-guardar" id="rmConfirmar" onclick="rmConfirmar()" ${ls.length && !rm.enviando ? "" : "disabled"}>${rm.enviando ? "Guardando…" : "Guardar lo que llegó"}</button></div>`;
+    }
+
     function pintar() {
         const pantalla = document.getElementById("pantallaRecibirMarca");
         if (!pantalla || !rm) return;
         if (rm.paso && !rm.factura) { pintarPaso(pantalla); return; }
-        const enLista = facil() && Boolean(rm.factura);
+        if (facil() && rm.factura) { pintarListaFacil(pantalla); return; }
+        if (escaneoFacil()) { pintarEscaneoFacil(pantalla); return; }
 
         pantalla.innerHTML = `<div class="rm-shell">
             <header class="rm-cab"><div><h2>${rm.modo === "sugerir" ? "Sugerir pedido" : (rm.modo === "pedido" ? "Crear pedido" : (rm.factura ? (esDePedido() ? "Recibir pedido #" + rm.factura.pedidoId : "Recibir con factura") : "Recibir mercancía"))}</h2><p>${rm.modo === "sugerir" ? "Elige la marca, pon cuánto quieres tener como mínimo y como máximo de cada producto, y Nexo te dice cuánto pedir." : rm.modo === "pedido" ? "Elige la marca y anota cuántas piezas quieres pedir de cada producto." : rm.factura ? (esDePedido() ? "Confirma lo que llegó de cada producto. Lo que pediste aparece como “Esperado”; lo que no llegue queda pendiente en el pedido." : "Confirma lo que llegó de cada producto. Lo que dice la factura aparece como “Esperado”.") : (esAbarrotes() ? "Elige la marca y anota cuántas piezas llegaron de cada producto. Si traes la factura, ábrela arriba y confirma contra lo esperado." : "Escanea cada producto con la pistola, o búscalo por nombre, código o marca. Cada escaneo suma 1.")}</p></div>
                 <div id="rmFacturas" class="rm-facturas"></div></header>
             ${facil() && !rm.factura ? `<button type="button" class="rm-enlace rf-volver" onclick="rmPaso('elegir')">← Cambiar cómo llegó</button>` : ""}
-            <div class="rm-dos${enLista ? " rm-facil" : ""}">
+            <div class="rm-dos">
                 <section class="rm-izq">
-                    <div class="rm-escaner-fila" ${rm.factura && !enLista ? "style=\"display:none\"" : ""}><label class="rm-buscador"><svg class="rm-lupa" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span id="rmAlcance" class="rm-alcance-caja"></span><input id="rmBuscar" class="rm-buscar rm-escaner" type="search" autocomplete="off" placeholder="${esAbarrotes() ? "Buscar producto, código o marca" : "Escanea o escribe producto, código o marca"}" oninput="rmBuscar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();rmEscanear(this.value)}" value="${esc(rm.consulta)}"></label>
-                    ${rm.factura && !enLista ? "" : `<button type="button" class="rm-btn rm-celular" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()" title="Usar el celular como escáner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Usar mi celular</span></button>`}</div>
+                    <div class="rm-escaner-fila" ${rm.factura ? "style=\"display:none\"" : ""}><label class="rm-buscador"><svg class="rm-lupa" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span id="rmAlcance" class="rm-alcance-caja"></span><input id="rmBuscar" class="rm-buscar rm-escaner" type="search" autocomplete="off" placeholder="${esAbarrotes() ? "Buscar producto, código o marca" : "Escanea o escribe producto, código o marca"}" oninput="rmBuscar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();rmEscanear(this.value)}" value="${esc(rm.consulta)}"></label>
+                    ${rm.factura ? "" : `<button type="button" class="rm-btn rm-celular" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()" title="Usar el celular como escáner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Usar mi celular</span></button>`}</div>
                     <div id="rmUltimo" class="rm-ultimo" aria-live="polite"></div>
                     <div id="rmTipos" class="rm-chips"></div>
                     <div id="rmLineas" class="rm-chips rm-lineas-chips"></div>
@@ -360,7 +459,7 @@
         pintarResumen();
         pintarUltimo();
         const campo = document.getElementById("rmBuscar");
-        if (campo && (!rm.factura || enLista)) campo.focus();
+        if (campo && !rm.factura) campo.focus();
         entrar();
     }
 
@@ -473,6 +572,7 @@
     function pintarGrid() {
         const g = document.getElementById("rmGrid");
         if (!g) return;
+        if (escaneoFacil()) { g.innerHTML = escaneoFacilHtml(); return; }
         const lista = productosVisibles();
         if (soloMarcas()) { g.innerHTML = ""; return; }
         if (facil() && rm.factura) { g.innerHTML = listaFacilHtml(lista); return; }
@@ -655,7 +755,8 @@
         const r = document.getElementById("rmResumen");
         if (!r || !rm) return;
         ajustarVista();
-        if (facil() && rm.factura) pintarGrid();
+        if (facil() && rm.factura) { pintarGrid(); pintarPieFacil(r); return; }
+        if (escaneoFacil()) { pintarGrid(); pintarPieEscaneo(r); return; }
         if (esPedido()) { pintarResumenPedido(r); return; }
         const ls = lineas();
         const piezas = ls.reduce((s, l) => s + l.n, 0);
