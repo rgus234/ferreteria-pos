@@ -80,7 +80,9 @@
 .eb-formatos button b{font-size:19px}
 .eb-formatos button span{font-size:14px;color:#475569;font-weight:500}
 .eb-lista button:hover,.eb-formatos button:hover{border-color:#1d4ed8;background:#eff6ff}
-.eb-cancelar{margin-top:14px;width:100%;padding:12px;border:0;border-radius:12px;background:#e2e8f0;color:#0f172a;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.eb-caja input+input{margin-top:10px}
+.eb-seguir{margin-top:12px;width:100%;padding:13px;border:0;border-radius:12px;background:#1d4ed8;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.eb-cancelar{margin-top:10px;width:100%;padding:12px;border:0;border-radius:12px;background:#e2e8f0;color:#0f172a;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .eb-error{color:#b91c1c;font-weight:600;margin-top:8px}`;
         document.head.appendChild(s);
     }
@@ -105,18 +107,75 @@
                 return productos.filter(p => { const base = plano(`${p.nombre} ${p.marca || ""}`); return tokens.every(t => base.includes(t)); }).slice(0, 6);
             };
 
+            const porKilo = p => /kilo|kg|granel/i.test(String(p.unidad_venta || ""));
+            const conMayusculas = t => String(t).trim().replace(/\s+/g, " ").replace(/(^| )(\p{L})/gu, (m, antes, letra) => antes + letra.toUpperCase());
+
+            // El producto de la etiqueta todavia no existe: se da de alta aqui mismo, con su precio por kilo.
+            const pantallaNuevo = nombre => {
+                caja.innerHTML = `<h3>Producto nuevo</h3>
+                    <p>Escribe cómo se llama y cuánto cuesta el kilo.</p>
+                    <input type="text" class="eb-nombre" autocomplete="off" placeholder="Nombre (ej. asadero)" aria-label="Nombre" value="${esc(nombre)}">
+                    <input type="text" class="eb-precio" inputmode="decimal" autocomplete="off" placeholder="Precio por kilo" aria-label="Precio por kilo">
+                    <div class="eb-error" hidden></div>
+                    <button type="button" class="eb-seguir">Guardar y continuar</button>
+                    <button type="button" class="eb-cancelar">Atrás</button>`;
+                const campoNombre = caja.querySelector(".eb-nombre"), campoPrecio = caja.querySelector(".eb-precio"), boton = caja.querySelector(".eb-seguir");
+                const fallo = texto => { const m = caja.querySelector(".eb-error"); m.textContent = texto; m.hidden = false; };
+                const crear = async () => {
+                    if (boton.disabled) return;
+                    const n = conMayusculas(campoNombre.value);
+                    const precio = Number(campoPrecio.value.replace(",", "."));
+                    if (!n) { fallo("Escribe cómo se llama."); campoNombre.focus(); return; }
+                    if (!(precio > 0)) { fallo("Escribe el precio por kilo."); campoPrecio.focus(); return; }
+                    boton.disabled = true;
+                    try {
+                        const r = await pedir("/agregar-producto", { method: "POST", body: JSON.stringify({ nombre: n, precio, precioPublico: precio, stock: 0, stockMinimo: 3, codigo: "", unidadVenta: "kilo" }) });
+                        if (!r || !r.productoId) throw new Error((r && r.error) || "No se pudo guardar el producto.");
+                        let codigo = (r.producto && r.producto.codigo) || "";
+                        if (!codigo) { try { const g = await pedir(`/productos/${r.productoId}/generar-codigo`, { method: "POST" }); codigo = (g && g.codigo) || ""; } catch (error) { /* se puede generar despues */ } }
+                        escogido = { id: r.productoId, nombre: n, precio, precio_publico: precio, unidad_venta: "kilo", codigo, stock: 0 };
+                        productos.push(escogido);
+                        pantallaFormato();
+                    } catch (error) {
+                        boton.disabled = false;
+                        fallo(error.message || "No se pudo guardar el producto.");
+                    }
+                };
+                boton.addEventListener("click", crear);
+                campoNombre.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); campoPrecio.focus(); } });
+                campoPrecio.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); crear(); } });
+                caja.querySelector(".eb-cancelar").addEventListener("click", pantallaProducto);
+                (nombre ? campoPrecio : campoNombre).focus();
+            };
+
             const pantallaProducto = () => {
                 caja.innerHTML = `<h3>Etiqueta de báscula nueva</h3>
                     <p>Todavía no conozco el código <b>${esc(lec.clave)}</b>. ¿Qué producto es? Solo te lo pregunto esta vez.</p>
                     <input type="text" autocomplete="off" placeholder="Escribe el nombre (ej. queso san lorenzo)" aria-label="Producto">
                     <div class="eb-lista"></div>
+                    <button type="button" class="eb-seguir">+ Es un producto nuevo</button>
                     <button type="button" class="eb-cancelar">Cancelar</button>`;
                 const campo = caja.querySelector("input");
                 const lista = caja.querySelector(".eb-lista");
-                campo.addEventListener("input", () => {
-                    const r = buscarProductos(campo.value);
+                const nuevo = caja.querySelector(".eb-seguir");
+                // Sin escribir nada ya salen los que se venden por kilo
+                const llenar = () => {
+                    const texto = campo.value.trim();
+                    const r = texto ? buscarProductos(texto) : productos.filter(porKilo).slice(0, 6);
                     lista.innerHTML = r.map(p => `<button type="button" data-id="${esc(p.id)}"><span>${esc(p.nombre)}</span><small>${dinero(precioDe(p))}</small></button>`).join("");
+                    nuevo.textContent = texto ? `+ Agregar “${conMayusculas(texto)}” como nuevo` : "+ Es un producto nuevo";
+                };
+                campo.addEventListener("input", llenar);
+                campo.addEventListener("keydown", e => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    const texto = campo.value.trim();
+                    if (!texto || /^\d{6,}$/.test(texto)) { campo.value = ""; llenar(); return; } // otro escaneo del lector
+                    const primero = lista.querySelector("button[data-id]");
+                    if (primero) primero.click(); else pantallaNuevo(conMayusculas(texto));
                 });
+                nuevo.addEventListener("click", () => pantallaNuevo(conMayusculas(campo.value)));
+                llenar();
                 lista.addEventListener("click", e => {
                     const b = e.target.closest("button[data-id]");
                     if (!b) return;

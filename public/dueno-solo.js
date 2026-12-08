@@ -760,6 +760,7 @@
         let formato = conocida && producto ? conocida.formato : "";
 
         if (!producto) {
+            detenerCamara();
             const r = await window.etiquetaBascula.preguntar({ lec, productos, precioDe, pedir: llamar });
             if (!r) return;
             producto = r.producto;
@@ -871,8 +872,41 @@
         window.scrollTo(0, 0);
     }
 
+    // Al leer un codigo se apaga la camara (para que no lea otra cosa mientras se llena) y al guardar vuelve a prenderse.
+    let desdeCamara = false;
+    let recienLeido = { codigo: "", hasta: 0 };
+
+    function leerEnMercancia(codigo) {
+        if (ficha) return;
+        // El producto recien guardado suele seguir frente a la camara: no se vuelve a abrir hasta que se retire
+        if (codigo === recienLeido.codigo && Date.now() < recienLeido.hasta) { recienLeido.hasta = Date.now() + 4000; return; }
+        recienLeido = { codigo, hasta: Date.now() + 4000 };
+        const entrada = el("dsEntrada");
+        if (entrada) entrada.value = "";
+        detenerCamara();
+        desdeCamara = true;
+        alEscanear(codigo);
+    }
+
+    // Cierra el formulario; si venia de la camara, regresa a escanear.
+    function seguirEscaneando() {
+        const seguir = desdeCamara;
+        desdeCamara = false;
+        if (!seguir || !el("dsCamara") || camara) return;
+        recienLeido.hasta = Date.now() + 4000;
+        el("dsPantalla").scrollTop = 0;
+        alternarCamara(leerEnMercancia);
+    }
+
+    const textoGuardar = () => {
+        const existe = ficha && ficha.tipo === "existe";
+        if (desdeCamara) return existe ? "Guardar y seguir escaneando" : "Agregar y seguir escaneando";
+        return existe ? "Guardar cambios" : "Agregar a mi mercancía";
+    };
+
     async function pintarMercancia() {
         ficha = null;
+        desdeCamara = false;
         if (!conLugares()) seccion = "";
         else if (seccion === "lugar" && !window.nexoLugares.actual()) seccion = "lugares";
         else if (!seccion) seccion = "lugares";
@@ -902,7 +936,7 @@
 
         const entrada = el("dsEntrada");
         if (entrada) {
-            enlazarCamara(codigo => { entrada.value = ""; alEscanear(codigo); });
+            enlazarCamara(leerEnMercancia);
             entrada.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = entrada.value; entrada.value = ""; alEscanear(t); } });
         }
         if (enLugar) window.nexoLugares.pintarOpciones(el("dsLugarOpciones"), { renombrado: () => abrirSeccion("lugar"), borrado: () => abrirSeccion("lugares") });
@@ -988,7 +1022,7 @@
             </div>
             ${esPropio ? `<label><span>Proveedor (si quieres)</span><input id="dsProveedor" autocomplete="off" placeholder="¿Quién te lo trae?"></label>` : ""}
             <p class="ds-error" id="dsError" role="alert" hidden></p>
-            <div class="ds-acciones"><button type="button" class="ds-primario" id="dsGuardar">${ficha.tipo === "existe" ? "Guardar cambios" : "Agregar a mi mercancía"}</button><button type="button" class="ds-secundario" id="dsCancelar">Cancelar</button></div>
+            <div class="ds-acciones"><button type="button" class="ds-primario" id="dsGuardar">${textoGuardar()}</button><button type="button" class="ds-secundario" id="dsCancelar">Cancelar</button></div>
         </div>`;
 
         if (p && conLugares() && el("dsEnLugares")) window.nexoLugares.pintarEnFicha(el("dsEnLugares"), p.id);
@@ -1195,7 +1229,7 @@
         if (!pareceCodigo) { sugerirPorNombre(valor); return; }
 
         const zona = el("dsFicha");
-        if (zona) zona.innerHTML = `<div class="ds-vacio"><h3>Buscando…</h3><p>${esc(valor)}</p></div>`;
+        if (zona) zona.innerHTML = `<div class="ds-vacio ds-buscando"><h3>Buscando…</h3><p>${esc(valor)}</p></div>`;
 
         let coincidencia = null;
         try {
@@ -1234,7 +1268,7 @@
         }));
     }
 
-    function cancelar() { ficha = null; mostrarError(""); pintarFicha(); }
+    function cancelar() { ficha = null; mostrarError(""); pintarFicha(); seguirEscaneando(); }
 
     // Foto propia del producto (la que ve el cliente en Market): misma ruta que el inventario del celular. Si falla, el producto ya quedo guardado.
     async function subirFotoDeFicha(codigo, productoId) {
@@ -1305,10 +1339,11 @@
             pintarContadores();
             pintarFicha();
             pintarLista();
+            seguirEscaneando();
         } catch (error) {
             mostrarError(error.message || "No se pudo guardar. Intenta otra vez.");
             const b2 = el("dsGuardar");
-            if (b2) { b2.disabled = false; b2.textContent = ficha && ficha.tipo === "existe" ? "Guardar cambios" : "Agregar a mi mercancía"; }
+            if (b2) { b2.disabled = false; b2.textContent = textoGuardar(); }
         } finally {
             guardando = false;
         }
