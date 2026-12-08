@@ -7128,6 +7128,9 @@ app.patch("/productos/:id/edicion-rapida", requerirAccesoNegocio, requerirPermis
 
         if (cuerpo.ubicacion !== undefined) poner("ubicacion = ?", String(cuerpo.ubicacion || "").trim().slice(0, 120));
 
+        // El grupo que se escoge en el celular (Nexo Mostrador); vacio no borra el que ya hubiera.
+        if (String(cuerpo.categoria || "").trim()) poner("categoria = ?", String(cuerpo.categoria).trim().slice(0, 120));
+
         // Como se compra y se vende (se completa al terminar la ficha de un producto recien creado). Solo si vienen en el cuerpo.
         if (cuerpo.unidadVenta !== undefined) {
             const unidad = String(cuerpo.unidadVenta || "pieza").toLowerCase();

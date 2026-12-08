@@ -930,6 +930,7 @@
                 <div class="ds-lista-cab"><h3>${enLugar ? "Aquí llevas" : "Lo que ya tienes"} <small id="dsTotal"></small></h3>
                     ${enLugar ? "" : `<input id="dsBuscar" type="search" autocomplete="off" placeholder="Buscar en mis productos" aria-label="Buscar en mis productos">
                     ${sinConteo() ? "" : `<div class="ds-filtros"><button type="button" data-f="todo">Todo</button><button type="button" data-f="acabando">Se está acabando</button></div>`}`}</div>
+                <div id="dsGrupos"></div>
                 <div id="dsFilas" class="ds-filas"></div>
             </section>
             ${enLugar ? `<button type="button" class="dlu-termine" id="dsTermine">Terminé este lugar</button>` : ""}`;
@@ -973,6 +974,56 @@
         pintarContadores();
         await cargarProductos();
         pintarContadores();
+    }
+
+    // Todo lo que ya tienen, ordenado solo: por grupo (abarrotes, bebidas, botanas...) y dentro, por marca.
+    let grupoSel = "";
+    let marcaSel = "";
+    const conGrupos = () => modo === "solo" && Boolean(window.gruposTienda);
+    const marcaDe = p => String(p.marca || "").trim();
+
+    function filtrarPorGrupo(base) {
+        if (!conGrupos()) return base;
+        if (grupoSel) base = base.filter(p => window.gruposTienda.grupoDe(p) === grupoSel);
+        if (marcaSel) base = base.filter(p => marcaDe(p).toLowerCase() === marcaSel);
+        return base;
+    }
+
+    function pintarGrupos() {
+        const zona = el("dsGrupos");
+        if (!zona) return;
+        if (!conGrupos() || !productos.length) { zona.innerHTML = ""; return; }
+
+        const cuantos = new Map();
+        productos.forEach(p => { const g = window.gruposTienda.grupoDe(p); cuantos.set(g, (cuantos.get(g) || 0) + 1); });
+        if (grupoSel && !cuantos.has(grupoSel)) grupoSel = "";
+
+        const marcas = new Map();
+        productos.filter(p => marcaDe(p) && (!grupoSel || window.gruposTienda.grupoDe(p) === grupoSel)).forEach(p => {
+            const llave = marcaDe(p).toLowerCase();
+            const m = marcas.get(llave) || { nombre: marcaDe(p), n: 0 };
+            m.n++;
+            marcas.set(llave, m);
+        });
+        if (marcaSel && !marcas.has(marcaSel)) marcaSel = "";
+        const porCuantos = [...marcas.entries()].sort((a, b) => b[1].n - a[1].n || a[1].nombre.localeCompare(b[1].nombre, "es"));
+
+        const chip = (tipo, valor, texto, n, activo) => `<button type="button" data-${tipo}="${esc(valor)}" class="${activo ? "activo" : ""}">${esc(texto)}${n ? ` <small>${n}</small>` : ""}</button>`;
+        const corridas = [...zona.querySelectorAll(".ds-chips")].map(c => c.scrollLeft);
+        zona.innerHTML = `<div class="ds-chips ds-chips-grupo">${chip("grupo", "", "Todo", 0, !grupoSel)}${window.gruposTienda.GRUPOS.filter(([k]) => cuantos.has(k)).map(([k, nombre]) => chip("grupo", k, nombre, cuantos.get(k), grupoSel === k)).join("")}</div>
+            ${porCuantos.length > 1 ? `<div class="ds-chips ds-chips-marca">${porCuantos.map(([k, m]) => chip("marca", k, m.nombre, m.n, marcaSel === k)).join("")}</div>` : ""}`;
+        zona.querySelectorAll(".ds-chips").forEach((c, i) => { c.scrollLeft = corridas[i] || 0; });
+
+        zona.querySelectorAll("[data-grupo]").forEach(b => b.addEventListener("click", () => { grupoSel = b.dataset.grupo; marcaSel = ""; pintarLista(); }));
+        zona.querySelectorAll("[data-marca]").forEach(b => b.addEventListener("click", () => { marcaSel = marcaSel === b.dataset.marca ? "" : b.dataset.marca; pintarLista(); }));
+    }
+
+    // En la ficha: el grupo que Nexo escogio, y se puede cambiar
+    function campoGrupo() {
+        if (!conGrupos()) return "";
+        const puesto = window.gruposTienda.claveDeCategoria(ficha.producto?.categoria);
+        const solo = window.gruposTienda.nombreDe(window.gruposTienda.adivinar({ nombre: ficha.nombre, marca: ficha.marca }));
+        return `<label><span>Grupo</span><select id="dsGrupo"><option value="">${ficha.nombre ? `Automático (${esc(solo)})` : "Automático"}</option>${window.gruposTienda.GRUPOS.map(([k, nombre]) => `<option value="${k}" ${k === puesto ? "selected" : ""}>${esc(nombre)}</option>`).join("")}</select></label>`;
     }
 
     function pintarFiltros() {
@@ -1020,6 +1071,7 @@
                 <label><span id="dsPrecioTitulo">${kg ? "Precio por kilo" : "Precio de venta"}</span><div class="ds-caja"><i>$</i><input id="dsPrecio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${precio === "" ? "" : esc(precio)}"></div></label>
                 <label id="dsStockCampo" ${kg || sinConteo() ? "hidden" : ""}><span>Cuántas tienes (opcional)</span><div class="ds-caja"><input id="dsStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>
             </div>
+            ${campoGrupo()}
             ${esPropio ? `<label><span>Proveedor (si quieres)</span><input id="dsProveedor" autocomplete="off" placeholder="¿Quién te lo trae?"></label>` : ""}
             <p class="ds-error" id="dsError" role="alert" hidden></p>
             <div class="ds-acciones"><button type="button" class="ds-primario" id="dsGuardar">${textoGuardar()}</button><button type="button" class="ds-secundario" id="dsCancelar">Cancelar</button></div>
@@ -1064,12 +1116,14 @@
         const enLugar = seccion === "lugar";
         let base = q ? productos.filter(p => plano(`${p.nombre} ${p.marca || ""} ${p.codigo || ""}`).includes(q)) : [...productos].sort((a, b) => Number(b.id) - Number(a.id));
         if (filtroAcabando) base = base.filter(seAcaba);
+        if (!enLugar) { pintarGrupos(); base = filtrarPorGrupo(base); }
+        const filtrado = Boolean(grupoSel || marcaSel);
         // En un lugar: solo lo de ahi, lo ultimo escaneado arriba
         if (enLugar) base = window.nexoLugares.productos().map(id => productos.find(p => Number(p.id) === id)).filter(Boolean);
-        const lista = base.slice(0, enLugar ? 300 : MAXIMO_FILAS);
+        const lista = base.slice(0, enLugar || filtrado ? 300 : MAXIMO_FILAS);
 
         const total = el("dsTotal");
-        if (total) total.textContent = enLugar ? `${base.length}` : q || filtroAcabando ? `${base.length} encontrados` : `${productos.length}`;
+        if (total) total.textContent = enLugar ? `${base.length}` : q || filtroAcabando || filtrado ? `${base.length} encontrados` : `${productos.length}`;
 
         if (!lista.length) { filas.innerHTML = `<p class="ds-sin">${enLugar ? "Aquí irán apareciendo los productos que escanees." : filtroAcabando ? "No se está acabando nada." : q ? "No encontré ese producto." : "Aquí irán apareciendo los productos que metas."}</p>`; return; }
 
@@ -1306,6 +1360,8 @@
                 const cambios = {};
                 if (nombre !== p.nombre) cambios.nombre = nombre;
                 if (Math.abs(precio - precioDe(p)) > 0.0001) cambios.precioPublico = precio;
+                const grupo = el("dsGrupo")?.value;
+                if (grupo && grupo !== window.gruposTienda.claveDeCategoria(p.categoria)) cambios.categoria = window.gruposTienda.categoriaDe(grupo);
                 if (Object.keys(cambios).length) await llamar(`/productos/${p.id}/edicion-rapida`, { method: "PATCH", body: JSON.stringify(cambios) });
                 if (ficha.fotoNueva) await subirFotoDeFicha(p.codigo, p.id);
                 if (stockTexto !== "" && Number(stockTexto) !== Number(p.stock || 0)) {
@@ -1315,6 +1371,8 @@
                 const cuerpo = { nombre, precio, precioPublico: precio, stock: stockTexto === "" ? 0 : Number(stockTexto), stockMinimo: 3, codigo: ficha.codigo || "", unidadVenta: kg ? "kilo" : "pieza" };
                 const proveedor = String(el("dsProveedor")?.value || "").trim();
                 if (proveedor) cuerpo.proveedor = proveedor;
+                const grupo = el("dsGrupo")?.value;
+                if (grupo) cuerpo.categoria = window.gruposTienda.categoriaDe(grupo);
                 if (ficha.marca) cuerpo.marca = ficha.marca;
                 if (ficha.catalogoMaestroId) cuerpo.catalogoMaestroId = ficha.catalogoMaestroId;
 

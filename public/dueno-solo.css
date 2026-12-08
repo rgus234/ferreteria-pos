@@ -128,6 +128,12 @@ html.dueno-solo .dueno-tabs { display: none !important; }
 .ds-filtros { display: flex; gap: 8px; }
 .ds-filtros button { border: 1px solid var(--line, #e6eaf1); border-radius: 999px; background: var(--surface, #fff); color: var(--muted, #66738a); font-size: 13px; font-weight: 700; padding: 6px 14px; }
 .ds-filtros button.activo { background: var(--brand, #2563ff); border-color: var(--brand, #2563ff); color: #fff; }
+.ds-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ds-chips::-webkit-scrollbar { display: none; }
+.ds-chips button { flex: 0 0 auto; min-height: 0; border: 1px solid var(--line, #e6eaf1); border-radius: 999px; background: var(--surface, #fff); color: var(--text, #0f172a); font-size: 14px; font-weight: 700; padding: 8px 14px; white-space: nowrap; }
+.ds-chips button small { opacity: .6; font-weight: 700; }
+.ds-chips-marca button { font-size: 13px; padding: 6px 12px; color: var(--muted, #66738a); }
+.ds-chips button.activo { background: var(--brand, #2563ff); border-color: var(--brand, #2563ff); color: #fff; }
 .ds-filas { display: grid; gap: 8px; }
 .ds-fila { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; border: 1px solid var(--line, #e6eaf1); border-radius: 16px; background: var(--surface, #fff); color: var(--text, #0f172a); cursor: pointer; }
 .ds-fila-info { display: grid; min-width: 0; }
