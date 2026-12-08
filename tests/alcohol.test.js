@@ -22,6 +22,8 @@ before(async () => {
     await iniciarServidorPrueba();
     a = await crearNegocioPrueba("alcohol-a");
     b = await crearNegocioPrueba("alcohol-b");
+    // Las ferreterias reciben todo solas; aqui se prueba un negocio que si tiene que encenderlo
+    await pool.query("UPDATE public.negocios SET giro = 'abarrotes' WHERE id = ANY($1)", [[a.negocioId, b.negocioId]]);
     await pool.query(`INSERT INTO public.empleados (negocio_id, nombre, rol, pin_hash) VALUES ($1, 'Admin de prueba', 'Administrador', $2)`, [a.negocioId, hashPassword(PIN_ADMIN)]);
     cerveza = await crearProductoPrueba(a.negocioId, { nombre: "Cerveza Victoria 355 ml", precio: 22, stock: 50 });
     galletas = await crearProductoPrueba(a.negocioId, { nombre: "Galletas Marias", precio: 15, stock: 50 });

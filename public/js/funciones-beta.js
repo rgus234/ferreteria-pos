@@ -50,11 +50,14 @@
     }
     window.funcionBeta = clave => funciones[clave] === true && (!SOLO_ABARROTES.includes(clave) || esAbarrotes());
     window.recargarFuncionesBeta = () => cargar();
+    let sinInterruptores = false; // ferreterias: todo aparece solo, sin la pantalla de Funciones nuevas
+    window.funcionesSinInterruptor = () => sinInterruptores;
 
     function aplicar() {
         document.querySelectorAll("[data-beta]").forEach(el => { el.hidden = !String(el.dataset.beta).split(",").some(k => window.funcionBeta(k.trim())); });
         document.querySelectorAll("[data-beta-no]").forEach(el => { el.hidden = window.funcionBeta(el.dataset.betaNo); });
         document.querySelectorAll("[data-beta-texto]").forEach(el => { const [clave, texto] = String(el.dataset.betaTexto).split("|"); if (!el.dataset.textoOriginal) el.dataset.textoOriginal = el.textContent.trim(); el.textContent = window.funcionBeta(clave) ? texto : el.dataset.textoOriginal; });
+        document.querySelectorAll('[data-shell-module="funciones-beta"]').forEach(el => { el.hidden = sinInterruptores; });
         document.documentElement.classList.toggle("diseno-nuevo", window.funcionBeta("diseno_nuevo"));
 
         document.dispatchEvent(new CustomEvent("nexo-funciones-beta", { detail: { ...funciones } }));
@@ -68,6 +71,7 @@
             if (!datos.ok) return false;
             funciones = datos.funciones || {};
             nombres = datos.nombres || {};
+            sinInterruptores = datos.sinInterruptores === true;
             cargada = true;
             aplicar();
             return true;

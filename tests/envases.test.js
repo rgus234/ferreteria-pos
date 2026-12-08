@@ -18,6 +18,8 @@ before(async () => {
     await iniciarServidorPrueba();
     a = await crearNegocioPrueba("envases-a");
     b = await crearNegocioPrueba("envases-b");
+    // Las ferreterias reciben todo solas; aqui se prueba un negocio que si tiene que encenderlo
+    await pool.query("UPDATE public.negocios SET giro = 'abarrotes' WHERE id = ANY($1)", [[a.negocioId, b.negocioId]]);
     cerveza = await crearProductoPrueba(a.negocioId, { nombre: "Cerveza Victoria 355 ml", precio: 22 });
 });
 

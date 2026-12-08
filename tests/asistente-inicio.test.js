@@ -34,6 +34,8 @@ async function guardar(cuerpo, extra) {
 before(async () => {
     await iniciarServidorPrueba();
     negocio = await crearNegocioPrueba("asistente-inicio");
+    // Las ferreterias reciben todo solas; aqui se prueba un negocio que si tiene que encenderlo
+    await pool.query("UPDATE public.negocios SET giro = 'abarrotes' WHERE id = ANY($1)", [[negocio.negocioId]]);
     await pool.query(`UPDATE public.negocios SET correo = $2, correo_verificado = true, telefono = '4425550100' WHERE id = $1`, [negocio.negocioId, `test-auto-asistente-${Date.now()}@example.com`]);
 
     const empleado = await pool.query(

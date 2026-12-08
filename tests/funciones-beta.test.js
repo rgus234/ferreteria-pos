@@ -12,6 +12,8 @@ before(async () => {
     await iniciarServidorPrueba();
     a = await crearNegocioPrueba("beta-a");
     b = await crearNegocioPrueba("beta-b");
+    // Las ferreterias reciben todo solas; aqui se prueba un negocio que si tiene que encenderlo
+    await pool.query("UPDATE public.negocios SET giro = 'abarrotes' WHERE id = ANY($1)", [[a.negocioId, b.negocioId]]);
 });
 
 after(async () => {
@@ -19,6 +21,20 @@ after(async () => {
     if (b) await borrarNegocioPrueba(b.negocioId);
     await detenerServidorPrueba();
     await pool.end();
+});
+
+test("una ferreteria recibe todo lo nuevo sin interruptores; Recargas se queda apagada", async () => {
+    const c = await crearNegocioPrueba("beta-ferre");
+
+    try {
+        const r = await (await fetch(`${BASE_URL}/funciones-beta`, { headers: headers(c) })).json();
+        assert.equal(r.sinInterruptores, true);
+        assert.equal(r.funciones.recibir_facil, true);
+        assert.equal(r.funciones.mapa_tienda, true);
+        ["recargas", "solo_mostrador", "vendedor_market", "autofactura"].forEach(k => assert.equal(r.funciones[k], false, k));
+    } finally {
+        await borrarNegocioPrueba(c.negocioId);
+    }
 });
 
 test("todo nace apagado", async () => {

@@ -116,7 +116,7 @@
                 ] },
                 { titulo: "Más herramientas", tam: "c", plegable: true, cards: [
                     { modulo: "practica", icono: "sparkle", titulo: "Practicar con Nexo", texto: "Aprende cobrando con productos de ejemplo" },
-                    { modulo: "funciones-beta", icono: "zap", titulo: "Funciones nuevas", texto: "Pruébalas antes que nadie" }
+                    { modulo: "funciones-beta", icono: "zap", titulo: "Funciones nuevas", texto: "Pruébalas antes que nadie", ocultaSi: () => Boolean(window.funcionesSinInterruptor?.()) }
                 ] }
             ]
         }

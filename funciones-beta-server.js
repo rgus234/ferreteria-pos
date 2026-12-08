@@ -66,6 +66,11 @@ async function asegurarColumna(pool) {
 // Estas NO se encienden solas con "_todas": cambian lo que imprime el ticket y lo que ve el cliente, asi que el negocio las prende a proposito.
 const SOLO_EXPLICITAS = ["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias", "recibir_facil"]; // solo_mostrador recorta el menu: JAMAS se enciende solo
 
+// Ferreterias (decision del dueño del producto, 2026-12-08): sin interruptores, todo lo nuevo aparece solo.
+// Recargas se queda como estaba (sigue en demostracion); solo_mostrador, vendedor_market y autofactura nunca se encienden solas.
+const DE_FERRETERIA = { _todas: true, recibir_facil: true, recargas: false };
+const esFerreteria = giro => /^ferreter/i.test(String(giro || "").trim());
+
 function limpiar(valor) {
     const salida = {};
     const todas = Boolean(valor && valor._todas === true);
@@ -79,9 +84,17 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
     app.get("/funciones-beta", requerirAccesoNegocio, async (req, res) => {
         try {
             await asegurarColumna(pool);
-            const fila = (await pool.query(`SELECT funciones_beta FROM public.negocios WHERE id = $1`, [negocioId(req)])).rows[0];
+            const fila = (await pool.query(`SELECT funciones_beta, giro FROM public.negocios WHERE id = $1`, [negocioId(req)])).rows[0];
+            let valor = fila?.funciones_beta;
+            // Nexo Mostrador y Vender en Market tienen su propio menu corto: a esos no se les prende nada.
+            const ferreteria = esFerreteria(fila?.giro) && !valor?.solo_mostrador && !valor?.vendedor_market;
 
-            res.json({ ok: true, funciones: limpiar(fila?.funciones_beta), nombres: FUNCIONES });
+            // Una ferreteria recien creada queda igual que las demas (se guarda para que el resto del servidor lea lo mismo).
+            if (ferreteria && valor?._todas !== true) {
+                valor = (await pool.query(`UPDATE public.negocios SET funciones_beta = $2::jsonb || COALESCE(funciones_beta, '{}'::jsonb) WHERE id = $1 RETURNING funciones_beta`, [negocioId(req), JSON.stringify(DE_FERRETERIA)])).rows[0]?.funciones_beta;
+            }
+
+            res.json({ ok: true, funciones: limpiar(valor), nombres: FUNCIONES, sinInterruptores: ferreteria });
         } catch (error) {
             // Sin la columna (o sin permiso de la base): todo apagado, nunca un error que estorbe al negocio.
             res.json({ ok: true, funciones: limpiar({}), nombres: FUNCIONES });
