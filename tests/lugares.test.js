@@ -61,7 +61,7 @@ test("se corrige el nombre; un empleado solo borra lugares vacios y el producto 
     // Empleado aprobado, con horario de todo el dia
     const { url } = await (await pedir("/equipo-invitacion", dueno, {})).json();
     const horario = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, { de: "00:00", a: "00:00" }]));
-    const token = (await (await fetch(`${BASE_URL}/unirse/solicitud`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invitacion: new URL(url).searchParams.get("i"), nombre: "Ana", pin: "4821", horario }) })).json()).token;
+    const token = (await (await fetch(`${BASE_URL}/unirse/solicitud`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invitacion: new URL(url).searchParams.get("i"), nombre: "Ana", pin: "4821", telefono: "4491234567", horario }) })).json()).token;
     const id = (await (await pedir("/equipo-miembros", dueno)).json()).miembros[0].id;
     await pedir(`/equipo-miembros/${id}`, dueno, { accion: "aprobar" });
     const empleado = (ruta, method) => fetch(`${BASE_URL}${ruta}`, { method, headers: { "x-equipo-token": token } });

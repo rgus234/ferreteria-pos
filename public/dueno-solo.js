@@ -858,7 +858,9 @@
     let seccion = "";
     let codigoPendiente = "";
 
-    const conLugares = () => modo === "solo" && Boolean(window.nexoLugares);
+    // Apagado: en La Rinconada no les sirvio (todo quedaba repartido). Los lugares guardados no se borran.
+    const USAR_LUGARES = false;
+    const conLugares = () => USAR_LUGARES && modo === "solo" && Boolean(window.nexoLugares);
 
     function abrirSeccion(nueva) {
         detenerCamara();
@@ -883,7 +885,7 @@
         const texto = enLugar ? "Escanea lo que hay aquí. Si Nexo ya lo conoce, solo pones el precio." : seccion === "todos" ? "Toca un producto para corregirlo." : "Escanea cada producto. Si Nexo ya lo conoce, solo pones el precio.";
         const escaner = seccion === "todos" ? "" : `${cajaEscaner("Escanea o escribe el nombre", "dsEntrada")}
             <div id="dsSugerencias" class="ds-sugerencias" hidden></div>
-            ${enLugar ? `<div class="ds-sin-codigo">
+            ${modo === "solo" ? `<div class="ds-sin-codigo">
                 <button type="button" id="dsNuevoPropio" class="ds-accion ds-accion-nuevo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><b>Producto sin código</b><small>Queso, a granel, lo que preparan</small></button>
                 <button type="button" id="dsEtiquetas" class="ds-accion"><i><svg viewBox="0 0 24 24"><path d="M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12"/></svg></i><b>Imprimir códigos</b><small>Para la báscula</small></button></div>` : ""}`;
 
@@ -989,7 +991,7 @@
             <div class="ds-acciones"><button type="button" class="ds-primario" id="dsGuardar">${ficha.tipo === "existe" ? "Guardar cambios" : "Agregar a mi mercancía"}</button><button type="button" class="ds-secundario" id="dsCancelar">Cancelar</button></div>
         </div>`;
 
-        if (p && el("dsEnLugares")) window.nexoLugares?.pintarEnFicha(el("dsEnLugares"), p.id);
+        if (p && conLugares() && el("dsEnLugares")) window.nexoLugares.pintarEnFicha(el("dsEnLugares"), p.id);
         el("dsGuardar").addEventListener("click", guardar);
         el("dsCancelar").addEventListener("click", cancelar);
         zona.querySelectorAll("[data-unidad]").forEach(b => b.addEventListener("click", () => {
