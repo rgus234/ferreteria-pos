@@ -105,7 +105,7 @@ test("pantallas: Recibir mercancia y el conteo de la factura hablan de abarrotes
 
     // Conteo de la factura
     assert.match(ri, /Contar lo que llegó/);
-    assert.match(ri, /riEsAbarrotes\(\) \? "✍️ Contar lo que llegó" : "📷 Escanear lo que llegó"/, "ferreteria conserva Escanear");
+    assert.match(ri, /riEsAbarrotes\(\) \? "Contar lo que llegó" : "Escanear lo que llegó"/, "ferreteria conserva Escanear");
     assert.match(ri, /riEscCaducidad\(/);
     assert.match(ri, /riPagoRepartidorHtml\(\)/);
     assert.match(ri, /\.\.\.\(riExtraConfirmacion && riExtraConfirmacion\.pago \? \{ pago: riExtraConfirmacion\.pago \} : \{\}\)/, "el pago viaja al confirmar");

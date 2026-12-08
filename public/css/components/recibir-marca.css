@@ -431,3 +431,16 @@ body.oscuro #pantallaRecibirMarca .rf-paso .rm-enlace { color: #8cbcf5; }
 #pantallaRecibirMarca .rf-proveedor select { margin: 0; max-width: 320px; }
 #pantallaRecibirMarca .rf-acciones .rm-enlace:nth-child(2) { margin-right: 0; }
 #pantallaRecibirMarca .rf-acciones .rf-guardar { margin-left: auto; }
+#pantallaRecibirMarca .rf-facturas .rm-btn.principal { background: #1a1a1a !important; border: 1px solid #1a1a1a !important; box-shadow: none !important; color: #fff !important; font-weight: 600; }
+body.oscuro #pantallaRecibirMarca .rf-facturas .rm-btn.principal { background: #eef2f8 !important; border-color: #eef2f8 !important; color: #111a2a !important; }
+#pantallaRecibirMarca .rf-facturas .rm-btn { box-shadow: none !important; font-weight: 500; }
+/* Pedido por proveedor: tarjetas blancas y sencillas */
+#pantallaRecibirMarca .rm-marca.rm-prov { background: #fff !important; border: 1px solid #d6d6d6 !important; box-shadow: none !important; color: #1a1a1a !important; }
+#pantallaRecibirMarca .rm-marca.rm-prov b { color: #1a1a1a !important; font-weight: 600; }
+#pantallaRecibirMarca .rm-marca.rm-prov small { color: #6b6b6b !important; font-weight: 400; }
+#pantallaRecibirMarca .rm-marca.rm-prov:hover, #pantallaRecibirMarca .rm-marca.rm-prov.activa { border-color: #1d5fae !important; }
+#pantallaRecibirMarca .rm-marca.rm-prov.activa { box-shadow: inset 0 0 0 1px #1d5fae !important; }
+#pantallaRecibirMarca .rm-marca.rm-prov.rm-mas { border-style: dashed !important; }
+body.oscuro #pantallaRecibirMarca .rm-marca.rm-prov { background: #1a2538 !important; border-color: #33415a !important; }
+body.oscuro #pantallaRecibirMarca .rm-marca.rm-prov b { color: #eef2f8 !important; }
+body.oscuro #pantallaRecibirMarca .rm-marca.rm-prov small { color: #9aa7bd !important; }

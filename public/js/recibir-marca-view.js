@@ -53,6 +53,23 @@
 
     // ---------- marcas ----------
 
+    // Ferreteria al hacer un pedido: las tarjetas son tus proveedores (a ellos les pides), no las marcas.
+    async function gruposPorProveedor(productos) {
+        let registrados = [];
+        try { registrados = (await llamar("/proveedores")).datos.proveedores || []; } catch (error) { /* se usan los nombres de los productos */ }
+        const nombres = new Map(registrados.filter(x => x.activo !== false).map(x => [plano(x.nombre).trim(), String(x.nombre).trim()]));
+        const porLlave = new Map();
+
+        productos.forEach(p => {
+            const texto = String(p.proveedor || "").trim().replace(/\s+/g, " ");
+            const llave = plano(texto);
+            if (!porLlave.has(llave)) porLlave.set(llave, { marca: nombres.get(llave) || texto || "Sin proveedor", color: "", dir: null, productos: [] });
+            porLlave.get(llave).productos.push(p);
+        });
+
+        return [...porLlave.entries()].sort((a, b) => (!a[0] ? 1 : !b[0] ? -1 : b[1].productos.length - a[1].productos.length)).map(([, g]) => g);
+    }
+
     async function armarGrupos(productos) {
         const porId = new Map(productos.map(p => [Number(p.id), p]));
         const usados = new Set();
@@ -91,7 +108,7 @@
     }
 
     function tiposActivos() {
-        if (!rm || rm.factura) return [];
+        if (!rm || rm.factura || rm.porProveedor) return [];
         const cuenta = new Map();
         rm.grupos.forEach(g => { const t = tipoDeGrupo(g); cuenta.set(t, (cuenta.get(t) || 0) + 1); });
         const conocidos = ORDEN_TIPOS.filter(x => cuenta.has(x) && x !== "Otras");
@@ -202,7 +219,7 @@
         const pantalla = document.getElementById("pantallaRecibirMarca");
         if (!pantalla) return;
         pantalla.style.display = "block";
-        if (typeof actualizarTopbarContexto === "function") (modo !== "recibir" ? actualizarTopbarContexto(modo === "sugerir" ? "Sugerir pedido" : "Crear pedido", modo === "sugerir" ? "Pon mínimo y máximo y Nexo calcula lo que falta" : "Elige la marca y anota lo que quieres pedir", "pedidos-unico") : actualizarTopbarContexto(esAbarrotes() || funcionBeta("recepcion_unica") ? "Recibir mercancía" : "Recibir por marca", esAbarrotes() ? "Elige la marca y anota lo que llegó" : (funcionBeta("recepcion_unica") ? "Escanea lo que llegó, con factura o sin ella" : "Anota lo que llegó por marca o con la factura"), "recibir-marca"));
+        if (typeof actualizarTopbarContexto === "function") (modo !== "recibir" ? actualizarTopbarContexto(modo === "sugerir" ? "Sugerir pedido" : "Crear pedido", modo === "sugerir" ? "Pon mínimo y máximo y Nexo calcula lo que falta" : (esAbarrotes() ? "Elige la marca" : "Elige el proveedor") + " y anota lo que quieres pedir", "pedidos-unico") : actualizarTopbarContexto(esAbarrotes() || funcionBeta("recepcion_unica") ? "Recibir mercancía" : "Recibir por marca", esAbarrotes() ? "Elige la marca y anota lo que llegó" : (funcionBeta("recepcion_unica") ? "Escanea lo que llegó, con factura o sin ella" : "Anota lo que llegó por marca o con la factura"), "recibir-marca"));
         pantalla.innerHTML = `<div class="rm-shell"><p class="rm-nota">Cargando tu catálogo…</p></div>`;
 
         if (!Array.isArray(todosProductos) || !todosProductos.length) { try { await cargarProductos(); } catch (error) { /* se avisa abajo */ } }
@@ -210,8 +227,8 @@
 
         if (!productos.length) { pantalla.innerHTML = `<div class="rm-shell"><p class="rm-nota">Todavía no hay productos en tu catálogo.</p></div>`; return; }
 
-        const grupos = await armarGrupos(productos);
-        rm = { modo, tocados: new Set(), comp: {}, productos, grupos, todos: productos, indice: new Map(productos.map(p => [Number(p.id), p])), marca: esAbarrotes() || grupos.length > MUCHAS_MARCAS ? "" : (grupos[0]?.marca || ""), linea: "", verTodasMarcas: false, verFacturas: false, busFactura: "", ultimo: null, tipo: "", consulta: "", cantidades: new Map(), caducidades: new Map(), pago: { activo: false, monto: "", metodo: "efectivo_caja", por: "", nota: "", vencimiento: "", vencimientoManual: false }, proveedores: [], facturas: [], factura: null, respaldo: null, enviando: false, llave: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "rm-" + Date.now() + "-" + Math.random().toString(16).slice(2) };
+        const grupos = await (modo !== "recibir" && !esAbarrotes() ? gruposPorProveedor(productos) : armarGrupos(productos));
+        rm = { modo, porProveedor: modo !== "recibir" && !esAbarrotes(), tocados: new Set(), comp: {}, productos, grupos, todos: productos, indice: new Map(productos.map(p => [Number(p.id), p])), marca: esAbarrotes() || grupos.length > MUCHAS_MARCAS ? "" : (grupos[0]?.marca || ""), linea: "", verTodasMarcas: false, verFacturas: false, busFactura: "", ultimo: null, tipo: "", consulta: "", cantidades: new Map(), caducidades: new Map(), pago: { activo: false, monto: "", metodo: "efectivo_caja", por: "", nota: "", vencimiento: "", vencimientoManual: false }, proveedores: [], facturas: [], factura: null, respaldo: null, enviando: false, llave: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "rm-" + Date.now() + "-" + Math.random().toString(16).slice(2) };
         if (modo === "sugerir") await cargarComprometido();
         const pedidoPorRecibir = Number(window.__rmPedidoId) || 0;
         window.__rmPedidoId = null;
@@ -438,7 +455,7 @@
         if (escaneoFacil()) { pintarEscaneoFacil(pantalla); return; }
 
         pantalla.innerHTML = `<div class="rm-shell">
-            <header class="rm-cab"><div><h2>${rm.modo === "sugerir" ? "Sugerir pedido" : (rm.modo === "pedido" ? "Crear pedido" : (rm.factura ? (esDePedido() ? "Recibir pedido #" + rm.factura.pedidoId : "Recibir con factura") : "Recibir mercancía"))}</h2><p>${rm.modo === "sugerir" ? "Elige la marca, pon cuánto quieres tener como mínimo y como máximo de cada producto, y Nexo te dice cuánto pedir." : rm.modo === "pedido" ? "Elige la marca y anota cuántas piezas quieres pedir de cada producto." : rm.factura ? (esDePedido() ? "Confirma lo que llegó de cada producto. Lo que pediste aparece como “Esperado”; lo que no llegue queda pendiente en el pedido." : "Confirma lo que llegó de cada producto. Lo que dice la factura aparece como “Esperado”.") : (esAbarrotes() ? "Elige la marca y anota cuántas piezas llegaron de cada producto. Si traes la factura, ábrela arriba y confirma contra lo esperado." : "Escanea cada producto con la pistola, o búscalo por nombre, código o marca. Cada escaneo suma 1.")}</p></div>
+            <header class="rm-cab"><div><h2>${rm.modo === "sugerir" ? "Sugerir pedido" : (rm.modo === "pedido" ? "Crear pedido" : (rm.factura ? (esDePedido() ? "Recibir pedido #" + rm.factura.pedidoId : "Recibir con factura") : "Recibir mercancía"))}</h2><p>${rm.modo === "sugerir" ? "Elige la marca, pon cuánto quieres tener como mínimo y como máximo de cada producto, y Nexo te dice cuánto pedir." : rm.modo === "pedido" ? `Elige ${rm.porProveedor ? "el proveedor" : "la marca"} y anota cuántas piezas quieres pedir de cada producto.` : rm.factura ? (esDePedido() ? "Confirma lo que llegó de cada producto. Lo que pediste aparece como “Esperado”; lo que no llegue queda pendiente en el pedido." : "Confirma lo que llegó de cada producto. Lo que dice la factura aparece como “Esperado”.") : (esAbarrotes() ? "Elige la marca y anota cuántas piezas llegaron de cada producto. Si traes la factura, ábrela arriba y confirma contra lo esperado." : "Escanea cada producto con la pistola, o búscalo por nombre, código o marca. Cada escaneo suma 1.")}</p></div>
                 <div id="rmFacturas" class="rm-facturas"></div></header>
             ${facil() && !rm.factura ? `<button type="button" class="rm-enlace rf-volver" onclick="rmPaso('elegir')">← Cambiar cómo llegó</button>` : ""}
             <div class="rm-dos">
@@ -528,11 +545,11 @@
         const boton = g => {
             const llevo = g.productos.reduce((s, p) => s + (rm.cantidades.get(Number(p.id)) > 0 ? 1 : 0), 0);
             const imagen = esAbarrotes() ? `<span class="rm-marca-img"><span class="rm-marca-ini">${esc(iniciales(g.marca))}</span>${g.dir ? `<img src="/marcas-directorio/${esc(g.dir.id)}/imagen" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>` : "";
-            return `<button type="button" class="rm-marca${g.marca === rm.marca ? " activa" : ""}${imagen ? " con-imagen" : ""}" data-marca="${esc(g.marca)}" style="--marca:${g.color || "#475569"}" onclick="rmMarca(${JSON.stringify(g.marca).replace(/"/g, "&quot;")})">${imagen}<b>${esc(g.marca)}</b><small>${g.productos.length} producto${g.productos.length === 1 ? "" : "s"}${rm.modo === "sugerir" ? textoPorPedir(g) : (llevo ? ` · ${llevo} con entrada` : "")}</small></button>`;
+            return `<button type="button" class="rm-marca${rm.porProveedor ? " rm-prov" : ""}${g.marca === rm.marca ? " activa" : ""}${imagen ? " con-imagen" : ""}" data-marca="${esc(g.marca)}" style="--marca:${g.color || "#475569"}" onclick="rmMarca(${JSON.stringify(g.marca).replace(/"/g, "&quot;")})">${imagen}<b>${esc(g.marca)}</b><small>${g.productos.length} producto${g.productos.length === 1 ? "" : "s"}${rm.modo === "sugerir" ? textoPorPedir(g) : (llevo ? ` · ${llevo} con entrada` : "")}</small></button>`;
         };
         const mas = ocultas > 0
-            ? `<button type="button" class="rm-marca rm-mas" onclick="rmVerMarcas(true)"><b>Ver las ${ocultas} marcas restantes</b><small>o escribe la marca arriba</small></button>`
-            : (rm.verTodasMarcas && !rm.factura && !buscando && todas.length > MARCAS_VISIBLES + 2 ? `<button type="button" class="rm-marca rm-mas" onclick="rmVerMarcas(false)"><b>Mostrar menos marcas</b></button>` : "");
+            ? `<button type="button" class="rm-marca rm-mas${rm.porProveedor ? " rm-prov" : ""}" onclick="rmVerMarcas(true)"><b>Ver ${ocultas} ${rm.porProveedor ? "proveedores" : "marcas"} más</b><small>${rm.porProveedor ? "Toca para verlos" : "o escribe la marca arriba"}</small></button>`
+            : (rm.verTodasMarcas && !rm.factura && !buscando && todas.length > MARCAS_VISIBLES + 2 ? `<button type="button" class="rm-marca rm-mas${rm.porProveedor ? " rm-prov" : ""}" onclick="rmVerMarcas(false)"><b>Mostrar menos</b></button>` : "");
         if (soloMarcas() && buscando && !marcasQueCoinciden().length) { m.innerHTML = `<p class="rm-nota rm-completo">No encontré marcas ni productos con eso.</p>`; return; }
         const volverSueles = rm.verMarcas && aparta() && rm.modo === "recibir" && !rm.factura ? `<div class="rm-volver"><button type="button" class="rm-btn" onclick="rmPorMarca(false)">‹ Lo que sueles recibir</button></div>` : "";
         m.innerHTML = rm.factura ? "" : volverSueles + lista.map(boton).join("") + mas;
@@ -578,7 +595,7 @@
         if (facil() && rm.factura) { g.innerHTML = listaFacilHtml(lista); return; }
         g.innerHTML = lista.length
             ? lista.slice(0, MAX_TARJETAS).map(tarjeta).join("") + (lista.length > MAX_TARJETAS ? `<p class="rm-nota rm-completo">Se muestran ${MAX_TARJETAS} de ${lista.length}. Usa el buscador para acotar.</p>` : "")
-            : `<p class="rm-nota rm-completo">${rm.consulta.trim() ? (esAbarrotes() && rm.marca && !rm.factura ? `No encontré eso en ${esc(rm.marca)}. Toca la marca dentro del buscador para buscar en todas.` : "No encontré nada con eso.") : (!rm.marca ? (esAbarrotes() ? "Elige una marca, o busca un producto por su nombre o código." : "Escanea un producto con la pistola, escribe su nombre o código, o elige una marca.") : "Esta marca no tiene productos.")}</p>`;
+            : `<p class="rm-nota rm-completo">${rm.consulta.trim() ? (esAbarrotes() && rm.marca && !rm.factura ? `No encontré eso en ${esc(rm.marca)}. Toca la marca dentro del buscador para buscar en todas.` : "No encontré nada con eso.") : (!rm.marca ? (esAbarrotes() ? "Elige una marca, o busca un producto por su nombre o código." : "Escanea un producto con la pistola, escribe su nombre o código, o elige " + (rm.porProveedor ? "un proveedor." : "una marca.")) : "No hay productos aquí.")}</p>`;
     }
 
     function pintarUltimo() {
@@ -859,13 +876,18 @@
     const marcaDe = p => { const g = rm.grupos.find(x => x.productos.some(q => Number(q.id) === Number(p.id))); return g ? g.marca : String(p.marca || ""); };
 
     function pintarResumenPedido(r) {
+        const campo = document.getElementById("rmProveedor");
         const ls = lineas();
         const piezas = ls.reduce((s, l) => s + l.n, 0);
         const total = ls.reduce((s, l) => s + l.n * costoDe(l.p), 0);
         const sinCosto = ls.filter(l => !costoDe(l.p)).length;
         const marcas = [...new Set(ls.map(l => marcaDe(l.p)).filter(Boolean))];
+        // Por proveedor: queda puesto solo el del grupo que estas pidiendo, hasta que tu elijas otro.
+        if (campo && campo.dataset.mano) rm.provPedido = campo.value;
+        const delGrupo = rm.porProveedor ? plano(marcas.length === 1 ? marcas[0] : (ls.length ? "" : rm.marca)) : "";
+        const elegido = rm.provPedido ?? (rm.proveedores.find(x => plano(x.nombre) === delGrupo)?.nombre || "");
         const proveedor = rm.proveedores.length
-            ? `<label class="rm-campo">¿Para qué proveedor? (opcional)<select id="rmProveedor"><option value="">${marcas.length === 1 ? esc(marcas[0]) : "Varias marcas"}</option>${rm.proveedores.map(x => `<option value="${esc(x.nombre)}">${esc(x.nombre)}</option>`).join("")}</select></label>`
+            ? `<label class="rm-campo">¿Para qué proveedor? (opcional)<select id="rmProveedor" onchange="this.dataset.mano=1"${rm.provPedido != null ? " data-mano=\"1\"" : ""}><option value="">${marcas.length === 1 ? esc(marcas[0]) : (rm.porProveedor ? "Varios proveedores" : "Varias marcas")}</option>${rm.proveedores.map(x => `<option value="${esc(x.nombre)}"${x.nombre === elegido ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></label>`
             : "";
         const puede = ls.length && !rm.enviando;
 

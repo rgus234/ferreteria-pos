@@ -705,3 +705,8 @@
 	.ri-fila-factura td:not(:first-child){ padding-left:50px; padding-top:0; border-bottom:none; }
 	.ri-fila-factura td:first-child{ padding-bottom:6px; }
 }
+
+/* Subir factura y remision: planos, sin azul ni emojis */
+#pantallaRecepcionInteligente .ri-toolbar .btn-agregar { background: #1a1a1a !important; border: 1px solid #1a1a1a !important; box-shadow: none !important; color: #fff !important; font-weight: 600; }
+body.oscuro #pantallaRecepcionInteligente .ri-toolbar .btn-agregar { background: #eef2f8 !important; border-color: #eef2f8 !important; color: #111a2a !important; }
+#pantallaRecepcionInteligente .ri-toolbar .btn-secundario, #pantallaRecepcionInteligente .ri-toolbar .btn-mini { box-shadow: none !important; font-weight: 500; }

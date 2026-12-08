@@ -99,7 +99,7 @@ function riBadgeEstado(recepcion) {
 // distincion puramente informativa para que el dueño sepa de un
 // vistazo cuales facturas detecto Nexo solo.
 function riIconoOrigen(origen) {
-	return origen === "gmail" ? "📧" : "📎";
+	return origen === "gmail" ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>';
 }
 
 function riBadgeGeneral(estado) {
@@ -134,9 +134,9 @@ async function mostrarRecepcionInteligente() {
 			<div class="ri-toolbar">
 				<div class="ri-toolbar-izq">
 					<input type="file" id="riArchivoXml" accept=".xml,text/xml" style="display:none" onchange="riSubirFacturaSeleccionada(event)">
-					<button type="button" class="btn-agregar" onclick="document.getElementById('riArchivoXml').click()">📎 Subir factura</button>
+					<button type="button" class="btn-agregar" onclick="document.getElementById('riArchivoXml').click()">Subir factura</button>
 					<input type="file" id="riArchivoRemisionFoto" accept="image/*" style="display:none" onchange="riSubirRemisionFotoSeleccionada(event)">
-					<button type="button" class="btn-secundario" onclick="document.getElementById('riArchivoRemisionFoto').click()">📷 Subir remisión (foto)</button>
+					<button type="button" class="btn-secundario" onclick="document.getElementById('riArchivoRemisionFoto').click()">Subir remisión (foto)</button>
 					<span id="riSubiendoAviso" style="display:none">Leyendo factura…</span>
 				</div>
 				<div class="ri-gmail-estado" id="riGmailSeccion"></div>
@@ -214,13 +214,13 @@ async function riCargarEstadoGmail() {
 
 		if (!datos.conectado) {
 			contenedor.innerHTML = datos.configurado
-				? `<button type="button" class="btn-secundario" onclick="riConectarGmail()">📧 Conectar Gmail</button>`
+				? `<button type="button" class="btn-secundario" onclick="riConectarGmail()">Conectar Gmail</button>`
 				: "";
 			return;
 		}
 
 		contenedor.innerHTML = `
-			<span title="Nexo revisa este correo automáticamente cada cierto tiempo">📧 <strong>${escaparPOS(datos.correo)}</strong></span>
+			<span title="Nexo revisa este correo automáticamente cada cierto tiempo">Correo conectado: <strong>${escaparPOS(datos.correo)}</strong></span>
 			<button type="button" class="btn-secundario" id="riGmailBuscarBoton" onclick="riBuscarFacturasGmail()">Revisar ahora</button>
 			<button type="button" class="btn-mini" onclick="riDesconectarGmail()">Desconectar</button>
 		`;
@@ -571,7 +571,7 @@ async function riVerDetalle(id) {
 		${recepcion.estado === "pendiente" ? `
 			<div class="ri-acciones-footer">
 				<button type="button" class="btn-secundario" onclick="riRechazar(${recepcion.id})">Rechazar factura</button>
-				<button type="button" class="${sinDecidir ? "btn-secundario" : "btn-agregar"}" onclick="riAbrirEscaneo(${recepcion.id})" ${sinDecidir ? `title="Primero revisa los productos marcados"` : ""}>${riEsAbarrotes() ? "✍️ Contar lo que llegó" : "📷 Escanear lo que llegó"}</button>
+				<button type="button" class="${sinDecidir ? "btn-secundario" : "btn-agregar"}" onclick="riAbrirEscaneo(${recepcion.id})" ${sinDecidir ? `title="Primero revisa los productos marcados"` : ""}>${riEsAbarrotes() ? "Contar lo que llegó" : "Escanear lo que llegó"}</button>
 				<button type="button" class="btn-secundario" onclick="riCantidadesEscaneadas = null; riExtraConfirmacion = null; riConfirmar(${recepcion.id})">
 					Confirmar sin escanear${sinDecidir ? ` (${sinDecidir} sin revisar)` : ""}
 				</button>
@@ -1313,7 +1313,7 @@ function riPintarEscaneo() {
 	const contar = riEsAbarrotes();
 
 	capa.innerHTML = `<div class="ri-escaneo" role="dialog" aria-label="${contar ? "Contar lo que llegó" : "Escanear lo que llegó"}">
-		<header><div><h3>${contar ? "✍️ Contar lo que llegó" : "📷 Escanear lo que llegó"}</h3><p>${contar ? "Escribe cuántas piezas llegaron de cada producto, o toca “Llegó todo”. Si prefieres, también puedes escanear." : "Escanea cada pieza con la pistola, o escribe el código y presiona Enter."}</p></div>
+		<header><div><h3>${contar ? "Contar lo que llegó" : "Escanear lo que llegó"}</h3><p>${contar ? "Escribe cuántas piezas llegaron de cada producto, o toca “Llegó todo”. Si prefieres, también puedes escanear." : "Escanea cada pieza con la pistola, o escribe el código y presiona Enter."}</p></div>
 			<div class="ri-escaneo-total"><b id="riEscTotal">${contadas}</b> de ${esperadas} piezas</div></header>
 		<div class="ri-escaneo-entrada"><input id="riEscInput" type="text" autocomplete="off" placeholder="${contar ? "Escanea o escribe un código (opcional)…" : "Escanea o escribe el código…"}" onkeydown="if(event.key==='Enter'){riEscanear(this.value);this.value='';}"><button type="button" class="btn-secundario rm-celular" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()" title="Usar el celular como escáner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Usar mi celular</span></button><button type="button" class="btn-secundario" onclick="riEscTodo()">Llegó todo</button>${riEscContinuo() ? `<button type="button" class="btn-secundario" id="riEscSonido" onclick="riAlternarSonido()" title="Sonido al escanear" aria-label="Sonido al escanear">${riSonidoActivo() ? "🔊" : "🔇"}</button>` : ""}</div>
 		<p class="ri-escaneo-aviso ${riEscaneo.mal ? "mal" : ""}" id="riEscAviso">${escaparPOS(riEscaneo.ultimo || (contar ? "Escribe las cantidades de abajo." : "Esperando el primer código…"))}</p>
