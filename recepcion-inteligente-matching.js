@@ -169,4 +169,30 @@ async function resolverConceptoFactura(pool, negocioId, concepto) {
     return await buscarPorDescripcion(pool, negocioId, concepto.descripcion);
 }
 
-module.exports = { resolverConceptoFactura, buscarPorCodigoExacto, buscarPorDescripcion, elevarPreciosConListaFabricante };
+// Clave del proveedor (la que trae la factura) -> codigo de barras, segun el catalogo de proveedor de este negocio.
+// Si una clave tiene dos codigos de barras distintos no se adivina: se deja sin codigo.
+async function codigosBarrasPorClave(db, negocioId, claves) {
+    const lista = [...new Set((claves || []).map(c => String(c || "").trim()).filter(Boolean))];
+    const mapa = new Map();
+    if (!lista.length) return mapa;
+
+    const filas = (await db.query(
+        `SELECT codigo_proveedor, codigo_interno, codigo_barras FROM public.catalogo_productos
+         WHERE negocio_id = $1 AND NULLIF(codigo_barras, '') IS NOT NULL AND (codigo_proveedor = ANY($2) OR codigo_interno = ANY($2))`,
+        [negocioId, lista]
+    )).rows;
+    const distintos = new Map();
+
+    filas.forEach(f => {
+        const barras = String(f.codigo_barras).replace(/[^0-9]/g, "");
+        if (barras.length < 8 || barras.length > 14) return;
+        [f.codigo_proveedor, f.codigo_interno].map(c => String(c || "").trim()).filter(c => lista.includes(c)).forEach(c => {
+            if (!distintos.has(c)) distintos.set(c, new Set());
+            distintos.get(c).add(barras);
+        });
+    });
+    distintos.forEach((set, clave) => { if (set.size === 1) mapa.set(clave, [...set][0]); });
+    return mapa;
+}
+
+module.exports = { codigosBarrasPorClave, resolverConceptoFactura, buscarPorCodigoExacto, buscarPorDescripcion, elevarPreciosConListaFabricante };

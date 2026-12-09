@@ -188,7 +188,7 @@ test("Recepcion inteligente: las facturas se distinguen, los productos nuevos di
     assert.match(vista, /function riPasosHtml/, "pasos: revisa, escanea, confirma");
     assert.match(vista, /function riAbrirEscaneo/);
     assert.match(vista, /cantidadesRecibidas: riCantidadesEscaneadas/, "se confirma lo CONTADO");
-    assert.ok(vista.includes("Ese código (") && vista.includes("no está en esta factura"), "avisa si el codigo no es de la factura");
+    assert.ok(vista.includes("no está en la factura. ¿De cuál producto es?") && vista.includes("function riEscAsignar"), "un codigo de barras desconocido se liga con un producto de la factura");
 
     assert.match(html, /css\/components\/recepcion-escaneo\.css/);
 

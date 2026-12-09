@@ -83,3 +83,48 @@ test("la factura confirmada desde el celular puede traer la fecha de caducidad r
     assert.deepEqual(lotes.filter(l => l.nombre === "Producto con caducidad uno").map(l => [l.caduca, Number(l.cantidad)]), [["2027-03-20", 10]]);
     assert.equal(lotes.filter(l => l.nombre === "Producto sin caducidad dos").length, 0, "sin fecha ni vida util no se abre lote");
 });
+
+test("el codigo de barras escaneado al recibir queda como codigo del producto nuevo, y nunca se le quita a otro", async () => {
+    const { recepcionId, items } = await subirYDecidir("UUID-CANT-0004", ["Producto con barras uno", "Producto con barras dos"]);
+    await pool.query(
+        `INSERT INTO public.productos (negocio_id, nombre, codigo, precio, stock) VALUES ($1, 'Producto ya existente', '7506240000011', 10, 0)`,
+        [negocio.negocioId]
+    );
+    const r = await (await fetch(`${BASE_URL}/recepcion-inteligente/facturas/${recepcionId}/confirmar`, {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ codigosEscaneados: { [items[0].id]: "7506240629498", [items[1].id]: "7506240000011" } })
+    })).json();
+
+    assert.equal(r.ok, true, JSON.stringify(r));
+
+    const codigos = (await pool.query(
+        `SELECT p.nombre, pc.codigo FROM public.producto_codigos pc JOIN public.productos p ON p.id = pc.producto_id WHERE pc.negocio_id = $1 AND pc.tipo = 'barra'`, [negocio.negocioId]
+    )).rows;
+
+    assert.deepEqual(codigos.filter(c => c.nombre === "Producto con barras uno").map(c => c.codigo), ["7506240629498"]);
+    assert.equal(codigos.filter(c => c.nombre === "Producto con barras dos").length, 0, "un codigo que ya es de otro producto no se reasigna");
+    assert.equal(await stockPorNombre("Producto con barras uno"), 10);
+});
+
+test("el codigo de barras que el catalogo del proveedor ya tiene para la clave de la factura se ofrece al escanear y se guarda solo", async () => {
+    const catalogo = await pool.query(`INSERT INTO public.catalogos_proveedor (negocio_id, proveedor) VALUES ($1, 'Proveedor barras') RETURNING id`, [negocio.negocioId]);
+    await pool.query(
+        `INSERT INTO public.catalogo_productos (negocio_id, catalogo_id, codigo_proveedor, nombre_proveedor, codigo_barras) VALUES ($1, $2, 'ZZBARRAS-1', 'Producto del catalogo', '7506240777770')`,
+        [negocio.negocioId, catalogo.rows[0].id]
+    );
+    const subida = await (await fetch(`${BASE_URL}/recepcion-inteligente/facturas`, {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ xml: cfdiXml({ uuid: "UUID-CANT-0005", conceptos: [{ codigo: "ZZBARRAS-1", descripcion: "Producto del catalogo", cantidad: 3, costo: 20 }] }) })
+    })).json();
+
+    const detalle = await (await fetch(`${BASE_URL}/recepcion-inteligente/facturas/${subida.recepcionId}`, { headers: headers() })).json();
+    assert.equal(detalle.items[0].codigoBarras, "7506240777770", "la factura ofrece el codigo de barras para que la pistola lo reconozca");
+
+    const item = detalle.items[0];
+    await fetch(`${BASE_URL}/recepcion-inteligente/facturas/${subida.recepcionId}/items/${item.id}`, { method: "POST", headers: headers(), body: JSON.stringify({ accion: "crear", nombreNuevoProducto: "Producto del catalogo", precioVenta: 50 }) });
+    const r = await (await fetch(`${BASE_URL}/recepcion-inteligente/facturas/${subida.recepcionId}/confirmar`, { method: "POST", headers: headers() })).json();
+    assert.equal(r.ok, true, JSON.stringify(r));
+
+    const guardado = (await pool.query(`SELECT pc.codigo FROM public.producto_codigos pc JOIN public.productos p ON p.id = pc.producto_id WHERE p.negocio_id = $1 AND p.nombre = 'Producto del catalogo'`, [negocio.negocioId])).rows;
+    assert.deepEqual(guardado.map(x => x.codigo), ["7506240777770"]);
+});

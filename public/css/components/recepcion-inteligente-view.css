@@ -710,3 +710,6 @@
 #pantallaRecepcionInteligente .ri-toolbar .btn-agregar { background: #1a1a1a !important; border: 1px solid #1a1a1a !important; box-shadow: none !important; color: #fff !important; font-weight: 600; }
 body.oscuro #pantallaRecepcionInteligente .ri-toolbar .btn-agregar { background: #eef2f8 !important; border-color: #eef2f8 !important; color: #111a2a !important; }
 #pantallaRecepcionInteligente .ri-toolbar .btn-secundario, #pantallaRecepcionInteligente .ri-toolbar .btn-mini { box-shadow: none !important; font-weight: 500; }
+
+.ri-falta-revisar { margin: 0 auto 0 0; color: #a8262c; font-weight: 500; }
+.ri-esc-elegir { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }

@@ -17,7 +17,7 @@ const { PERMISOS, requerirPermiso } = require("./rbac");
 const { parsearCfdi } = require("./cfdi-parser");
 const { registrarLoteDeRecepcion } = require("./lotes-recepcion");
 const { limpiarFecha, guardarPagoRecepcion } = require("./pago-recepcion");
-const { resolverConceptoFactura, elevarPreciosConListaFabricante } = require("./recepcion-inteligente-matching");
+const { resolverConceptoFactura, elevarPreciosConListaFabricante, codigosBarrasPorClave } = require("./recepcion-inteligente-matching");
 const { resolverProveedorPorRfc, resolverOcrearProveedorId } = require("./proveedor-resolver");
 const { obtenerAnthropic, licenciaDelNegocio } = require("./ia-server");
 const { costoNetoConDescuento } = require("./descuento-proveedor");
@@ -712,6 +712,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                 );
 
                 const fila = cabecera.rows[0];
+                const barrasDeClave = await codigosBarrasPorClave(pool, negocio.id, items.rows.map(i => i.codigo_factura)).catch(() => new Map());
 
                 // Las facturas ya cargadas traen el precio del catalogo del proveedor guardado en su momento: se corrige al abrirlas.
                 await elevarPreciosConListaFabricante(pool, items.rows.map(i => ({ codigo: i.codigo_factura, candidato: i.candidato })));
@@ -780,6 +781,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                         importe: Number(item.importe),
                         descuento: Number(item.descuento),
                         candidato: item.candidato,
+                        codigoBarras: barrasDeClave.get(String(item.codigo_factura || "").trim()) || null,
                         nivel: item.nivel,
                         productoId: item.producto_id,
                         accion: item.accion,
@@ -1287,6 +1289,25 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                         );
 
                         await registrarLoteDeRecepcion(client, { negocioId: negocio.id, productoId, cantidad, fechaCaducidad: limpiarFecha(req.body?.caducidades?.[item.id]) });
+                    }
+
+                    // Codigo de barras que se escaneo al recibir (la factura solo trae la clave del proveedor): se guarda como
+                    // codigo del producto para que despues se pueda cobrar con la pistola. Nunca se le quita a otro producto.
+                    // Lo escaneado manda; si no se escaneo, el codigo de barras que el catalogo del proveedor ya tiene para esa clave.
+                    const delCatalogo = (await codigosBarrasPorClave(client, negocio.id, [item.codigo_factura]).catch(() => new Map())).get(String(item.codigo_factura || "").trim()) || "";
+                    const barras = String(req.body?.codigosEscaneados?.[item.id] || delCatalogo || "").replace(/[^0-9A-Za-z]/g, "");
+                    if (productoId && barras.length >= 6 && barras.length <= 24) {
+                        const ocupado = await client.query(
+                            `SELECT 1 FROM public.productos WHERE negocio_id = $1 AND id <> $2 AND codigo = $3
+                             UNION ALL SELECT 1 FROM public.producto_codigos WHERE negocio_id = $1 AND producto_id <> $2 AND codigo = $3 LIMIT 1`,
+                            [negocio.id, productoId, barras]
+                        );
+                        if (!ocupado.rows.length) {
+                            await client.query(
+                                `INSERT INTO public.producto_codigos (negocio_id, producto_id, codigo, tipo) VALUES ($1, $2, $3, 'barra') ON CONFLICT DO NOTHING`,
+                                [negocio.id, productoId, barras]
+                            );
+                        }
                     }
 
                     totalAplicado += cantidad * costo;

@@ -571,8 +571,9 @@ async function riVerDetalle(id) {
 		${recepcion.estado === "pendiente" ? `
 			<div class="ri-acciones-footer">
 				<button type="button" class="btn-secundario" onclick="riRechazar(${recepcion.id})">Rechazar factura</button>
-				<button type="button" class="${sinDecidir ? "btn-secundario" : "btn-agregar"}" onclick="riAbrirEscaneo(${recepcion.id})" ${sinDecidir ? `title="Primero revisa los productos marcados"` : ""}>${riEsAbarrotes() ? "Contar lo que llegó" : "Escanear lo que llegó"}</button>
-				<button type="button" class="btn-secundario" onclick="riCantidadesEscaneadas = null; riExtraConfirmacion = null; riConfirmar(${recepcion.id})">
+				${sinDecidir ? `<p class="ri-falta-revisar">Antes de escanear, agrega o relaciona ${sinDecidir === 1 ? "el producto nuevo" : "los productos nuevos"} (${sinDecidir} por revisar).</p>` : ""}
+				<button type="button" class="${sinDecidir ? "btn-secundario" : "btn-agregar"}" onclick="${sinDecidir ? `riRevisarPrimero()` : `riAbrirEscaneo(${recepcion.id})`}">${riEsAbarrotes() ? "Contar lo que llegó" : "Escanear lo que llegó"}</button>
+				<button type="button" class="btn-secundario" onclick="${sinDecidir ? `riRevisarPrimero()` : `riCantidadesEscaneadas = null; riExtraConfirmacion = null; riConfirmar(${recepcion.id})`}">
 					Confirmar sin escanear${sinDecidir ? ` (${sinDecidir} sin revisar)` : ""}
 				</button>
 			</div>
@@ -1146,6 +1147,7 @@ async function riConfirmarDefinitivo(id, extra) {
 			...(riCantidadesEscaneadas ? { cantidadesRecibidas: riCantidadesEscaneadas } : {}),
 			...(riExtraConfirmacion && Object.keys(riExtraConfirmacion.caducidades || {}).length ? { caducidades: riExtraConfirmacion.caducidades } : {}),
 			...(riExtraConfirmacion && riExtraConfirmacion.pago ? { pago: riExtraConfirmacion.pago } : {}),
+			...(riExtraConfirmacion && riExtraConfirmacion.codigos && Object.keys(riExtraConfirmacion.codigos).length ? { codigosEscaneados: riExtraConfirmacion.codigos } : {}),
 			...(extra || {})
 		})
 	});
@@ -1278,6 +1280,12 @@ function riPasosHtml(items, sinDecidir) {
 	</ol>`;
 }
 
+// Lo nuevo se agrega (o se relaciona) antes de escanear o confirmar: en vez de dejar seguir y avisar hasta el final, se abre ese producto.
+function riRevisarPrimero() {
+	const pendiente = recepcionInteligenteItemsActuales.find(it => !it.accion);
+	if (pendiente) riAbrirModalDecision(pendiente.id);
+}
+
 function riAbrirEscaneo(id) {
 	riCantidadesEscaneadas = null;
 	riExtraConfirmacion = null;
@@ -1290,11 +1298,11 @@ function riAbrirEscaneo(id) {
 
 	items.forEach(it => {
 		const producto = catalogo.find(p => Number(p.id) === Number(it.productoId));
-		[it.codigo, it.candidato?.codigo, it.candidato?.ean, producto?.codigo, producto?.codigo_barras, producto?.codigoBarras, producto?.ean, producto?.codigo_interno]
+		[it.codigo, it.codigoBarras, it.candidato?.codigo, it.candidato?.ean, producto?.codigo, producto?.codigo_barras, producto?.codigoBarras, producto?.ean, producto?.codigo_interno]
 			.map(riNormalizarCodigo).filter(Boolean).forEach(c => { if (!claves.has(c)) claves.set(c, it.id); });
 	});
 
-	riEscaneo = { id, items, claves, contado: new Map(items.map(it => [it.id, 0])), caducidades: new Map(), pago: { activo: false, monto: "", metodo: "efectivo_caja", por: (typeof usuarioActual !== "undefined" && usuarioActual && (usuarioActual.nombre || usuarioActual.usuario)) || "" }, ultimo: "", mal: false };
+	riEscaneo = { id, items, claves, contado: new Map(items.map(it => [it.id, 0])), caducidades: new Map(), pago: { activo: false, monto: "", metodo: "efectivo_caja", por: (typeof usuarioActual !== "undefined" && usuarioActual && (usuarioActual.nombre || usuarioActual.usuario)) || "" }, ultimo: "", mal: false, aprendidos: new Map(), sinCodigo: null };
 	riPintarEscaneo();
 }
 
@@ -1317,6 +1325,7 @@ function riPintarEscaneo() {
 			<div class="ri-escaneo-total"><b id="riEscTotal">${contadas}</b> de ${esperadas} piezas</div></header>
 		<div class="ri-escaneo-entrada"><input id="riEscInput" type="text" autocomplete="off" placeholder="${contar ? "Escanea o escribe un código (opcional)…" : "Escanea o escribe el código…"}" onkeydown="if(event.key==='Enter'){riEscanear(this.value);this.value='';}"><button type="button" class="btn-secundario rm-celular" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()" title="Usar el celular como escáner"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Usar mi celular</span></button><button type="button" class="btn-secundario" onclick="riEscTodo()">Llegó todo</button>${riEscContinuo() ? `<button type="button" class="btn-secundario" id="riEscSonido" onclick="riAlternarSonido()" title="Sonido al escanear" aria-label="Sonido al escanear">${riSonidoActivo() ? "🔊" : "🔇"}</button>` : ""}</div>
 		<p class="ri-escaneo-aviso ${riEscaneo.mal ? "mal" : ""}" id="riEscAviso">${escaparPOS(riEscaneo.ultimo || (contar ? "Escribe las cantidades de abajo." : "Esperando el primer código…"))}</p>
+		<div id="riEscElegir">${riEscElegirHtml()}</div>
 		<div class="ri-escaneo-lista">${riEscaneo.items.map(it => riFilaEscaneo(it)).join("")}</div>
 		${contar ? riPagoRepartidorHtml() : ""}
 		<footer><button type="button" class="btn-secundario" onclick="riCerrarEscaneo()">Cancelar</button><button type="button" class="btn-agregar" onclick="riConfirmarEscaneo()">Confirmar lo contado</button></footer>
@@ -1445,7 +1454,9 @@ function riEscanear(codigo) {
 
 	if (id === undefined) {
 		riEscaneo.mal = true;
-		riEscaneo.ultimo = `Ese código (${codigo}) no está en esta factura.`;
+		// La factura solo trae la clave del proveedor: el codigo de barras de la caja no se conoce. Se pregunta de cual producto es.
+		riEscaneo.sinCodigo = String(codigo).trim();
+		riEscaneo.ultimo = `El código ${riEscaneo.sinCodigo} no está en la factura. ¿De cuál producto es?`;
 	} else {
 		riEscaneo.contado.set(id, (riEscaneo.contado.get(id) || 0) + 1);
 		const it = riEscaneo.items.find(x => x.id === id);
@@ -1472,10 +1483,28 @@ function riEscanear(codigo) {
 	}
 
 	riPitido(sonido);
+	const elegir = document.getElementById("riEscElegir");
+	if (elegir) elegir.innerHTML = riEscElegirHtml();
 
 	const aviso = document.getElementById("riEscAviso");
 	if (aviso) { aviso.textContent = riEscaneo.ultimo; aviso.classList.toggle("mal", Boolean(riEscaneo.mal)); if (riEscContinuo()) { aviso.classList.remove("ri-esc-pulso"); void aviso.offsetWidth; aviso.classList.add("ri-esc-pulso"); } }
 	document.getElementById("riEscInput")?.focus();
+}
+
+function riEscElegirHtml() {
+	if (!riEscaneo || !riEscaneo.sinCodigo) return "";
+	const lista = [...riEscaneo.items].sort((a, b) => (riEscaneo.contado.get(a.id) || 0) - (riEscaneo.contado.get(b.id) || 0)).slice(0, 8);
+	return `<div class="ri-esc-elegir">${lista.map(it => `<button type="button" class="btn-secundario" onclick="riEscAsignar(${it.id})">${escaparPOS(it.candidato?.nombre || it.descripcion)}</button>`).join("")}<button type="button" class="btn-mini" onclick="riEscaneo.sinCodigo = null; document.getElementById('riEscElegir').innerHTML = ''">No es de esta factura</button></div>`;
+}
+
+// Liga el codigo de barras escaneado con un producto de la factura, lo cuenta, y se guarda al confirmar.
+function riEscAsignar(id) {
+	if (!riEscaneo || !riEscaneo.sinCodigo) return;
+	const codigo = riEscaneo.sinCodigo;
+	riEscaneo.claves.set(riNormalizarCodigo(codigo), id);
+	riEscaneo.aprendidos.set(id, codigo);
+	riEscaneo.sinCodigo = null;
+	riEscanear(codigo);
 }
 
 function riEscAjustar(id, delta) { riEscaneo.contado.set(id, Math.max(0, (riEscaneo.contado.get(id) || 0) + delta)); riEscActualizar(id); }
@@ -1511,7 +1540,7 @@ async function riConfirmarEscaneo() {
 	if (!ok) return;
 
 	riCantidadesEscaneadas = Object.fromEntries(riEscaneo.items.map(it => [it.id, riEscaneo.contado.get(it.id) || 0]));
-	riExtraConfirmacion = { caducidades, pago };
+	riExtraConfirmacion = { caducidades, pago, codigos: Object.fromEntries([...riEscaneo.aprendidos.entries()]) };
 	riCerrarEscaneo();
 	await riConfirmar(id);
 }
