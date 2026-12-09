@@ -8,9 +8,9 @@ const path = require("node:path");
 const leer = ruta => fs.readFileSync(path.join(__dirname, "..", "public", ruta), "utf8");
 
 test("Diseño nuevo no vuelve transparentes los encabezados fijos (carrito y demas tablas con scroll)", () => {
-    const css = leer("css/components/diseno-nuevo.css");
-    assert.match(css, /html\.diseno-nuevo \.contenido table th \{ background: transparent !important/, "la regla general sigue");
-    const solido = css.match(/html\.diseno-nuevo \.contenido \.pos-cart-table thead th,[\s\S]*?\{ background: var\(--dn-tarjeta\) !important; \}/);
+    const css = leer("css/components/nexo-plano.css");
+    assert.match(css, /html:root \.contenido table th \{ background: transparent !important/, "la regla general sigue");
+    const solido = css.match(/html:root \.contenido \.pos-cart-table thead th,[\s\S]*?\{ background: var\(--dn-tarjeta\) !important; \}/);
     assert.ok(solido, "el carrito tiene fondo solido");
     for (const clase of ["inicio-ab-tabla", "pedido-tabla", "aplicar-precios-tabla"]) assert.match(solido[0], new RegExp(clase));
 });

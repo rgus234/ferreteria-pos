@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Boceto: Nexo con diseño plano</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--fondo:#f4f4f4;--tarj:#fff;--linea:#d6d6d6;--txt:#1a1a1a;--suave:#6b6b6b;--ac:#1f62c4;--ac2:#154a9c;--ac-g:linear-gradient(180deg,#2b78e0,#1853b3);--lat:#ffffff;--oscuro:#1a1a1a;--bg-g:linear-gradient(180deg,#f7f9fc 0,#f1f1f1 420px);--lat-g:linear-gradient(180deg,#ffffff,#f3f6fb);--card-g:linear-gradient(180deg,#fff,#fafbfd);--ico-g:linear-gradient(135deg,#e4eefb,#cfe0f6);--btn-g:linear-gradient(180deg,#2c2c2c,#111);--st-g:linear-gradient(135deg,#fff 55%,#eef4fc);--okbg:#e6f4ea;--ok:#1e7a3c;--avbg:#fdf1de;--av:#9a5b00;--mal-bg:#fbe9e9;--mal:#b3261e}
+body.osc{--ac2:#3d7fd6;--ac-g:linear-gradient(180deg,#3b82e6,#1f5fc2);--bg-g:linear-gradient(180deg,#171b22 0,#121212 420px);--lat-g:linear-gradient(180deg,#1c2028,#15171c);--card-g:linear-gradient(180deg,#222,#1b1b1b);--ico-g:linear-gradient(135deg,#223650,#1b2b42);--btn-g:linear-gradient(180deg,#fafafa,#d9d9d9);--st-g:linear-gradient(135deg,#222 55%,#1d2836);--fondo:#141414;--tarj:#1e1e1e;--linea:#3a3a3a;--txt:#f2f2f2;--suave:#a0a0a0;--ac:#5b9ae0;--lat:#1a1a1a;--oscuro:#f2f2f2;--okbg:#17321f;--ok:#6fd08c;--avbg:#3a2c10;--av:#f0b755;--mal-bg:#3a1a18;--mal:#f08b84}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 "Segoe UI",system-ui,sans-serif;background:#cfcfcf;color:var(--txt)}
+.barra{display:flex;gap:8px;align-items:center;padding:10px 16px;background:#222;color:#fff;flex-wrap:wrap}
+.barra b{margin-right:10px}.barra button{border:1px solid #555;background:#333;color:#fff;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+.barra button.on{background:#fff;color:#111}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 52px);background:var(--fondo);background-image:var(--bg-g)}
+.lat{background:var(--lat);background-image:var(--lat-g);border-right:1px solid var(--linea);padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;padding:4px 10px 16px}
+.logo i{background-image:var(--ac-g);color:#fff;width:32px;height:32px;border-radius:9px;background:var(--oscuro);color:var(--tarj);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}
+.it{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--suave);font-weight:500;cursor:pointer}
+.it svg{width:20px;height:20px;flex:none}.it.on{box-shadow:inset 3px 0 0 var(--ac);background:var(--tarj);background-image:var(--ico-g);color:var(--txt);border:1px solid var(--linea);padding:9px 11px}
+.it:hover{color:var(--txt)}body.neg .lat{background:#0c0f14;background-image:linear-gradient(180deg,#10151d,#080a0e);border-right:1px solid #1b2230;color:#e8edf5}
+body.neg .logo{color:#fff}body.neg .it{color:#d3dbe8}body.neg .it:hover{color:#fff;background:#151b26}
+body.neg .it.on{background:#162338;background-image:linear-gradient(90deg,#1b3560,#142238);color:#fff;font-weight:600;text-shadow:0 0 .6px #fff;border:1px solid #23406e;box-shadow:inset 3px 0 0 #4b95f5}
+body.neg .it.on svg{color:#6aa8ff}body.neg .pie{color:#6c788c}
+.pie{margin-top:auto;color:var(--suave);font-size:12px;padding:10px}
+.main{padding:22px 28px 40px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px}
+.top small{color:var(--ac)!important;font-weight:600;color:var(--suave);display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin:2px 0 0;font-size:26px;font-weight:600}
+.chips{display:flex;gap:8px;align-items:center}
+.chip{border:1px solid var(--linea);background:var(--tarj);border-radius:999px;padding:7px 14px;color:var(--suave);font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--ac-g);color:#fff;display:grid;place-items:center;font-weight:600}
+.paso{color:var(--ac);font-weight:600;font-size:14px;margin:0 0 4px}
+h2{margin:0 0 14px;font-size:22px;font-weight:600}
+.sub{color:var(--suave);margin:-8px 0 16px}
+.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+.op{background:var(--tarj);background-image:var(--card-g);border:1px solid var(--linea);border-radius:14px;padding:20px 22px;display:grid;gap:5px;align-content:start;min-height:130px;cursor:pointer}
+.op:hover{border-color:var(--ac);box-shadow:0 8px 20px -12px rgba(31,98,196,.6)}.op>svg:first-child{color:var(--ac2)}.op svg{width:30px;height:30px;color:var(--ac);margin-bottom:4px}.op>svg:first-child{box-sizing:content-box;padding:10px;border-radius:12px;background:var(--ico-g);width:28px;height:28px}
+.op b{font-size:18px;font-weight:600}.op small{color:var(--suave);font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}
+.card{background:var(--tarj);background-image:var(--card-g);border:1px solid var(--linea);border-radius:14px;padding:18px 20px}
+.card h3{margin:0 0 12px;font-size:17px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.st{background:var(--tarj);background-image:var(--st-g);border:1px solid var(--linea);border-radius:14px;padding:16px 18px}
+.st small{color:var(--suave)}.st{border-top:3px solid var(--ac)}.st b{display:block;font-size:26px;font-weight:600;margin-top:4px}
+.buscar{display:flex;align-items:center;gap:10px;background:var(--tarj);border:1px solid var(--linea);border-radius:12px;padding:12px 14px;color:var(--suave);margin-bottom:14px}
+.buscar svg{width:18px;height:18px}
+.fila{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--linea)}
+.fila:first-of-type{border-top:0}.fila .f{width:44px;height:44px;border-radius:10px;background:var(--fondo);border:1px solid var(--linea);display:grid;place-items:center;color:var(--suave);flex:none}
+.fila .d{flex:1;min-width:0}.fila .d b{font-weight:600;display:block}.fila .d small{color:var(--suave)}
+.pr{font-weight:600}.cant{display:flex;align-items:center;gap:8px}
+.cant button{width:30px;height:30px;border-radius:8px;border:1px solid var(--linea);background:var(--tarj);color:var(--txt);font-size:16px}
+.tag{padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--fondo);color:var(--suave);border:1px solid var(--linea)}
+.tag.az{background:#e3eefc;color:var(--ac2);border-color:transparent}body.osc .tag.az{background:#16294a;color:#8db8f2}.tag.ok{background:var(--okbg);color:var(--ok);border-color:transparent}.tag.av{background:var(--avbg);color:var(--av);border-color:transparent}.tag.mal{background:var(--mal-bg);color:var(--mal);border-color:transparent}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:600;background:var(--ac);background-image:var(--ac-g);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 14px -6px rgba(31,98,196,.7);cursor:pointer;text-align:center}
+.btn.sec{background-image:none;background:var(--tarj);color:var(--txt);border:1px solid var(--linea);margin-top:10px}
+.tot{display:flex;justify-content:space-between;padding:6px 0;color:var(--suave)}.tot.g{color:var(--txt);font-size:22px;font-weight:600;padding:12px 0}
+.metodos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.mt{border:1px solid var(--linea);border-radius:12px;padding:14px 8px;text-align:center;font-weight:500;background:var(--tarj)}
+.mt.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--suave);font-weight:500;font-size:13px;padding:8px 10px}
+td{padding:12px 10px;border-top:1px solid var(--linea)}
+.enl{color:var(--ac);font-weight:600;cursor:pointer}
+.pantalla{display:none}.pantalla.on{display:block}
+.mov{max-width:390px;margin:0 auto;background:var(--fondo);border:1px solid var(--linea);border-radius:28px;padding:18px;min-height:600px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.lat{display:none}.cols{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<div class="barra"><b>Boceto Nexo · diseño plano</b>
+<button data-p="inicio" class="on">Inicio</button><button data-p="vender">Vender</button><button data-p="inv">Inventario</button><button data-p="ped">Pedidos</button><button data-p="cred">Crédito</button><button data-p="caja">Caja</button><button data-p="cel">Celular</button>
+<span style="flex:1"></span><button id="lat">Barra: blanca</button><button id="tema">Modo oscuro</button></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h5l4 4v3h-9"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-8"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zM9 14l2 2 4-4"/></symbol>
+<symbol id="i-bar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 5v14M8 5v14M12 5v14M15 5v14M20 5v14"/></symbol>
+<symbol id="i-sp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+
+<div class="app">
+<aside class="lat">
+<div class="logo"><i>FO</i>Ferretería Olímpico</div>
+<div class="it on" data-p="inicio"><svg><use href="#i-home"/></svg>Inicio</div>
+<div class="it" data-p="vender"><svg><use href="#i-cart"/></svg>Vender</div>
+<div class="it" data-p="inv"><svg><use href="#i-box"/></svg>Inventario</div>
+<div class="it" data-p="comp"><svg><use href="#i-truck"/></svg>Compras</div>
+<div class="it" data-p="prov"><svg><use href="#i-user"/></svg>Proveedores</div>
+<div class="it" data-p="cred"><svg><use href="#i-user"/></svg>Clientes y crédito</div>
+<div class="it" data-p="caja"><svg><use href="#i-cash"/></svg>Caja</div>
+<div class="it" data-p="vent"><svg><use href="#i-chart"/></svg>Ventas</div>
+<div class="it" data-p="ia"><svg><use href="#i-sp"/></svg>Nexo IA</div>
+<div class="it" data-p="conf"><svg><use href="#i-gear"/></svg>Configuración</div>
+<div class="pie">Nexo v1.0.1</div>
+</aside>
+<main class="main">
+
+<section class="pantalla on" id="p-inicio">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Inicio</h1></div><div class="chips"><span class="chip">Celular</span><div class="av">G</div></div></div>
+<p class="paso">Buenos días</p><h2>¿Qué quieres hacer?</h2>
+<div class="ops">
+<div class="op" data-p="vender"><svg><use href="#i-cart"/></svg><b>Vender</b><small>Cobrar con la pistola o buscando</small></div>
+<div class="op" data-p="comp"><svg><use href="#i-truck"/></svg><b>Recibir mercancía</b><small>Con factura, pedido o escaneando</small></div>
+<div class="op" data-p="ped"><svg><use href="#i-clip"/></svg><b>Pedidos</b><small>Crear, sugerir o ver los hechos</small></div>
+<div class="op" data-p="inv"><svg><use href="#i-box"/></svg><b>Inventario</b><small>Buscar y editar productos</small></div>
+</div>
+<div class="stats"><div class="st"><small>Ventas de hoy</small><b>$8,420</b></div><div class="st"><small>Tickets</small><b>37</b></div><div class="st"><small>Por cobrar</small><b>$12,960</b></div><div class="st"><small>Se está acabando</small><b>14</b></div></div>
+<div class="card"><h3>Pendientes</h3>
+<div class="fila"><div class="d"><b>3 créditos vencidos</b><small>Juan Pérez, Constructora Sol, Taller Ruiz</small></div><span class="enl">Ver</span></div>
+<div class="fila"><div class="d"><b>1 factura por recibir</b><small>Diprofer · folio 1212520</small></div><span class="enl">Recibir</span></div>
+<div class="fila"><div class="d"><b>2 pedidos enviados</b><small>Esperando mercancía</small></div><span class="enl">Ver</span></div></div>
+</section>
+
+<section class="pantalla" id="p-vender">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Vender</h1></div><div class="chips"><span class="chip">Hoja 1</span><div class="av">G</div></div></div>
+<div class="cols"><div>
+<div class="buscar"><svg><use href="#i-search"/></svg>Escanea o escribe producto, código o marca</div>
+<div class="card">
+<div class="fila"><div class="f"><svg width="22" height="22"><use href="#i-box"/></svg></div><div class="d"><b>Martillo uña 16 oz</b><small>Truper · 7506240600012</small></div><div class="cant"><button>−</button>2<button>+</button></div><span class="pr">$240.00</span></div>
+<div class="fila"><div class="f"><svg width="22" height="22"><use href="#i-box"/></svg></div><div class="d"><b>Cinta métrica 5 m</b><small>Pretul</small></div><div class="cant"><button>−</button>1<button>+</button></div><span class="pr">$68.00</span></div>
+<div class="fila"><div class="f"><svg width="22" height="22"><use href="#i-box"/></svg></div><div class="d"><b>Tornillo 1/4 x 2 (kg)</b><small>Suelto · 0.960 kg</small></div><div class="cant"><button>−</button>0.96<button>+</button></div><span class="pr">$43.20</span></div>
+</div></div>
+<div class="card"><h3>Cobrar</h3>
+<div class="tot"><span>Subtotal</span><span>$351.20</span></div><div class="tot"><span>Descuento</span><span>$0.00</span></div><div class="tot g"><span>Total</span><span>$351.20</span></div>
+<div class="metodos"><div class="mt on">Efectivo</div><div class="mt">Tarjeta</div><div class="mt">Crédito</div></div>
+<button class="btn">Cobrar $351.20</button><button class="btn sec">Guardar hoja</button></div></div>
+</section>
+
+<section class="pantalla" id="p-inv">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Inventario</h1></div><div class="chips"><span class="chip">Agregar producto</span><div class="av">G</div></div></div>
+<div class="buscar"><svg><use href="#i-search"/></svg>Buscar por nombre, código o marca</div>
+<div class="stats"><div class="st"><small>Productos</small><b>2,184</b></div><div class="st"><small>Se está acabando</small><b>14</b></div><div class="st"><small>Sin foto</small><b>311</b></div><div class="st"><small>Valor</small><b>$482k</b></div></div>
+<div class="card"><table><tr><th>Producto</th><th>Existencia</th><th>Precio</th><th></th></tr>
+<tr><td><b>Juego de 133 herramientas, Pretul</b><br><small style="color:var(--suave)">24223 · 7506240629498</small></td><td>6</td><td>$1,290.00</td><td><span class="tag ok">En stock</span></td></tr>
+<tr><td><b>Taladro 1/2" Truper</b><br><small style="color:var(--suave)">TAL-12</small></td><td>2</td><td>$890.00</td><td><span class="tag av">Poco</span></td></tr>
+<tr><td><b>Pintura vinílica blanca 19 L</b><br><small style="color:var(--suave)">PIN-19</small></td><td>0</td><td>$1,150.00</td><td><span class="tag mal">Agotado</span></td></tr>
+<tr><td><b>Candado 40 mm</b><br><small style="color:var(--suave)">CAN-40</small></td><td>24</td><td>$85.00</td><td><span class="tag ok">En stock</span></td></tr></table></div>
+</section>
+
+<section class="pantalla" id="p-ped">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Pedidos</h1></div><div class="chips"><div class="av">G</div></div></div>
+<p class="paso">Paso 1</p><h2>¿Qué quieres hacer?</h2>
+<div class="ops">
+<div class="op"><svg><use href="#i-plus"/></svg><b>Crear pedido</b><small>Elige el proveedor y anota cuánto pedir</small></div>
+<div class="op"><svg><use href="#i-sp"/></svg><b>Sugerir pedido</b><small>Nexo te dice qué conviene pedir</small></div>
+<div class="op"><svg><use href="#i-clip"/></svg><b>Pedidos hechos</b><small>2 por recibir</small></div></div>
+<p class="paso">Paso 2 · Crear pedido</p><h2>¿A qué proveedor?</h2>
+<div class="ops"><div class="op" style="min-height:90px"><b>Diprofer</b><small>998 productos</small></div><div class="op" style="min-height:90px"><b>DTC</b><small>74 productos</small></div><div class="op" style="min-height:90px"><b>Gafi</b><small>60 productos</small></div><div class="op" style="min-height:90px"><b>ESMA</b><small>34 productos</small></div></div>
+<span class="enl">Ver 11 proveedores más</span>
+</section>
+
+<section class="pantalla" id="p-cred">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Clientes y crédito</h1></div><div class="chips"><span class="chip">Nuevo cliente</span><div class="av">G</div></div></div>
+<div class="stats"><div class="st"><small>Por cobrar</small><b>$12,960</b></div><div class="st"><small>Vencido</small><b>$4,300</b></div><div class="st"><small>Clientes con saldo</small><b>9</b></div><div class="st"><small>Cobrado este mes</small><b>$21,500</b></div></div>
+<div class="card"><table><tr><th>Cliente</th><th>Saldo</th><th>Último abono</th><th></th></tr>
+<tr><td><b>Juan Pérez</b></td><td>$2,100.00</td><td>hace 34 días</td><td><span class="tag mal">Vencido</span></td></tr>
+<tr><td><b>Constructora Sol</b></td><td>$6,400.00</td><td>hace 12 días</td><td><span class="tag av">Por vencer</span></td></tr>
+<tr><td><b>Taller Ruiz</b></td><td>$850.00</td><td>hace 3 días</td><td><span class="tag ok">Al corriente</span></td></tr></table></div>
+</section>
+
+<section class="pantalla" id="p-caja">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Caja</h1></div><div class="chips"><span class="chip">Turno de Gustavo</span><div class="av">G</div></div></div>
+<div class="cols"><div class="card"><h3>Hoy</h3>
+<div class="tot"><span>Fondo inicial</span><span>$1,000.00</span></div><div class="tot"><span>Ventas en efectivo</span><span>$5,120.00</span></div><div class="tot"><span>Abonos de crédito</span><span>$900.00</span></div><div class="tot"><span>Gastos</span><span>−$350.00</span></div><div class="tot g"><span>Debe haber en caja</span><span>$6,670.00</span></div></div>
+<div class="card"><h3>Cerrar turno</h3><p class="sub" style="margin:0 0 12px">Cuenta el efectivo y anótalo.</p><button class="btn">Hacer corte</button><button class="btn sec">Registrar gasto</button></div></div>
+</section>
+
+<section class="pantalla" id="p-cel">
+<div class="mov"><div class="top" style="margin-bottom:12px"><div><small>Ferretería Olímpico</small><h1 style="font-size:22px">Pedidos</h1></div><div class="av">G</div></div>
+<p class="paso">Paso 1</p><h2 style="font-size:19px">¿Qué quieres hacer?</h2>
+<div class="op" style="margin-bottom:12px;min-height:0"><svg><use href="#i-plus"/></svg><b>Crear pedido</b><small>Elige el proveedor y anota</small></div>
+<div class="op" style="margin-bottom:12px;min-height:0"><svg><use href="#i-sp"/></svg><b>Sugerir pedido</b><small>Nexo te dice qué pedir</small></div>
+<div class="op" style="margin-bottom:12px;min-height:0"><svg><use href="#i-clip"/></svg><b>Pedidos hechos</b><small>2 por recibir</small></div>
+<button class="btn" style="margin-top:8px">Escanear producto</button></div>
+</section>
+
+
+<section class="pantalla" id="p-comp">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Compras</h1></div><div class="chips"><div class="av">G</div></div></div>
+<p class="paso">Lo que te llega y lo que pides</p><h2>¿Qué quieres hacer?</h2>
+<div class="ops">
+<div class="op" data-p="ped"><svg><use href="#i-clip"/></svg><b>Pedidos</b><small>Crear, sugerir o ver los hechos</small></div>
+<div class="op"><svg><use href="#i-truck"/></svg><b>Recibir mercancía</b><small>Con factura, pedido o escaneando</small></div>
+<div class="op"><svg><use href="#i-file"/></svg><b>Recepciones anteriores</b><small>Lo que ya recibiste y cuándo</small></div>
+<div class="op"><svg><use href="#i-file"/></svg><b>Catálogo de proveedor</b><small>Sus productos y precios</small></div>
+</div>
+<div class="card"><h3>Por recibir</h3>
+<div class="fila"><div class="d"><b>Diprofer · folio 1212520</b><small>1 producto nuevo por agregar</small></div><span class="tag av">Pendiente</span></div>
+<div class="fila"><div class="d"><b>Pedido a Gafi</b><small>Enviado el 5 dic · 12 piezas</small></div><span class="tag az">Enviado</span></div></div>
+</section>
+
+<section class="pantalla" id="p-prov">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Proveedores</h1></div><div class="chips"><span class="chip">Nuevo proveedor</span><div class="av">G</div></div></div>
+<div class="buscar"><svg><use href="#i-search"/></svg>Buscar proveedor</div>
+<div class="card"><table><tr><th>Proveedor</th><th>Productos</th><th>Visita</th><th>Debes</th><th></th></tr>
+<tr><td><b>Diprofer</b></td><td>998</td><td>Martes</td><td>$8,200.00</td><td><span class="tag av">Por pagar</span></td></tr>
+<tr><td><b>DTC</b></td><td>74</td><td>Jueves</td><td>$0.00</td><td><span class="tag ok">Al corriente</span></td></tr>
+<tr><td><b>Gafi</b></td><td>60</td><td>Lunes</td><td>$1,450.00</td><td><span class="tag av">Por pagar</span></td></tr>
+<tr><td><b>ESMA</b></td><td>34</td><td>—</td><td>$0.00</td><td><span class="tag ok">Al corriente</span></td></tr></table></div>
+</section>
+
+<section class="pantalla" id="p-vent">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Ventas</h1></div><div class="chips"><span class="chip">Esta semana</span><div class="av">G</div></div></div>
+<div class="stats"><div class="st"><small>Vendido</small><b>$46,300</b></div><div class="st"><small>Utilidad</small><b>$11,820</b></div><div class="st"><small>Tickets</small><b>212</b></div><div class="st"><small>Ticket promedio</small><b>$218</b></div></div>
+<div class="cols"><div class="card"><h3>Por día</h3>
+<div style="display:flex;align-items:flex-end;gap:14px;height:170px;padding-top:10px">
+<div style="flex:1;background:var(--ico-g);border-radius:8px 8px 0 0;height:55%"></div><div style="flex:1;background:var(--ico-g);border-radius:8px 8px 0 0;height:70%"></div><div style="flex:1;background:var(--ico-g);border-radius:8px 8px 0 0;height:48%"></div><div style="flex:1;background:var(--ico-g);border-radius:8px 8px 0 0;height:82%"></div><div style="flex:1;background:var(--ico-g);border-radius:8px 8px 0 0;height:100%"></div><div style="flex:1;background:var(--ico-g);border-radius:8px 8px 0 0;height:64%"></div></div></div>
+<div class="card"><h3>Lo más vendido</h3>
+<div class="fila"><div class="d"><b>Tornillo 1/4 x 2</b></div><span class="pr">86</span></div>
+<div class="fila"><div class="d"><b>Cinta métrica 5 m</b></div><span class="pr">41</span></div>
+<div class="fila"><div class="d"><b>Martillo uña 16 oz</b></div><span class="pr">29</span></div></div></div>
+</section>
+
+<section class="pantalla" id="p-ia">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Nexo IA</h1></div><div class="chips"><div class="av">G</div></div></div>
+<div class="card" style="max-width:760px"><div style="display:grid;gap:12px">
+<div style="justify-self:end;background:var(--oscuro);background-image:var(--btn-g);color:var(--tarj);padding:10px 14px;border-radius:14px 14px 4px 14px;max-width:80%">¿Qué me conviene pedir a Diprofer?</div>
+<div style="background:var(--fondo);border:1px solid var(--linea);padding:12px 14px;border-radius:14px 14px 14px 4px;max-width:85%">Se te está acabando el <b>taladro 1/2"</b> (quedan 2) y la <b>pintura vinílica</b> (0). Te sugiero pedir 6 y 4 piezas.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip">Crear ese pedido</span><span class="chip">¿Qué se vende más?</span><span class="chip">Créditos vencidos</span></div>
+<div class="buscar" style="margin:6px 0 0"><svg><use href="#i-sp"/></svg>Pregúntale a Nexo…</div></div></div>
+</section>
+
+<section class="pantalla" id="p-conf">
+<div class="top"><div><small>Ferretería Olímpico</small><h1>Configuración</h1></div><div class="chips"><div class="av">G</div></div></div>
+<h2>Ajustes</h2>
+<div class="ops">
+<div class="op"><svg><use href="#i-user"/></svg><b>Mi equipo</b><small>Cajeros, permisos y horarios</small></div>
+<div class="op"><svg><use href="#i-file"/></svg><b>Tickets e impresora</b><small>Formato y datos del negocio</small></div>
+<div class="op"><svg><use href="#i-cash"/></svg><b>Precios y márgenes</b><small>Redondeo y precio por nivel</small></div>
+<div class="op"><svg><use href="#i-gear"/></svg><b>Mi cuenta y plan</b><small>Prueba, pago y facturas</small></div>
+</div>
+</section>
+</main></div>
+<script>
+document.querySelectorAll('.barra [data-p]').forEach(b=>b.onclick=()=>ir(b.dataset.p));
+function ir(p){document.querySelectorAll('.barra [data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===p));document.querySelectorAll('.lat .it').forEach(x=>x.classList.toggle('on',x.dataset.p===p));document.querySelectorAll('.pantalla').forEach(s=>s.classList.remove('on'));const s=document.getElementById('p-'+p);if(s)s.classList.add('on');window.scrollTo(0,0)}
+document.querySelectorAll('.lat .it[data-p], .op[data-p]').forEach(b=>b.onclick=()=>ir(b.dataset.p));
+document.getElementById('lat').onclick=e=>{document.body.classList.toggle('neg');e.target.textContent=document.body.classList.contains('neg')?'Barra: negra':'Barra: blanca'};
+document.getElementById('tema').onclick=e=>{document.body.classList.toggle('osc');e.target.textContent=document.body.classList.contains('osc')?'Modo claro':'Modo oscuro'};
+</script></body></html>

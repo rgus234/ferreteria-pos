@@ -125,17 +125,17 @@ test("Pendientes en el Inicio de la computadora: conectados, apagados por defect
     assert.doesNotMatch(fs.readFileSync(publico("js/perfil-negocio.js"), "utf8"), /"encargos"/);
 });
 
-test("Diseño nuevo de la computadora: solo existe bajo html.diseno-nuevo (apagado no cambia nada)", () => {
-    const css = fs.readFileSync(publico("css/components/diseno-nuevo.css"), "utf8");
-    assert.match(html, /css\/components\/diseno-nuevo\.css/);
+test("Diseño plano de Nexo: siempre activo, y toda regla empieza con html:root para ganarle a las capas viejas", () => {
+    const css = fs.readFileSync(publico("css/components/nexo-plano.css"), "utf8");
+    assert.match(html, /css\/components\/nexo-plano\.css/);
 
-    // toda regla (fuera de comentarios) empieza con html.diseno-nuevo: ninguna toca el diseño de siempre
+    // toda regla (fuera de comentarios) empieza con html:root
     const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const selectores = [...sinComentarios.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map(m => m[2].trim()).filter(Boolean);
     assert.ok(selectores.length > 15, "se leyeron las reglas");
     for (const lista of selectores) {
         for (const sel of lista.split(",").map(s => s.trim()).filter(Boolean)) {
-            assert.ok(sel.startsWith("html.diseno-nuevo"), "regla sin el prefijo del diseño nuevo: " + sel);
+            assert.ok(sel.startsWith("html:root"), "regla sin el prefijo del diseño plano: " + sel);
         }
     }
 
