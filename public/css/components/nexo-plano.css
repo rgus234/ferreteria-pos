@@ -259,16 +259,19 @@ html:root .ms-c .ms-texto b { font-size: 15px !important; }
 html:root .nx-titulo-repetido { display: none !important; }
 
 @layer nexo-plano-fuerte {
-/* tarjetas a lo largo de la pantalla, una junto a otra, grandes y parejas */
-html:root .ms-hub { max-width: none !important; margin: 0 !important; padding-top: 2vh; }
-html:root .ms-grupo h3 { justify-content: flex-start; text-align: left; }
-html:root .ms-g, html:root .ms-m { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; justify-content: stretch; gap: 18px !important; }
-html:root .ms-c { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; justify-content: stretch; }
-html:root .ms-g .ms-tarjeta, html:root .ms-m .ms-tarjeta { min-height: 190px !important; padding: 26px 26px !important; align-content: center; }
-html:root .ms-g .ms-icono, html:root .ms-m .ms-icono { width: 58px !important; height: 58px !important; border-radius: 15px !important; }
-html:root .ms-g .ms-icono svg, html:root .ms-m .ms-icono svg { width: 30px !important; height: 30px !important; }
-html:root .ms-g .ms-texto b, html:root .ms-m .ms-texto b { font-size: 21px !important; }
-html:root .ms-g .ms-texto small, html:root .ms-m .ms-texto small { font-size: 15px !important; }
+/* menus de seccion: igual que "¿Como te llego la mercancia?" -- panel centrado, pregunta arriba, tarjetas de 3 en 3 con icono azul de linea */
+html:root .ms-hub { max-width: 940px !important; margin: 2vh auto 0 !important; padding: 24px 26px 28px !important; border-radius: 16px; background: var(--dn-relleno); }
+html:root .ms-hub::before { content: "¿Qué quieres hacer?"; display: block; margin: 0 0 16px; font-size: 24px; font-weight: 600; color: var(--dn-texto); }
+html:root .ms-grupo h3 { justify-content: flex-start; text-align: left; margin-top: 8px !important; color: var(--dn-suave) !important; font-weight: 600 !important; }
+html:root .ms-g, html:root .ms-m { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important; justify-content: stretch; gap: 14px !important; }
+html:root .ms-c { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important; justify-content: stretch; }
+html:root .ms-tarjeta { background: var(--dn-tarjeta) !important; background-image: none !important; }
+html:root .ms-g .ms-tarjeta, html:root .ms-m .ms-tarjeta { min-height: 150px !important; padding: 22px 24px !important; align-content: start; }
+html:root .ms-icono { background: transparent !important; width: auto !important; height: auto !important; padding: 0 !important; margin: 0 0 4px !important; }
+html:root .ms-g .ms-icono svg, html:root .ms-m .ms-icono svg { width: 32px !important; height: 32px !important; }
+html:root .ms-g .ms-texto b, html:root .ms-m .ms-texto b { font-size: 19px !important; }
+html:root .ms-g .ms-texto small, html:root .ms-m .ms-texto small { font-size: 14px !important; }
+html:root .ms-c .ms-icono { margin: 0 !important; }
 html:root .ms-volver button span { color: var(--nx-azul) !important; }
 html:root .hr-filtros button.activo { background: var(--nx-azul) !important; background-image: var(--nx-azul-g) !important; border-color: transparent !important; color: #fff !important; }
 html:root .hr-filtros button.activo small { background: rgba(255, 255, 255, .25) !important; color: #fff !important; }
