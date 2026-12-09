@@ -163,3 +163,12 @@ html:root .pu-icono, html:root .pu-tarjeta:nth-child(2) .pu-icono, html:root .pu
 html:root .pu-cab h2 { font-weight: 600; letter-spacing: -.01em; }
 html:root .pu-atras { background: var(--dn-tarjeta); border: 1px solid var(--dn-linea); color: var(--dn-texto); font-weight: 600; }
 html:root .pu-filtros button.activo, html:root .pu-recibir { background: var(--nx-azul); background-image: var(--nx-azul-g); border-color: transparent; color: #fff; }
+
+/* ---- Vender: carrito en tarjeta, atajos planos, indicadores sin colores sueltos ---- */
+html:root #carritoTabla { background: var(--dn-tarjeta) !important; background-image: var(--dn-tarjeta-g) !important; border: 1px solid var(--dn-linea) !important; border-radius: 14px !important; padding: 4px 14px 8px; box-shadow: none !important; }
+html:root .btn-agregar-lista-pos { background: var(--dn-tarjeta) !important; border: 1px solid var(--dn-linea) !important; color: var(--nx-azul-fuerte) !important; font-weight: 600; box-shadow: none !important; }
+html:root .btn-agregar-lista-pos:hover { border-color: var(--nx-azul) !important; }
+html:root .pos-metrics-row > article, html:root .inventario-resumen > article { background: var(--dn-tarjeta) !important; background-image: var(--dn-tarjeta-g) !important; border: 1px solid var(--dn-linea) !important; border-top: 3px solid var(--nx-azul) !important; border-radius: 14px !important; box-shadow: none !important; }
+html:root .pos-metrics-row > article > span:first-child, html:root .inventario-resumen > article > span:first-child { background: var(--dn-icono-g) !important; color: var(--nx-azul-fuerte) !important; box-shadow: none !important; }
+html:root .pos-metrics-row > article small, html:root .inventario-resumen > article small { color: var(--dn-suave) !important; }
+html:root .pos-metrics-row > article strong, html:root .inventario-resumen > article strong { color: var(--dn-texto) !important; font-weight: 600; }
