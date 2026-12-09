@@ -194,7 +194,7 @@ async function actualizarInfoProveedorCatalogoProducto(info) {
 
  if (!panel || !nombreEl || !reglaEl) return;
 
- nombreEl.textContent = proveedorCatalogoActivo() ? `${info.nombre} · busca solo en su catálogo` : info.nombre;
+ nombreEl.textContent = proveedorCatalogoActivo() ? `${info.nombre} · busca el código solo en su lista` : info.nombre;
  reglaEl.textContent = "Buscando regla de precio...";
  panel.style.display = "grid";
 
@@ -203,7 +203,7 @@ async function actualizarInfoProveedorCatalogoProducto(info) {
  if (margenSeccion) margenSeccion.style.display = "none";
 
  if (info.id === "generico") {
- reglaEl.textContent = "Sin regla de precio configurada";
+ reglaEl.textContent = "Busca el código en todas las listas de proveedores";
  return;
  }
 
@@ -217,14 +217,14 @@ async function actualizarInfoProveedorCatalogoProducto(info) {
 
  reglaEl.textContent =
  reglas && reglas.margenGeneral !== null && reglas.margenGeneral !== undefined
- ? `Regla de precio: +${reglas.margenGeneral}% editable`
- : "Sin regla de precio configurada para este proveedor";
+ ? `Precio de venta sugerido: costo + ${reglas.margenGeneral}% (lo puedes cambiar)`
+ : "Sin ganancia fija para este proveedor: escribe la tuya abajo";
 
  if (margenSeccion) margenSeccion.style.display = "flex";
 
  actualizarInputMargenManualProveedor();
  } catch (error) {
- reglaEl.textContent = "Sin regla de precio configurada para este proveedor";
+ reglaEl.textContent = "Sin ganancia fija para este proveedor: escribe la tuya abajo";
  }
 }
 
