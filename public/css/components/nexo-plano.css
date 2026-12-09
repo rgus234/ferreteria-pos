@@ -283,7 +283,7 @@ html:root body.oscuro .hr-filtros button.activo { color: #fff !important; }
 @layer nexo-plano-fuerte {
 html:root #modalAgregar, html:root #modalAgregar * { font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif !important; }
 html:root #modalAgregar * { font-weight: 500 !important; }
-html:root #modalAgregar :is(h1, h2, h3, h4, strong, b, button, label, th) { font-weight: 600 !important; }
+html:root #modalAgregar h1, html:root #modalAgregar h2, html:root #modalAgregar h3, html:root #modalAgregar h4, html:root #modalAgregar strong, html:root #modalAgregar b, html:root #modalAgregar button, html:root #modalAgregar label, html:root #modalAgregar th { font-weight: 600 !important; }
 html:root #modalAgregar .producto-form-header-titulo h1 { font-size: 26px !important; letter-spacing: -.01em; }
 html:root #modalAgregar .producto-form-header-titulo p { font-size: 14px !important; max-width: 640px !important; color: var(--dn-suave) !important; }
 html:root #modalAgregar .producto-form-breadcrumb, html:root #modalAgregar .producto-form-breadcrumb button { text-decoration: none !important; font-size: 13px !important; color: var(--dn-suave) !important; }
