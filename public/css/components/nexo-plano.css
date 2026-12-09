@@ -254,3 +254,6 @@ html:root .ms-c .ms-tarjeta { display: flex !important; align-items: center; min
 html:root .ms-c .ms-icono { width: 38px !important; height: 38px !important; margin: 0; }
 html:root .ms-c .ms-texto b { font-size: 15px !important; }
 }
+
+/* titulo que repite el de la barra de arriba (lo marca js/titulo-unico.js) */
+html:root .nx-titulo-repetido { display: none !important; }
