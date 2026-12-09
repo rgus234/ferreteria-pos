@@ -1,0 +1,35 @@
+/* Diseño plano de Nexo en el celular (Panel del Dueño): mismo azul, tarjetas con borde fino, titulos ligeros.
+   Va al final de todas las hojas de estilo. Solo presentacion: ninguna funcion ni id cambia. */
+
+:root {
+    --brand: #1f62c4;
+    --brand-soft: #e3eefc;
+    --bg: #f3f5f9;
+    --line: #d9dde4;
+    --nx-azul-g: linear-gradient(180deg, #2b78e0, #1853b3);
+}
+
+:root.oscuro {
+    --brand: #3b82e6;
+    --brand-soft: rgba(59, 130, 230, .18);
+    --bg: #101216;
+    --line: #343a45;
+    --nx-azul-g: linear-gradient(180deg, #3b82e6, #1f5fc2);
+}
+
+.dueno-header h1 { font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+.dueno-saludo { color: var(--brand); font-weight: 600; }
+
+.dueno-card, .dueno-card-wide, .dueno-status-card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: none;
+}
+.card-head h2 { font-weight: 600; }
+
+/* boton principal azul con un poco de volumen */
+.dueno-app .btn-primary, .dueno-app button.primario, .dueno-app .dueno-btn-principal {
+    background-image: var(--nx-azul-g);
+    border: 0;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 6px 14px -6px rgba(31, 98, 196, .7);
+}
