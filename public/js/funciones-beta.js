@@ -100,7 +100,7 @@
     function pintarPantalla(pantalla) {
         pantalla.innerHTML = `<div class="fb-shell">
             <header class="fb-cab"><h2>Funciones nuevas</h2><p>Estas funciones están en prueba y empiezan <b>apagadas</b>. Enciende las que quieras probar en este negocio; puedes apagarlas cuando quieras y todo lo demás sigue igual.</p></header>
-            <div class="fb-lista">${Object.keys(DESCRIPCIONES).map(clave => `<label class="fb-fila">
+            <div class="fb-lista">${Object.keys(DESCRIPCIONES).filter(clave => clave !== "diseno_nuevo").map(clave => `<label class="fb-fila">
                 <span class="fb-texto"><b>${esc(nombres[clave] || clave)}</b><small>${esc(DESCRIPCIONES[clave])}</small></span>
                 <span class="fb-interruptor"><input type="checkbox" data-clave="${esc(clave)}" ${funciones[clave] ? "checked" : ""}><i></i></span>
             </label>`).join("")}</div>

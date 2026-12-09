@@ -88,7 +88,7 @@ function marcaDe(venta) {
     return {
         nombre: venta.negocio_nombre || "Tu negocio",
         logo: venta.negocio_logo || null,
-        color: /^#[0-9a-fA-F]{6}$/.test(venta.negocio_color || "") ? venta.negocio_color : "#1067e8"
+        color: /^#[0-9a-fA-F]{6}$/.test(venta.negocio_color || "") ? venta.negocio_color : "#1f62c4"
     };
 }
 
@@ -302,7 +302,7 @@ async function datosFactura(pool, facturaId) {
     if (factura.uuid) {
         try { qr = await QRCode.toBuffer(urlVerificacionSat({ uuid: factura.uuid, rfcEmisor: emisor.rfc, rfcReceptor: factura.receptor_rfc, total: factura.total }), { width: 220, margin: 1 }); } catch (error) { qr = null; }
     }
-    return { factura, emisor, conceptos, qr, marca: { nombre: emisor.nombre, color: /^#[0-9a-fA-F]{6}$/.test(emisor.color || "") ? emisor.color : "#1067e8" } };
+    return { factura, emisor, conceptos, qr, marca: { nombre: emisor.nombre, color: /^#[0-9a-fA-F]{6}$/.test(emisor.color || "") ? emisor.color : "#1f62c4" } };
 }
 
 async function facturaPorCodigo(pool, { codigo, total }) {

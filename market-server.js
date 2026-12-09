@@ -877,7 +877,7 @@ function metaInstalableMarketHtml() {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nexo Market">
 <link rel="apple-touch-icon" href="/icons/nexo-pos-icon-192.png">
-<meta name="theme-color" content="#1067e8">
+<meta name="theme-color" content="#1f62c4">
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/market-sw.js", { scope: "/market/" }).catch(function() {}); }</script>`;
 }
 

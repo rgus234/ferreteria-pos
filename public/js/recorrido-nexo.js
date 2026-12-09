@@ -98,7 +98,7 @@ window.recorridoNexo = (function () {
   capa.className = "rn-confeti";
   capa.setAttribute("aria-hidden", "true");
 
-  const colores = ["#1067e8", "#18b88f", "#f3a21b", "#e5484d", "#8b5cf6"];
+  const colores = ["#1f62c4", "#18b88f", "#f3a21b", "#e5484d", "#8b5cf6"];
 
   for (let i = 0; i < 36; i++) {
    const pieza = document.createElement("span");

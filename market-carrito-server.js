@@ -991,7 +991,7 @@ function marketCheckoutIniciarPago() {
         marketStripe = Stripe(window.NEXO_STRIPE_PK);
         marketStripeElements = marketStripe.elements({
             clientSecret: datosPago.clientSecret,
-            appearance: { theme: "stripe", variables: { colorPrimary: "#1067e8", fontFamily: "inherit" } }
+            appearance: { theme: "stripe", variables: { colorPrimary: "#1f62c4", fontFamily: "inherit" } }
         });
         marketStripeElements.create("payment").mount("#marketPagoElement");
         document.getElementById("marketCheckoutPago").hidden = false;

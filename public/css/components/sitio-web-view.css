@@ -157,7 +157,7 @@
  background:#eef2f7;
  color:#687386;
 }
-.sitio-web-pedido-origen.market{ background:rgba(16,103,232,.14); color:#1067e8; }
+.sitio-web-pedido-origen.market{ background:rgba(16,103,232,.14); color:#1f62c4; }
 
 .sitio-web-pedido-cliente{ font-size:13px; color:var(--pos-muted,#687386); }
 .sitio-web-pedido-mensaje{ font-size:13px; color:var(--pos-text,#172033); }
@@ -293,11 +293,11 @@
  cursor:pointer;
  text-align:left;
 }
-.sitio-web-plantilla-tarjeta.activo{ border-color:#1067e8; box-shadow:0 0 0 3px rgba(16,103,232,.14); }
+.sitio-web-plantilla-tarjeta.activo{ border-color:#1f62c4; box-shadow:0 0 0 3px rgba(16,103,232,.14); }
 .sitio-web-plantilla-tarjeta strong{ font-size:12.5px; color:var(--pos-text,#172033); }
 .sitio-web-plantilla-tarjeta span{ font-size:11px; color:var(--pos-muted,#687386); }
 
-.sitio-web-plantilla-miniatura{ display:block; height:44px; border-radius:8px; background:linear-gradient(135deg,#1067e8,#172033); position:relative; overflow:hidden; }
+.sitio-web-plantilla-miniatura{ display:block; height:44px; border-radius:8px; background:linear-gradient(135deg,#1f62c4,#172033); position:relative; overflow:hidden; }
 .sitio-web-plantilla-miniatura--clasica::after{ content:""; position:absolute; left:0; top:0; width:34%; height:100%; background:rgba(255,255,255,.28); }
 .sitio-web-plantilla-miniatura--imagen-fondo::after{ content:""; position:absolute; inset:0; background:linear-gradient(0deg, rgba(0,0,0,.6), transparent 60%); }
 .sitio-web-plantilla-miniatura--dividida{ background:linear-gradient(90deg,#172033 50%, rgba(255,255,255,.25) 50%); }
@@ -343,7 +343,7 @@
  font-weight:700;
  cursor:pointer;
 }
-.sitio-web-duracion-boton.activo{ border-color:#1067e8; background:rgba(16,103,232,.1); color:#1067e8; }
+.sitio-web-duracion-boton.activo{ border-color:#1f62c4; background:rgba(16,103,232,.1); color:#1f62c4; }
 
 .sitio-web-promocion-acciones{ display:flex; gap:8px; margin-top:10px; }
 .sitio-web-promocion-form{ margin-top:14px; padding-top:16px; border-top:1px solid var(--pos-line,#dbe3ef); }

@@ -25,7 +25,7 @@ const SITIO_WEB_PLANTILLAS_PROMOCION = [
     { id: "minimal", nombre: "Minimal", descripcion: "Solo texto, sin foto -- rapido y directo." }
 ];
 
-const SITIO_WEB_COLORES_PRESET = ["#1067e8", "#e2434d", "#18b88f", "#f59e0b", "#7c3aed", "#0f172a"];
+const SITIO_WEB_COLORES_PRESET = ["#1f62c4", "#e2434d", "#18b88f", "#f59e0b", "#7c3aed", "#0f172a"];
 
 async function mostrarSitioWeb() {
  if (typeof ocultarPantallasPrincipales === "function") {
@@ -1182,7 +1182,7 @@ function sitioWebPromocionFormHtml() {
  ${SITIO_WEB_COLORES_PRESET.map(c => `
  <button type="button" class="sitio-web-color-swatch" style="background:${c}" data-color="${c}" onclick="elegirColorPromocion('${c}')"></button>
  `).join("")}
- <input type="color" id="sitioWebPromocionColorInput" value="#1067e8" oninput="elegirColorPromocion(this.value)">
+ <input type="color" id="sitioWebPromocionColorInput" value="#1f62c4" oninput="elegirColorPromocion(this.value)">
  </div>
  </div>
 
@@ -1225,7 +1225,7 @@ function abrirFormularioPromocion(id) {
  document.getElementById("sitioWebPromocionTexto").value = promo.texto || "";
  document.getElementById("sitioWebPromocionTextoBoton").value = promo.textoBoton || "";
  document.getElementById("sitioWebPromocionEnlace").value = promo.enlace || "";
- document.getElementById("sitioWebPromocionColorInput").value = promo.colorAcento || "#1067e8";
+ document.getElementById("sitioWebPromocionColorInput").value = promo.colorAcento || "#1f62c4";
  elegirPlantillaPromocion(promo.plantilla || "clasica");
  elegirDuracionPromocion(promo.duracionSegundos || 8);
  if (promo.tieneImagen) {

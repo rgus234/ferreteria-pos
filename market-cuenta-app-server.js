@@ -92,7 +92,7 @@ function cabezaWizardMarketHtml() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi cuenta -- Nexo</title>
 <meta name="description" content="Tu cuenta Nexo: pedidos, favoritos, credito y las tiendas donde compras.">
-<meta name="theme-color" content="#1067e8">
+<meta name="theme-color" content="#1f62c4">
 <link rel="icon" href="/nexo-pos-icon.jpg">
 <link rel="apple-touch-icon" href="/nexo-pos-icon.jpg">
 <link rel="stylesheet" href="/site/styles.css">
@@ -609,7 +609,7 @@ if (wizardBotonCambiarCorreo) {
 
 // Pantalla 6 -- confetti CSS/JS puro, sin dependencias.
 function wizardConfetti() {
-    var colores = ["#1067e8", "#18b88f", "#f3a21b", "#073f9a"];
+    var colores = ["#1f62c4", "#18b88f", "#f3a21b", "#073f9a"];
     var contenedor = document.createElement("div");
     contenedor.style.cssText = "position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:30;";
     for (var i = 0; i < 60; i++) {

@@ -632,7 +632,7 @@ body.oscuro .cuenta-plan-feature-no {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1067e8, #18b88f);
+  background: linear-gradient(90deg, #1f62c4, #18b88f);
 }
 
 .prueba-encuesta {
@@ -710,8 +710,8 @@ body.oscuro .cuenta-plan-feature-no {
 #cuentaPruebaPiloto .prueba-decision .btn-principal {
   width: auto;
   padding: 12px 22px;
-  background: #1067e8 !important;
-  border-color: #1067e8 !important;
+  background: #1f62c4 !important;
+  border-color: #1f62c4 !important;
   color: #fff !important;
 }
 

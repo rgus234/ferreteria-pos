@@ -84,7 +84,7 @@
 .ci-problemas summary { cursor: pointer; font-weight: 800; }
 
 .ci-barra { height: 14px; border-radius: 999px; background: var(--pos-line, #e3e9f3); overflow: hidden; }
-.ci-barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #1067e8, #18b88f); transition: width .2s ease; }
+.ci-barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #1f62c4, #18b88f); transition: width .2s ease; }
 
 @media (prefers-reduced-motion: reduce) {
   .ci-cabecera, .ci-tarjeta, .ci-mascota { animation: none; }

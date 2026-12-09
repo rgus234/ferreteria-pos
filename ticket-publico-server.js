@@ -49,7 +49,7 @@ function escaparHtml(valor) {
 }
 
 function colorSeguro(color) {
-    return /^#[0-9a-fA-F]{6}$/.test(color || "") ? color : "#1067e8";
+    return /^#[0-9a-fA-F]{6}$/.test(color || "") ? color : "#1f62c4";
 }
 
 function dinero(valor) {
@@ -219,7 +219,7 @@ function paginaTicketPublicoHtml(venta) {
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Recibo no encontrado -- Nexo</title>
 <style>${ESTILOS_TICKET_PUBLICO}</style></head>
-<body><div class="ticket-publico-envoltura"><div class="ticket-publico-tarjeta" style="--acento:#1067e8;">
+<body><div class="ticket-publico-envoltura"><div class="ticket-publico-tarjeta" style="--acento:#1f62c4;">
 <p class="ticket-publico-no-encontrado">No encontramos ningun recibo con ese codigo.</p>
 </div></div></body></html>`;
     }
