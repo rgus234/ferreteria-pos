@@ -233,4 +233,24 @@ html:root #modalAgregar .producto-form-seccion, html:root #modalAgregar .product
 html:root #modalAgregar .producto-form-subseccion, html:root #modalAgregar .producto-form-imagen-preview, html:root .producto-form-subseccion, html:root .producto-form-imagen-preview { border-radius: 12px !important; box-shadow: none !important; }
 html:root .producto-form-seccion h3, html:root .producto-form-seccion h4 { font-weight: 600; }
 html:root .er-boton, html:root .er-boton-alta { border-radius: 12px !important; box-shadow: none !important; font-weight: 600; }
+
+/* ---- Menu de cada seccion (Compras, Inventario...): tarjetas de eleccion como "¿Como te llego la mercancia?" ---- */
+html:root .ms-hub-cab { display: none !important; }
+html:root .ms-hub { max-width: none !important; }
+html:root .ms-grupo { background: transparent !important; border: 0 !important; padding: 0 !important; margin-bottom: 26px !important; box-shadow: none !important; }
+html:root .ms-grupo h3 { color: var(--nx-azul) !important; font-size: 13px !important; font-weight: 600 !important; letter-spacing: .06em !important; }
+html:root .ms-grupo h3::before { display: none !important; }
+html:root .ms-g, html:root .ms-m { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important; gap: 14px !important; }
+html:root .ms-tarjeta { --tono: var(--nx-azul) !important; display: grid !important; align-content: start; justify-items: start; gap: 6px !important; min-height: 130px !important; padding: 20px 22px !important; border-radius: 14px !important; border: 1px solid var(--dn-linea) !important; background: var(--dn-tarjeta) !important; background-image: var(--dn-tarjeta-g) !important; box-shadow: none !important; transform: none !important; }
+html:root .ms-tarjeta::before { display: none !important; }
+html:root .ms-tarjeta:hover { border-color: var(--nx-azul) !important; box-shadow: 0 8px 20px -12px rgba(31, 98, 196, .6) !important; }
+html:root .ms-icono { width: 48px !important; height: 48px !important; border-radius: 12px !important; background: var(--dn-icono-g) !important; color: var(--nx-azul-fuerte) !important; box-shadow: none !important; margin-bottom: 4px; }
+html:root .ms-icono svg { width: 26px !important; height: 26px !important; }
+html:root .ms-texto b { font-size: 18px !important; font-weight: 600 !important; color: var(--dn-texto) !important; }
+html:root .ms-texto small { font-size: 14px !important; color: var(--dn-suave) !important; }
+html:root .ms-flecha { display: none !important; }
+html:root .ms-c { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)) !important; }
+html:root .ms-c .ms-tarjeta { display: flex !important; align-items: center; min-height: 64px !important; padding: 12px 16px !important; gap: 12px !important; }
+html:root .ms-c .ms-icono { width: 38px !important; height: 38px !important; margin: 0; }
+html:root .ms-c .ms-texto b { font-size: 15px !important; }
 }
