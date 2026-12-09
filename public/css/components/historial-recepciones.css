@@ -1,5 +1,5 @@
 /* Historial de recepciones: lista por dia con buscador y filtros, y detalle de cada recepcion */
-.hr-card { display: flex; flex-direction: column; width: min(980px, 96vw); max-height: 90vh; border-radius: 26px; background: var(--pos-card, #fff); color: var(--pos-text, #0f172a); box-shadow: 0 30px 80px rgba(15, 23, 42, .4); overflow: hidden; }
+.hr-card { min-height: min(640px, 88vh); display: flex; flex-direction: column; width: min(980px, 96vw); max-height: 90vh; border-radius: 26px; background: var(--pos-card, #fff); color: var(--pos-text, #0f172a); box-shadow: 0 30px 80px rgba(15, 23, 42, .4); overflow: hidden; }
 .hr-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 24px 28px 14px; }
 .hr-cab h2 { margin: 0 0 4px; font-size: 27px; letter-spacing: -.02em; }
 .hr-cab p { margin: 0; color: var(--pos-muted, #64748b); font-size: 15px; }

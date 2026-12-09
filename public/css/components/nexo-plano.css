@@ -257,3 +257,15 @@ html:root .ms-c .ms-texto b { font-size: 15px !important; }
 
 /* titulo que repite el de la barra de arriba (lo marca js/titulo-unico.js) */
 html:root .nx-titulo-repetido { display: none !important; }
+
+@layer nexo-plano-fuerte {
+html:root .ms-hub { max-width: 1000px !important; margin: 0 auto !important; padding-top: 3vh; }
+html:root .ms-grupo h3 { justify-content: center; text-align: center; }
+html:root .ms-g, html:root .ms-m { grid-template-columns: repeat(auto-fit, minmax(230px, 340px)) !important; justify-content: center; }
+html:root .ms-c { grid-template-columns: repeat(auto-fit, minmax(230px, 340px)) !important; justify-content: center; }
+html:root .ms-volver button span { color: var(--nx-azul) !important; }
+html:root .hr-filtros button.activo { background: var(--nx-azul) !important; background-image: var(--nx-azul-g) !important; border-color: transparent !important; color: #fff !important; }
+html:root .hr-filtros button.activo small { background: rgba(255, 255, 255, .25) !important; color: #fff !important; }
+html:root .hr-filtros button small { color: inherit; }
+html:root body.oscuro .hr-filtros button.activo { color: #fff !important; }
+}

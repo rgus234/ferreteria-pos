@@ -1273,7 +1273,7 @@
 
  window.abrirHistorialRecepciones = async function() {
   const modal = modalHistorialRecepciones();
-  modal.innerHTML = `<div class="hr-card"><p class="hr-vacio">Cargando historial…</p></div>`;
+  modal.innerHTML = `<div class="hr-card"><header class="hr-cab"><div><h2>Historial de recepciones</h2><p>Lo que has recibido, con o sin pedido y con o sin factura.</p></div>${HR_CERRAR}</header><p class="hr-vacio">Cargando historial…</p></div>`;
   modal.style.display = "flex";
 
   try {
@@ -1413,7 +1413,7 @@
 
  window.verDetalleRecepcion = async function(id) {
   const modal = modalHistorialRecepciones();
-  modal.innerHTML = `<div class="hr-card"><p class="hr-vacio">Cargando…</p></div>`;
+  modal.innerHTML = `<div class="hr-card"><header class="hr-cab"><div><h2>Recepción</h2></div>${HR_CERRAR}</header><p class="hr-vacio">Cargando…</p></div>`;
 
   try {
    const respuesta = await fetch("/recepciones-mercancia/" + id);
