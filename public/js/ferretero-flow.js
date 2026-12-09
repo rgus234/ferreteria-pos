@@ -45,13 +45,7 @@
   const ayuda = asegurarAyudaTipoProducto();
   if (!ayuda) return;
 
-  let info = tipoInfo[tipo || "catalogo"] || tipoInfo.catalogo;
   const esAbarrotes = typeof perfilEsSimple === "function" && perfilEsSimple();
-
-  // En abarrotes "granel" es la fruta, la verdura y lo que se vende por kilo: otro texto y la lista de frutas y verduras a un toque.
-  if (esAbarrotes && tipo === "granel") {
-   info = ["Venta por peso", "Frutas, verduras, granos o lo que se vende por kilo. Al cobrar, Nexo pregunta cuanto lleva y calcula el precio solo -- no hace falta bascula digital.", "Ideal para frutas, verduras, chiles, tortilla, frijol o arroz a granel."];
-  }
 
   if (esAbarrotes) {
    const tarjetaGranel = document.querySelector('[data-tipo-producto="granel"]');
@@ -63,18 +57,65 @@
    }
   }
 
+  // La explicacion ya no ocupa lugar debajo de las tarjetas: va en el botoncito (i) de cada una.
+  instalarBotonesAyudaTipo();
   ayuda.innerHTML =
-   "<div><strong>" +
-   seguro(info[0]) +
-   "</strong><span>" +
-   seguro(info[1]) +
-   "</span></div><small>" +
-   seguro(info[2]) +
-   "</small>" +
    (esAbarrotes && tipo === "granel" && typeof abrirPaqueteFrutasVerduras === "function"
     ? '<button type="button" class="fv-boton-paquete" onclick="abrirPaqueteFrutasVerduras()">Elegir de la lista de frutas y verduras</button>'
     : "");
  }
+
+ function infoDeTipo(tipo) {
+  const esAbarrotes = typeof perfilEsSimple === "function" && perfilEsSimple();
+  if (esAbarrotes && tipo === "granel") {
+   return ["Venta por peso", "Frutas, verduras, granos o lo que se vende por kilo. Al cobrar, Nexo pregunta cuanto lleva y calcula el precio solo -- no hace falta bascula digital.", "Ideal para frutas, verduras, chiles, tortilla, frijol o arroz a granel."];
+  }
+  return tipoInfo[tipo] || tipoInfo.catalogo;
+ }
+
+ function cerrarAyudaTipo() {
+  const p = document.getElementById("tipoInfoPop");
+  if (p) p.remove();
+ }
+
+ function abrirAyudaTipo(boton, tipo) {
+  const abierto = document.getElementById("tipoInfoPop");
+  const mismo = abierto && abierto.dataset.tipo === tipo;
+  cerrarAyudaTipo();
+  if (mismo) return;
+  const info = infoDeTipo(tipo);
+  const pop = document.createElement("div");
+  pop.id = "tipoInfoPop";
+  pop.dataset.tipo = tipo;
+  pop.setAttribute("role", "dialog");
+  pop.innerHTML = "<b>" + seguro(info[0]) + "</b><p>" + seguro(info[1]) + "</p><small>" + seguro(info[2]) + "</small>";
+  document.body.appendChild(pop);
+  const r = boton.getBoundingClientRect();
+  const ancho = pop.offsetWidth;
+  pop.style.top = Math.round(r.bottom + 8) + "px";
+  pop.style.left = Math.round(Math.max(12, Math.min(window.innerWidth - ancho - 12, r.right - ancho))) + "px";
+ }
+
+ function instalarBotonesAyudaTipo() {
+  document.querySelectorAll("#modalAgregar .tipo-producto-card[data-tipo-producto]").forEach(card => {
+   if (card.querySelector(".tipo-info")) return;
+   const tipo = card.dataset.tipoProducto;
+   const b = document.createElement("i");
+   b.className = "tipo-info";
+   b.setAttribute("role", "button");
+   b.setAttribute("tabindex", "0");
+   b.setAttribute("aria-label", "Ver descripcion");
+   b.title = "Ver descripcion";
+   b.textContent = "?";
+   const abrir = ev => { ev.preventDefault(); ev.stopPropagation(); abrirAyudaTipo(b, tipo); };
+   b.addEventListener("click", abrir);
+   b.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") abrir(ev); });
+   card.appendChild(b);
+  });
+ }
+
+ document.addEventListener("click", ev => { if (!ev.target.closest || (!ev.target.closest("#tipoInfoPop") && !ev.target.closest(".tipo-info"))) cerrarAyudaTipo(); });
+ document.addEventListener("keydown", ev => { if (ev.key === "Escape") cerrarAyudaTipo(); });
 
  const seleccionarBase = window.seleccionarTipoProducto;
  window.seleccionarTipoProducto = function(tipo) {
