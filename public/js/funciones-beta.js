@@ -40,7 +40,7 @@
     const esc = valor => String(valor ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     // Cosas que solo tienen sentido en abarrotes: aunque esten encendidas (p. ej. con "_todas"), no se muestran en una ferreteria o papeleria.
-    const SOLO_ABARROTES = ["envases", "alcohol", "pedidos_unico"];
+    const SOLO_ABARROTES = ["envases", "alcohol"];
     function esAbarrotes() {
         let cfg = null;
         try { cfg = typeof configuracionNegocio === "function" ? configuracionNegocio() : null; } catch (error) { cfg = null; }

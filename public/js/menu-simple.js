@@ -184,7 +184,7 @@
     // El boton de siempre le corresponde a esta persona? (permiso, perfil de abarrotes, funcion nueva apagada)
     // Abarrotes con "Recibir por marca": una sola puerta "Recibir mercancia" (la factura y el historial quedan dentro de esa pantalla).
     // Abarrotes con "Pedidos": una sola puerta (Crear, Sugerir y Pedidos hechos); las entradas sueltas de antes se esconden.
-    const pedidosUnicos = () => typeof perfilEsSimple === "function" && perfilEsSimple() && disponible(original("pedidos-unico"));
+    const pedidosUnicos = () => disponible(original("pedidos-unico"));
     const recepcionUnica = () => typeof perfilEsSimple === "function" && perfilEsSimple() && disponible(original("recibir-marca"));
 
     // "Solo lo necesario" (negocios chicos): del menu solo quedan estos modulos. Nada se borra: al apagar la funcion vuelve todo.

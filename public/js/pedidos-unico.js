@@ -58,7 +58,7 @@
         pantalla.innerHTML = `<div class="pu-shell">
             <header class="pu-cab"><h2>Pedidos</h2><p>Elige qué quieres hacer.</p></header>
             <div class="pu-tarjetas">
-                ${tarjeta("mostrarCrearPedido()", "＋", "Crear pedido", "Elige la marca y anota cuánto quieres de cada producto")}
+                ${tarjeta("mostrarCrearPedido()", "＋", "Crear pedido", (typeof perfilEsSimple === "function" && perfilEsSimple() ? "Elige la marca y anota cuánto quieres de cada producto" : "Elige el proveedor y anota cuánto quieres de cada producto"))}
                 ${tarjeta("mostrarSugerirPedido()", "✦", "Sugerir pedido", "Nexo te dice qué conviene pedir")}
                 ${tarjeta("mostrarPedidosHechos()", "☰", "Pedidos hechos", "Cargando…", "puHechos")}
             </div>
