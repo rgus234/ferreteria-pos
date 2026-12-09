@@ -172,3 +172,65 @@ html:root .pos-metrics-row > article, html:root .inventario-resumen > article { 
 html:root .pos-metrics-row > article > span:first-child, html:root .inventario-resumen > article > span:first-child { background: var(--dn-icono-g) !important; color: var(--nx-azul-fuerte) !important; box-shadow: none !important; }
 html:root .pos-metrics-row > article small, html:root .inventario-resumen > article small { color: var(--dn-suave) !important; }
 html:root .pos-metrics-row > article strong, html:root .inventario-resumen > article strong { color: var(--dn-texto) !important; font-weight: 600; }
+
+/* ======================= Pasada "como el boceto": limpio, sin negritas pesadas, barra superior sin caja ======================= */
+html:root body { font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif; }
+
+/* barra superior: sin tarjeta, titulo grande y ligero, subtitulo en gris */
+html:root .topbar-pos { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 0 4px; margin-bottom: 22px; min-height: 76px; }
+html:root body.oscuro .topbar-pos { background: transparent !important; }
+html:root .topbar-eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+html:root .topbar-title-block strong { font-size: 26px; font-weight: 600; letter-spacing: -.01em; color: var(--dn-texto); line-height: 1.2; }
+html:root .topbar-title-block small { font-size: 14px; font-weight: 400; color: var(--dn-suave); }
+html:root .topbar-icon-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--dn-tarjeta) !important; border: 1px solid var(--dn-linea) !important; color: var(--dn-suave); box-shadow: none !important; }
+html:root .topbar-icon-btn:hover { border-color: var(--nx-azul) !important; color: var(--nx-azul-fuerte); }
+html:root .er-chip { background: var(--dn-tarjeta); border: 1px solid var(--dn-linea); color: var(--dn-suave); font-weight: 500; box-shadow: none; }
+
+/* "volver": enlace azul, no pastilla */
+html:root .ms-volver { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--nx-azul) !important; font-weight: 600; padding: 0 !important; margin: 0 0 10px; }
+html:root .ms-volver:hover { text-decoration: underline; background: transparent !important; }
+
+/* pesos: nada de 750-900 en lo que se lee todos los dias */
+html:root .contenido button, html:root .contenido label, html:root .contenido th, html:root .contenido h2, html:root .contenido h3 { font-weight: 600; }
+html:root .contenido h2 { font-size: 22px; letter-spacing: -.01em; }
+html:root .contenido h3 { font-size: 17px; }
+html:root .sidebar button { font-weight: 500 !important; }
+html:root .sidebar button.activo { font-weight: 600 !important; }
+
+/* botones principales: azul con degradado y volumen; secundarios: blancos con borde fino */
+html:root .btn-agregar, html:root .btn-guardar, html:root .btn-cobrar, html:root .btn-pos-primario, html:root .btn-primario {
+  background: var(--nx-azul) !important; background-image: var(--nx-azul-g) !important; color: #fff !important; border: 0 !important; border-radius: 12px !important;
+  font-weight: 600; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 6px 14px -6px rgba(31,98,196,.7) !important;
+}
+html:root .contenido .btn-secundario, html:root .contenido .btn-limpiar { background: var(--dn-tarjeta) !important; border: 1px solid var(--dn-linea) !important; color: var(--dn-texto) !important; border-radius: 12px !important; box-shadow: none !important; font-weight: 600; }
+
+/* campos de busqueda y filtros: blancos con borde fino (como el boceto), no rellenos grises */
+html:root .contenido input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), html:root .contenido select, html:root .contenido textarea {
+  background: var(--dn-tarjeta) !important; border: 1px solid var(--dn-linea) !important; border-radius: 12px !important;
+}
+
+/* indicadores: numero grande y ligero */
+html:root .caja.mini .kpi-texto p, html:root .inventario-resumen strong, html:root .pos-metrics-row strong, html:root .reportes-resumen strong, html:root .clientes-resumen strong { font-weight: 600; letter-spacing: -.02em; }
+
+/* alinear las pantallas con el titulo y volver como enlace */
+html:root .contenido > div[id^="pantalla"] { padding-left: 0 !important; padding-right: 0 !important; padding-top: 0 !important; }
+html:root .ms-volver button { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--nx-azul) !important; font-weight: 600; padding: 0 !important; min-height: 0 !important; }
+html:root .ms-volver button:hover { text-decoration: underline; }
+
+/* Inicio: el saludo ya no compite con el titulo de arriba */
+html:root #pantallaInicio .dashboard-header h1 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 2px; }
+html:root #pantallaInicio .dashboard-header p { font-weight: 400; font-size: 14px; }
+html:root .reportes-header h2, html:root .clientes-header h2 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+html:root .reportes-header p, html:root .clientes-header p { font-weight: 400; }
+html:root .reportes-resumen span, html:root .clientes-resumen span, html:root .caja.mini .kpi-texto h3 { font-weight: 600; }
+
+/* la barra superior se queda fija: con el mismo fondo de la pagina para que lo que se desplaza no se encime */
+html:root .topbar-pos, html:root body.oscuro .topbar-pos { background: var(--dn-fondo) !important; padding: 6px 0 10px; margin-bottom: 12px; }
+
+@layer nexo-plano-fuerte {
+/* ---- Agregar / editar producto: secciones planas ---- */
+html:root #modalAgregar .producto-form-seccion, html:root #modalAgregar .producto-form-imagen-panel, html:root .producto-form-seccion, html:root .producto-form-imagen-panel { background: var(--dn-tarjeta) !important; background-image: var(--dn-tarjeta-g) !important; border: 1px solid var(--dn-linea) !important; border-radius: 14px !important; box-shadow: none !important; }
+html:root #modalAgregar .producto-form-subseccion, html:root #modalAgregar .producto-form-imagen-preview, html:root .producto-form-subseccion, html:root .producto-form-imagen-preview { border-radius: 12px !important; box-shadow: none !important; }
+html:root .producto-form-seccion h3, html:root .producto-form-seccion h4 { font-weight: 600; }
+html:root .er-boton, html:root .er-boton-alta { border-radius: 12px !important; box-shadow: none !important; font-weight: 600; }
+}
