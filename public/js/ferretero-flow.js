@@ -88,12 +88,21 @@
   pop.id = "tipoInfoPop";
   pop.dataset.tipo = tipo;
   pop.setAttribute("role", "dialog");
-  pop.innerHTML = "<b>" + seguro(info[0]) + "</b><p>" + seguro(info[1]) + "</p><small>" + seguro(info[2]) + "</small>";
+  const oscuro = document.body.classList.contains("oscuro");
+  const col = oscuro ? { fondo: "#182033", borde: "#2a3550", texto: "#e8edf7", suave: "#9fb0cc" } : { fondo: "#ffffff", borde: "#dbe3f0", texto: "#111827", suave: "#5b6b86" };
+  // estilos en linea con !important: las reglas viejas de la pantalla le quitaban el relleno y el borde
+  pop.style.cssText = "position:fixed!important;z-index:100000!important;width:min(320px,calc(100vw - 24px))!important;box-sizing:border-box!important;padding:16px 18px!important;border-radius:14px!important;background:" + col.fondo + "!important;border:1px solid " + col.borde + "!important;box-shadow:0 14px 34px rgba(15,23,42,.22)!important;color:" + col.texto + "!important;font:400 13.5px/1.45 'Segoe UI',Inter,system-ui,sans-serif!important;";
+  const bloque = (tag, css, txt) => "<" + tag + ' style="' + css + '">' + seguro(txt) + "</" + tag + ">";
+  pop.innerHTML =
+   bloque("div", "display:block!important;margin:0 0 6px!important;padding:0!important;font-size:15px!important;font-weight:600!important;color:" + col.texto + "!important;", info[0]) +
+   bloque("div", "display:block!important;margin:0 0 10px!important;padding:0!important;font-size:13.5px!important;color:" + col.texto + "!important;", info[1]) +
+   bloque("div", "display:block!important;margin:0!important;padding:10px 0 0!important;border-top:1px solid " + col.borde + "!important;font-size:12.5px!important;color:" + col.suave + "!important;", info[2]);
   document.body.appendChild(pop);
   const r = boton.getBoundingClientRect();
   const ancho = pop.offsetWidth;
-  pop.style.top = Math.round(r.bottom + 8) + "px";
-  pop.style.left = Math.round(Math.max(12, Math.min(window.innerWidth - ancho - 12, r.right - ancho))) + "px";
+  pop.style.setProperty("top", Math.round(r.bottom + 8) + "px", "important");
+  const tarjeta = (boton.parentElement || boton).getBoundingClientRect();
+  pop.style.setProperty("left", Math.round(Math.max(12, Math.min(window.innerWidth - ancho - 12, tarjeta.left))) + "px", "important");
  }
 
  function instalarBotonesAyudaTipo() {
