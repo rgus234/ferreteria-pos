@@ -65,8 +65,10 @@ const {
     enviarCorreoRecuperacion,
     enviarCorreoActivacionCuenta,
     enviarCorreoLeadLanding,
-    enviarCorreoConfirmacionLead
+    enviarCorreoConfirmacionLead,
+    enviarCorreoAvisoPiloto
 } = require("./email");
+const { DIAS_PRUEBA_PILOTO } = require("./piloto-condiciones");
 
 validarConfigProduccion();
 
@@ -965,7 +967,8 @@ app.post("/api/clientes/registro", async (req, res) => {
     const ciudad = limpiarTexto(req.body?.ciudad || req.body?.direccion, 180);
     const nombreContacto = limpiarTexto(req.body?.nombreContacto || req.body?.nombre, 120);
     const giro = limpiarTexto(req.body?.giro, 80) || "ferreteria";
-    const plan = limpiarTexto(req.body?.plan, 80) || "prueba";
+    // El plan lo decide el servidor: es un alta publica sin autenticacion y no puede pedir "pro".
+    const plan = "prueba";
     // "Quiero vender en Market" (Fase 1 de vender en Market): cuenta con la funcion vendedor_market, sin punto de venta y oculta en Market hasta que Nexo la apruebe.
     const quiereVenderMarket = req.body?.quieroVenderMarket === true;
 
@@ -1052,7 +1055,7 @@ app.post("/api/clientes/registro", async (req, res) => {
                 ($1, $2, $3, 'prueba', $4, $5, $6, $7, $8, 'publico', NOW())
             RETURNING *
             `,
-            [slug, nombreNegocio, giro, plan, telefono, correo, hashPassword(password), ciudad || null]
+            [slug, nombreNegocio, giro === "ambos" ? "ferreteria" : giro, plan, telefono, correo, hashPassword(password), ciudad || null]
         );
 
         if (quiereVenderMarket) {
@@ -1069,10 +1072,14 @@ app.post("/api/clientes/registro", async (req, res) => {
         // giro elegido en el registro se guardaba en negocios.giro pero
         // /categorias-nexo solo lo lee de aqui, asi que sin esta fila
         // el negocio arrancaba en ferreteria sin importar lo elegido.
-        await client.query(
-            `INSERT INTO public.negocio_giros (negocio_id, giro, activo) VALUES ($1, $2, true)`,
-            [negocio.rows[0].id, GIROS_NEGOCIO_VALIDOS.has(giro) ? giro : "ferreteria"]
-        );
+        // "ambos" = ferreteria y abarrotes activos, igual que en las invitaciones.
+        const girosActivos = giro === "ambos" ? ["ferreteria", "abarrotes"] : [GIROS_NEGOCIO_VALIDOS.has(giro) ? giro : "ferreteria"];
+        for (const activo of girosActivos) {
+            await client.query(
+                `INSERT INTO public.negocio_giros (negocio_id, giro, activo) VALUES ($1, $2, true)`,
+                [negocio.rows[0].id, activo]
+            );
+        }
 
         const licenciaKey = await generarLicenciaUnica(client);
         // Siempre 30 dias, nunca un valor que mande el cliente -- este
@@ -1081,14 +1088,14 @@ app.post("/api/clientes/registro", async (req, res) => {
         // 90 dias de prueba con una sola peticion directa a la API,
         // sin pasar por el formulario (que nunca manda ese campo).
         // Un vendedor de Market no paga mensualidad (publicar es gratis, Nexo cobra comision por venta): su licencia no vence en la practica.
-        const venceEnDias = quiereVenderMarket ? 3650 : 30;
+        const venceEnDias = quiereVenderMarket ? 3650 : DIAS_PRUEBA_PILOTO;
 
         const licencia = await client.query(
             `
             INSERT INTO public.licencias
-                (negocio_id, license_key, estado, plan, fecha_vencimiento, gracia_dias, monto_mensual, notas, updated_at)
+                (negocio_id, license_key, estado, plan, fecha_vencimiento, gracia_dias, monto_mensual, notas, piloto, updated_at)
             VALUES
-                ($1, $2, 'activa', $3, NOW() + ($4::int * INTERVAL '1 day'), 15, 0, $5, NOW())
+                ($1, $2, 'activa', $3, NOW() + ($4::int * INTERVAL '1 day'), 15, 0, $5, $6, NOW())
             RETURNING *
             `,
             [
@@ -1096,7 +1103,9 @@ app.post("/api/clientes/registro", async (req, res) => {
                 licenciaKey,
                 plan,
                 venceEnDias,
-                (quiereVenderMarket ? "Alta publica (vendedor de Market)" : "Alta publica") + (nombreContacto ? `. Contacto: ${nombreContacto}` : "")
+                (quiereVenderMarket ? "Alta publica (vendedor de Market)" : "Alta publica") + (nombreContacto ? `. Contacto: ${nombreContacto}` : ""),
+                // Con piloto=true el negocio ve "Tu prueba", recibe el aviso antes de que termine y puede pagar la cuota.
+                !quiereVenderMarket
             ]
         );
 
@@ -1133,6 +1142,13 @@ app.post("/api/clientes/registro", async (req, res) => {
         ).catch(error => console.warn("No se pudo enviar el correo de verificacion", error.message));
 
         const latest = version.rows[0] || null;
+
+        // Aviso a Nexo de cada alta nueva (el registro es abierto, nadie la aprueba antes).
+        Promise.resolve(enviarCorreoAvisoPiloto({
+            asunto: `Cuenta nueva: ${nombreNegocio}`,
+            titulo: "Alguien creo su cuenta desde la pagina",
+            lineas: [["Negocio", nombreNegocio], ["Giro", giro], ["WhatsApp", telefono], ["Correo", correo], ["Vende en Market", quiereVenderMarket ? "si" : "no"]]
+        })).catch(error => console.warn("No se pudo avisar la cuenta nueva", error.message));
 
         res.status(201).json({
             ok: true,

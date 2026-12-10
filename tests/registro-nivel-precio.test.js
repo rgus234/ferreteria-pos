@@ -61,3 +61,27 @@ test("el DEFAULT de la tabla no se toco: lo ya existente sigue como estaba", asy
     );
     assert.match(r.rows[0].column_default, /mayoreo/);
 });
+
+test("el alta publica no deja elegir plan, nace con la prueba de piloto y acepta ambos giros", async () => {
+    const correo = `test-auto-registro-plan-${sufijo}@example.com`;
+    const respuesta = await fetch(`${BASE_URL}/api/clientes/registro`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ negocio: `Test Auto Registro Plan ${sufijo}`, giro: "ambos", plan: "pro", telefono: "4425550100", correo, password: "Prueba-Nexo-1234-x", confirmarPassword: "Prueba-Nexo-1234-x" })
+    });
+    const datos = await respuesta.json();
+    assert.equal(respuesta.status, 201, JSON.stringify(datos));
+
+    const { rows } = await pool.query(
+        `SELECT n.id, l.plan, l.piloto, (l.fecha_vencimiento::date - NOW()::date) AS dias,
+                (SELECT COUNT(*)::int FROM public.negocio_giros g WHERE g.negocio_id = n.id) AS giros
+           FROM public.negocios n JOIN public.licencias l ON l.negocio_id = n.id WHERE LOWER(n.correo) = $1`,
+        [correo]
+    );
+    await borrarNegocioPrueba(rows[0].id);
+
+    assert.equal(rows[0].plan, "prueba");
+    assert.equal(rows[0].piloto, true);
+    assert.equal(rows[0].dias, 30);
+    assert.equal(rows[0].giros, 2);
+});

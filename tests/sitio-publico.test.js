@@ -34,16 +34,17 @@ function textoVisible(html) {
 before(async () => { await iniciarServidorPrueba(); });
 after(async () => { await detenerServidorPrueba(); });
 
-test("la pagina publica no muestra precios, promociones ni planes", () => {
-    for (const [nombre, html] of [["index.html", inicio], ["nexo-ia.html", nexoIa]]) {
-        const visible = textoVisible(html);
+test("un solo precio publicado, el mismo que cobra el sistema, sin planes ni promociones", () => {
+    const { DIAS_PRUEBA_PILOTO, CUOTA_MENSUAL_PILOTO } = require("../piloto-condiciones");
+    const visible = textoVisible(inicio);
 
-        assert.doesNotMatch(visible, /\$\s?\d[\d,]*(\.\d\d)?\s*\/\s*mes/i, `${nombre}: precio mensual`);
-        assert.doesNotMatch(visible, /precio fundador|40% de descuento|ahorras \$/i, `${nombre}: promocion`);
-        assert.doesNotMatch(visible, /comenzar gratis|prueba gratis|solicitar licencia gratis/i, `${nombre}: llamado a contratar`);
-        assert.doesNotMatch(visible, /\b(plan|planes)\s+(basico|plus|pro)\b/i, `${nombre}: menciona planes de pago`);
-        assert.doesNotMatch(html, /class="plans"|pricing-tabla|plan-modal|plan-detalles-btn/, `${nombre}: marcado de planes`);
-        assert.doesNotMatch(html, /\/api\/planes-publico|\/api\/fundador-publico/, `${nombre}: consulta de planes`);
+    assert.ok(visible.includes(`$${CUOTA_MENSUAL_PILOTO}`), "cuota mensual");
+    assert.ok(visible.includes(`${DIAS_PRUEBA_PILOTO} días sin costo`), "dias de prueba");
+    assert.match(visible, /Sin tarjeta/);
+    for (const html of [inicio, nexoIa]) {
+        assert.doesNotMatch(textoVisible(html), /precio fundador|40% de descuento|ahorras \$/i);
+        assert.doesNotMatch(textoVisible(html), /\b(plan|planes)\s+(basico|plus|pro)\b/i);
+        assert.doesNotMatch(html, /\/api\/planes-publico|\/api\/fundador-publico/);
     }
 });
 
@@ -51,12 +52,9 @@ test("ya no hay testimonios atribuidos a clientes", () => {
     assert.doesNotMatch(inicio, /<blockquote|class="quotes"|class="testimonials"/);
 });
 
-test("el mensaje principal y los dos botones principales", () => {
-    // El titular general se conserva: data-giro-campo solo lo cambia con JavaScript, cuando el visitante elige su giro.
-    assert.match(inicio, /<h1[^>]*>Tu negocio\. Todo conectado\.<\/h1>/);
-    assert.match(inicio, /En desarrollo activo &middot; Pruebas con negocios reales/);
-    assert.match(inicio, /<a class="btn primary" href="#ecosistema">Conoce Nexo<\/a>/);
-    assert.match(inicio, /<a class="btn secondary" href="#participa"[^>]*>Participa en las pruebas<\/a>/);
+test("el mensaje principal y el boton de prueba", () => {
+    assert.match(inicio, /<h1[^>]*>El punto de venta para tu tienda, en tu computadora y en tu celular<\/h1>/);
+    assert.match(inicio, /<a class="nv-btn" href="#probar">Pruébalo 30 días gratis<\/a>/);
 });
 
 test("los usuarios existentes conservan el acceso para iniciar sesion", () => {
@@ -90,77 +88,29 @@ test("los enlaces de las otras paginas hacia la principal siguen funcionando", (
     }
 });
 
-test("cada etiqueta de estado trae texto, no solo color", () => {
-    const etiquetas = [...inicio.matchAll(/<span class="estado (estado-[a-z]+)">([\s\S]*?)<\/span>/g)];
-    assert.ok(etiquetas.length >= 20, "las funciones llevan su estado");
+test("no se promete lo que no existe: factura en desarrollo y sin comisiones ni Market", () => {
+    const visible = textoVisible(inicio);
 
-    for (const [, clase, contenido] of etiquetas) {
-        const texto = contenido.replace(/<i[^>]*>[\s\S]*?<\/i>/g, "").replace(/&[a-z#0-9]+;/gi, "").trim();
-        assert.ok(texto.length >= 4, `${clase} sin texto`);
-    }
-
-    for (const estado of ["Disponible", "Beta", "En desarrollo", "En planificación"]) {
-        assert.ok(inicio.includes(estado), `falta la etiqueta ${estado}`);
-    }
+    assert.match(visible, /facturación electrónica está en desarrollo/i);
+    assert.doesNotMatch(visible, /comisi[oó]n|Nexo Market|recargas/i);
 });
 
-test("los estados reflejan lo verificado: factura y pagos de Market no se presentan como disponibles", () => {
-    const seccionFactura = inicio.match(/<h3>Factura electrónica<\/h3>/);
-    assert.ok(seccionFactura);
-
-    const bloqueFactura = inicio.slice(inicio.lastIndexOf("<article", seccionFactura.index), seccionFactura.index);
-    assert.match(bloqueFactura, /estado-desarrollo/, "factura electronica: en desarrollo");
-
-    assert.doesNotMatch(textoVisible(inicio), /comisi[oó]n|(?<![%A-Za-z0-9])[36]\s?%(?![0-9A-Fa-f])/i, "no se publican comisiones");
-    assert.doesNotMatch(inicio, /nunca guardamos tu llave/i, "afirmacion no verificada");
-    assert.doesNotMatch(textoVisible(inicio), /sin inventar n[uú]meros/i);
-
-    const precio = inicio.match(/id="precio-inteligente"[\s\S]*?<\/section>/)[0];
-    assert.match(precio, /estado-desarrollo/);
-    assert.doesNotMatch(precio, /estado-beta|estado-disponible/);
-});
-
-test("el formulario de participacion usa el endpoint existente y respeta el limite de 500", () => {
-    assert.match(inicio, /fetch\("\/api\/contacto-landing"/);
-    assert.match(inicio, /id="contactoCorreo"[^>]*required/, "el correo es obligatorio: ahi llega la invitacion");
-
-    for (const id of ["contactoNombre", "contactoNegocio", "contactoGiro", "contactoCiudad", "contactoTelefono", "contactoCorreo", "contactoSistema", "contactoProblema", "contactoMensaje", "contactoEmpresaWeb"]) {
-        assert.match(inicio, new RegExp(`id="${id}"`), `falta el campo ${id}`);
-    }
-
-    const maxlength = id => Number(inicio.match(new RegExp(`id="${id}"[^>]*maxlength="(\\d+)"`))[1]);
-    const peorCaso =
-        "Giro: Refaccionaria | ".length +
-        "Ciudad: ".length + maxlength("contactoCiudad") + 3 +
-        "Sistema actual: ".length + maxlength("contactoSistema") + 3 +
-        "Problema: ".length + maxlength("contactoProblema") + 3 +
-        "Mensaje: ".length + maxlength("contactoMensaje");
-
-    assert.ok(peorCaso <= 500, `el mensaje armado podria medir ${peorCaso} caracteres (limite 500)`);
-});
-
-test("el formulario solo confirma el envio cuando el servidor respondio que si", () => {
-    const bloque = inicio.slice(inicio.indexOf('fetch("/api/contacto-landing"'));
-    const iExito = bloque.indexOf("Recibimos tu solicitud");
-    const iValidacion = bloque.indexOf("if (!response.ok || data.ok === false)");
-
-    assert.ok(iValidacion > 0 && iExito > iValidacion, "el mensaje de exito va DESPUES de validar la respuesta");
-});
-
-test("ya no hay registro abierto en la pagina publica: solo se pide participar", () => {
-    assert.doesNotMatch(inicio, /registroClienteForm|clientes\/registro|panelCuenta|Ya tengo mi invitaci/);
-    assert.doesNotMatch(inicio, /type="password"/, "la pagina publica no pide contrasenas");
+test("el alta crea la cuenta con el registro del servidor y solo confirma si respondio que si", () => {
+    assert.match(inicio, /fetch\("\/api\/clientes\/registro"/);
     assert.equal((inicio.match(/<form /g) || []).length, 1, "un solo formulario");
-    assert.match(inicio, /id="contactoLeadForm"/);
+    assert.match(inicio, /id="altaAcepto" required/, "se aceptan terminos y privacidad");
 
-    // El registro en si NO se elimino del servidor: lo usaran las invitaciones.
+    const bloque = inicio.slice(inicio.indexOf('fetch("/api/clientes/registro"'));
+    const iValidacion = bloque.indexOf("if (!respuesta.ok || datos.ok === false)");
+    assert.ok(iValidacion > 0 && bloque.indexOf('getElementById("altaListo").hidden = false') > iValidacion);
+
     const servidor = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
-    assert.match(servidor, /app\.post\("\/api\/clientes\/registro"/);
+    assert.match(servidor, /const plan = "prueba";/, "el cliente no elige su plan");
 });
 
 test("metadatos para buscadores y vista previa al compartir", () => {
     assert.match(inicio, /<title>Nexo POS — Tu negocio\. Todo conectado\.<\/title>/);
-    assert.match(inicio, /name="description" content="[^"]*desarrollo activo/);
+    assert.match(inicio, /name="description" content="[^"]*30 días sin costo/);
     assert.match(inicio, /property="og:title"/);
     assert.match(inicio, /property="og:description"/);
     assert.match(inicio, /property="og:image" content="https:\/\/nexoposoficial\.com\/nexo-pos-logo\.jpg"/);
@@ -210,21 +160,16 @@ test("la pagina de Nexo IA se sirve y muestra su estado", async () => {
     const respuesta = await pedirConHost("/nexo-ia", "nexoposoficial.com");
     assert.equal(respuesta.status, 200);
     assert.match(respuesta.cuerpo, /estado-beta/);
-    assert.match(respuesta.cuerpo, /Participa en las pruebas/);
+    assert.match(respuesta.cuerpo, /Pruébalo gratis/);
 });
 
-test("la pagina explica la prueba: dias, cuota, para que es el dinero y un ejemplo (mismo texto que el correo)", () => {
-    const { DIAS_PRUEBA_PILOTO, CUOTA_MENSUAL_PILOTO, QUE_CUBRE_CUOTA, ejemploCondiciones } = require("../piloto-condiciones");
-    const ej = ejemploCondiciones();
-    const seccion = inicio.match(/<section id="prueba"[\s\S]*?<\/section>/);
+test("la pagina explica que pasa al terminar la prueba", () => {
+    const faq = inicio.match(/<section id="preguntas"[\s\S]*?<\/section>/)[0];
+    const { DIAS_PRUEBA_PILOTO, CUOTA_MENSUAL_PILOTO } = require("../piloto-condiciones");
 
-    assert.ok(seccion, "falta la seccion #prueba");
-    assert.ok(seccion[0].includes(`${DIAS_PRUEBA_PILOTO} días sin costo`), "dias de prueba");
-    assert.ok(seccion[0].includes(`$${CUOTA_MENSUAL_PILOTO} al mes`), "cuota mensual");
-    assert.ok(seccion[0].includes(QUE_CUBRE_CUOTA), "para que es el dinero");
-    assert.ok(seccion[0].includes(ej.inicio) && seccion[0].includes(ej.fin), "ejemplo con fechas");
-    assert.match(seccion[0], /no pagas nada/i, "si no quiere seguir, no paga");
-    assert.match(seccion[0], /Te avisamos antes de que termine/);
+    assert.ok(faq.includes(`${DIAS_PRUEBA_PILOTO} días`) && faq.includes(`${CUOTA_MENSUAL_PILOTO} al mes`));
+    assert.match(faq, /no pagas nada/);
+    assert.match(faq, /Te avisamos antes/);
 });
 
 test("el correo de invitacion y el de confirmacion traen las mismas condiciones y ya no hablan de planes ni PDF", () => {

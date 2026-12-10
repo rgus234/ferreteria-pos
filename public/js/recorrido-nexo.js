@@ -121,7 +121,7 @@ window.recorridoNexo = (function () {
  }
 
  function quieroParticipar() {
-  window.open("https://nexoposoficial.com/#participa", "_blank", "noopener");
+  window.open("https://nexoposoficial.com/#probar", "_blank", "noopener");
  }
 
  // El formulario viejo solo guarda datos en este equipo y no crea cuenta: se

@@ -59,7 +59,7 @@ test("el sitio pregunta al entrar, se adapta y sin JavaScript queda la pagina ge
     assert.match(html, /site-giro\.js[^>]*defer/);
 
     // La pagina general se conserva (titulo, copia y vista previa) para quien no elige o no tiene JavaScript.
-    assert.match(html, /<h1 data-giro-campo="titular">Tu negocio\. Todo conectado\.<\/h1>/);
+    assert.match(html, /<h1 data-giro-campo="titular">El punto de venta para tu tienda, en tu computadora y en tu celular<\/h1>/);
     assert.match(html, /data-solo="abarrotes" hidden/, "la vista previa de abarrotes solo sale a quien eligio abarrotes");
     assert.match(html, /data-solo="general ferreteria ambos"/);
     assert.match(html, /id="giroSeccion"/);

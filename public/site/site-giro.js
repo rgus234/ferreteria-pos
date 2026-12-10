@@ -1,6 +1,6 @@
 /* "¿Qué negocio tienes?": lo que el visitante elige define todo lo que ve, hasta la descarga.
 
-   - En el sitio (body[data-giro-elegir]) pregunta al entrar: Ferreteria, Abarrotes o Ambos.
+   - En el sitio (body[data-giro-elegir]) se elige desde el encabezado: Ferreteria, Abarrotes o Ambos.
    - La eleccion se recuerda en este navegador y tambien viaja por enlace: nexoposoficial.com/?giro=abarrotes.
    - En la invitacion, el giro de la invitacion manda (body[data-giro-forzado]).
    - Adapta: textos marcados con data-giro-campo, bloques con data-solo="ferreteria ambos", la seccion
@@ -198,7 +198,7 @@
     // ---------------- Arranque ----------------
 
     aplicar();
-    if (cuerpo.hasAttribute("data-giro-elegir") && !actual) abrirElegir();
+    // No se abre sola: taparia el boton de prueba. Se elige desde el boton del encabezado.
 
     window.nexoGiro = { actual: function () { return actual; }, elegir: elegir, abrir: abrirElegir };
 })();

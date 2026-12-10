@@ -1,0 +1,70 @@
+/* Pagina principal: mismo estilo plano que el programa (barra negra, azul, tarjetas). */
+.site-header { background: #0c0f14; color: #fff; }
+.site-header a, .site-header .brand { color: #fff; }
+.site-header .nav-toggle span, .site-header .nav-toggle span::before, .site-header .nav-toggle span::after { background: #fff; }
+@media (max-width: 960px) { .site-header .mobile-menu { background: #0c0f14; } }
+.nv-ancho { width: min(1080px, 92%); margin: 0 auto; }
+.nv-angosto { max-width: 720px; }
+.nv-seccion { padding: 60px 0; margin: 0; background: #f4f6fa; text-align: left; }
+.nv-blanco { background: #fff; }
+.nv-seccion h2 { margin: 0 0 8px; font-size: clamp(26px, 3.4vw, 32px); font-weight: 600; letter-spacing: -.01em; color: #131a26; }
+.nv-sub { margin: 0 0 24px; color: #5b6576; }
+.nv-rej { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.nv-tarjeta { background: #fff; border: 1px solid #e3e8f1; border-radius: 16px; padding: 22px; }
+.nv-tarjeta h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; color: #131a26; }
+.nv-tarjeta p { margin: 0; color: #5b6576; font-size: 15px; line-height: 1.5; }
+.nv-tarjeta a { color: #1f62c4; font-weight: 600; }
+.nv-tarjeta i { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 12px; border-radius: 50%; background: #1f62c4; color: #fff; font-style: normal; font-weight: 600; }
+.nv-hero.hero { display: block; min-height: 0; margin: 0; padding: 60px 0 64px; max-width: none; background: linear-gradient(180deg, #0c0f14, #162338); color: #fff; }
+.nv-hero-rej { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; }
+.nv-hero h1 { margin: 0; font-size: clamp(30px, 4.2vw, 46px); line-height: 1.1; font-weight: 650; letter-spacing: -.02em; color: #fff; }
+.nv-hero .eyebrow { color: #7fb0ff; }
+.nv-copia { margin: 16px 0 24px; font-size: 18px; color: #c4cfe0; }
+.nv-nota { margin: 12px 0 0; font-size: 13px; color: #93a2bb; }
+.nv-captura { margin: 0; }
+.nv-captura img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
+.nv-captura figcaption { margin-top: 8px; font-size: 12px; color: #93a2bb; text-align: right; }
+.nv-botones { display: flex; flex-wrap: wrap; gap: 12px; }
+.nv-btn { display: inline-block; padding: 13px 24px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #1f62c4, #154a9c); color: #fff; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.nv-btn.nv-claro { background: #fff; color: #131a26; border: 1px solid #e3e8f1; }
+.nv-btn:disabled { opacity: .6; cursor: wait; }
+.nv-precio { max-width: 440px; margin: 0 auto; padding: 32px; border: 2px solid #1f62c4; border-radius: 20px; background: #fff; text-align: center; }
+.nv-precio .nv-sub { margin: 0; }
+.nv-cifra { margin: 0; font-size: 58px; font-weight: 650; color: #1f62c4; }
+.nv-precio ul { list-style: none; margin: 18px 0 24px; padding: 0; text-align: left; }
+.nv-precio li { padding: 8px 0; border-bottom: 1px solid #e3e8f1; }
+.nv-precio li::before { content: "✓ "; color: #1f62c4; font-weight: 700; }
+#preguntas details { margin-top: 10px; padding: 14px 18px; background: #fff; border: 1px solid #e3e8f1; border-radius: 12px; }
+#preguntas summary { cursor: pointer; font-weight: 600; }
+#preguntas details p { margin: 8px 0 0; color: #5b6576; }
+.nv-cierre { background: #0c0f14; color: #fff; text-align: center; }
+.nv-cierre h2 { color: #fff; }
+.nv-cierre .nv-sub { color: #c4cfe0; }
+.nv-form, .nv-listo { max-width: 460px; margin: 0 auto; text-align: left; }
+.nv-form { display: grid; gap: 12px; }
+.nv-form label { display: grid; gap: 5px; font-size: 14px; color: #c4cfe0; }
+.nv-form input, .nv-form select { width: 100%; box-sizing: border-box; padding: 13px; border: 1px solid #2b3446; border-radius: 12px; background: #fff; color: #131a26; font: inherit; font-size: 16px; }
+.nv-form .nv-acepto { display: flex; align-items: flex-start; gap: 10px; }
+.nv-form .nv-acepto input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+.nv-form a { color: #9cc2ff; }
+.nv-trampa { position: absolute; left: -9999px; width: 1px !important; height: 1px; opacity: 0; }
+.nv-resultado { margin: 0; min-height: 20px; font-size: 14px; color: #c4cfe0; text-align: center; }
+.nv-resultado.error { color: #ff9d9d; }
+.nv-listo { text-align: center; }
+.nv-listo h3 { font-size: 22px; font-weight: 600; }
+.nv-listo p { color: #c4cfe0; }
+.nv-listo .nv-botones { justify-content: center; }
+.nv-whatsapp { position: fixed; right: 18px; bottom: 18px; z-index: 40; padding: 13px 20px; border-radius: 999px; background: #1a9e4b; color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+@media (max-width: 820px) { .nv-hero-rej, .nv-rej { grid-template-columns: 1fr; } .nv-seccion { padding: 44px 0; } }
+.site-header nav a { white-space: nowrap; }
+.site-header .giro-chip { background: transparent; color: #fff; border-color: #2b3446; white-space: nowrap; }
+.site-header .giro-chip b, .site-header .giro-chip u { color: inherit; }
+.site-header nav { background: transparent; border: 0; box-shadow: none; }
+.site-header .nav-toggle { background: transparent; border-color: #2b3446; }
+/* Pantallas medianas: se quitan enlaces secundarios para que el boton de prueba no se corte. */
+@media (min-width: 761px) and (max-width: 1320px) {
+  .site-header nav { gap: 4px; font-size: 14px; }
+  .site-header nav a { padding-left: 8px; padding-right: 8px; }
+  .site-header nav a[href="#equipamiento"], .site-header nav a[href="#movil"], .site-header .giro-chip { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1000px) { .site-header nav a { display: none; } }
