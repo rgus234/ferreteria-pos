@@ -2005,6 +2005,17 @@ async function requerirAccesoNegocioImagen(req, res, next) {
     }
 }
 
+// Conectar otra computadora con un codigo, sin dar la contrasena de la cuenta.
+require("./computadoras-server").registrarRutas(app, pool, {
+    requerirAccesoNegocio,
+    negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest,
+    funcionDelPlan,
+    validarPinAdministrador,
+    generarToken: generarTokenSeguro,
+    hashToken: hashTokenSeguro,
+    responderError
+});
+
 app.post("/dispositivo/vincular", requerirSesionCuenta, async (req, res) => {
     const nombreDispositivo = limpiarTexto(req.body?.nombreDispositivo, 120) ||
         limpiarTexto(req.headers["user-agent"], 200) ||

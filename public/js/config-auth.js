@@ -1724,6 +1724,7 @@ function mostrarConfiguracion() {
  <button type="button" data-config-tab="hardware" onclick="cambiarTabConfiguracion('hardware')">Hardware</button>
  <button type="button" data-config-tab="usuarios" onclick="cambiarTabConfiguracion('usuarios')">Usuarios</button>
  <button type="button" data-config-tab="sistema" onclick="cambiarTabConfiguracion('sistema')">Sistema</button>
+ <button type="button" onclick="computadorasPOS.abrirLista()">Computadoras</button>
  </div>
 
  <div class="config-tab-panel activo" data-config-panel="empresa">
