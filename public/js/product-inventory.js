@@ -177,6 +177,7 @@ async function seleccionarProveedorCatalogoProducto(id) {
 // "margen a usar" pueda recalcular el precio sugerido al vuelo sin tener
 // que ir a la pantalla de Precios por proveedor.
 let ultimaReglaProveedorCatalogo = null;
+let proveedorCatalogoInfoActual = null;
 let contextoPrecioListaCatalogoProducto = null;
 
 async function actualizarInfoProveedorCatalogoProducto(info) {
@@ -199,8 +200,12 @@ async function actualizarInfoProveedorCatalogoProducto(info) {
  panel.style.display = "grid";
 
  ultimaReglaProveedorCatalogo = null;
+ proveedorCatalogoInfoActual = info;
 
  if (margenSeccion) margenSeccion.style.display = "none";
+ const accionesRegla = document.getElementById("proveedorCatalogoAcciones");
+ if (accionesRegla) accionesRegla.style.display = "none";
+ actualizarBotonGuardarMargenProveedor();
 
  if (info.id === "generico") {
  reglaEl.textContent = "Busca el código en todas las listas de proveedores";
@@ -221,8 +226,10 @@ async function actualizarInfoProveedorCatalogoProducto(info) {
  : "Sin ganancia fija para este proveedor: escribe la tuya abajo";
 
  if (margenSeccion) margenSeccion.style.display = "flex";
+ if (accionesRegla) accionesRegla.style.display = "flex";
 
  actualizarInputMargenManualProveedor();
+ actualizarBotonGuardarMargenProveedor();
  } catch (error) {
  reglaEl.textContent = "Sin ganancia fija para este proveedor: escribe la tuya abajo";
  }
@@ -247,6 +254,60 @@ function actualizarInputMargenManualProveedor() {
  : null;
 
  if (resuelto) input.value = resuelto.margen;
+}
+
+// El boton "Guardar este margen para {proveedor}" solo aparece cuando el porcentaje escrito es distinto del que ya esta guardado.
+function actualizarBotonGuardarMargenProveedor() {
+ const boton = document.getElementById("btnGuardarMargenProveedor");
+ const input = document.getElementById("margenManualProveedorInput");
+ if (!boton) return;
+
+ const valor = input && input.value !== "" ? Number(input.value) : null;
+ const guardado = ultimaReglaProveedorCatalogo?.margenGeneral ?? null;
+ const hay = proveedorCatalogoInfoActual && proveedorCatalogoInfoActual.id !== "generico" && valor !== null && !isNaN(valor) && valor !== guardado;
+
+ boton.style.display = hay ? "inline-flex" : "none";
+ if (hay) boton.textContent = `Guardar ${valor}% como mi margen de ${proveedorCatalogoInfoActual.nombre}`;
+}
+
+async function guardarMargenComoReglaProveedor() {
+ const info = proveedorCatalogoInfoActual;
+ const input = document.getElementById("margenManualProveedorInput");
+ const valor = input && input.value !== "" ? Number(input.value) : null;
+ if (!info || valor === null || isNaN(valor)) return;
+
+ const confirmar = await confirmarPOS(
+  `Desde ahora los precios sugeridos de ${info.nombre} usarán ${valor}% de ganancia sobre el costo. Los productos que ya tienen un margen propio por categoría o por producto no cambian. ¿Guardar?`,
+  "Guardar margen del proveedor",
+  "alerta"
+ );
+ if (!confirmar) return;
+
+ try {
+  const base = ultimaReglaProveedorCatalogo || { proveedor: info.nombre, redondeo: "ninguno", margenesCategoria: {}, margenesProducto: {}, tramosDescuento: [] };
+  const guardada = await guardarReglasPrecioProveedor({ ...base, proveedor: info.nombre, margenGeneral: valor });
+  ultimaReglaProveedorCatalogo = guardada;
+  const reglaEl = document.getElementById("proveedorCatalogoInfoRegla");
+  if (reglaEl) reglaEl.textContent = `Precio de venta sugerido: costo + ${valor}% (lo puedes cambiar)`;
+  actualizarBotonGuardarMargenProveedor();
+  if (typeof mostrarToastPOS === "function") mostrarToastPOS(`Listo: ${info.nombre} queda con ${valor}% de ganancia.`);
+ } catch (error) {
+  if (typeof alertaPOS === "function") alertaPOS("No se pudo guardar el margen. Intenta de nuevo.", "Margen del proveedor", "alerta");
+ }
+}
+
+// Salir a la pantalla completa de reglas pierde lo que llevas escrito: se avisa antes si ya hay algo.
+async function verReglasProveedorDesdeAgregar() {
+ const info = proveedorCatalogoInfoActual;
+ if (!info || info.id === "generico" || typeof mostrarReglasPrecios !== "function") return;
+
+ const escrito = ["nuevoNombre", "nuevoCodigo", "nuevoPrecio"].some(id => (document.getElementById(id)?.value || "").trim() !== "");
+ if (escrito) {
+  const salir = await confirmarPOS("Vas a salir de Agregar producto y lo que llevas escrito se pierde. ¿Continuar?", "Ver reglas de precio", "alerta");
+  if (!salir) return;
+ }
+
+ mostrarReglasPrecios(encodeURIComponent(info.nombre));
 }
 
 // Se dispara cuando el usuario cambia a mano el % de margen en el panel

@@ -377,3 +377,15 @@ html:root .cat-act-cancelar { background: var(--dn-tarjeta) !important; backgrou
 html:root .cat-act-aplicar { background: var(--nx-azul) !important; background-image: var(--nx-azul-g) !important; color: #fff !important; border: 0 !important; }
 html:root .cat-act-aplicar:disabled { opacity: .5 !important; cursor: not-allowed !important; }
 }
+
+/* Agregar producto: acciones de la regla del proveedor; Precios por proveedor: ejemplo en vivo y "Mas opciones" plegado */
+@layer nexo-plano-fuerte {
+html:root #modalAgregar .proveedor-catalogo-acciones { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 2px !important; }
+html:root #modalAgregar .proveedor-catalogo-enlace { width: auto !important; min-height: 0 !important; padding: 2px 0 !important; background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; color: var(--nx-azul) !important; font-size: 13px !important; font-weight: 600 !important; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html:root .reglas-precio-ejemplo { margin: 4px 0 18px !important; padding: 14px 16px !important; border-radius: 12px !important; background: color-mix(in srgb, var(--nx-azul) 10%, transparent) !important; color: var(--dn-texto) !important; font-size: 15px !important; }
+html:root .reglas-precio-mas { margin-top: 6px; border: 1px solid var(--dn-linea) !important; border-radius: 14px !important; padding: 0 16px 6px !important; }
+html:root .reglas-precio-mas > summary { cursor: pointer; padding: 14px 0 !important; font-size: 14px !important; font-weight: 600 !important; color: var(--nx-azul) !important; list-style: none; }
+html:root .reglas-precio-mas > summary::-webkit-details-marker { display: none; }
+html:root .reglas-precio-mas > summary::before { content: "▸"; display: inline-block; margin-right: 8px; transition: transform .15s; }
+html:root .reglas-precio-mas[open] > summary::before { transform: rotate(90deg); }
+}

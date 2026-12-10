@@ -35,7 +35,7 @@ function asegurarPantallaReglasPrecios() {
  <div class="reglas-precio-header">
  <div>
  <h2>Precios por proveedor</h2>
- <p>Configura el margen y el redondeo que se aplica al precio de lista de cada proveedor.</p>
+ <p>Cuánto ganas sobre el costo de cada proveedor. Nexo usa esto para sugerirte el precio de venta.</p>
  </div>
  <button type="button" onclick="mostrarProveedores()">Volver a Proveedores</button>
  </div>
@@ -191,7 +191,7 @@ function renderReglasPrecios() {
 
  contenedor.innerHTML = `
  <div class="reglas-precio-seccion">
- <h3>Margen general</h3>
+ <h3>Mi ganancia sobre el costo</h3>
  <div class="reglas-precio-margenes-rapidos">
  ${MARGENES_RAPIDOS_PRECIO.map(valor => `
  <button type="button" class="${Number(reglas.margenGeneral) === valor ? "activo" : ""}" onclick="seleccionarMargenRapido(${valor})">
@@ -206,7 +206,7 @@ function renderReglasPrecios() {
  </div>
 
  <div class="reglas-precio-seccion">
- <h3>Redondeo</h3>
+ <h3>Redondeo del precio</h3>
  <div class="reglas-precio-redondeo-opciones">
  ${OPCIONES_REDONDEO_PRECIO.map(opcion => `
  <button type="button" class="${reglas.redondeo === opcion.valor ? "activo" : ""}" onclick="seleccionarRedondeoReglas('${opcion.valor}')">
@@ -216,9 +216,14 @@ function renderReglasPrecios() {
  </div>
  </div>
 
+ <div class="reglas-precio-ejemplo">${ejemploPrecioReglasHTML(reglas)}</div>
+
+ <details class="reglas-precio-mas"${(Object.keys(reglas.margenesCategoria || {}).length || Object.keys(reglas.margenesProducto || {}).length || (reglas.tramosDescuento || []).length) ? " open" : ""}>
+ <summary>Más opciones: ganancia distinta por categoría o producto, y descuentos por compra grande</summary>
+
  <div class="reglas-precio-seccion">
- <h3>Margenes por categoria</h3>
- <p class="reglas-precio-ayuda">Vacio = usa el margen general. Tiene prioridad sobre el margen general, pero no sobre un margen especifico de producto.</p>
+ <h3>Ganancia por categoría</h3>
+ <p class="reglas-precio-ayuda">Si dejas una categoría vacía, usa la ganancia de arriba.</p>
  <div class="reglas-precio-categorias-tabla">
  ${nombresCategoriasProductos().map(nombre => {
  const clave = normalizarTexto(nombre);
@@ -234,8 +239,8 @@ function renderReglasPrecios() {
  </div>
 
  <div class="reglas-precio-seccion">
- <h3>Margenes por producto</h3>
- <p class="reglas-precio-ayuda">Tiene la prioridad mas alta: ignora el margen de categoria y el general para ese producto.</p>
+ <h3>Ganancia por producto</h3>
+ <p class="reglas-precio-ayuda">Gana sobre todo lo demás: ese producto siempre usa su propia ganancia.</p>
  <div class="reglas-precio-buscador-producto">
  <input type="text" id="buscarProductoMargenInput" placeholder="Buscar producto por nombre o codigo..." oninput="buscarProductoParaMargen(this.value)">
  <div id="resultadosBusquedaProductoMargen"></div>
@@ -246,8 +251,8 @@ function renderReglasPrecios() {
  </div>
 
  <div class="reglas-precio-seccion">
- <h3>Tramos de descuento por monto de factura</h3>
- <p class="reglas-precio-ayuda">Al comprarle a este proveedor, si el total de la factura cae dentro de un tramo, ese % se descuenta del costo de lista antes de calcular el precio de venta. Vacio = nunca hay descuento (igual que antes).</p>
+ <h3>Descuento por compra grande</h3>
+ <p class="reglas-precio-ayuda">Si el total de la factura entra en un rango, ese % se resta al costo antes de calcular tu precio de venta. Sin rangos, no hay descuento.</p>
  <div class="reglas-precio-tramos-tabla">
  ${(reglas.tramosDescuento || []).map((tramo, indice) => `
  <div class="reglas-precio-tramo-fila">
@@ -258,8 +263,9 @@ function renderReglasPrecios() {
  </div>
  `).join("") || `<div class="reglas-precio-vacio">Sin tramos configurados para este proveedor.</div>`}
  </div>
- <button type="button" class="reglas-precio-agregar-tramo" onclick="agregarTramoDescuento()">+ Agregar tramo</button>
+ <button type="button" class="reglas-precio-agregar-tramo" onclick="agregarTramoDescuento()">+ Agregar rango</button>
  </div>
+ </details>
 
  <div class="reglas-precio-acciones">
  <button type="button" class="btn-guardar-reglas-precio" onclick="guardarReglasActuales()">
@@ -267,6 +273,17 @@ function renderReglasPrecios() {
  </button>
  </div>
  `;
+}
+
+// Ejemplo en vivo: con el margen y el redondeo elegidos, cuanto costaria vender algo que te cuesta $100.
+function ejemploPrecioReglasHTML(reglas) {
+ const margen = reglas.margenGeneral;
+ if (margen === null || margen === undefined || margen === "" || isNaN(Number(margen))) {
+  return "Elige una ganancia arriba y aquí verás un ejemplo.";
+ }
+ const bruto = 100 * (1 + Number(margen) / 100);
+ const final = typeof aplicarRedondeo === "function" ? aplicarRedondeo(bruto, reglas.redondeo || "ninguno") : bruto;
+ return `Ejemplo: algo que te cuesta <b>$100.00</b> lo venderías en <b>$${Number(final).toFixed(2)}</b>.`;
 }
 
 function agregarTramoDescuento() {

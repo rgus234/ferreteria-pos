@@ -103,7 +103,7 @@
   <link rel="stylesheet" href="css/components/sitio-web-view.css?v=sitio-web-20260924-01">
   <link rel="stylesheet" href="css/components/pedidos-market-view.css?v=verificacion-picking-20260818-01">
   <link rel="stylesheet" href="css/components/modo-oscuro-escritorio.css?v=oscuro-escritorio-20261117-02">
-  <link rel="stylesheet" href="css/components/nexo-plano.css?v=plano-20261209-12">
+  <link rel="stylesheet" href="css/components/nexo-plano.css?v=plano-20261209-13">
   <link rel="stylesheet" href="css/components/recepcion-escaneo.css?v=recepcion-escaneo-20261117-03">
   <link rel="stylesheet" href="css/components/ticket-qr.css?v=ticket-qr-20261103-02">
   <link rel="stylesheet" href="css/components/acciones-tabla.css?v=acciones-20261103-05">
@@ -1288,9 +1288,13 @@
  <span id="proveedorCatalogoInfoRegla" class="proveedor-catalogo-info-regla"></span>
  <label id="margenManualProveedorSeccion" class="margen-manual-proveedor" style="display:none;">
  Ganancia sobre el costo
- <input type="number" id="margenManualProveedorInput" step="0.01" min="0" placeholder="%" oninput="recalcularPrecioConMargenManualProveedor(this.value)">
+ <input type="number" id="margenManualProveedorInput" step="0.01" min="0" placeholder="%" oninput="recalcularPrecioConMargenManualProveedor(this.value); actualizarBotonGuardarMargenProveedor()">
  %
  </label>
+ <div id="proveedorCatalogoAcciones" class="proveedor-catalogo-acciones" style="display:none;">
+ <button type="button" id="btnGuardarMargenProveedor" class="proveedor-catalogo-enlace" style="display:none;" onclick="guardarMargenComoReglaProveedor()"></button>
+ <button type="button" class="proveedor-catalogo-enlace" onclick="verReglasProveedorDesdeAgregar()">Ver todas las reglas de precio</button>
+ </div>
  </div>
  </div>
 
@@ -1907,7 +1911,7 @@
   <script src="js/pricing-rules.js?v=gafi-fases-ui-20261127-03"></script>
   <script src="js/catalog-parsers.js?v=plantillas-servidor-ia-20260723-01"></script>
   <script src="js/busqueda-productos.js?v=busqueda-20261101-01"></script>
-  <script src="js/product-inventory.js?v=categorias-20261209-06"></script>
+  <script src="js/product-inventory.js?v=categorias-20261209-07"></script>
 <script src="js/proveedor-selector.js?v=prov-20261208-01"></script>
   <script src="js/banco-genericas.js?v=genericas-20261031-02"></script>
   <script src="js/frutas-verduras-view.js?v=frutas-20261105-05"></script>
@@ -1930,7 +1934,7 @@
   <script src="js/abono-credito.js?v=cuenta-20261204-01"></script>
   <script src="js/supplier-catalog-view.js?v=catalogo-20261209-02"></script>
   <script src="js/proveedores-panel.js?v=sencillo-20261206-01"></script>
-  <script src="js/pricing-rules-view.js?v=gafi-fases-ui-20261127-03"></script>
+  <script src="js/pricing-rules-view.js?v=reglas-20261209-04"></script>
   <script src="js/category-margins.js?v=margen-categoria-20260917-01"></script>
   <script src="js/pricing-apply-view.js?v=reglas-precio-20260709-02"></script>
   <script src="js/app-bootstrap.js?v=pago-20261105-03"></script>
