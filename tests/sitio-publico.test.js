@@ -92,7 +92,11 @@ test("no se promete lo que no existe: factura en desarrollo y sin comisiones ni 
     const visible = textoVisible(inicio);
 
     assert.match(visible, /facturación electrónica está en desarrollo/i);
-    assert.doesNotMatch(visible, /comisi[oó]n|Nexo Market|recargas/i);
+    assert.doesNotMatch(visible, /comisi[oó]n|Nexo Market/i);
+    // Lo que aun no funciona se anuncia, pero siempre marcado.
+    for (const titulo of ["Recargas y servicios", "Cobro con Mercado Pago", "Factura electrónica"]) {
+        assert.match(inicio, new RegExp(`class="nv-pronto">(Próximamente|En desarrollo)</span><h3>${titulo}<`), `${titulo} sin marcar`);
+    }
 });
 
 test("el alta crea la cuenta con el registro del servidor y solo confirma si respondio que si", () => {

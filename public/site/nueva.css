@@ -15,7 +15,7 @@
 .nv-tarjeta p { margin: 0; color: #5b6576; font-size: 15px; line-height: 1.5; }
 .nv-tarjeta a { color: #1f62c4; font-weight: 600; }
 .nv-tarjeta i { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 12px; border-radius: 50%; background: #1f62c4; color: #fff; font-style: normal; font-weight: 600; }
-.nv-hero.hero { display: block; min-height: 0; margin: 0; padding: 60px 0 64px; max-width: none; background: linear-gradient(180deg, #0c0f14, #162338); color: #fff; }
+.nv-hero.hero { display: block; min-height: 0; margin: 0; padding: 60px 0 64px; max-width: none; background: linear-gradient(180deg, #0c0f14 0%, #132a4f 45%, #2560b8 80%, #5b93e6 100%); color: #fff; }
 .nv-hero-rej { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; }
 .nv-hero h1 { margin: 0; font-size: clamp(30px, 4.2vw, 46px); line-height: 1.1; font-weight: 650; letter-spacing: -.02em; color: #fff; }
 .nv-hero .eyebrow { color: #7fb0ff; }
@@ -68,3 +68,10 @@
   .site-header nav a[href="#equipamiento"], .site-header nav a[href="#movil"], .site-header .giro-chip { display: none; }
 }
 @media (min-width: 761px) and (max-width: 1000px) { .site-header nav a { display: none; } }
+.nv-nota, .nv-captura figcaption { color: #e4edfc; }
+.nv-hero .nv-copia { color: #dbe6fa; }
+.nv-hero .nv-btn:not(.nv-claro) { background: #fff; color: #154a9c; }
+.nv-hero .nv-btn.nv-claro { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .55); }
+.nv-ancha { margin-top: 16px; border-color: #1f62c4; }
+.nv-aparte { margin-top: 44px !important; }
+.nv-pronto { display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 999px; background: #fff3d6; color: #7a5200; font-size: 12px; font-weight: 700; }
