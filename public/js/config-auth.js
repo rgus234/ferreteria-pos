@@ -1477,6 +1477,7 @@ function ocultarPantallasPrincipales() {
  "pantallaPreciosLote",
  "pantallaCorreoFacturas",
  "pantallaComputadoras",
+ "pantallaTerminal",
  "pantallaUnirProveedores",
  "pantallaCatalogoProductos",
  "pantallaMinimosVentas",

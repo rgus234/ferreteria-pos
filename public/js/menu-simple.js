@@ -109,6 +109,7 @@
             grupos: [
                 { tam: "g", cards: [
                     { modulo: "configuracion", accion: "abrirComputadorasPOS", icono: "cast", titulo: "Computadoras", texto: "Conecta otra computadora con un código" },
+                    { modulo: "configuracion", accion: "abrirTerminalPOS", icono: "wallet", titulo: "Cobro con terminal", texto: "Conecta tu Mercado Pago", ocultaSi: () => !window.mpDisponible },
                     { modulo: "mi-equipo", icono: "users", titulo: "Mi equipo", texto: "Personas, tareas y avisos" },
                     { modulo: "configuracion", icono: "settings", titulo: "Mi negocio", texto: "Datos, ticket, precios y equipo" },
                     { modulo: "cuenta", icono: "wallet", titulo: "Mi cuenta", texto: "Plan, pagos y contraseña" },

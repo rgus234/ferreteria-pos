@@ -2018,7 +2018,9 @@ require("./computadoras-server").registrarRutas(app, pool, {
 
 require("./cobro-terminal-server").registrarRutas(app, {
     requerirAccesoNegocio,
-    negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest
+    negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest,
+    pool,
+    validarPinAdministrador
 });
 
 app.post("/dispositivo/vincular", requerirSesionCuenta, async (req, res) => {

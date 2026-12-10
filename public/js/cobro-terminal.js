@@ -82,6 +82,8 @@ const cobroTerminalPOS = (() => {
      const datos = await pedir(`/cobro-terminal/ordenes/${orden.id}/cancelar`, {});
      if (datos.estado === "cancelado") return terminar(false);
      mostrar(datos);
+     const aviso = capa.querySelector("p");
+     if (datos.estado === "esperando" && aviso) aviso.textContent = "La terminal ya tiene el cobro: cancélalo también ahí.";
     } catch (error) { fallo(error); }
    }
 
