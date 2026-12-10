@@ -168,5 +168,7 @@ const computadorasPOS = (() => {
   await inicializarConfiguracionInicial();
  }
 
+ window.abrirComputadorasPOS = () => { mostrarConfiguracion(); abrirLista(); };
+
  return { abrirLista, pedirPin, pedirCodigo, conectar, enviarCodigo, probarImpresora, probarCajon, terminar, entrar, cerrar };
 })();
