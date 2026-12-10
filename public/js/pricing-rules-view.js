@@ -7,6 +7,10 @@ let estadoReglasPrecio = {
  reglas: null
 };
 
+// Opcion especial del selector: la ganancia por categoria que vale para cualquier proveedor
+// (antes era otra pantalla en Configuracion). Se usa cuando agregas un producto y solo sabes el costo.
+const REGLAS_GENERALES = "__general__";
+
 const MARGENES_RAPIDOS_PRECIO = [10, 15, 20, 25, 30, 40, 50];
 
 const OPCIONES_REDONDEO_PRECIO = [
@@ -94,7 +98,7 @@ async function mostrarReglasPrecios(proveedorInicial) {
  if (typeof actualizarTopbarContexto === "function") {
  actualizarTopbarContexto(
  "Precios por proveedor",
- "Margen general, por categoria y por producto",
+ "Tu ganancia sobre el costo",
  "proveedores"
  );
  }
@@ -114,6 +118,7 @@ async function mostrarReglasPrecios(proveedorInicial) {
  document.getElementById("reglasPrecioProveedorSelect");
 
  select.innerHTML =
+ `<option value="${REGLAS_GENERALES}">Cualquier proveedor (cuando solo sé el costo)</option>` +
  nombresProveedores.map(nombre => `
  <option value="${escaparPOS(nombre)}">${escaparPOS(nombre)}</option>
  `).join("");
@@ -121,17 +126,57 @@ async function mostrarReglasPrecios(proveedorInicial) {
  const proveedorDecodificado =
  proveedorInicial
  ? decodeURIComponent(proveedorInicial)
- : (nombresProveedores[0] || "");
+ : (nombresProveedores[0] || REGLAS_GENERALES);
 
  select.value = proveedorDecodificado;
 
  await seleccionarProveedorReglas(proveedorDecodificado);
 }
 
+async function mostrarReglasGenerales() {
+ const contenedor = document.getElementById("reglasPrecioContenido");
+ if (!contenedor) return;
+
+ if (typeof cargarCategoriasNexo === "function" && !categoriasNexoArbol) {
+  await cargarCategoriasNexo().catch(() => {});
+ }
+
+ try {
+  const respuesta = await fetch("/margenes-categoria");
+  const datos = await respuesta.json();
+  estadoMargenesCategoria = { margenesCategoria: datos.margenesCategoria || {}, redondeo: datos.redondeo || "ninguno" };
+ } catch (error) {
+  estadoMargenesCategoria = { margenesCategoria: {}, redondeo: "ninguno" };
+ }
+
+ contenedor.innerHTML = `
+ <p class="reglas-precio-ayuda">Cuando agregas un producto y solo sabes cuánto te costó, Nexo usa estas ganancias para sugerirte el precio, según su categoría. No importa de qué proveedor sea.</p>
+ <div class="reglas-precio-seccion">
+ <h3>Ganancia por categoría</h3>
+ <p class="reglas-precio-ayuda">Si dejas una categoría vacía, no se sugiere precio para ella.</p>
+ <div class="reglas-precio-categorias-tabla" id="margenCategoriaTabla"></div>
+ </div>
+ <div class="reglas-precio-seccion">
+ <h3>Redondeo del precio</h3>
+ <div class="reglas-precio-redondeo-opciones" id="margenCategoriaRedondeoOpciones"></div>
+ </div>
+ <div class="reglas-precio-acciones">
+ <button type="button" class="btn-guardar-reglas-precio" onclick="guardarMargenesCategoria()">Guardar</button>
+ </div>`;
+
+ renderMargenesCategoria();
+}
+
 async function seleccionarProveedorReglas(proveedor) {
  if (!proveedor) return;
 
  estadoReglasPrecio.proveedorSeleccionado = proveedor;
+
+ if (proveedor === REGLAS_GENERALES) {
+  estadoReglasPrecio.reglas = null;
+  await mostrarReglasGenerales();
+  return;
+ }
 
  const guardadas =
  await obtenerReglasPrecioProveedor(proveedor, true);

@@ -28,74 +28,9 @@ function categoriasDisponiblesParaMargen() {
 	return [...vistos.values()].sort((a, b) => a.localeCompare(b, "es"));
 }
 
-function asegurarPantallaMargenesCategoria() {
-	let pantalla = document.getElementById("pantallaMargenesCategoria");
-	if (pantalla) return pantalla;
-
-	const main = document.querySelector("main.contenido") || document.getElementById("sistema");
-
-	pantalla = document.createElement("section");
-	pantalla.id = "pantallaMargenesCategoria";
-	pantalla.style.display = "none";
-
-	pantalla.innerHTML = `
-		<div class="reglas-precio-shell">
-			<div class="reglas-precio-header">
-				<div>
-					<h2>Margen por categoria</h2>
-					<p>El precio que Nexo sugiere al agregar un producto nuevo con solo el costo, sin importar el proveedor.</p>
-				</div>
-				<button type="button" onclick="mostrarConfiguracion()">Volver a Configuracion</button>
-			</div>
-
-			<div class="reglas-precio-seccion">
-				<h3>Redondeo</h3>
-				<div class="reglas-precio-redondeo-opciones" id="margenCategoriaRedondeoOpciones"></div>
-			</div>
-
-			<div class="reglas-precio-seccion">
-				<h3>Margenes por categoria</h3>
-				<p class="reglas-precio-ayuda">Vacio = no se sugiere ningun precio para esa categoria al agregar un producto solo con el costo.</p>
-				<div class="reglas-precio-categorias-tabla" id="margenCategoriaTabla"></div>
-			</div>
-
-			<div class="reglas-precio-acciones">
-				<button type="button" class="btn-guardar-reglas-precio" onclick="guardarMargenesCategoria()">Guardar</button>
-			</div>
-		</div>
-	`;
-
-	main.appendChild(pantalla);
-	return pantalla;
-}
-
+// Ya no hay pantalla propia: la ganancia por categoria vive en "Precios por proveedor", primera opcion del selector.
 async function mostrarMargenesCategoria() {
-	asegurarPantallaMargenesCategoria();
-
-	if (typeof ocultarPantallasPrincipales === "function") ocultarPantallasPrincipales();
-
-	document.getElementById("pantallaMargenesCategoria").style.display = "block";
-
-	if (typeof actualizarTopbarContexto === "function") {
-		actualizarTopbarContexto("Margen por categoria", "Sugerencia de precio al agregar un producto nuevo", "configuracion");
-	}
-
-	if (typeof cargarCategoriasNexo === "function" && !categoriasNexoArbol) {
-		await cargarCategoriasNexo().catch(() => {});
-	}
-
-	try {
-		const respuesta = await fetch("/margenes-categoria");
-		const datos = await respuesta.json();
-		estadoMargenesCategoria = {
-			margenesCategoria: datos.margenesCategoria || {},
-			redondeo: datos.redondeo || "ninguno"
-		};
-	} catch (error) {
-		estadoMargenesCategoria = { margenesCategoria: {}, redondeo: "ninguno" };
-	}
-
-	renderMargenesCategoria();
+	if (typeof mostrarReglasPrecios === "function") await mostrarReglasPrecios(REGLAS_GENERALES);
 }
 
 function renderMargenesCategoria() {

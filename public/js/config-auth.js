@@ -1988,9 +1988,9 @@ function mostrarConfiguracion() {
  </div>
  </div>
  <div class="config-giro-note" data-mostrador="oculto">
- <strong>Margen por categoria</strong>
- <span>El margen que Nexo sugiere al agregar un producto nuevo solo con el costo (sin factura ni proveedor de por medio) -- ej. "Tornilleria y fijacion" siempre con 40%.</span>
- <button type="button" class="config-margen-categoria-btn" onclick="mostrarMargenesCategoria()">Configurar margenes por categoria</button>
+ <strong>Precios y ganancias</strong>
+ <span>Cuánto ganas sobre el costo, por proveedor y por categoría. Nexo lo usa para sugerirte el precio al agregar un producto.</span>
+ <button type="button" class="config-margen-categoria-btn" onclick="mostrarMargenesCategoria()">Ver precios y ganancias</button>
  </div>
  <div class="config-danger-zone" data-mostrador="oculto">
  <div>
