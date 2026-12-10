@@ -2642,7 +2642,10 @@ async function cobrarCreditoInternoPOS(total) {
  actualizarClientePOS();
 
  if (creditoOffline) {
- descontarInventarioLocalPOS(productos);
+  descontarInventarioLocalPOS(productos);
+  const deudor = clientesCredito.find(cliente => String(cliente.id) === String(clienteId));
+  if (deudor) deudor.saldo = Number(deudor.saldo || 0) + Number(total || 0);
+  await guardarCatalogosLocalesDesktopPOS();
  } else {
  await intentarRefrescarNubePOS(() => cargarProductos(), "productos");
  await intentarRefrescarNubePOS(() => cargarCreditos(), "creditos");

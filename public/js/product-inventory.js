@@ -3408,7 +3408,7 @@ if (codigoFinal && !normalizarCodigo(codigo)) {
  if (esEdicion) {
  todosProductos =
  todosProductos.map(producto =>
- Number(producto.id) === Number(productoEditandoId)
+ Number(producto.id) === Number(productoGuardado.id)
  ? {
  ...producto,
  ...productoGuardado

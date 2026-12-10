@@ -4877,6 +4877,9 @@ function numeroSync(valor, fallback = 0) {
 }
 
 function datosProductoSync(payload = {}) {
+    // El formulario manda "" en lo que se dejo en blanco; Postgres no acepta "" como numero.
+    const vacio = valor => valor === "" ? null : valor;
+
     return {
         nombre: String(payload.nombre || "").trim(),
         precio: numeroSync(payload.precio ?? payload.precioPublico, 0),
@@ -4889,14 +4892,14 @@ function datosProductoSync(payload = {}) {
         marca: payload.marca || "",
         descripcion: payload.descripcion || "",
         unidadVenta: payload.unidadVenta || payload.unidad_venta || "pieza",
-        precioDistribuidor: payload.precioDistribuidor ?? payload.precio_distribuidor ?? null,
-        precioMayoreo: payload.precioMayoreo ?? payload.precio_mayoreo ?? null,
-        precioPublico: payload.precioPublico ?? payload.precio_publico ?? payload.precio ?? null,
-        stockMinimo: payload.stockMinimo ?? payload.stock_minimo ?? 3,
+        precioDistribuidor: vacio(payload.precioDistribuidor ?? payload.precio_distribuidor ?? null),
+        precioMayoreo: vacio(payload.precioMayoreo ?? payload.precio_mayoreo ?? null),
+        precioPublico: vacio(payload.precioPublico ?? payload.precio_publico ?? null) ?? vacio(payload.precio ?? null),
+        stockMinimo: vacio(payload.stockMinimo ?? payload.stock_minimo ?? null) ?? 3,
         altaRotacion: payload.altaRotacion ?? payload.alta_rotacion ?? "",
         tipoProducto: payload.tipoProducto ?? payload.tipo_producto ?? "catalogo",
         presentacionCompra: payload.presentacionCompra ?? payload.presentacion_compra ?? "",
-        factorConversion: payload.factorConversion ?? payload.factor_conversion ?? null,
+        factorConversion: vacio(payload.factorConversion ?? payload.factor_conversion ?? null),
         basculaDigital: payload.basculaDigital ?? payload.bascula_digital ?? "no",
         codigosRelacionados: payload.codigosRelacionados || payload.codigos_relacionados || []
     };
@@ -5128,6 +5131,8 @@ async function guardarCodigosProductoClient(client, productoId, datos, negocioId
     }
 }
 
+const DIAS_VIGENCIA_PRODUCTO_OFFLINE = 3;
+
 async function aplicarProductoSync(client, negocio, tipo, payload = {}) {
     const productoId =
         Number(payload.productoId || payload.id || 0);
@@ -5149,6 +5154,16 @@ async function aplicarProductoSync(client, negocio, tipo, payload = {}) {
         return {
             accion: "producto_eliminado",
             productoId
+        };
+    }
+
+    // Un alta o edicion que se quedo atorada varios dias ya no se aplica: pisaria el precio
+    // y las existencias actuales (o duplicaria un producto que ya se volvio a capturar).
+    const capturado = Date.parse(payload.fechaLocal || "");
+    if (Number.isFinite(capturado) && Date.now() - capturado > DIAS_VIGENCIA_PRODUCTO_OFFLINE * 86400000) {
+        return {
+            accion: "producto_offline_viejo_ignorado",
+            productoId: productoId || null
         };
     }
 

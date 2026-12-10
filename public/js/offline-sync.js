@@ -553,7 +553,7 @@ async function refrescarEstadoSyncDesktopPOS(opciones = {}) {
  return estadoSyncDesktopPOS;
 }
 
-async function sincronizarAhoraDesktopPOS() {
+async function sincronizarAhoraDesktopPOS(opciones = {}) {
  if (!desktopSyncDisponiblePOS()) return;
 
  estadoSyncDesktopPOS.sincronizando = true;
@@ -576,16 +576,56 @@ async function sincronizarAhoraDesktopPOS() {
   }
 
   await refrescarEstadoSyncDesktopPOS({ silencioso: true });
-  alertaPOS("Sincronizacion lista", "Nexo reviso los pendientes de esta computadora.", "exito");
+  if (!opciones.silencioso) alertaPOS("Sincronizacion lista", "Nexo reviso los pendientes de esta computadora.", "exito");
  } catch (error) {
   console.warn("No se pudo sincronizar ahora", error);
   estadoSyncDesktopPOS.online = false;
-  alertaPOS("Sincronizacion pendiente", "Se seguira guardando localmente y se intentara despues.", "alerta");
+  if (!opciones.silencioso) alertaPOS("Sincronizacion pendiente", "Se seguira guardando localmente y se intentara despues.", "alerta");
  } finally {
   estadoSyncDesktopPOS.sincronizando = false;
   await refrescarEstadoSyncDesktopPOS({ silencioso: true });
  }
 }
+
+// Lo guardado sin internet se sube solo. Antes un envio fallido quedaba marcado
+// con error y solo se reintentaba si alguien tocaba el boton "Revisar sync".
+const ESPERA_RECHAZADOS_MS = 10 * 60 * 1000;
+let subidaAutomaticaEnCurso = false;
+let rechazadosSinCambio = 0;
+let noReintentarAntesDe = 0;
+
+async function subirPendientesDesktopPOS() {
+ if (subidaAutomaticaEnCurso || !desktopSyncDisponiblePOS() || typeof window.nexoDesktop.syncStats !== "function") return;
+
+ subidaAutomaticaEnCurso = true;
+
+ try {
+  const antes = (await window.nexoDesktop.syncStats())?.stats || {};
+  const pendientes = Number(antes.pendiente || 0);
+  const conError = Number(antes.error || 0);
+
+  if (!pendientes && !conError) return;
+  // Si la nube ya rechazo esos mismos, no se insiste cada 30 segundos.
+  if (!pendientes && conError === rechazadosSinCambio && Date.now() < noReintentarAntesDe) return;
+
+  // HEAD a un archivo fijo: no sale de ninguna copia local, solo responde si el servidor esta.
+  const ping = await fetch("/nexo-pos-icon.jpg", { method: "HEAD", cache: "no-store" }).catch(() => null);
+  if (!ping?.ok) return;
+
+  await sincronizarAhoraDesktopPOS({ silencioso: true });
+
+  const despues = (await window.nexoDesktop.syncStats())?.stats || {};
+  rechazadosSinCambio = Number(despues.error || 0);
+  noReintentarAntesDe = Date.now() + ESPERA_RECHAZADOS_MS;
+ } catch (error) {
+  console.warn("No se pudo subir lo pendiente", error);
+ } finally {
+  subidaAutomaticaEnCurso = false;
+ }
+}
+
+setInterval(subirPendientesDesktopPOS, 30 * 1000);
+window.addEventListener("online", () => setTimeout(subirPendientesDesktopPOS, 3000));
 
 async function registrarVentaOfflineDesktopPOS(payload) {
  if (!desktopNexoDisponible()) {
