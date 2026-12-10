@@ -75,3 +75,36 @@
 .nv-ancha { margin-top: 16px; border-color: #1f62c4; }
 .nv-aparte { margin-top: 44px !important; }
 .nv-pronto { display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 999px; background: #fff3d6; color: #7a5200; font-size: 12px; font-weight: 700; }
+
+/* Cobro con terminal (Muy pronto) */
+.nv-mp-ancho { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.nv-mp { display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; padding: 42px; border-radius: 24px; background: linear-gradient(135deg, #0c0f14, #132a4f 45%, #1f62c4); color: #fff; text-align: left; }
+.nv-mp-pronto { display: inline-block; padding: 5px 12px; border-radius: 99px; background: #ffd84d; color: #3b2f00; font-size: 13px; font-weight: 700; }
+.nv-seccion .nv-mp h2 { margin: 14px 0 10px; color: #fff; font-size: clamp(27px, 3.6vw, 38px); line-height: 1.15; }
+.nv-mp p { margin: 0; color: #dbe7fb; font-size: 17px; }
+.nv-mp ul { margin: 20px 0; padding: 0; list-style: none; }
+.nv-mp li { margin: 10px 0; color: #fff; }
+.nv-mp li::before { content: "✓"; margin-right: 10px; color: #6ee7a8; font-weight: 800; }
+.nv-mp p.nv-mp-chico { margin-top: 10px; color: #b9cbea; font-size: 13px; }
+.nv-mp-escena { display: flex; justify-content: center; align-items: center; gap: 14px; }
+.nv-mp-escena i, .nv-mp-escena em { font-style: normal; }
+.nv-mp-escena > strong { color: #9fc1ff; font-size: 30px; }
+.nv-mp-caja { width: 200px; padding: 16px; border-radius: 16px; background: #fff; color: #131a26; font-size: 13px; }
+.nv-mp-caja span { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eef1f6; }
+.nv-mp-caja b { display: block; margin: 6px 0 10px; font-size: 30px; }
+.nv-mp-caja em { display: block; padding: 9px; border-radius: 10px; background: #1f62c4; color: #fff; font-weight: 700; text-align: center; }
+.nv-mp-term { width: 140px; flex: none; padding: 12px; border: 3px solid #2f3a52; border-radius: 24px; background: #1b2130; }
+.nv-mp-term div { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; height: 210px; padding: 8px; border-radius: 12px; background: #fff; color: #131a26; font-size: 13px; text-align: center; }
+.nv-mp-term b { font-size: 27px; }
+.nv-mp-term em { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid #1f62c4; border-radius: 50%; color: #1f62c4; font-weight: 700; }
+.nv-mp-pasos { margin-top: 16px; }
+.nv-mp-otros { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+@media (max-width: 860px) {
+  .nv-mp { grid-template-columns: 1fr; padding: 26px 20px; }
+  .nv-mp-otros { grid-template-columns: 1fr; }
+  .nv-mp-escena { gap: 8px; }
+  .nv-mp-caja { width: 150px; padding: 12px; }
+  .nv-mp-term { width: 128px; padding: 7px; }
+  .nv-mp-term div { padding: 4px; }
+  .nv-mp-term b, .nv-mp-caja b { font-size: 22px; }
+}
