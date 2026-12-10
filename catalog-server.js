@@ -1280,22 +1280,31 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen, firmarTok
             // CUALQUIER fila vinculada sin importar que tan floja fuera
             // la coincidencia, verificado que asi corrompio datos
             // silenciosamente en produccion.
+            // Opcional: el dueno puede elegir cuales productos aplicar (productoIds)
+            // y si solo quiere el precio (soloPrecio). Sin cuerpo = comportamiento de siempre.
+            const cuerpo = req.body || {};
+            const ids = Array.isArray(cuerpo.productoIds) ? cuerpo.productoIds.map(Number).filter(Number.isInteger) : null;
+            if (ids && ids.length === 0) return res.json({ ok: true, actualizados: 0 });
+            const soloPrecio = cuerpo.soloPrecio === true;
+            const parametros = [req.params.id, negocio.id];
+            if (ids) parametros.push(ids);
             const resultado = await pool.query(
                 `
                 UPDATE public.productos p
-                SET precio = cp.precio_medio_mayoreo,
+                SET precio = cp.precio_medio_mayoreo${soloPrecio ? "" : `,
                     nombre = COALESCE(NULLIF(cp.nombre_proveedor, ''), p.nombre),
                     categoria = COALESCE(NULLIF(cp.categoria, ''), p.categoria),
                     categoria_nexo_id = CASE WHEN NULLIF(cp.categoria, '') IS NOT NULL THEN NULL ELSE p.categoria_nexo_id END,
-                    marca = COALESCE(NULLIF(cp.marca, ''), p.marca)
+                    marca = COALESCE(NULLIF(cp.marca, ''), p.marca)`}
                 FROM public.catalogo_productos cp
                 WHERE cp.catalogo_id = $1 AND cp.negocio_id = $2
                   AND cp.producto_id = p.id
                   AND p.negocio_id = $2
                   AND cp.porcentaje_coincidencia = 100
-                  AND ${CONDICION_CAMBIOS_CATALOGO}
+                  AND ${soloPrecio ? "cp.precio_medio_mayoreo IS NOT NULL AND cp.precio_medio_mayoreo <> p.precio" : CONDICION_CAMBIOS_CATALOGO}
+                  ${ids ? "AND p.id = ANY($3::int[])" : ""}
                 `,
-                [req.params.id, negocio.id]
+                parametros
             );
             res.json({ ok: true, actualizados: resultado.rowCount });
         } catch (error) {

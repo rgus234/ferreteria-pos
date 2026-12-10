@@ -326,3 +326,54 @@ html:root #tipoInfoPop b { display: block; font-size: 15px; font-weight: 600; ma
 html:root #tipoInfoPop p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.4; color: var(--dn-texto); }
 html:root #tipoInfoPop small { display: block; font-size: 12.5px; color: var(--dn-suave); }
 }
+
+/* Catalogo de proveedores: diseno plano -- sin sombra de caja, botones en azul de Nexo, tarjetas limpias, "Mas opciones" y ventana de Actualizar mis precios */
+@layer nexo-plano-fuerte {
+html:root #pantallaCatalogo .catalogo-shell { max-width: 1180px; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 !important; }
+html:root #pantallaCatalogo .catalogo-header { align-items: flex-start; flex-wrap: wrap; }
+html:root #pantallaCatalogo .catalogo-header h2 { font-size: 24px !important; font-weight: 600 !important; color: var(--dn-texto) !important; }
+html:root #pantallaCatalogo .catalogo-header p { max-width: 560px; font-size: 14px; color: var(--dn-suave) !important; }
+html:root #pantallaCatalogo .catalogo-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+html:root #pantallaCatalogo .btn-catalogo-subir, html:root #pantallaCatalogo .btn-catalogo-actualizar, html:root #pantallaCatalogo .catalogo-mas-boton { width: auto !important; min-height: 42px !important; padding: 0 18px !important; border-radius: 12px !important; font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important; }
+html:root #pantallaCatalogo .btn-catalogo-subir { background: var(--nx-azul) !important; background-image: var(--nx-azul-g) !important; color: #fff !important; border: 0 !important; }
+html:root #pantallaCatalogo .btn-catalogo-actualizar, html:root #pantallaCatalogo .catalogo-mas-boton { background: var(--dn-tarjeta) !important; background-image: none !important; color: var(--dn-texto) !important; border: 1px solid var(--dn-linea) !important; }
+html:root #pantallaCatalogo .catalogo-mas { position: relative; }
+html:root #pantallaCatalogo .catalogo-mas-boton::after { content: "▾"; margin-left: 8px; font-size: 11px; opacity: .7; }
+html:root #pantallaCatalogo .catalogo-mas-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 260px; padding: 6px; border-radius: 14px; background: var(--dn-tarjeta); border: 1px solid var(--dn-linea); box-shadow: 0 14px 34px rgba(15, 23, 42, .16); }
+html:root #pantallaCatalogo .catalogo-mas-menu[hidden] { display: none !important; }
+html:root #pantallaCatalogo .catalogo-mas-menu button { display: block !important; width: 100% !important; text-align: left; background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; color: var(--dn-texto) !important; padding: 11px 12px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 500 !important; }
+html:root #pantallaCatalogo .catalogo-mas-menu button:hover { background: var(--dn-relleno) !important; }
+html:root #pantallaCatalogo .catalogo-resumen { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; }
+html:root #pantallaCatalogo .catalogo-resumen div { background: var(--dn-tarjeta) !important; background-image: none !important; border: 1px solid var(--dn-linea) !important; border-radius: 14px !important; box-shadow: none !important; }
+html:root #pantallaCatalogo .catalogo-resumen strong { font-weight: 600 !important; }
+html:root #pantallaCatalogo .catalogo-grid3 { grid-template-columns: 260px minmax(0, 1fr) 320px; }
+html:root #pantallaCatalogo .catalogo-panel { background: var(--dn-tarjeta) !important; background-image: none !important; border: 1px solid var(--dn-linea) !important; border-radius: 14px !important; box-shadow: none !important; }
+html:root #pantallaCatalogo .catalogo-panel-head h3 { font-size: 16px; font-weight: 600; }
+html:root #pantallaCatalogo .catalogo-proveedor-item { border-radius: 12px; }
+html:root #pantallaCatalogo .catalogo-proveedor-item.activo { background: color-mix(in srgb, var(--nx-azul) 12%, transparent) !important; }
+html:root #pantallaCatalogo .catalogo-proveedor-precios { width: auto !important; min-height: 0 !important; padding: 4px 10px !important; border-radius: 999px !important; font-size: 12px !important; font-weight: 600 !important; background: transparent !important; background-image: none !important; color: var(--nx-azul) !important; border: 1px solid var(--nx-azul) !important; box-shadow: none !important; }
+html:root #pantallaCatalogo .catalogo-filtros button.activo { background: var(--nx-azul) !important; border-color: var(--nx-azul) !important; color: #fff !important; }
+
+html:root .cat-act-fondo { position: fixed !important; inset: 0 !important; z-index: 100001 !important; display: grid !important; place-items: center !important; padding: 20px !important; background: rgba(15, 23, 42, .45) !important; }
+html:root .cat-act-card { width: min(720px, 100%) !important; max-height: 86vh !important; display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 22px 24px !important; border-radius: 18px !important; background: var(--dn-tarjeta) !important; border: 1px solid var(--dn-linea) !important; box-shadow: 0 24px 60px rgba(15, 23, 42, .3) !important; color: var(--dn-texto) !important; font-family: "Segoe UI", Inter, system-ui, sans-serif !important; }
+html:root .cat-act-cabeza { display: flex !important; justify-content: space-between !important; gap: 16px !important; align-items: flex-start !important; }
+html:root .cat-act-cabeza h3 { margin: 0 0 4px !important; font-size: 20px !important; font-weight: 600 !important; }
+html:root .cat-act-cabeza p { margin: 0 !important; font-size: 14px !important; color: var(--dn-suave) !important; }
+html:root .cat-act-cerrar { width: 34px !important; min-height: 34px !important; padding: 0 !important; border-radius: 50% !important; background: var(--dn-relleno) !important; background-image: none !important; color: var(--dn-texto) !important; border: 0 !important; box-shadow: none !important; font-size: 20px !important; line-height: 1 !important; }
+html:root .cat-act-tabla { display: flex !important; flex-direction: column !important; min-height: 0 !important; border: 1px solid var(--dn-linea) !important; border-radius: 14px !important; overflow: hidden !important; }
+html:root .cat-act-cuerpo { overflow-y: auto !important; max-height: 46vh !important; }
+html:root .cat-act-fila { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) 100px 130px !important; gap: 10px !important; align-items: center !important; padding: 10px 14px !important; border-top: 1px solid var(--dn-linea) !important; font-size: 14px !important; cursor: pointer !important; }
+html:root .cat-act-encabezado { border-top: 0 !important; background: var(--dn-relleno) !important; font-size: 12px !important; font-weight: 600 !important; color: var(--dn-suave) !important; cursor: default !important; }
+html:root .cat-act-nombre { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+html:root .cat-act-num { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+html:root .cat-act-nuevo { font-weight: 600 !important; }
+html:root .cat-act-nuevo.sube { color: #b45309 !important; }
+html:root .cat-act-nuevo.baja { color: #15803d !important; }
+html:root .cat-act-fila input[type="checkbox"] { width: 18px !important; height: 18px !important; margin: 0 !important; accent-color: var(--nx-azul) !important; }
+html:root .cat-act-nota { margin: 0 !important; font-size: 13px !important; color: var(--dn-suave) !important; }
+html:root .cat-act-pie { display: flex !important; justify-content: flex-end !important; gap: 10px !important; }
+html:root .cat-act-pie button { width: auto !important; min-height: 42px !important; padding: 0 20px !important; border-radius: 12px !important; font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important; }
+html:root .cat-act-cancelar { background: var(--dn-tarjeta) !important; background-image: none !important; color: var(--dn-texto) !important; border: 1px solid var(--dn-linea) !important; }
+html:root .cat-act-aplicar { background: var(--nx-azul) !important; background-image: var(--nx-azul-g) !important; color: #fff !important; border: 0 !important; }
+html:root .cat-act-aplicar:disabled { opacity: .5 !important; cursor: not-allowed !important; }
+}

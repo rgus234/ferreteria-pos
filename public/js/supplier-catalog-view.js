@@ -359,12 +359,11 @@ window.mostrarCatalogo = async function() {
  if (pantalla) pantalla.style.display = "block";
 
  if (typeof actualizarTopbarContexto === "function") {
-  actualizarTopbarContexto("Catalogo proveedor", "Carga, mapeo y mantenimiento de listas", "catalogo");
+  actualizarTopbarContexto("Catálogo de proveedores", "Las listas de precios de tus proveedores", "catalogo");
  }
 
  migrarCatalogosLocalesAlServidorSiHaceFalta();
  renderCatalogosProveedor();
- cargarResumenFotosProducto();
 };
 
 // Fase 5 del plan "Catalogo Maestro Nexo": el autocompletado de
@@ -586,22 +585,23 @@ function asegurarPantallaCatalogo() {
  <div class="catalogo-shell">
  <div class="catalogo-header">
  <div>
- <h2>Catalogo proveedor</h2>
- <p id="catalogoHeaderContextual">Gestiona, vincula y mantiene los catalogos de tus proveedores.</p>
+ <h2>Catálogo de proveedores</h2>
+ <p id="catalogoHeaderContextual">Las listas de precios de tus proveedores. De aquí salen los datos al agregar un producto y al recibir mercancía.</p>
  </div>
  <div class="catalogo-actions">
- <button type="button" class="btn-catalogo-actualizar" onclick="reVincularCatalogoActual()">
- Actualizar vinculacion
+ <button type="button" class="btn-catalogo-subir" onclick="abrirCargaCatalogo('nuevo')">
+ Subir lista del proveedor
  </button>
  <button type="button" class="btn-catalogo-actualizar" onclick="aplicarPrecioMedioMayoreoCatalogoActual()">
- Actualizar precios y datos
+ Actualizar mis precios
  </button>
- <button type="button" class="btn-catalogo-subir" onclick="abrirCargaCatalogo('nuevo')">
- Subir catalogo nuevo
- </button>
- <button type="button" class="btn-catalogo-subir" onclick="document.getElementById('archivoCatalogoPDF').click()">
- Importar catalogo PDF
- </button>
+ <div class="catalogo-mas">
+ <button type="button" class="catalogo-mas-boton" onclick="alternarMenuMasCatalogo(event)">Más opciones</button>
+ <div id="catalogoMasMenu" class="catalogo-mas-menu" hidden>
+ <button type="button" onclick="cerrarMenuMasCatalogo(); document.getElementById('archivoCatalogoPDF').click()">Importar una lista en PDF</button>
+ <button type="button" onclick="cerrarMenuMasCatalogo(); reVincularCatalogoActual()">Volver a conectar con mi inventario</button>
+ </div>
+ </div>
  <input type="file" id="archivoCatalogoVista" multiple accept=".xlsx,.csv" hidden>
  <input type="file" id="archivoCatalogoPDF" accept="application/pdf" hidden>
  </div>
@@ -622,24 +622,20 @@ function asegurarPantallaCatalogo() {
 
  <div class="catalogo-resumen">
  <div>
- <span>Catalogos cargados</span>
+ <span>Listas cargadas</span>
  <strong id="catalogosTotal">0</strong>
  </div>
  <div>
- <span>Productos en catalogos</span>
+ <span>Productos en las listas</span>
  <strong id="catalogosProductos">0</strong>
  </div>
  <div>
- <span>Vinculados</span>
+ <span>Conectados a tu inventario</span>
  <strong id="catalogosVinculados">0</strong>
  </div>
  <div>
- <span>Con conflicto</span>
+ <span>Por revisar</span>
  <strong id="catalogosConflicto">0</strong>
- </div>
- <div>
- <span>Fotografias</span>
- <strong id="catalogosFotos">0</strong>
  </div>
  <div>
  <span>Ultima actualizacion</span>
@@ -664,8 +660,7 @@ function asegurarPantallaCatalogo() {
  <div class="catalogo-grid3">
  <div class="catalogo-panel catalogo-panel-sidebar">
  <div class="catalogo-panel-head">
- <h3>Proveedores</h3>
- <button onclick="limpiarCatalogosProveedor()">Limpiar</button>
+ <h3>Mis proveedores</h3>
  </div>
  <div id="listaCatalogosProveedor"></div>
  </div>
@@ -673,10 +668,10 @@ function asegurarPantallaCatalogo() {
  <div class="catalogo-panel catalogo-panel-productos">
  <div class="catalogo-filtros" id="catalogoFiltros">
  <button type="button" class="activo" data-estado="" onclick="cambiarFiltroCatalogo('')">Todos</button>
- <button type="button" data-estado="vinculado" onclick="cambiarFiltroCatalogo('vinculado')">Vinculados</button>
- <button type="button" data-estado="sin_vincular" onclick="cambiarFiltroCatalogo('sin_vincular')">Sin vincular</button>
- <button type="button" data-estado="coincidencia_parcial" onclick="cambiarFiltroCatalogo('coincidencia_parcial')">Coincidencia parcial</button>
- <button type="button" data-estado="conflicto" onclick="cambiarFiltroCatalogo('conflicto')">Con conflicto</button>
+ <button type="button" data-estado="vinculado" onclick="cambiarFiltroCatalogo('vinculado')">Conectados</button>
+ <button type="button" data-estado="sin_vincular" onclick="cambiarFiltroCatalogo('sin_vincular')">Sin conectar</button>
+ <button type="button" data-estado="coincidencia_parcial" onclick="cambiarFiltroCatalogo('coincidencia_parcial')">Parecidos</button>
+ <button type="button" data-estado="conflicto" onclick="cambiarFiltroCatalogo('conflicto')">Por revisar</button>
  </div>
  <div class="catalogo-buscador">
  <input type="text" id="buscarProductoCatalogoInput" placeholder="Buscar por codigo o nombre del producto..." oninput="buscarProductosCatalogoServidor(this.value)">
@@ -698,35 +693,6 @@ function asegurarPantallaCatalogo() {
  </div>
  </div>
 
- <div class="catalogo-panel catalogo-fotos-panel">
- <div class="catalogo-panel-head">
- <h3>Importar fotos de producto</h3>
- </div>
- <p class="catalogo-fotos-ayuda">
- Selecciona uno o varios archivos .zip del banco de fotos de tu proveedor
- (ej. el Banco de Contenido Digital de Truper). Cada foto se empareja
- sola por codigo con tus productos -- no importa si todavia no tienes
- dado de alta un producto, la foto se queda guardada esperando.
- </p>
- <div id="resumenFotosProducto" class="catalogo-fotos-total">Consultando fotos guardadas...</div>
- <button type="button" id="btnVerFotosImportadas" class="catalogo-fotos-toggle" onclick="alternarTablaFotosImportadas()" style="display:none;">
- Ver fotos importadas
- </button>
- <input type="text" id="buscarFotoImportadaInput" class="catalogo-fotos-buscador" placeholder="Buscar por codigo..." oninput="filtrarTablaFotosImportadas(this.value)" style="display:none;">
- <div id="tablaFotosImportadas" class="catalogo-fotos-tabla-wrap" style="display:none;"></div>
- <div class="catalogo-fotos-subir">
- <input type="file" id="archivoFotosProducto" multiple accept=".zip">
- <button type="button" id="btnImportarFotos" class="btn-catalogo-subir" onclick="importarFotosProductoLote()">
- Importar fotos
- </button>
- <button type="button" id="btnCancelarImportarFotos" class="catalogo-fotos-cancelar" onclick="cancelarImportacionFotosProducto()" style="display:none;">
- Cancelar
- </button>
- </div>
- <div id="progresoImportarFotos" class="catalogo-fotos-progreso" style="display:none;">
- <div id="progresoImportarFotosBarra" class="catalogo-fotos-progreso-barra"></div>
- </div>
- <div id="resultadoImportarFotos" class="catalogo-fotos-resultado"></div>
  </div>
  </div>
  `;
@@ -1215,7 +1181,8 @@ async function renderResumenCatalogos(catalogos) {
   const respuestaFotos = await fetch("/fotos-producto-resumen");
   const datosFotos = await respuestaFotos.json();
   if (respuestaFotos.ok && datosFotos.ok) {
-   document.getElementById("catalogosFotos").textContent = datosFotos.total || 0;
+   const tarjetaFotos = document.getElementById("catalogosFotos");
+   if (tarjetaFotos) tarjetaFotos.textContent = datosFotos.total || 0;
   }
  } catch (error) { /* la tarjeta se queda en 0, no es critico */ }
 }
@@ -1236,7 +1203,8 @@ function renderSidebarCatalogos(catalogos) {
     <strong>${catalogo.proveedor}</strong>
     <span>${catalogo.total_productos} productos · ${tiempoRelativoPOS(catalogo.updated_at)}</span>
    </div>
-   <button type="button" class="catalogo-proveedor-baja" onclick="event.stopPropagation(); bajaCatalogoServidor(${catalogo.id})" title="Dar de baja">×</button>
+   <button type="button" class="catalogo-proveedor-precios" onclick="event.stopPropagation(); mostrarReglasPrecios(encodeURIComponent('${escaparAtributoCatalogo(catalogo.proveedor)}'))" title="Margen, redondeo y descuentos de este proveedor">Precios</button>
+   <button type="button" class="catalogo-proveedor-baja" onclick="event.stopPropagation(); bajaCatalogoServidor(${catalogo.id})" title="Quitar esta lista">×</button>
   </div>
  `).join("");
 
@@ -1277,7 +1245,7 @@ function seleccionarCatalogoProveedor(id, proveedor, tieneOrigenPdf) {
  fetch("/catalogo-proveedor").then(r => r.json()).then(datos => {
   const catalogo = datos.catalogos?.find(c => c.id === id);
   if (catalogo && header) {
-   header.textContent = `${catalogo.proveedor} · ${catalogo.total_productos} productos · ${catalogo.productos_vinculados} vinculados · ${catalogo.productos_conflicto} con conflicto · Actualizado ${tiempoRelativoPOS(catalogo.updated_at)}`;
+   header.textContent = `${catalogo.proveedor} · ${catalogo.total_productos} productos · ${catalogo.productos_vinculados} conectados a tu inventario · Actualizada ${tiempoRelativoPOS(catalogo.updated_at)}`;
   }
  }).catch(() => {});
 }
@@ -1392,7 +1360,13 @@ async function bajaCatalogoServidor(id) {
 
 async function reVincularCatalogoActual() {
  if (!catalogoActivoId) { alertaPOS("Selecciona un proveedor primero.", "Catalogo proveedor", "info"); return; }
- await fetch(`/catalogo-proveedor/${catalogoActivoId}/re-vincular`, { method: "POST" });
+ try {
+  const r = await fetch(`/catalogo-proveedor/${catalogoActivoId}/re-vincular`, { method: "POST" });
+  const d = await r.json();
+  if (d.ok && d.resumen && typeof mostrarToastPOS === "function") mostrarToastPOS(`Listo: ${d.resumen.productos_vinculados} productos de ${catalogoActivoProveedor} conectados a tu inventario.`);
+ } catch (error) {
+  if (typeof mostrarToastPOS === "function") mostrarToastPOS("No se pudo volver a conectar. Intenta de nuevo.");
+ }
  cargarCatalogosServidor();
  cargarProductosCatalogoServidor();
  if (productoCatalogoSeleccionadoId) seleccionarProductoCatalogo(productoCatalogoSeleccionadoId);
@@ -1417,8 +1391,10 @@ function describirCambioCatalogo(c) {
 // ajustes manuales que el dueno ya hizo). Solo toca productos ya
 // vinculados a ESTE catalogo, nunca los de otro proveedor. Siempre
 // pide confirmacion mostrando que cambiaria antes de escribir nada.
+let cambiosActualizarPrecios = [];
+
 async function aplicarPrecioMedioMayoreoCatalogoActual() {
- if (!catalogoActivoId) { alertaPOS("Selecciona un proveedor primero.", "Catalogo proveedor", "info"); return; }
+ if (!catalogoActivoId) { alertaPOS("Elige un proveedor de la lista primero.", "Actualizar mis precios", "info"); return; }
 
  let vistaPrevia;
  try {
@@ -1426,38 +1402,122 @@ async function aplicarPrecioMedioMayoreoCatalogoActual() {
   vistaPrevia = await respuesta.json();
   if (!respuesta.ok || !vistaPrevia.ok) throw new Error(vistaPrevia.error || "");
  } catch (error) {
-  alertaPOS("No se pudo calcular la vista previa de precios y datos.", "Catalogo proveedor", "alerta");
+  alertaPOS("No se pudo revisar la lista. Intenta de nuevo.", "Actualizar mis precios", "alerta");
   return;
  }
 
- const cambios = vistaPrevia.cambios || [];
- if (cambios.length === 0) {
-  alertaPOS(`Los precios y datos de ${catalogoActivoProveedor} ya estan al dia -- ningun producto vinculado tiene diferencias con el catalogo.`, "Catalogo proveedor", "info");
+ cambiosActualizarPrecios = vistaPrevia.cambios || [];
+ if (cambiosActualizarPrecios.length === 0) {
+  alertaPOS(`Tus precios ya coinciden con la lista de ${catalogoActivoProveedor}. No hay nada que cambiar.`, "Actualizar mis precios", "info");
   return;
  }
 
- const ejemplos = cambios.slice(0, 5).map(describirCambioCatalogo).join("\n");
- const mas = cambios.length > 5 ? `\n...y ${cambios.length - 5} mas.` : "";
- const confirmar = await dialogoPOS({
-  titulo: "Actualizar precios y datos",
-  mensaje: `Se actualizaran ${cambios.length} producto(s) de ${catalogoActivoProveedor} con el precio medio mayoreo y los datos del catalogo:\n\n${ejemplos}${mas}\n\nSolo se tocan productos con codigo identico o vinculados a mano -- las coincidencias por nombre parecido (aunque digan "vinculado") nunca se aplican solas. Esta accion no se puede deshacer.`,
-  mostrarCancelar: true,
-  textoAceptar: "Actualizar"
- });
- if (!confirmar) return;
+ abrirModalActualizarPrecios();
+}
 
+function cerrarModalActualizarPrecios() {
+ document.getElementById("catalogoActualizarModal")?.remove();
+}
+
+function abrirModalActualizarPrecios() {
+ cerrarModalActualizarPrecios();
+ const cambios = cambiosActualizarPrecios;
+ const conPrecio = cambios.filter(c => c.campos.includes("precio"));
+ const sinPrecio = cambios.length - conPrecio.length;
+ const fondo = document.createElement("div");
+ fondo.id = "catalogoActualizarModal";
+ fondo.className = "cat-act-fondo";
+ fondo.innerHTML = `
+  <div class="cat-act-card" role="dialog" aria-modal="true">
+   <div class="cat-act-cabeza">
+    <div>
+     <h3>Actualizar mis precios</h3>
+     <p>La lista de ${escaparPOS(catalogoActivoProveedor)} trae precios distintos a los tuyos en <b>${conPrecio.length}</b> producto(s). Palomea los que quieras cambiar.</p>
+    </div>
+    <button type="button" class="cat-act-cerrar" onclick="cerrarModalActualizarPrecios()" aria-label="Cerrar">×</button>
+   </div>
+   <div class="cat-act-tabla">
+    <div class="cat-act-fila cat-act-encabezado">
+     <label><input type="checkbox" id="catActTodos" checked onchange="alternarTodosActualizarPrecios(this.checked)"></label>
+     <span>Producto</span><span class="cat-act-num">Tu precio</span><span class="cat-act-num">Precio de la lista</span>
+    </div>
+    <div class="cat-act-cuerpo">
+     ${conPrecio.map(c => `
+      <label class="cat-act-fila">
+       <span><input type="checkbox" class="cat-act-check" value="${c.productoId}" checked onchange="actualizarResumenActualizarPrecios()"></span>
+       <span class="cat-act-nombre">${escaparPOS(c.nombre)}</span>
+       <span class="cat-act-num">${formatoMonedaCatalogo(c.precioActual)}</span>
+       <span class="cat-act-num cat-act-nuevo ${c.precioNuevo > c.precioActual ? "sube" : "baja"}">${formatoMonedaCatalogo(c.precioNuevo)}</span>
+      </label>`).join("")}
+    </div>
+   </div>
+   ${sinPrecio ? `<p class="cat-act-nota">Otros ${sinPrecio} producto(s) solo tienen diferencias de nombre, categoría o marca. No se tocan.</p>` : ""}
+   <p class="cat-act-nota">Solo se cambia el precio. Tus nombres, categorías y marcas se quedan como están. Esto no se puede deshacer.</p>
+   <div class="cat-act-pie">
+    <button type="button" class="cat-act-cancelar" onclick="cerrarModalActualizarPrecios()">Cancelar</button>
+    <button type="button" id="catActAplicar" class="cat-act-aplicar" onclick="confirmarActualizarPrecios()">Cambiar precios</button>
+   </div>
+  </div>`;
+ document.body.appendChild(fondo);
+ fondo.addEventListener("click", ev => { if (ev.target === fondo) cerrarModalActualizarPrecios(); });
+ actualizarResumenActualizarPrecios();
+}
+
+function alternarTodosActualizarPrecios(marcado) {
+ document.querySelectorAll("#catalogoActualizarModal .cat-act-check").forEach(c => { c.checked = marcado; });
+ actualizarResumenActualizarPrecios();
+}
+
+function actualizarResumenActualizarPrecios() {
+ const marcados = document.querySelectorAll("#catalogoActualizarModal .cat-act-check:checked").length;
+ const total = document.querySelectorAll("#catalogoActualizarModal .cat-act-check").length;
+ const boton = document.getElementById("catActAplicar");
+ if (boton) {
+  boton.disabled = marcados === 0;
+  boton.textContent = marcados ? `Cambiar ${marcados} precio${marcados === 1 ? "" : "s"}` : "Elige al menos uno";
+ }
+ const todos = document.getElementById("catActTodos");
+ if (todos) todos.checked = marcados === total;
+}
+
+async function confirmarActualizarPrecios() {
+ const ids = [...document.querySelectorAll("#catalogoActualizarModal .cat-act-check:checked")].map(c => Number(c.value));
+ if (!ids.length) return;
+ const boton = document.getElementById("catActAplicar");
+ if (boton) { boton.disabled = true; boton.textContent = "Cambiando..."; }
  try {
-  const respuesta = await fetch(`/catalogo-proveedor/${catalogoActivoId}/aplicar-precio-mayoreo`, { method: "POST" });
+  const respuesta = await fetch(`/catalogo-proveedor/${catalogoActivoId}/aplicar-precio-mayoreo`, {
+   method: "POST",
+   headers: { "Content-Type": "application/json" },
+   body: JSON.stringify({ productoIds: ids, soloPrecio: true })
+  });
   const datos = await respuesta.json();
   if (!respuesta.ok || !datos.ok) throw new Error(datos.error || "");
-  alertaPOS(`Se actualizaron ${datos.actualizados} producto(s).`, "Catalogo proveedor", "exito");
+  cerrarModalActualizarPrecios();
+  if (typeof mostrarToastPOS === "function") mostrarToastPOS(`Listo: ${datos.actualizados} precio(s) actualizado(s).`);
   cargarCatalogosServidor();
   cargarProductosCatalogoServidor();
   if (productoCatalogoSeleccionadoId) seleccionarProductoCatalogo(productoCatalogoSeleccionadoId);
  } catch (error) {
-  alertaPOS("No se pudieron actualizar los precios.", "Catalogo proveedor", "alerta");
+  alertaPOS("No se pudieron cambiar los precios.", "Actualizar mis precios", "alerta");
+  actualizarResumenActualizarPrecios();
  }
 }
+
+function alternarMenuMasCatalogo(ev) {
+ ev?.stopPropagation();
+ const menu = document.getElementById("catalogoMasMenu");
+ if (menu) menu.hidden = !menu.hidden;
+}
+
+function cerrarMenuMasCatalogo() {
+ const menu = document.getElementById("catalogoMasMenu");
+ if (menu) menu.hidden = true;
+}
+
+document.addEventListener("click", ev => {
+ if (!ev.target.closest || !ev.target.closest(".catalogo-mas")) cerrarMenuMasCatalogo();
+});
 
 /* ---------- Panel de vista previa (columna derecha) ---------- */
 
