@@ -2016,6 +2016,11 @@ require("./computadoras-server").registrarRutas(app, pool, {
     responderError
 });
 
+require("./cobro-terminal-server").registrarRutas(app, {
+    requerirAccesoNegocio,
+    negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest
+});
+
 app.post("/dispositivo/vincular", requerirSesionCuenta, async (req, res) => {
     const nombreDispositivo = limpiarTexto(req.body?.nombreDispositivo, 120) ||
         limpiarTexto(req.headers["user-agent"], 200) ||

@@ -1958,6 +1958,10 @@ if (!codigoPublicoVentaActual) {
 const codigoPublico =
 codigoPublicoVentaActual;
 
+// Con terminal conectada: primero se cobra la parte de tarjeta; si no pasa, no se registra la venta (cobro-terminal.js).
+const montoTarjeta = Number(pago.pagos?.tarjeta || 0);
+if (montoTarjeta > 0 && typeof cobroTerminalPOS !== "undefined" && !(await cobroTerminalPOS.cobrar(montoTarjeta, idempotencyKey))) return;
+
 try {
  respuesta = await fetch(
  "/ventas",
