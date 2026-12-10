@@ -46,15 +46,82 @@ const computadorasPOS = (() => {
 
  // ----- En la computadora que ya se usa
 
+ const MES = 30 * 24 * 60 * 60 * 1000;
+ const ICONO_PC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+ const ICONO_CEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>';
+
+ // Pantalla propia: computadoras arriba, celulares aparte.
+ function pantalla() {
+  let p = el("pantallaComputadoras");
+  if (!p) {
+   p = document.createElement("section");
+   p.id = "pantallaComputadoras";
+   (document.querySelector(".contenido") || document.body).appendChild(p);
+  }
+  return p;
+ }
+
+ function abrirPantalla() {
+  if (typeof ocultarPantallasPrincipales === "function") ocultarPantallasPrincipales();
+  pantalla().style.display = "block";
+  if (typeof actualizarTopbarContexto === "function") actualizarTopbarContexto("Computadoras", "Tus cajas y celulares conectados", "computadoras");
+  return abrirLista();
+ }
+
+ const nombreVisible = e => /^(win32|macintel|linux x86_64)\b/i.test(e.nombre || "")
+  ? `Computadora conectada el ${(e.nombre.split("--")[1] || "").trim()}`
+  : (e.nombre || "Equipo");
+ const uso = e => e.ultimoUsoAt ? "Último uso: " + new Date(e.ultimoUsoAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "Sin usar todavía";
+ const reciente = e => e.esEsta || (e.ultimoUsoAt && Date.now() - new Date(e.ultimoUsoAt).getTime() < MES);
+
+ function tarjeta(e) {
+  const celular = e.tipo === "celular";
+  return `<article class="pc-equipo${e.esEsta ? " pc-esta" : ""}">${celular ? ICONO_CEL : ICONO_PC}<div><b>${seguro(celular ? e.nombre : nombreVisible(e))}</b><small>${e.esEsta ? "Es la que estás usando" : uso(e)}</small></div>${e.esEsta ? '<span class="pc-etiqueta">Esta computadora</span>' : `<button type="button" class="pc-quitar" onclick="computadorasPOS.pedirQuitar(${Number(e.id)})">Quitar</button>`}</article>`;
+ }
+
+ function grupo(equipos, vacio) {
+  const activos = equipos.filter(reciente), viejos = equipos.filter(e => !reciente(e));
+  return `<div class="pc-rejilla">${activos.map(tarjeta).join("") || `<p class="pc-gris">${vacio}</p>`}</div>` +
+   (viejos.length ? `<details class="pc-viejos"><summary>Sin usar hace más de un mes (${viejos.length})</summary><div class="pc-rejilla">${viejos.map(tarjeta).join("")}</div></details>` : "");
+ }
+
  async function abrirLista() {
   detener();
-  pintar("Computadoras y equipos", "<p class='pc-gris'>Cargando…</p>");
+  el("pcAsistente")?.remove();
+  const p = pantalla();
+  p.innerHTML = "<div class='pc-pagina'><p class='pc-gris'>Cargando…</p></div>";
   try {
    const datos = await pedir("/computadoras");
-   const filas = datos.equipos.map(e => `<div class="pc-fila"><span><b>${seguro(e.nombre || "Equipo")}</b><small>${e.esEsta ? "Esta computadora" : "Último uso: " + (e.ultimoUsoAt ? new Date(e.ultimoUsoAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "sin usar")}</small></span><span class="pc-ok">● Conectado</span></div>`).join("");
-   pintar("Computadoras y equipos", `<h2>Tus equipos conectados</h2>${filas}<button type="button" class="pc-boton" onclick="computadorasPOS.pedirPin()">+ Agregar computadora</button><p class="pc-gris">${datos.limite === null ? `${datos.equipos.length} conectados.` : `Usas ${datos.equipos.length} de ${datos.limite}.`}</p>`);
+   const pcs = datos.equipos.filter(e => e.tipo !== "celular");
+   const celulares = datos.equipos.filter(e => e.tipo === "celular");
+   const enUso = pcs.filter(reciente).length;
+   p.innerHTML = `<div class="pc-pagina">
+    <header class="pc-portada">
+     <div><span class="pc-numero">${enUso}</span><h2>${enUso === 1 ? "computadora en uso" : "computadoras en uso"}</h2><p>Todas comparten tus productos, existencias, clientes y fiado.</p></div>
+     <button type="button" class="pc-grande" onclick="computadorasPOS.pedirPin()">+ Agregar computadora</button>
+    </header>
+    <ul class="pc-ventajas"><li><b>Sin dar tu contraseña</b>Se conecta con un código de 6 números.</li><li><b>Un solo inventario</b>Lo que vendes en una se descuenta en todas.</li><li><b>Sin internet sigue cobrando</b>La venta se sube cuando regresa.</li></ul>
+    <h3>Computadoras${datos.limite === null ? "" : ` · usas ${pcs.length} de ${datos.limite}`}</h3>
+    ${grupo(pcs, "Todavía no hay computadoras en uso.")}
+    <h3>Celulares <small>no cuentan como computadora</small></h3>
+    ${grupo(celulares, "Ningún celular conectado.")}
+    <button type="button" class="pc-secundario" onclick="document.querySelector('.sidebar [data-shell-module=dueno]')?.click()">Conectar un celular</button>
+    <p class="pc-error" id="pcPaginaError" role="alert"></p>
+   </div>`;
   } catch (e) {
-   pintar("Computadoras y equipos", "<h2>No se pudo cargar</h2>");
+   p.innerHTML = `<div class="pc-pagina"><h2>No se pudo cargar</h2><p class="pc-error">${seguro(e.message)}</p><button type="button" class="pc-secundario" onclick="computadorasPOS.abrirLista()">Intentar de nuevo</button></div>`;
+  }
+ }
+
+ function pedirQuitar(id) {
+  pintar("Quitar equipo", `<h2>¿Quitar este equipo?</h2><p class="pc-gris">Tendrá que volver a conectarse. No se borra ninguna venta.</p><input id="pcPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN de administrador" autocomplete="off" onkeydown="if(event.key==='Enter')computadorasPOS.quitar(${Number(id)})"><button type="button" class="pc-boton" onclick="computadorasPOS.quitar(${Number(id)})">Quitar equipo</button>`);
+ }
+
+ async function quitar(id) {
+  try {
+   await pedir(`/computadoras/${id}/quitar`, { method: "POST", body: JSON.stringify({ pin: el("pcPin").value }) });
+   await abrirLista();
+  } catch (e) {
    error(e);
   }
  }
@@ -168,7 +235,7 @@ const computadorasPOS = (() => {
   await inicializarConfiguracionInicial();
  }
 
- window.abrirComputadorasPOS = () => { mostrarConfiguracion(); abrirLista(); };
+ window.abrirComputadorasPOS = abrirPantalla;
 
- return { abrirLista, pedirPin, pedirCodigo, conectar, enviarCodigo, probarImpresora, probarCajon, terminar, entrar, cerrar };
+ return { abrirPantalla, abrirLista, pedirQuitar, quitar, pedirPin, pedirCodigo, conectar, enviarCodigo, probarImpresora, probarCajon, terminar, entrar, cerrar };
 })();

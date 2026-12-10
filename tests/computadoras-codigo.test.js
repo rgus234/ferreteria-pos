@@ -63,8 +63,21 @@ test("un codigo vencido o reemplazado no sirve", async () => {
     assert.equal((await pedir("/computadoras/conectar", { metodo: "POST", cuerpo: { codigo: segundo.codigo } })).status, 404);
 });
 
-test("despues de varios codigos equivocados se bloquea", async () => {
+test("ultimo: despues de varios codigos equivocados se bloquea", async () => {
     let ultimo = 0;
     for (let i = 0; i < 10; i += 1) ultimo = (await pedir("/computadoras/conectar", { metodo: "POST", cuerpo: { codigo: "abc" } })).status;
     assert.equal(ultimo, 429);
+});
+
+test("los celulares salen aparte y quitar un equipo pide PIN", async () => {
+    await pool.query("INSERT INTO public.dispositivos_vinculados (negocio_id, token_hash, nombre_dispositivo, vinculado_por_correo) VALUES ($1, md5(random()::text), 'Celular (iPhone)', 'x')", [negocio.negocioId]);
+    const { datos } = await pedir("/computadoras", { token: negocio.token });
+    const celular = datos.equipos.find(e => e.tipo === "celular");
+    assert.ok(celular);
+    assert.ok(datos.equipos.some(e => e.tipo === "computadora"));
+
+    const quitar = pin => pedir(`/computadoras/${celular.id}/quitar`, { token: negocio.token, metodo: "POST", cuerpo: { pin } });
+    assert.equal((await quitar("0000")).status, 403);
+    assert.equal((await quitar("4321")).status, 200);
+    assert.ok(!(await pedir("/computadoras", { token: negocio.token })).datos.equipos.some(e => e.id === celular.id));
 });

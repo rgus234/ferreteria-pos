@@ -40,14 +40,18 @@ const topeGeneral = crearTope(200, 60 * 60 * 1000);
 const hashCodigo = codigo => crypto.createHash("sha256").update(`computadora:${codigo}`).digest("hex");
 const limpiar = (valor, maximo) => String(valor || "").trim().slice(0, maximo);
 
+// Los celulares no cuentan como computadora: la app del dueno se registra como "Celular (...)".
+const esCelular = nombre => /^celular|iphone|ipad|android|linux (arm|aarch)/i.test(String(nombre || ""));
+
 function registrarRutas(app, pool, { requerirAccesoNegocio, negocioIdDeRequest, funcionDelPlan, validarPinAdministrador, generarToken, hashToken, responderError }) {
     async function cupo(negocioId) {
         const { limite } = await funcionDelPlan(negocioId, "dispositivos.vincular");
         const { rows } = await pool.query(
-            "SELECT COUNT(*)::int AS n FROM public.dispositivos_vinculados WHERE negocio_id = $1 AND revocado_at IS NULL",
+            "SELECT nombre_dispositivo FROM public.dispositivos_vinculados WHERE negocio_id = $1 AND revocado_at IS NULL",
             [negocioId]
         );
-        return { limite, usados: rows[0].n, lleno: limite !== null && rows[0].n >= limite };
+        const usados = rows.filter(f => !esCelular(f.nombre_dispositivo)).length;
+        return { limite, usados, lleno: limite !== null && usados >= limite };
     }
 
     app.get("/computadoras", requerirAccesoNegocio, async (req, res) => {
@@ -60,7 +64,32 @@ function registrarRutas(app, pool, { requerirAccesoNegocio, negocioIdDeRequest, 
                 [negocioId]
             );
             const { limite } = await cupo(negocioId);
-            res.json({ ok: true, limite, equipos: rows.map(f => ({ id: f.id, nombre: f.nombre_dispositivo, ultimoUsoAt: f.ultimo_uso_at, esEsta: f.id === estaId })) });
+            res.json({ ok: true, limite, equipos: rows.map(f => ({ id: f.id, nombre: f.nombre_dispositivo, ultimoUsoAt: f.ultimo_uso_at, esEsta: f.id === estaId, tipo: esCelular(f.nombre_dispositivo) ? "celular" : "computadora" })) });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    // Desconectar un equipo: pide PIN de administrador y respeta la funcion del plan.
+    app.post("/computadoras/:id/quitar", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocioId = negocioIdDeRequest(req);
+            const id = Number(req.params.id) || 0;
+            if (topePorIp.lleno(`pin:${req.ip}`)) {
+                return res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." });
+            }
+            if (!await validarPinAdministrador(pool, negocioId, req.body?.pin)) {
+                topePorIp.anotar(`pin:${req.ip}`);
+                return res.status(403).json({ ok: false, error: "PIN de administrador incorrecto." });
+            }
+            if (id === req.negocioDispositivo?.dispositivo_id) {
+                return res.status(400).json({ ok: false, error: "No puedes quitar la computadora que estas usando." });
+            }
+            if (!(await funcionDelPlan(negocioId, "dispositivos.revocacion_remota")).incluido) {
+                return res.status(403).json({ ok: false, error: "Quitar un equipo a distancia esta disponible desde el plan Plus." });
+            }
+            await pool.query("UPDATE public.dispositivos_vinculados SET revocado_at = NOW() WHERE id = $1 AND negocio_id = $2 AND revocado_at IS NULL", [id, negocioId]);
+            res.json({ ok: true });
         } catch (error) {
             responderError(res, error);
         }

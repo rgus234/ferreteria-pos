@@ -17,3 +17,28 @@ div.pc-codigo { background: #f4f6fa; border-radius: 12px; padding: 14px; }
 .pc-gris { margin: 0; color: #5b6576; font-size: 14px; }
 .pc-ok { color: #17803d !important; font-weight: 600; margin: 0; }
 .pc-error { margin: 0; min-height: 18px; font-size: 14px; color: #b42318; }
+
+/* Pantalla propia */
+.pc-pagina { display: grid; gap: 16px; max-width: 1100px; padding: 4px 0 40px; }
+.pc-portada { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; padding: 26px 28px; border-radius: 18px; background: linear-gradient(135deg, #0c0f14, #1f62c4); color: #fff; }
+.pc-pagina .pc-portada h2 { display: inline; margin: 0 0 0 10px; font-size: 22px; font-weight: 600; color: #fff !important; }
+.pc-portada p { margin: 6px 0 0; color: #dbe7fb; }
+.pc-pagina .pc-portada .pc-numero { font-size: 46px; font-weight: 700; color: #fff !important; }
+.pc-pagina .pc-grande { width: auto !important; padding: 14px 22px !important; border: 0 !important; border-radius: 12px !important; background: #fff !important; color: #0f3d82 !important; font-weight: 700; font-size: 16px; cursor: pointer; }
+.pc-ventajas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pc-ventajas li, .pc-equipo { border: 1px solid #e3e8f1; border-radius: 14px; background: #fff; color: #5b6576; padding: 14px 16px; font-size: 14px; }
+.pc-ventajas b { display: block; color: #131a26; }
+.pc-pagina h3 { margin: 10px 0 0; font-size: 17px; font-weight: 600; }
+.pc-pagina h3 small { margin-left: 8px; font-size: 13px; font-weight: 400; color: #5b6576; }
+.pc-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pc-equipo { display: flex; align-items: center; gap: 12px; }
+.pc-equipo > div { flex: 1; min-width: 0; }
+.pc-equipo b { display: block; color: #131a26; overflow-wrap: anywhere; }
+.pc-equipo small { display: block; }
+.pc-equipo svg { width: 30px; height: 30px; flex: none; fill: none; stroke: #1f62c4; stroke-width: 1.6; stroke-linecap: round; }
+.pc-equipo.pc-esta { border: 2px solid #1f62c4; }
+.pc-etiqueta { color: #17803d; font-weight: 600; font-size: 12px; }
+.pc-pagina .pc-quitar, .pc-pagina .pc-secundario { width: auto !important; min-height: 0 !important; justify-self: start; padding: 8px 14px !important; border: 1px solid #cfd7e6 !important; border-radius: 10px !important; background: #fff !important; color: #131a26 !important; box-shadow: none !important; cursor: pointer; }
+.pc-viejos summary { cursor: pointer; color: #5b6576; font-size: 14px; margin-bottom: 10px; }
+body.dark .pc-ventajas li, body.dark .pc-equipo, body.dark-mode .pc-ventajas li, body.dark-mode .pc-equipo { background: #151b26; border-color: #2a3445; color: #aab4c5; }
+body.dark .pc-ventajas b, body.dark .pc-equipo b, body.dark-mode .pc-ventajas b, body.dark-mode .pc-equipo b { color: #f1f4f9; }
