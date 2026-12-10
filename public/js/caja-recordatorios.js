@@ -11,6 +11,11 @@ const CAJA_RECORDATORIO_INTERVALO_MS = 5 * 60 * 1000;
 
 let cajaRecordatorioCierreIniciado = false;
 
+// Nexo Mostrador (p. ej. La Rinconada) no maneja caja: no se muestra ningun aviso de abrir, cerrar o turno.
+function cajaNoAplicaPOS() {
+ return typeof window.funcionBeta === "function" && window.funcionBeta("solo_mostrador");
+}
+
 function fechaHoyPOS() {
  return new Date().toISOString().slice(0, 10);
 }
@@ -27,6 +32,7 @@ async function hayTurnoAbiertoCajaPOS() {
 
 // Al entrar: si la caja viene de un dia anterior, se avisa (una vez al dia por persona). No bloquea las ventas.
 async function revisarCajaOlvidadaPOS() {
+ if (cajaNoAplicaPOS()) return;
  const llave = `cajaOlvidadaAvisoFecha_${(typeof usuarioActual !== "undefined" && usuarioActual?.id) || "equipo"}`;
  if (localStorage.getItem(llave) === fechaHoyPOS()) return;
 
@@ -55,13 +61,14 @@ async function revisarCajaOlvidadaPOS() {
 }
 
 async function revisarAperturaCajaPOS() {
+ if (cajaNoAplicaPOS()) return;
  revisarCajaOlvidadaPOS();
  if (typeof avisarCajaDeOtroPOS === "function") avisarCajaDeOtroPOS();
 
  if (localStorage.getItem(CAJA_RECORDATORIO_APERTURA_KEY) === fechaHoyPOS()) return;
 
  const hayTurno = await hayTurnoAbiertoCajaPOS();
- if (hayTurno !== false) return;
+ if (hayTurno !== false || cajaNoAplicaPOS()) return;
 
  localStorage.setItem(CAJA_RECORDATORIO_APERTURA_KEY, fechaHoyPOS());
 
@@ -78,6 +85,7 @@ async function revisarAperturaCajaPOS() {
 }
 
 async function revisarCierreCajaPOS() {
+ if (cajaNoAplicaPOS()) return;
  const horaCierre = estadoLicenciaNexoPOS?.horaCierre;
  if (!horaCierre) return;
 
@@ -120,6 +128,7 @@ const DIAS_SEMANA_HORARIO_POS = ["domingo", "lunes", "martes", "miercoles", "jue
 // antes de intentar cobrar, mismo componente que el resto de avisos de
 // caja (mostrarToastPOS, no bloqueante en si mismo).
 async function revisarHorarioLaboralPOS() {
+ if (cajaNoAplicaPOS()) return;
  const horario = usuarioActual?.horarioLaboral;
  if (!horario) return;
 

@@ -213,3 +213,12 @@ body.oscuro .mm-hoja-menu { background: #1b2740; border-color: #334155; }
 body.oscuro .mm-hoja-menu button { color: #e8eefc; }
 @keyframes mm-hoja { from { transform: translateY(30px); opacity: 0; } }
 @keyframes mm-hoja-fondo { from { opacity: 0; } }
+
+/* Boton "Editar" siempre visible: en cada fila de la lista y en la tarjeta del producto */
+.mm-fila-envoltura { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.mm-fila-editar { width: auto !important; min-height: 38px !important; padding: 0 16px !important; border-radius: 999px !important; border: 2px solid var(--mm, #14b8a6) !important; background: transparent !important; background-image: none !important; color: var(--mm, #0f766e) !important; font-size: 14px !important; font-weight: 700 !important; box-shadow: none !important; cursor: pointer; }
+.mm-fila-editar:hover { background: rgba(20, 184, 166, .12) !important; }
+.mm-hoja-botones { display: grid; gap: 8px; margin-top: 6px; }
+.mm-hoja-botones .mm-guardar { width: 100% !important; }
+@media (max-width: 640px) { .mm-fila-envoltura { grid-template-columns: 1fr; } .mm-fila-editar { justify-self: end; margin: 0 6px 8px; } }
+.mm-hoja-botones .mm-guardar { background: linear-gradient(135deg, #0f766e, #14b8a6) !important; color: #fff !important; box-shadow: none !important; }

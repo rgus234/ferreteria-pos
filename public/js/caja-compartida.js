@@ -225,6 +225,7 @@
 
  // Al entrar o cambiar de usuario: si el cajon lo tiene otra persona, se le recuerda recibirlo.
  window.avisarCajaDeOtroPOS = async function () {
+  if (typeof window.funcionBeta === "function" && window.funcionBeta("solo_mostrador")) return;
   let datos = null;
   try { datos = await (await fetch("/caja/turno-activo")).json(); } catch (error) { return; }
   if (!datos?.turno || datos.aviso || !deOtro(datos)) return;

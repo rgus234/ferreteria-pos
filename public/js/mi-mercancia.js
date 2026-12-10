@@ -178,7 +178,8 @@
         el("mmCancelar").addEventListener("click", cancelar);
 
         ["mmNombre", "mmPrecio", "mmStock"].forEach(id => {
-            el(id).addEventListener("keydown", evento => {
+            // Sin conteo de existencias no hay campo de cuantas tienes: se salta.
+            el(id)?.addEventListener("keydown", evento => {
                 if (evento.key === "Enter") { evento.preventDefault(); guardar(); }
                 if (evento.key === "Escape") { evento.preventDefault(); cancelar(); }
             });
@@ -212,15 +213,20 @@
             const stock = Number(p.stock || 0);
             const bajo = stock <= Number(p.stock_minimo == null ? 3 : p.stock_minimo);
 
-            return `<button type="button" class="mm-fila" data-id="${esc(p.id)}">
+            return `<div class="mm-fila-envoltura"><button type="button" class="mm-fila" data-id="${esc(p.id)}">
                 <span class="mm-mini">${fotoHtml(p.imagenUrl || fotosBanco.get(p.codigo)?.url, p.nombre)}</span>
                 <span class="mm-fila-info"><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span>
                 <span class="mm-fila-precio">${dinero(precioDe(p))}</span>
                 ${sinConteo() ? "" : `<span class="mm-stock ${bajo ? "mm-stock-bajo" : ""}">${stock} pzas</span>`}
-            </button>`;
+            </button><button type="button" class="mm-fila-editar" data-editar-id="${esc(p.id)}" aria-label="Editar ${esc(p.nombre)}">Editar</button></div>`;
         }).join("") + (base.length > lista.length ? `<p class="mm-sin">Mostrando ${lista.length} de ${base.length}. Escribe en el buscador para encontrar otro.</p>` : "");
 
         completarFotos(filas, lista);
+
+        filas.querySelectorAll(".mm-fila-editar").forEach(boton => boton.addEventListener("click", () => {
+            const producto = productos.find(p => String(p.id) === boton.dataset.editarId);
+            if (producto) abrirFichaExistente(producto);
+        }));
 
         filas.querySelectorAll(".mm-fila").forEach(boton => boton.addEventListener("click", () => {
             const producto = productos.find(p => String(p.id) === boton.dataset.id);
@@ -272,7 +278,7 @@
                 ${sinConteo() ? "" : `<div><small>${kg ? "Se vende" : "Cuántas hay"}</small><b>${kg ? "Por kilo" : (stock ? `${stock} ${stock === 1 ? "pieza" : "piezas"}` : "Sin cantidad anotada")}</b></div>`}
                 ${!sinConteo() && !kg && stock && bajo ? `<div><small>Aviso</small><b class="mm-bajo">Se está acabando</b></div>` : ""}
             </div>
-            <button type="button" class="mm-cancelar mm-hoja-cerrar" data-cerrar>Cerrar</button></div>`;
+            <div class="mm-hoja-botones"><button type="button" class="mm-guardar" data-editar-visible>Editar producto</button><button type="button" class="mm-cancelar mm-hoja-cerrar" data-cerrar>Cerrar</button></div></div>`;
         document.body.appendChild(fondo);
 
         const alTecla = e => { if (e.key === "Escape") cerrar(); };
@@ -285,6 +291,7 @@
         });
         puntos.addEventListener("click", () => { menu.hidden = !menu.hidden; puntos.setAttribute("aria-expanded", String(!menu.hidden)); });
         fondo.querySelector("[data-editar]").addEventListener("click", () => { cerrar(); abrirFichaExistente(producto); });
+        fondo.querySelector("[data-editar-visible]").addEventListener("click", () => { cerrar(); abrirFichaExistente(producto); });
         if (!foto && producto.codigo) fotoDeCodigo(producto.codigo).then(url => {
             if (!url) return;
             fotosBanco.set(producto.codigo, { url, t: Date.now() });
@@ -357,6 +364,8 @@
         ficha = { tipo: "nuevo", codigo: valor, nombre: "", marca: "", catalogoMaestroId: null, foto: "" };
         pitar("no");
         pintarFicha();
+        // Aunque Nexo no conozca el nombre, el banco puede tener la foto de ese codigo: se muestra desde el principio.
+        fotoDeCodigo(valor).then(url => { if (ficha && ficha.tipo === "nuevo" && ficha.codigo === valor && !ficha.foto && !ficha.fotoNueva && url) { ficha.foto = url; const foto = raiz()?.querySelector(".mm-foto"); if (foto) foto.innerHTML = fotoHtml(url, ficha.nombre); const texto = el("mmFotoTexto"); if (texto) texto.textContent = "Poner mi propia foto"; } });
     }
 
     function limpiarSugerencias() {
