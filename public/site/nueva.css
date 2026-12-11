@@ -134,3 +134,6 @@
 .nv-marcas img { display: block; width: 100%; height: auto; border-radius: 10px; }
 @media (max-width: 760px) { .nv-point { width: 124px; right: -10px; } }
 .nv-cat-abarrotes .nv-cat-foto { margin-top: 0; }
+.nv-marcas-aba { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.nv-marcas-aba li { display: grid; place-items: center; padding: 6px; border-radius: 10px; background: #fff; }
+.nv-marcas-aba img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; }
