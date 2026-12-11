@@ -1127,8 +1127,8 @@ function enviarCorreoEnlaceInvitacion({ correo, nombre, enlace }) {
 
 // Unos dias antes de que termine la prueba: pregunta como le fue y le dice que
 // decide en Nexo -> Cuenta. Sin cobros automaticos.
-function enviarCorreoFinPrueba({ correo, nombre, negocio, fechaFinTexto, diasRestantes, enlace }) {
-    const CUOTA_MENSUAL_PILOTO = require("./piloto-condiciones").cuotaDeNegocio(null, correo).cuota;
+function enviarCorreoFinPrueba({ cuota, correo, nombre, negocio, fechaFinTexto, diasRestantes, enlace }) {
+    const CUOTA_MENSUAL_PILOTO = cuota || require("./piloto-condiciones").cuotaDeNegocio(null, correo).cuota;
     const nombreSeguro = escaparHtmlCorreo(nombre);
     const dias = Number(diasRestantes);
     const cuando = dias <= 1 ? "manana" : `en ${dias} dias`;
@@ -1154,8 +1154,8 @@ function enviarCorreoFinPrueba({ correo, nombre, negocio, fechaFinTexto, diasRes
 }
 
 // Cuando pone su tarjeta: confirma que NO se cobro nada todavia y cuando sera el primer cobro.
-function enviarCorreoSuscripcionPilotoProgramada({ correo, nombre, fechaCobroTexto, hayPrueba }) {
-    const CUOTA_MENSUAL_PILOTO = require("./piloto-condiciones").cuotaDeNegocio(null, correo).cuota;
+function enviarCorreoSuscripcionPilotoProgramada({ cuota, correo, nombre, fechaCobroTexto, hayPrueba }) {
+    const CUOTA_MENSUAL_PILOTO = cuota || require("./piloto-condiciones").cuotaDeNegocio(null, correo).cuota;
 
     return enviarCorreo({
         correo,

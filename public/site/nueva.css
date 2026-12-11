@@ -304,3 +304,22 @@
 .nv-plan .nv-btn { margin-top: auto; }
 .nv-plan .nv-btn.nv-borde { background: #fff; color: #1f62c4; border: 2px solid #1f62c4; }
 @media (max-width: 860px) { .nv-planes { grid-template-columns: 1fr; max-width: 420px; } }
+
+.nv-mas { display: block; margin-top: 10px; color: #1f62c4; font-weight: 700; }
+.nv-plan-pagina { margin: 0; }
+.nv-plan-barra { display: flex; justify-content: space-between; gap: 12px; padding: 14px 20px; background: #0f141d; }
+.nv-plan-barra a { color: #fff; font-weight: 700; text-decoration: none; }
+.nv-plan-portada { padding: 36px 16px; text-align: center; background: linear-gradient(180deg, #eef4ff, #fff); }
+.nv-plan-portada h1 { margin: 6px auto; max-width: 680px; font-size: clamp(28px, 5vw, 42px); line-height: 1.12; }
+.nv-plan-portada .nv-btn { display: inline-block; margin-top: 10px; }
+.nv-plan-portada img { display: block; width: 100%; max-width: 640px; height: auto; margin: 24px auto 12px; border: 6px solid #0f141d; border-radius: 14px; box-sizing: border-box; }
+.nv-plan-pagina .nv-rejilla { margin-bottom: 26px; }
+.nv-plan-final { max-width: 560px; margin: 0 auto; text-align: center; }
+.nv-plan-final details { text-align: left; }
+.nv-contacto { display: grid; gap: 10px; margin: 14px 0; }
+.nv-contacto input, .nv-contacto textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid #cfd7e3; border-radius: 10px; font: inherit; }
+.nv-contacto .nv-trampa { position: absolute; left: -9999px; }
+.nv-contacto .nv-btn { border: 0; cursor: pointer; }
+.nv-plan-final details { margin-bottom: 8px; padding: 12px 16px; border: 1px solid #e3e8f1; border-radius: 12px; }
+.nv-plan-final summary { cursor: pointer; font-weight: 700; }
+.nv-plan-final h2 { margin-top: 24px; }

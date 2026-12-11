@@ -1,0 +1,22 @@
+// Formulario de las páginas de cada plan: llega al panel de Nexo y por correo.
+document.querySelectorAll(".nv-contacto").forEach(function (forma) {
+    forma.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+        var aviso = forma.querySelector(".nv-aviso");
+        var boton = forma.querySelector("button");
+        var datos = Object.fromEntries(new FormData(forma));
+        datos.mensaje = "Plan: " + forma.getAttribute("data-plan") + (datos.mensaje ? " | " + datos.mensaje : "");
+        boton.disabled = true;
+        aviso.textContent = "Enviando…";
+        try {
+            var respuesta = await fetch("/api/contacto-landing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
+            var cuerpo = await respuesta.json();
+            if (!respuesta.ok) throw new Error(cuerpo.error);
+            forma.reset();
+            aviso.textContent = "Listo, recibimos tus datos. Te vamos a contactar.";
+        } catch (error) {
+            aviso.textContent = (error.message || "No se pudo enviar") + ". También puedes escribirnos por WhatsApp.";
+            boton.disabled = false;
+        }
+    });
+});

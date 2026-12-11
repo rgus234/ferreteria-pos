@@ -9,7 +9,7 @@
 //  - Si no decide, ya existe el mecanismo de licencias: gracia y luego solo
 //    consulta. Nada se borra y nada se cobra solo.
 //
-// El precio de $200/mes se crea (una sola vez, en el modo de Stripe en que
+// El precio mensual se crea (una sola vez, en el modo de Stripe en que
 // corra el servidor) y se reconoce por su lookup_key, asi no depende de una
 // variable de entorno que alguien tenga que acordarse de copiar.
 
@@ -41,16 +41,18 @@ function negocioIdDe(req) {
 }
 
 // Busca el precio por su lookup_key; si no existe en este modo de Stripe, lo
-// crea (producto + precio mensual de $200 MXN). Idempotente.
+// crea (producto + precio mensual en MXN). Idempotente.
 // Correos con los que se conoce a un negocio (el suyo y el de su invitacion) para respetar una cuota acordada.
 async function cuotaDelNegocio(pool, negocioId) {
     const filas = await pool.query(
-        `SELECT correo FROM public.negocios WHERE id = $1
-         UNION SELECT correo FROM public.invitaciones_piloto WHERE negocio_id = $1`,
+        `SELECT correo, created_at FROM public.negocios WHERE id = $1
+         UNION ALL SELECT correo, created_at FROM public.invitaciones_piloto WHERE negocio_id = $1`,
         [negocioId]
     );
 
-    return cuotaDeNegocio(negocioId, filas.rows.map(f => f.correo));
+    const desde = filas.rows.map(f => f.created_at).filter(Boolean).sort((a, b) => a - b)[0];
+
+    return cuotaDeNegocio(negocioId, filas.rows.map(f => f.correo), desde);
 }
 
 async function asegurarPrecioPiloto(stripe, pool = null, negocioId = null) {
@@ -160,6 +162,7 @@ async function revisarFinesDePrueba(pool) {
             const diasRestantes = Math.max(1, Math.ceil((new Date(fila.fecha_vencimiento) - Date.now()) / MS_DIA));
             const enviado = await correos.enviarCorreoFinPrueba({
                 correo: fila.correo,
+                cuota: (await cuotaDelNegocio(pool, fila.negocio_id)).cuota,
                 nombre: fila.nombre,
                 negocio: fila.nombre,
                 fechaFinTexto: fechaLarga(fila.fecha_vencimiento),
@@ -468,3 +471,5 @@ module.exports.asegurarPrecioPiloto = asegurarPrecioPiloto;
 module.exports.calcularEstado = calcularEstado;
 module.exports.revisarFinesDePrueba = revisarFinesDePrueba;
 module.exports.LLAVE_PRECIO_PILOTO = LLAVE_PRECIO_PILOTO;
+
+module.exports.cuotaDelNegocio = cuotaDelNegocio;

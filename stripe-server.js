@@ -706,6 +706,7 @@ async function avisarSuscripcionPiloto(pool, stripeCustomerId) {
 
     if (licencia.correo) {
         await enviarCorreoSuscripcionPilotoProgramada({
+            cuota: (await require("./prueba-piloto-server").cuotaDelNegocio(pool, licencia.negocio_id)).cuota,
             correo: licencia.correo,
             nombre: licencia.nombre,
             fechaCobroTexto: hayPrueba ? fechaLarga(licencia.fecha_vencimiento) : "",
