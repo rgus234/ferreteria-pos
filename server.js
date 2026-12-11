@@ -2037,7 +2037,15 @@ app.post("/dispositivo/vincular", requerirSesionCuenta, async (req, res) => {
         "Equipo sin nombre";
 
     try {
-        const { limite } = await funcionDelPlan(req.negocioAutenticado.negocio_id, "dispositivos.vincular");
+        let { limite } = await funcionDelPlan(req.negocioAutenticado.negocio_id, "dispositivos.vincular");
+
+        // El pago único cubre las computadoras que se compraron.
+        const unico = await pool.query(
+            `SELECT to_jsonb(l)->>'pago_unico' AS tipo FROM public.licencias l WHERE negocio_id = $1`,
+            [req.negocioAutenticado.negocio_id]
+        );
+        const comprado = require("./compra-condiciones").PLANES_UNICOS[unico.rows[0]?.tipo];
+        if (comprado) limite = comprado.equipos;
 
         if (limite !== null) {
             const vinculados = await pool.query(

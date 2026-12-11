@@ -473,7 +473,12 @@ module.exports = (app, pool, requerirSesionCuenta, requerirAccesoNegocio) => {
                 return;
             }
 
-            await procesarEventoStripe(pool, stripe, evento);
+            try {
+                await procesarEventoStripe(pool, stripe, evento);
+            } catch (error) {
+                await pool.query(`DELETE FROM public.stripe_webhook_events WHERE id = $1`, [evento.id]).catch(() => {});
+                throw error;
+            }
 
             res.json({ ok: true });
         } catch (error) {
@@ -487,6 +492,7 @@ async function procesarEventoStripe(pool, stripe, evento) {
         // Compra de un paquete de timbres de facturacion (pago unico). El pago con OXXO o transferencia llega despues como "async_payment_succeeded".
         case "checkout.session.async_payment_succeeded": {
             await require("./timbres").acreditarDesdeSesion(pool, evento.data.object);
+            await require("./compra-licencia-server").activarDesdeSesion(pool, stripe, evento.data.object);
             break;
         }
 
@@ -495,6 +501,12 @@ async function procesarEventoStripe(pool, stripe, evento) {
 
             if (sesion.mode === "payment" && sesion.metadata?.tipo === "timbres") {
                 await require("./timbres").acreditarDesdeSesion(pool, sesion);
+                break;
+            }
+
+            // Pago único: con tarjeta llega pagada; con OXXO o transferencia, en el evento de arriba.
+            if (sesion.mode === "payment" && sesion.metadata?.tipo === "licencia") {
+                await require("./compra-licencia-server").activarDesdeSesion(pool, stripe, sesion);
                 break;
             }
 
@@ -675,6 +687,11 @@ async function procesarEventoStripe(pool, stripe, evento) {
                 );
             }
 
+            break;
+        }
+
+        case "charge.refunded": {
+            await require("./compra-licencia-server").avisarReembolso(pool, evento.data.object);
             break;
         }
 

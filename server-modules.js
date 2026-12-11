@@ -121,6 +121,7 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
 
     cargarModuloPOS("invitaciones a negocios piloto", () => {
         require("./invitaciones-server")(app, pool);
+        require("./compra-licencia-server")(app, pool);
     });
 
     cargarModuloPOS("fotos sugeridas (revisar y confirmar fotos del banco)", () => {

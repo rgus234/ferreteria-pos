@@ -1,5 +1,5 @@
 // Formulario de las páginas de cada plan: llega al panel de Nexo y por correo.
-document.querySelectorAll(".nv-contacto").forEach(function (forma) {
+document.querySelectorAll(".nv-contacto:not(.nv-compra)").forEach(function (forma) {
     forma.addEventListener("submit", async function (evento) {
         evento.preventDefault();
         var aviso = forma.querySelector(".nv-aviso");
@@ -16,6 +16,26 @@ document.querySelectorAll(".nv-contacto").forEach(function (forma) {
             aviso.textContent = "Listo, recibimos tus datos. Te vamos a contactar.";
         } catch (error) {
             aviso.textContent = (error.message || "No se pudo enviar") + ". También puedes escribirnos por WhatsApp.";
+            boton.disabled = false;
+        }
+    });
+});
+
+// Compra y renovación en línea: se manda a la pantalla de pago de Stripe.
+document.querySelectorAll(".nv-compra").forEach(function (forma) {
+    forma.addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+        var aviso = forma.querySelector(".nv-aviso");
+        var boton = forma.querySelector("button");
+        boton.disabled = true;
+        aviso.textContent = "Abriendo el pago…";
+        try {
+            var respuesta = await fetch(forma.getAttribute("data-ruta"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(forma))) });
+            var cuerpo = await respuesta.json();
+            if (!respuesta.ok) throw new Error(cuerpo.error);
+            location.href = cuerpo.url;
+        } catch (error) {
+            aviso.textContent = (error.message || "No se pudo abrir el pago") + ".";
             boton.disabled = false;
         }
     });

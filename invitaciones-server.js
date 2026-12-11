@@ -977,4 +977,6 @@ module.exports = (app, pool) => {
 };
 
 module.exports.camposDelMensaje = camposDelMensaje;
+module.exports.licenciaUnica = licenciaUnica;
+module.exports.instaladorActual = instaladorActual;
 module.exports.giroDesdeTexto = giroDesdeTexto;

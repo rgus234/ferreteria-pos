@@ -1173,6 +1173,39 @@ function enviarCorreoSuscripcionPilotoProgramada({ cuota, correo, nombre, fechaC
 }
 
 // Aviso para el dueno de Nexo: llego una encuesta o un piloto decidio.
+// ----- Compra en línea del pago único -----
+function enviarCorreoCompraLicencia({ correo, nombre, tipo, cuentaNueva, instalador }) {
+    const p = "color:#344054;font-size:15px;line-height:1.6;";
+    const texto = tipo === "renovacion"
+        ? "Recibimos tu pago. Tu respaldo y actualizaciones quedan renovados por un año más."
+        : cuentaNueva
+            ? "Recibimos tu pago y tu negocio ya está creado. Instala Nexo e inicia sesión con este correo y la contraseña que elegiste al comprar."
+            : "Recibimos tu pago y tu licencia quedó activada en la cuenta que ya tenías con este correo. Tu contraseña no cambia.";
+
+    return enviarCorreo({
+        correo,
+        asunto: tipo === "renovacion" ? "Renovaste Nexo POS" : "Tu compra de Nexo POS está lista",
+        html: `<p style="${p}">Hola ${escaparHtmlCorreo(nombre || "")}:</p>
+            <p style="${p}">${texto}</p>
+            ${instalador && tipo !== "renovacion" ? `<p style="${p}"><a href="${escaparHtmlCorreo(instalador)}">Descargar Nexo para Windows</a></p>` : ""}
+            <p style="${p}">Cualquier duda, responde este correo o escríbenos por WhatsApp al 442 495 0495.</p>`
+    });
+}
+
+function enviarCorreoRenovacion({ correo, nombre, fecha, monto, enlace }) {
+    const p = "color:#344054;font-size:15px;line-height:1.6;";
+    const dia = new Date(fecha).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" });
+
+    return enviarCorreo({
+        correo,
+        asunto: "Tu respaldo y actualizaciones de Nexo están por vencer",
+        html: `<p style="${p}">Hola ${escaparHtmlCorreo(nombre || "")}:</p>
+            <p style="${p}">El año incluido con tu compra termina el ${dia}. Renovarlo es opcional y cuesta $${monto} MXN por un año.</p>
+            <p style="${p}">Si no renuevas, Nexo sigue vendiendo como siempre.</p>
+            <p style="${p}"><a href="${enlace}">Renovar en línea</a></p>`
+    });
+}
+
 function enviarCorreoAvisoPiloto({ asunto, titulo, lineas }) {
     const filas = (lineas || [])
         .map(([etiqueta, valor]) => `<tr><td style="padding:6px 0;color:#344054;font-size:15px;"><strong>${escaparHtmlCorreo(etiqueta)}:</strong> ${escaparHtmlCorreo(valor) || "-"}</td></tr>`)
@@ -1262,6 +1295,8 @@ function enviarCorreoDecisionMarket(correo, nombreNegocio, { aprobado, nota, slu
 module.exports = {
     enviarCorreoFinPrueba,
     enviarCorreoSuscripcionPilotoProgramada,
+    enviarCorreoCompraLicencia,
+    enviarCorreoRenovacion,
     enviarCorreoAvisoPiloto,
     enviarCorreoInvitacionPiloto,
     enviarCorreoEnlaceInvitacion,

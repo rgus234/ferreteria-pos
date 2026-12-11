@@ -528,7 +528,7 @@ async function licenciaDelNegocio(pool, negocioId) {
 
     const fila = await pool.query(
         `
-        SELECT plan, ia_nivel3_usos, ia_nivel3_periodo, to_char(NOW(), 'YYYY-MM') AS periodo_actual
+        SELECT to_jsonb(licencias)->>'pago_unico' AS pago_unico, plan, ia_nivel3_usos, ia_nivel3_periodo, to_char(NOW(), 'YYYY-MM') AS periodo_actual
         FROM public.licencias
         WHERE negocio_id = $1
         `,
@@ -538,7 +538,8 @@ async function licenciaDelNegocio(pool, negocioId) {
     const licencia = fila.rows[0];
     const usosVigentes = licencia.ia_nivel3_periodo === licencia.periodo_actual ? licencia.ia_nivel3_usos : 0;
     const plan = (licencia.plan || "demo").toLowerCase();
-    const limite = LIMITES_NIVEL3_POR_PLAN[plan] ?? LIMITES_NIVEL3_POR_PLAN.plus;
+    // El pago único no incluye Nexo IA.
+    const limite = licencia.pago_unico ? 0 : LIMITES_NIVEL3_POR_PLAN[plan] ?? LIMITES_NIVEL3_POR_PLAN.plus;
 
     return { plan, limite, usosVigentes, iaDisponible: limite > 0 };
 }
