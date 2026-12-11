@@ -40,3 +40,13 @@ document.querySelectorAll(".nv-compra").forEach(function (forma) {
         }
     });
 });
+
+// Quien dijo que tiene abarrotes ve capturas de abarrotes.
+try {
+    if (localStorage.getItem("nexoSitioGiro") === "abarrotes") {
+        document.querySelectorAll('img[src*="/site/img/ferr-pc-"]').forEach(function (img) {
+            img.src = img.getAttribute("src").replace("ferr-pc-", "pc-");
+            img.alt = "Nexo funcionando en la computadora de una tienda de abarrotes, con datos de ejemplo";
+        });
+    }
+} catch (e) { /* sin almacenamiento: se queda la captura normal */ }

@@ -327,3 +327,17 @@
 .nv-contacto select { width: 100%; padding: 12px 14px; border: 1px solid #cfd7e3; border-radius: 10px; background: #fff; font: inherit; }
 .nv-contacto .nv-acepto { display: flex; gap: 8px; align-items: flex-start; text-align: left; font-size: 14px; }
 .nv-contacto .nv-acepto input { width: auto; margin-top: 3px; }
+
+/* Barra de arriba, diseño plano */
+.site-header { border-bottom: 1px solid #1d2433; box-shadow: none; }
+.site-header nav a { border-radius: 8px; color: #c3cbda; font-weight: 600; }
+.site-header nav a:hover, .site-header nav a:focus-visible { color: #fff; background: #1d2433; }
+.site-header .giro-chip { border-radius: 10px; box-shadow: none; }
+.site-header .header-login { white-space: nowrap; font-weight: 700; color: #c3cbda; }
+.site-header .header-login:hover { color: #fff; text-decoration: underline; }
+.site-header .header-cta { white-space: nowrap; min-height: 38px; padding: 0 16px; border-radius: 9px; background: #1f62c4; color: #fff; box-shadow: none; font-weight: 700; }
+.site-header .header-cta:hover { background: #2a74e0; }
+/* Un solo giro: su catálogo va centrado. */
+.nv-cat [hidden] { display: none !important; }
+.nv-cat:has(> [hidden]) { grid-template-columns: minmax(0, 560px); justify-content: center; }
+.nv-pc-giro[hidden] { display: none; }

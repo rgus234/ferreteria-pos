@@ -157,6 +157,8 @@
             if (nombre === "pedido") { boton.hidden = ferreteria; return; }
             boton.setAttribute("data-src", "/site/img/" + (ferreteria ? "ferr-" : "") + "pc-" + nombre + ".webp?v=20261211");
         });
+        // Quien ya eligió un solo giro no ve el botón del otro.
+        interruptor[0].parentNode.hidden = giro === "ferreteria" || giro === "abarrotes";
         interruptor.forEach(function (b) { b.setAttribute("aria-pressed", String((b.getAttribute("data-pc-giro") === "abarrotes") !== ferreteria)); });
 
         var activo = caja.querySelector('[data-pantalla][aria-selected="true"]');
@@ -172,4 +174,21 @@
     new MutationObserver(function () { poner(document.documentElement.getAttribute("data-giro")); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ["data-giro"] });
     poner(document.documentElement.getAttribute("data-giro"));
+})();
+
+// Capturas y cantidades sueltas que cambian cuando el visitante dice que tiene ferretería.
+(function () {
+    var imagenes = document.querySelectorAll("[data-ferr-src]");
+    var textos = document.querySelectorAll("[data-ferr-texto]");
+    imagenes.forEach(function (img) { img.setAttribute("data-otro-src", img.getAttribute("src")); });
+    textos.forEach(function (t) { t.setAttribute("data-otro-texto", t.textContent); });
+
+    function poner() {
+        var ferreteria = document.documentElement.getAttribute("data-giro") === "ferreteria";
+        imagenes.forEach(function (img) { img.setAttribute("src", img.getAttribute(ferreteria ? "data-ferr-src" : "data-otro-src")); });
+        textos.forEach(function (t) { t.textContent = t.getAttribute(ferreteria ? "data-ferr-texto" : "data-otro-texto"); });
+    }
+
+    new MutationObserver(poner).observe(document.documentElement, { attributes: true, attributeFilter: ["data-giro"] });
+    poner();
 })();

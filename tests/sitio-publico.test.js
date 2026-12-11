@@ -209,7 +209,7 @@ test("Pagina publica: seccion de computadora, tablet y celular con capturas real
     const imagenes = [...seccion.matchAll(/src="(\/site\/img\/[^"]+)"/g)].map(m => m[1].split("?")[0]);
     assert.ok(imagenes.length >= 10, "capturas de celular y tablet, de abarrotes y de ferreteria");
     assert.ok(imagenes.some(r => /ferr-movil/.test(r)) && imagenes.some(r => r === "/site/img/movil-vender.webp"), "un juego por giro");
-    assert.match(seccion, /data-solo="abarrotes" hidden/, "las de abarrotes solo para ese giro");
+    assert.match(seccion, /data-solo="abarrotes ambos" hidden/, "las de abarrotes solo para ese giro");
     assert.match(seccion, /data-solo="general ferreteria ambos"/, "las de ferreteria para el resto");
 
     for (const ruta of imagenes) {
