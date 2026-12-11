@@ -98,10 +98,17 @@
 .nv-mp-term b { font-size: 27px; }
 .nv-mp-term em { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid #1f62c4; border-radius: 50%; color: #1f62c4; font-weight: 700; }
 .nv-mp-pasos { margin-top: 16px; }
-.nv-mp-otros { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+.nv-mp-otros { display: grid; gap: 16px; margin-top: 24px; }
+.nv-mp.nv-rec { background: linear-gradient(135deg, #0c0f14, #0f3b31 45%, #12805c); }
+.nv-rec-tel { display: grid; gap: 8px; width: 270px; max-width: 100%; box-sizing: border-box; padding: 18px; border-radius: 18px; background: #fff; color: #131a26; font-size: 13px; }
+.nv-rec-tel i { font-style: normal; color: #5b6576; }
+.nv-rec-tel b { padding: 8px 10px; border: 1px solid #dfe5ee; border-radius: 10px; font-size: 21px; }
+.nv-rec-cias { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.nv-rec-cias span { padding: 8px 4px; border: 1px solid #dfe5ee; border-radius: 10px; font-weight: 700; text-align: center; }
+.nv-rec-cias .nv-rec-si { border-color: #12805c; background: #e4f5ee; color: #0f6a4c; }
+.nv-rec-tel em { display: block; padding: 10px; border-radius: 10px; background: #12805c; color: #fff; font-style: normal; font-weight: 700; text-align: center; }
 @media (max-width: 860px) {
   .nv-mp { grid-template-columns: 1fr; padding: 26px 20px; }
-  .nv-mp-otros { grid-template-columns: 1fr; }
   .nv-mp-escena { gap: 8px; }
   .nv-mp-caja { width: 150px; padding: 12px; }
   .nv-mp-term { width: 128px; padding: 7px; }

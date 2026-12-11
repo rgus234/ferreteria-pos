@@ -96,7 +96,8 @@ test("no se promete lo que no existe: factura en desarrollo y sin comisiones ni 
     assert.match(inicio, /class="nv-mp-pronto">Muy pronto</);
     assert.match(visible, /cobro con terminal todavía no está disponible/i);
     // Lo que aun no funciona se anuncia, pero siempre marcado.
-    for (const titulo of ["Recargas y servicios", "Factura electrónica"]) {
+    assert.match(visible, /venta de recargas todavía no está disponible/i);
+    for (const titulo of ["Factura electrónica"]) {
         assert.match(inicio, new RegExp(`class="nv-pronto">(Próximamente|En desarrollo)</span><h3>${titulo}<`), `${titulo} sin marcar`);
     }
 });
