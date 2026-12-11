@@ -137,3 +137,9 @@
 .nv-marcas-aba { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .nv-marcas-aba li { display: grid; place-items: center; padding: 6px; border-radius: 10px; background: #fff; }
 .nv-marcas-aba img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; }
+/* Abarrotes en claro: las marcas van sin cuadro */
+.nv-cat-abarrotes { background: linear-gradient(145deg, #ffffff, #fff1e2); color: #131a26; border: 1px solid #f0dcc4; }
+.nv-cat-abarrotes .nv-cat-etiqueta { background: #b4531a; color: #fff; }
+.nv-seccion .nv-cat-abarrotes p { color: #131a26; }
+.nv-cat-abarrotes .nv-marcas-aba { gap: 14px 10px; }
+.nv-cat-abarrotes .nv-marcas-aba li { padding: 0; background: none; border-radius: 0; }
