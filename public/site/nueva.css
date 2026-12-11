@@ -174,3 +174,25 @@
   #catalogo .nv-cat-giro { gap: 8px; padding: 18px 24px; }
   #catalogo .nv-marcas-aba img { height: 44px; }
 }
+/* Recargas, servicios y tarjetas: tres renglones de logos */
+.nv-rec .nv-rec-grupo { margin: 12px 0 6px; font-size: 14px; font-weight: 700; color: inherit; }
+.nv-rec .nv-logos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.nv-rec .nv-logos img { box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; padding: 5px; background: #fff; border-radius: 12px; }
+@media (max-width: 760px) {
+  .nv-rec .nv-logos { gap: 5px; }
+  .nv-rec .nv-logos img { padding: 3px; border-radius: 9px; }
+}
+/* Que quepa en una pantalla */
+.nv-mp.nv-rec { padding: 24px 32px; }
+.nv-seccion .nv-rec h2 { margin: 10px 0 4px; font-size: clamp(24px, 2.6vw, 30px); }
+.nv-rec p { font-size: 15px; }
+.nv-rec ul { margin: 12px 0; }
+.nv-rec li { margin: 3px 0; font-size: 15px; }
+.nv-rec .nv-rec-grupo { margin: 10px 0 5px; }
+.nv-rec .nv-logos { max-width: 430px; }
+@media (max-width: 760px) {
+  .nv-mp.nv-rec { padding: 18px 16px; gap: 0; }
+  .nv-seccion .nv-rec h2 { font-size: 23px; }
+  .nv-rec li { font-size: 14px; }
+  .nv-rec .nv-mp-escena { display: none; }
+}
