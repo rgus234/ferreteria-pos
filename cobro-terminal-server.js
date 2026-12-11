@@ -190,8 +190,17 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
             falla(res, error);
         }
     };
+    // Seis PIN equivocados seguidos bloquean al negocio cinco minutos.
+    const fallos = new Map();
     const conPin = async (req, res, negocioId) => {
-        if (await validarPinAdministrador(pool, negocioId, req.body?.pin)) return true;
+        const previo = fallos.get(negocioId);
+        const vigente = previo && Date.now() - previo.desde < 5 * 60 * 1000 ? previo : null;
+        if (vigente && vigente.veces >= 6) {
+            res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." });
+            return false;
+        }
+        if (await validarPinAdministrador(pool, negocioId, req.body?.pin)) { fallos.delete(negocioId); return true; }
+        fallos.set(negocioId, { desde: vigente?.desde || Date.now(), veces: (vigente?.veces || 0) + 1 });
         res.status(403).json({ ok: false, error: "PIN de administrador incorrecto." });
         return false;
     };
@@ -206,6 +215,10 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
             falla(res, error);
         }
     });
+
+    app.post("/mercadopago/pin", requerirAccesoNegocio, soloReal(async (req, res, negocioId) => {
+        if (await conPin(req, res, negocioId)) res.json({ ok: true });
+    }));
 
     app.post("/mercadopago/conectar", requerirAccesoNegocio, soloReal(async (req, res, negocioId) => {
         if (!await conPin(req, res, negocioId)) return;

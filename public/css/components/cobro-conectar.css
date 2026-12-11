@@ -1,0 +1,45 @@
+/* Cobro con terminal: pasos grandes y claros, pensados para personas mayores. */
+.ct-pagina { max-width: 720px; margin: 0 auto; display: grid; gap: 18px; padding: 4px 0 48px; color: #131a26; }
+.ct-pagina .ct-pasos { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }
+.ct-pasos li { position: relative; display: grid; justify-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: #6b7587; text-align: center; }
+.ct-pasos li::before { content: ""; position: absolute; top: 22px; right: 50%; width: 100%; height: 4px; background: #d9e0ec; }
+.ct-pasos li:first-child::before { display: none; }
+.ct-pasos li span { position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #d9e0ec; background: #fff; font-size: 21px; font-weight: 700; }
+.ct-pasos li.ct-actual { color: #1f62c4; }
+.ct-pasos li.ct-actual span { border-color: #1f62c4; background: #1f62c4; color: #fff; box-shadow: 0 0 0 6px rgba(31, 98, 196, .18); }
+.ct-pasos li.ct-hecho { color: #17803d; }
+.ct-pasos li.ct-hecho span { border-color: #17803d; background: #17803d; color: #fff; }
+.ct-pasos li.ct-actual::before, .ct-pasos li.ct-hecho::before { background: #17803d; }
+.ct-tarjeta { display: grid; justify-items: center; gap: 16px; padding: 30px 28px; border: 1px solid #e3e8f1; border-radius: 22px; background: #fff; text-align: center; }
+.ct-pagina h2 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.25; color: inherit; }
+.ct-texto { margin: 0; font-size: 19px; line-height: 1.5; color: #465163; }
+.ct-icono { width: 76px; height: 76px; padding: 16px; box-sizing: border-box; border-radius: 50%; background: #e8f0fc; fill: none; stroke: #1f62c4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ct-pagina input.ct-pin { width: min(320px, 100%) !important; box-sizing: border-box; padding: 14px !important; border: 2px solid #cfd7e6 !important; border-radius: 14px !important; background: #f7f9fc !important; color: #131a26 !important; font-size: 34px !important; letter-spacing: 10px; text-align: center; }
+.ct-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(320px, 100%); }
+.ct-pagina button.ct-tecla { width: 100% !important; min-height: 58px !important; padding: 0 !important; border: 1px solid #cfd7e6 !important; border-radius: 14px !important; background: #fff !important; color: #131a26 !important; font-size: 28px; font-weight: 650; box-shadow: none !important; cursor: pointer; }
+.ct-pagina button.ct-tecla:active { background: #e8f0fc !important; }
+.ct-pagina button.ct-tecla.ct-borrar { font-size: 18px; }
+.ct-pagina button.ct-boton { width: min(420px, 100%) !important; min-height: 64px !important; padding: 14px 24px !important; border: 0 !important; border-radius: 16px !important; background: #1f62c4 !important; color: #fff !important; font-size: 21px; font-weight: 700; cursor: pointer; }
+.ct-pagina button.ct-boton.ct-claro { border: 2px solid #1f62c4 !important; background: #fff !important; color: #1f62c4 !important; }
+.ct-pagina button.ct-liga { width: auto !important; min-height: 48px !important; padding: 8px 12px !important; border: 0 !important; background: transparent !important; color: #46516a !important; font-size: 17px; text-decoration: underline; box-shadow: none !important; cursor: pointer; }
+.ct-pagina .ct-lista { counter-reset: ct; display: grid; gap: 10px; width: 100%; max-width: 540px; margin: 0; padding: 0; list-style: none; text-align: left; }
+.ct-lista li { counter-increment: ct; position: relative; padding: 14px 16px 14px 66px; border-radius: 14px; background: #f4f6fa; font-size: 17px; line-height: 1.45; color: #465163; }
+.ct-lista li::before { content: counter(ct); position: absolute; left: 16px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #1f62c4; color: #fff; font-weight: 700; }
+.ct-lista b { display: block; font-size: 19px; color: #131a26; }
+.ct-aviso { max-width: 540px; margin: 0; padding: 14px 16px; border: 2px solid #e8b339; border-radius: 14px; background: #fff7e3; color: #6b4a00; font-size: 17px; line-height: 1.45; }
+.ct-aparato { display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: start; gap: 14px; width: 100%; max-width: 540px; box-sizing: border-box; padding: 18px; border: 2px solid #e3e8f1; border-radius: 18px; text-align: left; }
+.ct-aparato.ct-en-uso { border-color: #1f62c4; }
+.ct-aparato b { display: block; font-size: 24px; overflow-wrap: anywhere; }
+.ct-aparato small { display: block; font-size: 16px; color: #5b6576; }
+.ct-pagina .ct-aparato button.ct-boton { grid-column: 1 / -1; width: 100% !important; }
+.ct-espera { width: 70px; height: 70px; border-radius: 50%; border: 7px solid #e8f0fc; border-top-color: #1f62c4; animation: ct-gira 1s linear infinite; }
+@keyframes ct-gira { to { transform: rotate(360deg); } }
+.ct-error { margin: 0; font-size: 18px; font-weight: 600; color: #b42318; }
+.ct-error:empty { display: none; }
+@media (max-width: 520px) { .ct-pasos li { font-size: 12px; } .ct-tarjeta { padding: 22px 16px; } .ct-pagina h2 { font-size: 23px; } }
+body.dark .ct-tarjeta, body.dark-mode .ct-tarjeta { background: #151b26; border-color: #2a3445; }
+body.dark .ct-pagina, body.dark-mode .ct-pagina, body.dark .ct-lista b, body.dark-mode .ct-lista b { color: #f1f4f9; }
+body.dark .ct-texto, body.dark-mode .ct-texto { color: #aab4c5; }
+body.dark .ct-lista li, body.dark-mode .ct-lista li { background: #1d2533; color: #aab4c5; }
+body.dark .ct-pasos li span, body.dark-mode .ct-pasos li span { background: #151b26; }
+@media (max-height: 900px) { .ct-tarjeta { gap: 10px; padding-top: 18px; padding-bottom: 18px; } .ct-tarjeta .ct-icono { width: 54px; height: 54px; padding: 11px; } .ct-pagina input.ct-pin { padding: 8px !important; } }

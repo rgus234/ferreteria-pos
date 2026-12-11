@@ -92,6 +92,8 @@ test("real: el negocio autoriza, escoge terminal y cobra con SU llave", async ()
     assert.equal((await pedir("/mercadopago/estado", null, 2)).datos.disponible, false, "solo los permitidos");
     assert.equal((await pedir("/mercadopago/conectar", { pin: "0000" })).status, 403);
 
+    assert.equal((await pedir("/mercadopago/pin", { pin: "4321" })).status, 200);
+
     const enlace = new URL((await pedir("/mercadopago/conectar", { pin: "4321" })).datos.url);
     assert.equal(enlace.hostname, "auth.mercadopago.com");
     assert.equal((await pedir("/mercadopago/callback?code=abc&state=otro")).status, 400);
@@ -118,4 +120,7 @@ test("real: el negocio autoriza, escoge terminal y cobra con SU llave", async ()
     assert.equal((await pedir("/mercadopago/desconectar", { pin: "4321" })).status, 200);
     assert.equal(pedidasMp.at(-1).cuerpo.terminals[0].operating_mode, "STANDALONE", "la terminal regresa a como estaba");
     assert.equal(filas.has(1), false);
+
+    for (let i = 0; i < 6; i++) await pedir("/mercadopago/pin", { pin: "0000" });
+    assert.equal((await pedir("/mercadopago/pin", { pin: "4321" })).status, 429, "se bloquea tras seis fallos");
 });
