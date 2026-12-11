@@ -2016,6 +2016,14 @@ require("./computadoras-server").registrarRutas(app, pool, {
     responderError
 });
 
+require("./facturacion-cancelar").registrarRutas(app, {
+    pool,
+    requerirAccesoNegocio,
+    negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest,
+    validarPinAdministrador,
+    responderError
+});
+
 require("./cobro-terminal-server").registrarRutas(app, {
     requerirAccesoNegocio,
     negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest,

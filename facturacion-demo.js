@@ -14,6 +14,9 @@ const simulado = {
             xml: `<?xml version="1.0" encoding="UTF-8"?>\n<!-- FACTURA DE DEMOSTRACION: sin validez fiscal, no fue timbrada ante el SAT -->\n<cfdi:Comprobante Version="4.0" Serie="DEMO" Folio="${consecutivo}" Total="${total}" Demostracion="true"/>` } };
     },
     descargarXmlCfdi: async () => ({ ok: false }),
+    cancelarCfdi: async () => ({ ok: true, estado: "canceled" }),
+    consultarCfdi: async () => ({ ok: true, cancelada: true }),
+    simulado: true,
     enviarCorreoFacturaCfdi: async () => ({ ok: true, demo: true })
 };
 

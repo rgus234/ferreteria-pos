@@ -545,8 +545,8 @@ async function cargarFacturasFacturacion() {
                             <td>${escaparPOS(f.receptor_nombre || "--")}</td>
                             <td>${f.created_at ? new Date(f.created_at).toLocaleDateString("es-MX") : "--"}</td>
                             <td>$${Number(f.total || 0).toFixed(2)}</td>
-                            <td><span class="facturacion-estado-pill ${escaparPOS(f.estado)}">${escaparPOS(f.estado)}</span></td>
-                            <td>${f.estado === "timbrada" ? `<button type="button" class="facturacion-tabla-accion" onclick="verRepresentacionFactura(${f.id})" title="Ver / imprimir">${iconoUISVG("printer")}</button>` : ""}</td>
+                            <td><span class="facturacion-estado-pill ${escaparPOS(f.estado)}">${escaparPOS(f.estado === "timbrada" && f.cancelacion_solicitada_at ? "cancelación pendiente" : f.estado)}</span></td>
+                            <td>${f.estado === "timbrada" ? `<button type="button" class="facturacion-tabla-accion" onclick="verRepresentacionFactura(${f.id})" title="Ver / imprimir">${iconoUISVG("printer")}</button> ${botonCancelacionFactura(f)}` : ""}</td>
                         </tr>
                     `).join("")}
                 </tbody>
@@ -644,6 +644,7 @@ function renderFacturarVentaExistente(factura) {
                 <button type="button" class="facturacion-btn-secundario" onclick="verRepresentacionFactura(${factura.id})">Ver / imprimir</button>
                 <a class="facturacion-btn-secundario" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;" href="/facturacion/${factura.id}/xml" target="_blank" rel="noopener">Descargar XML</a>
                 <button type="button" class="facturacion-btn-secundario" onclick="reenviarCorreoFactura(${factura.id}, ${JSON.stringify(factura.receptor_correo || "")})">Reenviar por correo</button>
+                <button type="button" class="facturacion-btn-secundario" onclick="abrirCancelacionFactura(${factura.id})">Cancelar factura</button>
             ` : ""}
         </div>
     `;
@@ -714,6 +715,90 @@ async function timbrarVentaDesdeModal() {
     } finally {
         if (boton) { boton.disabled = false; boton.textContent = "Timbrar factura"; }
     }
+}
+
+/* ---------- Cancelacion ---------- */
+
+function botonCancelacionFactura(factura) {
+    return factura.cancelacion_solicitada_at
+        ? `<button type="button" class="facturacion-tabla-accion facturacion-tabla-texto" onclick="revisarCancelacionFactura(${factura.id})">Revisar</button>`
+        : `<button type="button" class="facturacion-tabla-accion facturacion-tabla-texto" onclick="abrirCancelacionFactura(${factura.id})">Cancelar</button>`;
+}
+
+function abrirCancelacionFactura(facturaId) {
+    let modal = document.getElementById("modalCancelarFacturaPOS");
+    if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "modalCancelarFacturaPOS";
+        modal.className = "modal-personalizado modal-facturar-venta-pos";
+        document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+        <div class="modal-card facturar-venta-card-pos">
+            <div class="facturar-venta-header-pos">
+                <h3>Cancelar factura</h3>
+                <button type="button" class="detalle-boton-cerrar-pos" onclick="cerrarCancelacionFactura()">Cerrar</button>
+            </div>
+            <p class="facturacion-etapa-nota">Se cancela ante el SAT y no se puede deshacer. En algunos casos tu cliente tiene que aceptarla. La venta no se borra y la puedes volver a facturar.</p>
+            <div class="facturacion-campos">
+                <label class="col-2"><span>Motivo</span>
+                    <select id="cancelarFacturaMotivo">
+                        <option value="">Selecciona...</option>
+                        <option value="02">Tiene un error (RFC, nombre, importes...)</option>
+                        <option value="03">La venta no se realizó</option>
+                    </select>
+                </label>
+                <label class="col-2"><span>PIN de administrador</span><input type="password" id="cancelarFacturaPin" inputmode="numeric" autocomplete="off" maxlength="12"></label>
+            </div>
+            <div class="facturacion-error-inline" id="cancelarFacturaError"></div>
+            <button type="button" class="facturacion-hero-cta" id="cancelarFacturaBoton" style="width:100%;margin-top:16px;" onclick="confirmarCancelacionFactura(${Number(facturaId)})">Sí, cancelar la factura</button>
+        </div>
+    `;
+    modal.style.display = "flex";
+}
+
+function cerrarCancelacionFactura() {
+    const modal = document.getElementById("modalCancelarFacturaPOS");
+    if (modal) modal.style.display = "none";
+}
+
+async function pedirCancelacionFactura(ruta, cuerpo) {
+    try {
+        const respuesta = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo || {}) });
+        return await respuesta.json();
+    } catch (error) {
+        return { ok: false, error: "No se pudo conectar. Revisa tu conexión." };
+    }
+}
+
+function avisarCancelacionFactura(datos) {
+    const mensaje = datos.estado === "cancelada"
+        ? "La factura quedó cancelada."
+        : "La cancelación está pendiente: tu cliente tiene que aceptarla. Usa Revisar más tarde.";
+    cerrarCancelacionFactura();
+    cerrarModalFacturarVenta();
+    cargarFacturasFacturacion();
+    alertaPOS(mensaje, "Factura CFDI", datos.estado === "cancelada" ? "exito" : "peligro");
+}
+
+async function confirmarCancelacionFactura(facturaId) {
+    const boton = document.getElementById("cancelarFacturaBoton");
+    const errorBox = document.getElementById("cancelarFacturaError");
+    const motivo = document.getElementById("cancelarFacturaMotivo")?.value || "";
+    const pin = document.getElementById("cancelarFacturaPin")?.value || "";
+    if (boton) boton.disabled = true;
+
+    const datos = await pedirCancelacionFactura(`/facturacion/${facturaId}/cancelar`, { motivo, pin });
+    if (boton) boton.disabled = false;
+    if (datos.ok) { avisarCancelacionFactura(datos); return; }
+    if (errorBox) { errorBox.textContent = datos.error || "No se pudo cancelar la factura."; errorBox.classList.add("visible"); }
+}
+
+async function revisarCancelacionFactura(facturaId) {
+    const datos = await pedirCancelacionFactura(`/facturacion/${facturaId}/revisar-cancelacion`);
+    if (datos.ok) { avisarCancelacionFactura(datos); return; }
+    alertaPOS(datos.error || "No se pudo revisar la cancelación.", "Factura CFDI", "peligro");
 }
 
 /* ---------- Representacion impresa + reenvio por correo ---------- */

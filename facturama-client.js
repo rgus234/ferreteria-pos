@@ -140,7 +140,29 @@ async function descargarXmlCfdi(facturamaId) {
     }
 }
 
+// Cancela ante el SAT. Estado que regresa Facturama: "canceled", "pending" (el cliente debe aceptar) o "active" (no se puede).
+// https://facturama.mx/docs/es/api-lite/cancelar-cfdi
+async function cancelarCfdi(facturamaId, motivo) {
+    const resultado = await facturamaFetch(`/api-lite/cfdis/${encodeURIComponent(facturamaId)}?motive=${encodeURIComponent(motivo)}`, { method: "DELETE" });
+    if (!resultado.ok) return resultado;
+    return {
+        ok: true,
+        estado: String(resultado.datos?.Status || "").toLowerCase(),
+        mensaje: resultado.datos?.Message || null,
+        acuse: resultado.datos?.AcuseXmlBase64 ? Buffer.from(resultado.datos.AcuseXmlBase64, "base64").toString("utf8") : null
+    };
+}
+
+// El detalle del comprobante dice "cancel" cuando la cancelacion ya quedo hecha.
+async function consultarCfdi(facturamaId) {
+    const resultado = await facturamaFetch(`/api-lite/cfdis/${encodeURIComponent(facturamaId)}`);
+    if (!resultado.ok) return resultado;
+    return { ok: true, cancelada: /^cancel/i.test(String(resultado.datos?.Status || "")) };
+}
+
 module.exports = {
+    cancelarCfdi,
+    consultarCfdi,
     facturamaConfigurado,
     cargarCsd,
     crearCfdi,

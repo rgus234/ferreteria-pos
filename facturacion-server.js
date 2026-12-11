@@ -16,6 +16,7 @@ const multer = require("multer");
 const QRCode = require("qrcode");
 const { responderError } = require("./error-utils");
 const { cargarCsd, crearCfdi, descargarXmlCfdi } = require("./facturama-client");
+const cancelacion = require("./facturacion-cancelar");
 const { negocioIdDeRequest, funcionDelPlan } = require("./plan-enforcement");
 const timbres = require("./timbres");
 const { pacPara } = require("./facturacion-demo");
@@ -298,9 +299,10 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                 return;
             }
 
+            await cancelacion.asegurar(pool);
             const resultado = await pool.query(
                 `
-                SELECT id, serie, folio, uuid, estado, receptor_nombre, total, created_at, timbrada_at
+                SELECT id, serie, folio, uuid, estado, receptor_nombre, total, created_at, timbrada_at, cancelacion_solicitada_at
                 FROM public.facturas_cfdi
                 WHERE negocio_id = $1
                 ORDER BY created_at DESC
@@ -335,7 +337,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             const [negocio, venta, facturaExistente] = await Promise.all([
                 pool.query(`SELECT codigo_postal_fiscal, facturacion_activa FROM public.negocios WHERE id = $1`, [negocioId]).then(r => r.rows[0]),
                 pool.query(`SELECT id, cliente_id, total, descuento, metodo_pago, requiere_factura FROM public.historial_ventas WHERE id = $1 AND negocio_id = $2`, [historialVentaId, negocioId]).then(r => r.rows[0]),
-                pool.query(`SELECT id, estado, uuid, serie, folio, total, receptor_correo, created_at FROM public.facturas_cfdi WHERE historial_venta_id = $1 AND negocio_id = $2 ORDER BY created_at DESC LIMIT 1`, [historialVentaId, negocioId]).then(r => r.rows[0] || null)
+                pool.query(`SELECT id, estado, uuid, serie, folio, total, receptor_correo, created_at FROM public.facturas_cfdi WHERE historial_venta_id = $1 AND negocio_id = $2 AND estado = 'timbrada' ORDER BY created_at DESC LIMIT 1`, [historialVentaId, negocioId]).then(r => r.rows[0] || null)
             ]);
 
             if (!venta) {
