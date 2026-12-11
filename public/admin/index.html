@@ -194,6 +194,23 @@
             <p class="hint">Cargando...</p>
           </div>
         </article>
+        <article class="panel wide">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Recargas</p>
+              <h2>Saldo de recargas por negocio</h2>
+            </div>
+          </div>
+          <p class="hint">Un negocio con saldo aquí solo puede vender recargas mientras le alcance. Cuando te pague, abónaselo. Los negocios que no aparecen en la lista venden sin límite (son de tu cuenta).</p>
+          <div class="admin-form-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0">
+            <label>Negocio (número)<input type="number" id="cupoNegocioAdmin" min="1" step="1" placeholder="1"></label>
+            <label>Abono $<input type="number" id="cupoMontoAdmin" step="1" placeholder="1000"></label>
+            <label>Descuento % (opcional)<input type="number" id="cupoDescuentoAdmin" min="0" max="20" step="0.5" placeholder="0"></label>
+            <label>Nota<input type="text" id="cupoNotaAdmin" maxlength="120" placeholder="Transferencia del 11 dic"></label>
+            <button type="button" onclick="abonarCupoRecargasAdmin()">Abonar</button>
+          </div>
+          <div id="cupoRecargasAdmin"><p class="hint">Cargando...</p></div>
+        </article>
       </div>
     </section>
 

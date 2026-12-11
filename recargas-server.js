@@ -18,6 +18,16 @@ const { responderError } = require("./error-utils");
 const control = require("./recargas-control");
 const { PERMISOS, requerirPermiso } = require("./rbac");
 const { crearCliente, esperarResultado, consultarVenta, mensajeDeError, montoDeTexto } = require("./taecel-cliente");
+const cupo = require("./recargas-cupo");
+const crypto = require("crypto");
+const { config } = require("./config");
+
+function claveAdminValida(req) {
+    const esperada = String(config.adminKey || "");
+    const recibida = String(req.get("x-admin-key") || "");
+    if (!esperada || recibida.length !== esperada.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(recibida), Buffer.from(esperada));
+}
 
 const MONTO_MINIMO = 10;
 const MONTO_MAXIMO = 500;
@@ -69,6 +79,10 @@ async function asegurarTabla(pool) {
     await pool.query(`ALTER TABLE public.recargas_transacciones ADD COLUMN IF NOT EXISTS tipo TEXT NOT NULL DEFAULT 'recarga'`);
     await pool.query(`ALTER TABLE public.recargas_transacciones ADD COLUMN IF NOT EXISTS cargo NUMERIC(10, 2)`);
     await pool.query(`ALTER TABLE public.recargas_transacciones ADD COLUMN IF NOT EXISTS pin TEXT`);
+    // Negocios con saldo prepagado (recargas-cupo.js): lo que se les descuento por esta operacion y si ya se les devolvio.
+    await pool.query(`ALTER TABLE public.recargas_transacciones ADD COLUMN IF NOT EXISTS cupo_cobrado NUMERIC(10, 2)`);
+    await pool.query(`ALTER TABLE public.recargas_transacciones ADD COLUMN IF NOT EXISTS cupo_devuelto BOOLEAN NOT NULL DEFAULT FALSE`);
+    await cupo.asegurarTablas(pool);
     await pool.query(`CREATE INDEX IF NOT EXISTS recargas_transacciones_negocio_idx ON public.recargas_transacciones (negocio_id, created_at DESC)`);
     tablaLista = true;
 }
@@ -141,7 +155,7 @@ function codigoDeProducto(productos, operadora, monto) {
 }
 
 function filaPublica(f) {
-    return { id: f.id, operadora: f.operadora, numero: f.numero, monto: Number(f.monto), comision: f.comision != null ? Number(f.comision) : 0, estado: f.estado, folio: f.folio || "", mensaje: f.mensaje || "", t: new Date(f.created_at).getTime(), tipo: f.tipo || "recarga", cargo: f.cargo != null ? Number(f.cargo) : 0, pin: f.pin || "" };
+    return { id: f.id, operadora: f.operadora, numero: f.numero, monto: Number(f.monto), comision: f.cupo_cobrado != null ? Math.max(0, Math.round((Number(f.monto) - Number(f.cupo_cobrado)) * 100) / 100) : f.comision != null ? Number(f.comision) : 0, estado: f.estado, folio: f.folio || "", mensaje: f.mensaje || "", t: new Date(f.created_at).getTime(), tipo: f.tipo || "recarga", cargo: f.cargo != null ? Number(f.cargo) : 0, pin: f.pin || "" };
 }
 
 function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
@@ -206,6 +220,27 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
     control.rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, asegurarTransacciones: asegurarTabla });
 
+    // Saldo prepagado por negocio (clave de administrador): el dueño de Nexo abona lo que el negocio le pago. Ver recargas-cupo.js.
+    app.get("/admin/api/recargas-cupo", async (req, res) => {
+        try {
+            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            const id = Number(req.query.negocioId);
+            res.json({ ok: true, negocios: await cupo.listar(pool), ...(Number.isInteger(id) && id > 0 ? { movimientos: await cupo.movimientos(pool, id) } : {}) });
+        } catch (error) { responderError(res, error); }
+    });
+
+    app.post("/admin/api/recargas-cupo/abonar", async (req, res) => {
+        try {
+            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            const idNegocio = Number(req.body?.negocioId);
+            if (!Number.isInteger(idNegocio) || idNegocio < 1) { res.status(400).json({ ok: false, error: "Falta el número del negocio." }); return; }
+            const existe = (await pool.query(`SELECT nombre FROM public.negocios WHERE id = $1`, [idNegocio])).rows[0];
+            if (!existe) { res.status(404).json({ ok: false, error: "Ese negocio no existe." }); return; }
+            const r = await cupo.abonar(pool, { negocioId: idNegocio, monto: req.body?.monto, descuentoPct: req.body?.descuentoPct, nota: String(req.body?.nota || "").slice(0, 120) });
+            res.json({ ok: true, nombre: existe.nombre, ...r });
+        } catch (error) { if (error.httpStatus === 400) { res.status(400).json({ ok: false, error: error.message }); return; } responderError(res, error); }
+    });
+
     // El empleado en su celular no ve la ganancia.
     const paraQuien = (req, publica) => req.equipoMiembro ? { ...publica, comision: 0 } : publica;
 
@@ -221,6 +256,11 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
         try {
             const real = await exigirReal(req, res);
             if (!real) return;
+
+            // Un negocio con saldo prepagado ve SU saldo, nunca el de la cuenta de Taecel (que es del dueño de Nexo).
+            const propio = await cupo.obtener(pool, real.id ?? negocioId(req));
+
+            if (propio) { res.json({ ok: true, modo: real.modo, saldoRecargas: propio.saldo, saldoServicios: 0, cupo: true }); return; }
 
             if (Date.now() - cacheSaldo.t > CACHE_SALDO_MS || !cacheSaldo.datos) {
                 const r = await obtenerCliente().getBalance();
@@ -297,17 +337,31 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
             if (!producto) { res.status(400).json({ ok: false, error: "Ese monto no está disponible para esa compañía." }); return; }
 
+            const propio = await cupo.obtener(pool, real.id);
+            const cobro = propio ? await cupo.reservar(pool, real.id, cupo.costo(propio, { monto, esRecarga: true })) : null;
+
+            if (propio && !cobro) { res.status(402).json({ ok: false, error: `No tienes saldo de recargas suficiente (te quedan $${propio.saldo.toFixed(2)}). Pídele saldo a tu distribuidor.`, saldo: propio.saldo }); return; }
+
             let firma = null;
-            if (await control.activo(pool, real.id)) {
-                firma = await control.usarPase(pool, real.id, req.body?.pase, numero, monto);
-                if (!firma) { res.status(403).json({ ok: false, error: "Elige quién hace la recarga y pon tu NIP." }); return; }
+            let fila;
+
+            try {
+                if (await control.activo(pool, real.id)) {
+                    firma = await control.usarPase(pool, real.id, req.body?.pase, numero, monto);
+                    if (!firma) { if (cobro) await cupo.liberar(pool, real.id, cobro.importe); res.status(403).json({ ok: false, error: "Elige quién hace la recarga y pon tu NIP." }); return; }
+                }
+
+                const usuario = firma?.quien || req.negocioAutenticado?.usuario_nombre || null;
+                fila = (await pool.query(
+                    `INSERT INTO public.recargas_transacciones (negocio_id, token, operadora, numero, monto, producto, usuario_nombre, cupo_cobrado) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+                    [real.id, token, operadora, numero, monto, producto, usuario, cobro ? cobro.importe : null]
+                )).rows[0];
+            } catch (errorAlCobrar) {
+                if (cobro) await cupo.liberar(pool, real.id, cobro.importe).catch(() => {});
+                throw errorAlCobrar;
             }
 
-            const usuario = firma?.quien || req.negocioAutenticado?.usuario_nombre || null;
-            const fila = (await pool.query(
-                `INSERT INTO public.recargas_transacciones (negocio_id, token, operadora, numero, monto, producto, usuario_nombre) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-                [real.id, token, operadora, numero, monto, producto, usuario]
-            )).rows[0];
+            if (cobro) await cupo.anotar(pool, real.id, "consumo", -cobro.importe, cobro.saldoDespues, `Recarga ${operadora} ${numero.slice(-4)}`, fila.id);
             if (firma) await control.ligarTransaccion(pool, firma.id, fila.id);
 
             const desde = Date.now();
@@ -318,6 +372,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                 const incierto = Boolean(envio.red);
                 const mensaje = incierto ? "No se pudo confirmar con Taecel. Revisa el reporte de ventas antes de repetir esta recarga." : mensajeDeError(envio.error, envio.mensaje);
                 const actualizada = (await pool.query(`UPDATE public.recargas_transacciones SET estado = $2, codigo_error = $3, mensaje = $4, updated_at = NOW() WHERE id = $1 RETURNING *`, [fila.id, incierto ? "verificar" : "fallida", envio.error || null, mensaje])).rows[0];
+                if (!incierto) await cupo.devolver(pool, actualizada);
                 res.json({ ok: false, error: mensaje, recarga: filaPublica(actualizada) });
                 return;
             }
@@ -337,6 +392,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                  WHERE id = $1 RETURNING *`,
                 [fila.id, estado, d.Folio || null, montoDeTexto(d.Comision ?? d["Comisión"]), montoDeTexto(d["Saldo Final"]), resultado.error || null, mensaje || null]
             )).rows[0];
+
+            if (estado === "fallida") await cupo.devolver(pool, actualizada);
 
             cacheSaldo = { t: 0, datos: null };
             res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: paraQuien(req, filaPublica(actualizada)) });
@@ -418,17 +475,31 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             enVuelo.add(llave);
 
             const tipo = servicio.categoria === "GiftCards" ? "giftcard" : "servicio";
+            const propio = await cupo.obtener(pool, real.id);
+            const cobro = propio ? await cupo.reservar(pool, real.id, cupo.costo(propio, { monto, cargo: servicio.cargo || 0, esRecarga: false })) : null;
+
+            if (propio && !cobro) { res.status(402).json({ ok: false, error: `No tienes saldo suficiente para este pago (te quedan $${propio.saldo.toFixed(2)}). Pídele saldo a tu distribuidor.`, saldo: propio.saldo }); return; }
+
             let firma = null;
-            if (await control.activo(pool, real.id)) {
-                firma = await control.usarPase(pool, real.id, req.body?.pase, referencia, monto);
-                if (!firma) { res.status(403).json({ ok: false, error: "Elige quién hace el pago y pon tu NIP." }); return; }
+            let fila;
+
+            try {
+                if (await control.activo(pool, real.id)) {
+                    firma = await control.usarPase(pool, real.id, req.body?.pase, referencia, monto);
+                    if (!firma) { if (cobro) await cupo.liberar(pool, real.id, cobro.importe); res.status(403).json({ ok: false, error: "Elige quién hace el pago y pon tu NIP." }); return; }
+                }
+
+                const usuario = firma?.quien || req.negocioAutenticado?.usuario_nombre || null;
+                fila = (await pool.query(
+                    `INSERT INTO public.recargas_transacciones (negocio_id, token, operadora, numero, monto, producto, usuario_nombre, tipo, cargo, cupo_cobrado) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+                    [real.id, token, `c${servicio.id}`, referencia, monto, producto.codigo, usuario, tipo, servicio.cargo || 0, cobro ? cobro.importe : null]
+                )).rows[0];
+            } catch (errorAlCobrar) {
+                if (cobro) await cupo.liberar(pool, real.id, cobro.importe).catch(() => {});
+                throw errorAlCobrar;
             }
 
-            const usuario = firma?.quien || req.negocioAutenticado?.usuario_nombre || null;
-            const fila = (await pool.query(
-                `INSERT INTO public.recargas_transacciones (negocio_id, token, operadora, numero, monto, producto, usuario_nombre, tipo, cargo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-                [real.id, token, `c${servicio.id}`, referencia, monto, producto.codigo, usuario, tipo, servicio.cargo || 0]
-            )).rows[0];
+            if (cobro) await cupo.anotar(pool, real.id, "consumo", -cobro.importe, cobro.saldoDespues, `Pago ${servicio.nombre || servicio.id}`, fila.id);
             if (firma) await control.ligarTransaccion(pool, firma.id, fila.id);
 
             const desde = Date.now();
@@ -438,6 +509,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                 const incierto = Boolean(envio.red);
                 const mensaje = incierto ? "No se pudo confirmar con Taecel. Revisa el reporte de ventas antes de repetir este pago." : mensajeDeError(envio.error, envio.mensaje);
                 const actualizada = (await pool.query(`UPDATE public.recargas_transacciones SET estado = $2, codigo_error = $3, mensaje = $4, updated_at = NOW() WHERE id = $1 RETURNING *`, [fila.id, incierto ? "verificar" : "fallida", envio.error || null, mensaje])).rows[0];
+                if (!incierto) await cupo.devolver(pool, actualizada);
                 res.json({ ok: false, error: mensaje, recarga: filaPublica(actualizada) });
                 return;
             }
@@ -457,6 +529,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                  WHERE id = $1 RETURNING *`,
                 [fila.id, estado, d.Folio || null, montoDeTexto(d.Comision ?? d["Comisión"]), montoDeTexto(d["Saldo Final"]), resultado.error || null, mensaje || null, montoDeTexto(d.Cargo), String(d.pin || "").trim() || null]
             )).rows[0];
+
+            if (estado === "fallida") await cupo.devolver(pool, actualizada);
 
             cacheSaldo = { t: 0, datos: null };
             res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: paraQuien(req, filaPublica(actualizada)) });
@@ -490,6 +564,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                     `UPDATE public.recargas_transacciones SET estado = $2, folio = $3, comision = $4, saldo_final = $5, codigo_error = $6, mensaje = $7, pin = COALESCE($8, pin), ultima_consulta = NOW(), updated_at = NOW() WHERE id = $1 RETURNING *`,
                     [fila.id, r.estado, d.Folio || null, montoDeTexto(d.Comision ?? d["Comisión"]), montoDeTexto(d["Saldo Final"]), r.error || null, r.mensaje || null, String(d.pin || "").trim() || null]
                 )).rows[0];
+                if (r.estado === "fallida") await cupo.devolver(pool, actualizada);
                 cacheSaldo = { t: 0, datos: null };
                 res.json({ ok: true, recarga: filaPublica(actualizada) });
                 return;

@@ -109,7 +109,7 @@ function mostrarVistaAdmin(vista) {
   document.querySelectorAll(".admin-sidebar nav button").forEach(button => {
     button.classList.toggle("active", button.dataset.view === target);
   });
-  if (target === "ingresos") cargarDescuentoFundadoresAdmin();
+  if (target === "ingresos") { cargarDescuentoFundadoresAdmin(); cargarCupoRecargasAdmin(); }
   if (target === "fotos") abrirVistaBancoImagenesAdmin();
   if (target === "ofertas-market") cargarBannersMarketAdmin();
   if (target === "catalogos") cargarCatalogosFabricante();
@@ -428,6 +428,44 @@ async function crearDescuentoFundadoresAdmin() {
     await alertaAdmin(`Cupon ${data.codigo} creado con cupo para ${data.cupo} clientes.`, "Descuento de fundadores", "exito");
   } catch (error) {
     await alertaAdmin(error.message || "No se pudo crear el cupon.", "Error", "peligro");
+  }
+}
+
+// Saldo de recargas por negocio (recargas-cupo.js): el dueño abona lo que cada negocio le pago.
+async function cargarCupoRecargasAdmin() {
+  const contenedor = document.getElementById("cupoRecargasAdmin");
+  if (!contenedor) return;
+
+  try {
+    const data = await apiAdmin("/admin/api/recargas-cupo");
+    const dinero = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    contenedor.innerHTML = data.negocios.length
+      ? `<div class="money-list">${data.negocios.map(n => `<div><span>#${n.negocioId} ${escaparHTMLAdmin(n.nombre || "")} · descuento ${n.descuentoPct}% · abonado ${dinero(n.abonadoTotal)}</span><strong>${dinero(n.saldo)}</strong></div>`).join("")}</div>`
+      : `<p class="hint">Todavía no hay negocios con saldo. Abona al primero con el formulario de arriba.</p>`;
+  } catch (error) {
+    contenedor.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudo cargar.")}</p>`;
+  }
+}
+
+async function abonarCupoRecargasAdmin() {
+  const negocioId = Number(document.getElementById("cupoNegocioAdmin")?.value || 0);
+  const monto = Number(document.getElementById("cupoMontoAdmin")?.value || 0);
+  const descuento = document.getElementById("cupoDescuentoAdmin")?.value;
+  const nota = document.getElementById("cupoNotaAdmin")?.value || "";
+
+  if (!Number.isInteger(negocioId) || negocioId < 1) { await alertaAdmin("Escribe el número del negocio.", "Falta el negocio", "alerta"); return; }
+  if (!monto && descuento === "") { await alertaAdmin("Pon un abono o un descuento.", "Falta el monto", "alerta"); return; }
+
+  try {
+    const data = await apiAdmin("/admin/api/recargas-cupo/abonar", {
+      method: "POST",
+      body: JSON.stringify({ negocioId, monto, descuentoPct: descuento === "" ? null : Number(descuento), nota })
+    });
+    await alertaAdmin(`${data.nombre}: saldo de recargas $${data.saldo.toFixed(2)} (descuento ${data.descuentoPct}%).`, "Saldo abonado", "exito");
+    ["cupoMontoAdmin", "cupoNotaAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    cargarCupoRecargasAdmin();
+  } catch (error) {
+    await alertaAdmin(error.message || "No se pudo abonar.", "Error", "peligro");
   }
 }
 

@@ -239,7 +239,8 @@
                 saldo: saldo.cuerpo.ok ? Number(saldo.cuerpo.saldoRecargas || 0) : this.cache.saldo,
                 saldoServicios: saldo.cuerpo.ok ? Number(saldo.cuerpo.saldoServicios || 0) : this.cache.saldoServicios || 0,
                 historial: historial.cuerpo.ok ? historial.cuerpo.recargas : this.cache.historial,
-                sinSaldo: !saldo.cuerpo.ok
+                sinSaldo: !saldo.cuerpo.ok,
+                cupo: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.cupo) : Boolean(this.cache.cupo)
             };
 
             return this.cache;
@@ -1298,7 +1299,9 @@ Gracias${negocio ? " — " + negocio : ""}.`;
 
     async function agregarSaldo() {
         if (modoPantalla !== "demostracion") {
-            const aviso = "El saldo de recargas se agrega depositando a tu cuenta de Taecel y reportando el pago en su portal (Reportar compra). Aquí se actualiza solo.";
+            const aviso = datos && datos.cupo
+                ? "Tu saldo de recargas se compra con tu distribuidor: págale y él te lo abona aquí. Se actualiza solo."
+                : "El saldo de recargas se agrega depositando a tu cuenta de Taecel y reportando el pago en su portal (Reportar compra). Aquí se actualiza solo.";
             if (typeof dialogoPOS === "function") await dialogoPOS({ titulo: "Agregar saldo", mensaje: aviso });
             return;
         }
