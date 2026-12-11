@@ -341,3 +341,17 @@
 .nv-cat [hidden] { display: none !important; }
 .nv-cat:has(> [hidden]) { grid-template-columns: minmax(0, 560px); justify-content: center; }
 .nv-pc-giro[hidden] { display: none; }
+
+/* Quien tiene ferretería y tienda */
+.nv-dos[hidden] { display: none; }
+.nv-dos-captura { max-width: 640px; margin: 18px auto 22px; text-align: center; }
+.nv-dos-captura img { display: block; width: 100%; height: auto; border: 6px solid #0f141d; border-radius: 14px; box-sizing: border-box; }
+.nv-dos-captura figcaption { margin-top: 8px; color: #4b5768; font-size: 14px; }
+.nv-dos-boton { margin: 18px 0 0; text-align: center; }
+.nv-dos { padding-top: 36px; padding-bottom: 36px; }
+.nv-dos h2, .nv-dos > .nv-ancho > .nv-sub { text-align: center; }
+.nv-dos .nv-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.nv-dos .nv-tarjeta { margin: 0; padding: 16px; border-top: 3px solid #1f62c4; background: linear-gradient(180deg, #f6f9ff, #fff 60%); }
+.nv-dos .nv-tarjeta h3 { margin: 0 0 4px; font-size: 16px; }
+.nv-dos .nv-tarjeta p { margin: 0; font-size: 14px; }
+@media (max-width: 800px) { .nv-dos .nv-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .nv-dos .nv-tarjeta { padding: 12px; } .nv-dos .nv-tarjeta p { font-size: 13px; } }
