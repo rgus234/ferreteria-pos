@@ -1177,7 +1177,7 @@ function enviarCorreoSuscripcionPilotoProgramada({ cuota, correo, nombre, fechaC
 function enviarCorreoCompraLicencia({ correo, nombre, tipo, cuentaNueva, instalador }) {
     const p = "color:#344054;font-size:15px;line-height:1.6;";
     const texto = tipo === "renovacion"
-        ? "Recibimos tu pago. Tu respaldo y actualizaciones quedan renovados por un año más."
+        ? "Recibimos tu pago. Tu soporte y respaldo quedan renovados por un año más."
         : cuentaNueva
             ? "Recibimos tu pago y tu negocio ya está creado. Instala Nexo e inicia sesión con este correo y la contraseña que elegiste al comprar."
             : "Recibimos tu pago y tu licencia quedó activada en la cuenta que ya tenías con este correo. Tu contraseña no cambia.";
@@ -1198,7 +1198,7 @@ function enviarCorreoRenovacion({ correo, nombre, fecha, monto, enlace }) {
 
     return enviarCorreo({
         correo,
-        asunto: "Tu respaldo y actualizaciones de Nexo están por vencer",
+        asunto: "Tu soporte y respaldo de Nexo están por vencer",
         html: `<p style="${p}">Hola ${escaparHtmlCorreo(nombre || "")}:</p>
             <p style="${p}">El año incluido con tu compra termina el ${dia}. Renovarlo es opcional y cuesta $${monto} MXN por un año.</p>
             <p style="${p}">Si no renuevas, Nexo sigue vendiendo como siempre.</p>

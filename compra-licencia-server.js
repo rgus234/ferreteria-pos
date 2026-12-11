@@ -305,7 +305,7 @@ module.exports = (app, pool, dependencias = {}) => {
             }
 
             const id = (await pool.query("INSERT INTO public.compras_licencia (tipo, correo, monto) VALUES ('renovacion', $1, $2) RETURNING id", [correo, PRECIO_RENOVACION])).rows[0].id;
-            const sesion = await crearSesion(stripe, id, "Nexo POS - Respaldo y actualizaciones por 1 año", PRECIO_RENOVACION, correo, "/site/renovar.html");
+            const sesion = await crearSesion(stripe, id, "Nexo POS - Soporte y respaldo por 1 año", PRECIO_RENOVACION, correo, "/site/renovar.html");
             res.json({ ok: true, url: sesion.url });
         } catch (error) {
             responderError(res, error);
