@@ -21,5 +21,10 @@
       </div>
     </section>
   </main>
+  <script>
+    if (new URLSearchParams(location.search).get("plan") === "renta") {
+      document.querySelector("main p").textContent = "Hoy no se cobró nada. En un momento te llega un correo con tu cuenta lista; el primer cobro sale en 30 días.";
+    }
+  </script>
 </body>
 </html>

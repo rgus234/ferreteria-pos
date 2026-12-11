@@ -7,7 +7,8 @@ const { normalizarSlug, SUBDOMINIOS_RESERVADOS } = require("./tenant");
 const { hashPassword } = require("./password-utils");
 const correos = require("./email");
 const invitaciones = require("./invitaciones-server");
-const { PLANES_UNICOS, PRECIO_RENOVACION, DIAS_AVISO_RENOVACION } = require("./compra-condiciones");
+const { PLANES_UNICOS, PRECIO_RENOVACION, DIAS_AVISO_RENOVACION, DIAS_SIN_COBRO_RENTA } = require("./compra-condiciones");
+const { cuotaDeNegocio } = require("./piloto-condiciones");
 
 const URL_SITIO = (process.env.PUBLIC_SITE_URL || "https://nexoposoficial.com").replace(/\/$/, "");
 const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,7 +23,7 @@ function asegurarTabla(pool) {
         tablaLista = pool.query(`
             CREATE TABLE IF NOT EXISTS public.compras_licencia (
                 id SERIAL PRIMARY KEY,
-                tipo TEXT NOT NULL CHECK (tipo IN ('una', 'varias', 'renovacion')),
+                tipo TEXT NOT NULL,
                 nombre TEXT NOT NULL DEFAULT '',
                 negocio TEXT NOT NULL DEFAULT '',
                 correo TEXT NOT NULL,
@@ -39,6 +40,7 @@ function asegurarTabla(pool) {
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 pagada_at TIMESTAMPTZ
             );
+            ALTER TABLE public.compras_licencia DROP CONSTRAINT IF EXISTS compras_licencia_tipo_check;
             ALTER TABLE public.licencias ADD COLUMN IF NOT EXISTS pago_unico TEXT;
         `).catch(error => { tablaLista = null; throw error; });
     }
@@ -81,7 +83,9 @@ async function crearNegocio(client, compra) {
 
 // Se llama desde el webhook de Stripe. Es seguro llamarlo dos veces: solo la primera activa.
 async function activarDesdeSesion(pool, stripe, sesion) {
-    if (sesion?.metadata?.tipo !== "licencia" || sesion.payment_status !== "paid") return false;
+    // La renta empieza sin cobro: Stripe la manda como "no_payment_required" con la tarjeta ya guardada.
+    const confirmada = sesion?.payment_status === "paid" || (sesion?.mode === "subscription" && sesion.payment_status === "no_payment_required");
+    if (sesion?.metadata?.tipo !== "licencia" || !confirmada) return false;
     await asegurarTabla(pool);
 
     const client = await pool.connect();
@@ -104,13 +108,27 @@ async function activarDesdeSesion(pool, stripe, sesion) {
 
         let negocioId = (await client.query("SELECT id FROM public.negocios WHERE LOWER(correo) = $1 ORDER BY id LIMIT 1", [compra.correo])).rows[0]?.id;
 
-        if (compra.tipo === "renovacion") {
+        if (compra.tipo === "mensual" && negocioId) {
+            // La cuenta apareció mientras pagaba: no se toca y se cancela esa suscripción para no cobrar doble.
+            suscripcionAnterior = typeof sesion.subscription === "string" ? sesion.subscription : null;
+            await correos.enviarCorreoAvisoPiloto({ asunto: `Renta repetida: ${compra.correo}`, titulo: "Contrató la renta alguien que ya tenía cuenta", lineas: [["Correo", compra.correo], ["Qué se hizo", "Se canceló la suscripción nueva; su cuenta no cambió."]] }).catch(() => {});
+        } else if (compra.tipo === "mensual") {
+            negocioId = await crearNegocio(client, compra);
+            cuentaNueva = true;
+            const sub = stripe && typeof sesion.subscription === "string" ? await stripe.subscriptions.retrieve(sesion.subscription).catch(() => null) : null;
+            const fin = sub?.trial_end ? new Date(sub.trial_end * 1000) : new Date(Date.now() + DIAS_SIN_COBRO_RENTA * 24 * 60 * 60 * 1000);
+            await client.query(
+                `UPDATE public.licencias SET plan = 'prueba', piloto = true, fecha_vencimiento = $2, stripe_customer_id = $3, stripe_subscription_id = $4,
+                     notas = 'Renta mensual en linea' WHERE negocio_id = $1`,
+                [negocioId, fin, sesion.customer || null, sesion.subscription || null]
+            );
+        } else if (compra.tipo === "renovacion") {
             // El año se suma a partir de donde terminaba el anterior (o desde hoy si ya había vencido).
             await client.query(
                 `UPDATE public.compras_licencia
                  SET respaldo_hasta = GREATEST(respaldo_hasta, NOW()) + INTERVAL '1 year', aviso_renovacion_at = NULL
                  WHERE id = (SELECT id FROM public.compras_licencia
-                             WHERE correo = $1 AND estado = 'pagada' AND tipo <> 'renovacion' ORDER BY id DESC LIMIT 1)`,
+                             WHERE correo = $1 AND estado = 'pagada' AND tipo IN ('una', 'varias') ORDER BY id DESC LIMIT 1)`,
                 [compra.correo]
             );
         } else if (negocioId) {
@@ -134,7 +152,7 @@ async function activarDesdeSesion(pool, stripe, sesion) {
         await client.query(
             `UPDATE public.compras_licencia
              SET estado = 'pagada', pagada_at = NOW(), password_hash = NULL, negocio_id = $2, stripe_payment_intent = $3,
-                 respaldo_hasta = CASE WHEN tipo = 'renovacion' THEN NULL ELSE NOW() + INTERVAL '1 year' END
+                 respaldo_hasta = CASE WHEN tipo IN ('una', 'varias') THEN NOW() + INTERVAL '1 year' END
              WHERE id = $1`,
             [compra.id, negocioId || null, typeof sesion.payment_intent === "string" ? sesion.payment_intent : null]
         );
@@ -185,7 +203,7 @@ async function revisarRenovaciones(pool) {
     await asegurarTabla(pool);
     const filas = (await pool.query(
         `SELECT id, correo, nombre, respaldo_hasta FROM public.compras_licencia
-         WHERE estado = 'pagada' AND tipo <> 'renovacion' AND aviso_renovacion_at IS NULL
+         WHERE estado = 'pagada' AND tipo IN ('una', 'varias') AND aviso_renovacion_at IS NULL
            AND respaldo_hasta IS NOT NULL AND respaldo_hasta <= NOW() + make_interval(days => $1::int)`,
         [DIAS_AVISO_RENOVACION]
     )).rows;
@@ -196,6 +214,25 @@ async function revisarRenovaciones(pool) {
         }).catch(() => null);
         if (envio?.ok) await pool.query("UPDATE public.compras_licencia SET aviso_renovacion_at = NOW() WHERE id = $1", [fila.id]);
     }
+}
+
+function leerDatos(cuerpo) {
+    return {
+        nombre: limpiar(cuerpo?.nombre, 120),
+        negocio: limpiar(cuerpo?.negocio, 140),
+        correo: limpiar(cuerpo?.correo, 140).toLowerCase(),
+        telefono: limpiar(cuerpo?.telefono, 40),
+        giro: limpiar(cuerpo?.giro, 20)
+    };
+}
+
+function faltante(datos, password, cuerpo) {
+    if (!datos.nombre || !datos.negocio || !datos.telefono) return "Escribe tu nombre, tu negocio y tu teléfono";
+    if (!REGEX_CORREO.test(datos.correo)) return "Escribe un correo válido";
+    if (!GIROS.has(datos.giro)) return "Elige el giro de tu negocio";
+    if (password.length < 8 || password.length > 200) return "La contraseña debe tener al menos 8 caracteres";
+    if (cuerpo?.aceptaTerminos !== true && cuerpo?.aceptaTerminos !== "on") return "Acepta los términos para continuar";
+    return "";
 }
 
 async function crearSesion(stripe, compraId, concepto, monto, correo, regreso) {
@@ -212,6 +249,7 @@ async function crearSesion(stripe, compraId, concepto, monto, correo, regreso) {
 
 module.exports = (app, pool, dependencias = {}) => {
     const obtenerStripe = dependencias.obtenerStripe || (() => require("./stripe-server").obtenerStripe());
+    const asegurarPrecio = dependencias.asegurarPrecio || ((stripe) => require("./prueba-piloto-server").asegurarPrecioPiloto(stripe));
     const intentos = new Map();
     const excedido = (ip) => {
         const recientes = (intentos.get(ip) || []).filter(t => Date.now() - t < 60 * 60 * 1000);
@@ -248,22 +286,9 @@ module.exports = (app, pool, dependencias = {}) => {
 
         const tipo = limpiar(req.body?.tipo, 10);
         const plan = Object.hasOwn(PLANES_UNICOS, tipo) ? PLANES_UNICOS[tipo] : null;
-        const datos = {
-            nombre: limpiar(req.body?.nombre, 120),
-            negocio: limpiar(req.body?.negocio, 140),
-            correo: limpiar(req.body?.correo, 140).toLowerCase(),
-            telefono: limpiar(req.body?.telefono, 40),
-            giro: limpiar(req.body?.giro, 20)
-        };
+        const datos = leerDatos(req.body);
         const password = String(req.body?.password || "");
-
-        const falta = !plan ? "Elige un plan"
-            : !datos.nombre || !datos.negocio || !datos.telefono ? "Escribe tu nombre, tu negocio y tu teléfono"
-                : !REGEX_CORREO.test(datos.correo) ? "Escribe un correo válido"
-                    : !GIROS.has(datos.giro) ? "Elige el giro de tu negocio"
-                        : password.length < 8 || password.length > 200 ? "La contraseña debe tener al menos 8 caracteres"
-                            : req.body?.aceptaTerminos !== true && req.body?.aceptaTerminos !== "on" ? "Acepta los términos para continuar"
-                                : "";
+        const falta = !plan ? "Elige un plan" : faltante(datos, password, req.body);
 
         if (falta) {
             res.status(400).json({ ok: false, error: falta });
@@ -286,6 +311,56 @@ module.exports = (app, pool, dependencias = {}) => {
         }
     });
 
+    app.post("/api/contratar-renta", async (req, res) => {
+        const stripe = preparar(req, res);
+        if (!stripe) return;
+
+        const datos = leerDatos(req.body);
+        const password = String(req.body?.password || "");
+        const falta = faltante(datos, password, req.body);
+        if (falta) {
+            res.status(400).json({ ok: false, error: falta });
+            return;
+        }
+
+        try {
+            await asegurarTabla(pool);
+            const yaExiste = await pool.query("SELECT 1 FROM public.negocios WHERE LOWER(correo) = $1 LIMIT 1", [datos.correo]);
+            if (yaExiste.rows.length) {
+                res.status(409).json({ ok: false, error: "Ese correo ya tiene una cuenta. Entra a Nexo y suscríbete desde Cuenta" });
+                return;
+            }
+
+            const { cuota } = cuotaDeNegocio(null, datos.correo);
+            if (cuota !== cuotaDeNegocio(null).cuota) {
+                res.status(409).json({ ok: false, error: "Tienes un precio acordado: usa el enlace de tu invitación o escríbenos" });
+                return;
+            }
+
+            const precio = await asegurarPrecio(stripe);
+            const id = (await pool.query(
+                `INSERT INTO public.compras_licencia (tipo, nombre, negocio, correo, telefono, giro, password_hash, monto)
+                 VALUES ('mensual', $1, $2, $3, $4, $5, $6, 0) RETURNING id`,
+                [datos.nombre, datos.negocio, datos.correo, datos.telefono, datos.giro, hashPassword(password)]
+            )).rows[0].id;
+
+            const sesion = await stripe.checkout.sessions.create({
+                mode: "subscription",
+                customer_email: datos.correo,
+                payment_method_collection: "always",
+                line_items: [{ price: precio, quantity: 1 }],
+                subscription_data: { trial_period_days: DIAS_SIN_COBRO_RENTA },
+                metadata: { tipo: "licencia", compra_id: String(id) },
+                success_url: `${URL_SITIO}/site/compra-lista.html?plan=renta`,
+                cancel_url: `${URL_SITIO}/site/plan-mensual.html`
+            });
+            await pool.query("UPDATE public.compras_licencia SET stripe_session_id = $2 WHERE id = $1", [id, sesion.id]);
+            res.json({ ok: true, url: sesion.url });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
     app.post("/api/renovar-licencia", async (req, res) => {
         const stripe = preparar(req, res);
         if (!stripe) return;
@@ -298,7 +373,7 @@ module.exports = (app, pool, dependencias = {}) => {
 
         try {
             await asegurarTabla(pool);
-            const compra = await pool.query("SELECT 1 FROM public.compras_licencia WHERE correo = $1 AND estado = 'pagada' AND tipo <> 'renovacion' LIMIT 1", [correo]);
+            const compra = await pool.query("SELECT 1 FROM public.compras_licencia WHERE correo = $1 AND estado = 'pagada' AND tipo IN ('una', 'varias') LIMIT 1", [correo]);
             if (compra.rows.length === 0) {
                 res.status(404).json({ ok: false, error: "No encontramos una compra de pago único con ese correo. Escríbenos por WhatsApp" });
                 return;

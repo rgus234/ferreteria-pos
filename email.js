@@ -1176,7 +1176,9 @@ function enviarCorreoSuscripcionPilotoProgramada({ cuota, correo, nombre, fechaC
 // ----- Compra en línea del pago único -----
 function enviarCorreoCompraLicencia({ correo, nombre, tipo, cuentaNueva, instalador }) {
     const p = "color:#344054;font-size:15px;line-height:1.6;";
-    const texto = tipo === "renovacion"
+    const texto = tipo === "mensual"
+        ? "Tu negocio ya está creado. Hoy no se te cobró nada: el primer cobro sale en 30 días. Instala Nexo e inicia sesión con este correo y la contraseña que elegiste."
+        : tipo === "renovacion"
         ? "Recibimos tu pago. Tu soporte y respaldo quedan renovados por un año más."
         : cuentaNueva
             ? "Recibimos tu pago y tu negocio ya está creado. Instala Nexo e inicia sesión con este correo y la contraseña que elegiste al comprar."
@@ -1184,10 +1186,11 @@ function enviarCorreoCompraLicencia({ correo, nombre, tipo, cuentaNueva, instala
 
     return enviarCorreo({
         correo,
-        asunto: tipo === "renovacion" ? "Renovaste Nexo POS" : "Tu compra de Nexo POS está lista",
+        asunto: tipo === "renovacion" ? "Renovaste Nexo POS" : tipo === "mensual" ? "Tu Nexo POS está listo" : "Tu compra de Nexo POS está lista",
         html: `<p style="${p}">Hola ${escaparHtmlCorreo(nombre || "")}:</p>
             <p style="${p}">${texto}</p>
             ${instalador && tipo !== "renovacion" ? `<p style="${p}"><a href="${escaparHtmlCorreo(instalador)}">Descargar Nexo para Windows</a></p>` : ""}
+            ${tipo === "mensual" ? `<p style="${p}">Puedes cancelar cuando quieras desde Cuenta, dentro de Nexo.</p>` : ""}
             <p style="${p}">Cualquier duda, responde este correo o escríbenos por WhatsApp al 442 495 0495.</p>`
     });
 }

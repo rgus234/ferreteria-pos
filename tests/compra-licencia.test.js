@@ -18,10 +18,10 @@ test("compra de pago único: se activa solo con el pago confirmado, una sola vez
     const pool = new Pool({ connectionString: url });
     const correo = `compra-${Date.now()}@prueba.test`;
     const sesiones = [];
-    const stripe = { checkout: { sessions: { create: async (d) => { sesiones.push(d); return { id: "cs_prueba_" + sesiones.length, url: "https://pago.test/" + sesiones.length }; } } }, subscriptions: { update: async () => ({}) } };
+    const stripe = { checkout: { sessions: { create: async (d) => { sesiones.push(d); return { id: "cs_prueba_" + sesiones.length, url: "https://pago.test/" + sesiones.length }; } } }, subscriptions: { update: async () => ({}), retrieve: async () => ({}) } };
     const app = express();
     app.use(express.json());
-    registrar(app, pool, { obtenerStripe: () => stripe, sinReloj: true });
+    registrar(app, pool, { obtenerStripe: () => stripe, asegurarPrecio: async () => "price_prueba", sinReloj: true });
     await registrar.asegurarTabla(pool);
     const server = app.listen(0);
     const enviar = (ruta, cuerpo) => fetch(`http://127.0.0.1:${server.address().port}${ruta}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
@@ -65,5 +65,19 @@ test("compra de pago único: se activa solo con el pago confirmado, una sola vez
     await pool.query("UPDATE public.compras_licencia SET respaldo_hasta = NOW() + INTERVAL '10 days' WHERE correo = $1 AND tipo = 'varias'", [correo]);
     await registrar.revisarRenovaciones(pool);
     await registrar.revisarRenovaciones(pool);
+    // Renta mensual: la cuenta se crea con la tarjeta guardada y sin cobro.
+    const otro = "renta-" + correo;
+    t.after(async () => {});
+    assert.equal((await enviar("/api/contratar-renta", { ...datos, correo })).status, 409, "un correo con cuenta no se cobra dos veces");
+    assert.equal((await enviar("/api/contratar-renta", { ...datos, correo: otro, negocio: "Renta " + Date.now() })).status, 200);
+    assert.equal(sesiones.at(-1).subscription_data.trial_period_days, 30);
+    await registrar.activarDesdeSesion(pool, stripe, { mode: "subscription", metadata: sesiones.at(-1).metadata, payment_status: "no_payment_required", customer: "cus_" + Date.now(), subscription: "sub_" + Date.now() });
+    const renta = (await pool.query("SELECT l.*, n.id AS nid FROM public.licencias l JOIN public.negocios n ON n.id = l.negocio_id WHERE n.correo = $1", [otro])).rows[0];
+    assert.ok(renta.stripe_subscription_id && renta.piloto && !renta.pago_unico);
+    assert.ok(renta.fecha_vencimiento - Date.now() > 28 * 24 * 3600 * 1000);
+    await pool.query("DELETE FROM public.compras_licencia WHERE correo = $1", [otro]);
+    for (const tabla of ["negocio_giros", "licencias"]) await pool.query(`DELETE FROM public.${tabla} WHERE negocio_id = $1`, [renta.nid]);
+    await pool.query("DELETE FROM public.negocios WHERE id = $1", [renta.nid]);
+
     assert.equal(enviados.filter(e => e.nombre === "enviarCorreoRenovacion" && e.datos.correo === correo).length, 1, "un solo aviso");
 });

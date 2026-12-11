@@ -18,7 +18,8 @@
       <p>Empiezas con 30 días sin costo y sin tarjeta.</p>
       <p class="nv-cifra">$249</p>
       <p class="nv-sub">MXN al mes, por negocio</p>
-      <a class="nv-btn" href="/site/index.html#probar">Pruébalo gratis</a>
+      <a class="nv-btn" href="#comprar">Contratar en línea</a>
+      <a class="nv-mas" href="/site/index.html#probar">o pruébalo sin tarjeta</a>
       <img src="/site/img/ferr-pc-inicio.webp?v=20261211" width="1500" height="938" alt="Nexo funcionando en la computadora de una ferretería, con datos de ejemplo">
       <p class="nv-sub">Para quien quiere empezar sin invertir mucho y probar primero.</p>
     </section>
@@ -44,21 +45,31 @@
     <section class="nv-seccion nv-blanco">
       <div class="nv-ancho nv-plan-final">
         <details><summary>¿Qué pasa al terminar los 30 días?</summary><p>Te avisamos antes. Si no sigues, no pagas nada; tienes 15 días para decidir y después puedes consultar tu información, pero no vender.</p></details>
-        <h2 id="contacto">¿Te contactamos?</h2>
-        <form class="nv-contacto" data-plan="Renta mensual ($249)">
+        <h2 id="comprar">Contrátalo en línea</h2>
+        <form class="nv-contacto nv-compra" data-ruta="/api/contratar-renta">
           <input name="nombre" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="name" required>
-          <input name="negocio" placeholder="Tu negocio" aria-label="Tu negocio" autocomplete="organization">
+          <input name="negocio" placeholder="Nombre de tu negocio" aria-label="Nombre de tu negocio" autocomplete="organization" required>
+          <select name="giro" aria-label="Giro de tu negocio" required>
+            <option value="">¿Qué negocio tienes?</option>
+            <option value="ferreteria">Ferretería</option>
+            <option value="abarrotes">Abarrotes</option>
+            <option value="ambos">Ferretería y abarrotes</option>
+            <option value="papeleria">Papelería</option>
+            <option value="general">Otro</option>
+          </select>
           <input name="telefono" type="tel" placeholder="Teléfono o WhatsApp" aria-label="Teléfono o WhatsApp" autocomplete="tel" required>
-          <input name="correo" type="email" placeholder="Correo (opcional)" aria-label="Correo" autocomplete="email">
-          <textarea name="mensaje" rows="2" placeholder="¿Algo que quieras preguntar?" aria-label="Mensaje"></textarea>
+          <input name="correo" type="email" placeholder="Tu correo" aria-label="Tu correo" autocomplete="email" required>
+          <input name="password" type="password" placeholder="Crea una contraseña (8 o más)" aria-label="Contraseña" autocomplete="new-password" minlength="8" required>
+          <label class="nv-acepto"><input type="checkbox" name="aceptaTerminos" required> Acepto los <a href="/terminos" target="_blank" rel="noopener">términos</a> y el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a></label>
           <input name="empresaWeb" class="nv-trampa" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button class="nv-btn" type="submit">Enviar mis datos</button>
+          <button class="nv-btn" type="submit">Continuar al pago</button>
           <p class="nv-aviso" role="status"></p>
         </form>
-        <p class="nv-sub">O escríbenos por <a href="https://wa.me/524424950495?text=Hola%2C%20me%20interesa%20Nexo%3A%20Renta%20mensual." target="_blank" rel="noopener">WhatsApp</a>. Usamos tus datos solo para contactarte (<a href="/privacidad">privacidad</a>).</p>
+        <p class="nv-sub">Pones tu tarjeta en la página segura de Stripe. Hoy no se cobra nada; el primer cobro de $249 sale a los 30 días y puedes cancelar antes.</p>
+        <p class="nv-sub">¿Dudas? <a href="https://wa.me/524424950495?text=Hola%2C%20tengo%20una%20duda%20sobre%20la%20renta%20de%20Nexo." target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.</p>
       </div>
     </section>
   </main>
-  <script src="/site/plan-contacto.js?v=giro-2" defer></script>
+  <script src="/site/plan-contacto.js?v=renta-1" defer></script>
 </body>
 </html>

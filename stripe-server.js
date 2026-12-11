@@ -505,7 +505,7 @@ async function procesarEventoStripe(pool, stripe, evento) {
             }
 
             // Pago único: con tarjeta llega pagada; con OXXO o transferencia, en el evento de arriba.
-            if (sesion.mode === "payment" && sesion.metadata?.tipo === "licencia") {
+            if (sesion.metadata?.tipo === "licencia") {
                 await require("./compra-licencia-server").activarDesdeSesion(pool, stripe, sesion);
                 break;
             }
