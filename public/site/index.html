@@ -16,9 +16,9 @@
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="/nexo-pos-icon.jpg">
   <link rel="stylesheet" href="/site/styles.css">
-  <link rel="stylesheet" href="/site/nueva.css?v=pagina-20261211-factura">
+  <link rel="stylesheet" href="/site/nueva.css?v=pagina-20261211-nuevo">
   <script src="/site/site-nav.js" defer></script>
-  <script src="/site/interactivo.js?v=interactivo-20261030-01" defer></script>
+  <script src="/site/interactivo.js?v=interactivo-20261211-01" defer></script>
   <script src="/site/giro-contenido.js?v=giro-20261030-01" defer></script>
   <script src="/site/equipamiento.js?v=equipamiento-20261030-01" defer></script>
   <script src="/site/site-giro.js?v=giro-20261209-01" defer></script>
@@ -64,7 +64,7 @@
           <p class="nv-nota">Sin tarjeta. Empiezas hoy mismo.</p>
         </div>
         <figure class="nv-captura">
-          <img src="/site/img/pc-venta.webp" width="1500" height="938" alt="Punto de venta de Nexo en la computadora con favoritos, carrito y cobro">
+          <img src="/site/img/pc-venta.webp?v=20261211" width="1500" height="938" alt="Punto de venta de Nexo en la computadora con favoritos, carrito y cobro">
           <figcaption>Captura real, con datos de ejemplo.</figcaption>
         </figure>
       </div>
@@ -115,8 +115,8 @@
             <p class="nv-mp-chico">El cobro con terminal todavía no está disponible. Mercado Pago te cobra aparte por cada pago con tarjeta. La pantalla de la terminal es ilustrativa.</p>
           </div>
           <div class="nv-mp-escena">
-            <div class="nv-compu"><div><img src="/site/img/pc-venta.webp" alt="Pantalla real de Nexo: una venta de $89.00 lista para cobrar" loading="lazy" width="1500" height="938"></div><span></span></div>
-            <div class="nv-point" role="img" aria-label="Terminal Point Smart de Mercado Pago mostrando el total de $89.00"><img src="/site/img/point-smart.webp" alt="" loading="lazy" width="320" height="690"><div><img src="/site/img/logos/mercado-pago.svg" alt="" width="116" height="56"><i>Total a pagar</i><b>$89.00</b><em>)))</em><i>Acerca o inserta tu tarjeta</i></div></div>
+            <div class="nv-compu"><div><img src="/site/img/pc-venta.webp?v=20261211" alt="Pantalla real de Nexo: una venta de $86.00 lista para cobrar" loading="lazy" width="1500" height="938"></div><span></span></div>
+            <div class="nv-point" role="img" aria-label="Terminal Point Smart de Mercado Pago mostrando el total de $86.00"><img src="/site/img/point-smart.webp" alt="" loading="lazy" width="320" height="690"><div><img src="/site/img/logos/mercado-pago.svg" alt="" width="116" height="56"><i>Total a pagar</i><b>$86.00</b><em>)))</em><i>Acerca o inserta tu tarjeta</i></div></div>
           </div>
         </div>
         <div class="nv-rej nv-mp-pasos">
@@ -149,7 +149,7 @@
             <p class="nv-mp-chico">La venta de recargas todavía no está disponible; tampoco el pago de servicios ni las tarjetas. Las marcas son de sus dueños.</p>
           </div>
           <div class="nv-mp-escena">
-            <div class="nv-compu"><div><img src="/site/img/pc-recargas.webp" alt="Pantalla real de Recargas en Nexo, para escoger la compañía del chip" loading="lazy" width="1920" height="1203"></div><span></span></div>
+            <div class="nv-compu"><div><img src="/site/img/pc-recargas.webp?v=20261211" alt="Pantalla real de Recargas en Nexo, para escoger la compañía del chip" loading="lazy" width="1920" height="1203"></div><span></span></div>
           </div>
         </div>
         <div class="nv-rej nv-mp-pasos">
@@ -210,21 +210,25 @@
       <div class="section-title">
         <p class="eyebrow">En la computadora</p>
         <h2 id="computadoraTitulo">Así se ve Nexo en tu mostrador.</h2>
-        <p class="seccion-nota">Capturas reales del sistema, con datos de ejemplo de una tienda de abarrotes. Toca una pantalla para verla.</p>
+        <p class="seccion-nota">Capturas reales del sistema, con datos de ejemplo. Toca una pantalla para verla.</p>
+        <div class="nv-pc-giro" role="group" aria-label="Ver las capturas de">
+          <button type="button" data-pc-giro="ferreteria" aria-pressed="true">Ferretería</button>
+          <button type="button" data-pc-giro="abarrotes" aria-pressed="false">Abarrotes</button>
+        </div>
       </div>
       <div class="pantallas-caja" data-pantallas>
         <div class="pantallas-tabs" role="tablist" aria-label="Pantallas de Nexo en la computadora">
-          <button type="button" role="tab" id="pc-tab-inicio" aria-controls="pc-panel" aria-selected="true" tabindex="0" data-pantalla="inicio" data-src="/site/img/pc-inicio.webp" data-titulo="Tu día, de un vistazo." data-texto="Lo que vendiste, lo que ganaste y el fiado por cobrar, con los últimos 7 días y lo que toca revisar y pedir." data-alt="Inicio de Nexo en la computadora: vendiste hoy, ganaste hoy, fiado por cobrar y la gráfica de los últimos 7 días"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-grafica"/></svg><span>Tu día</span></button>
-          <button type="button" role="tab" id="pc-tab-venta" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="venta" data-src="/site/img/pc-venta.webp" data-titulo="Punto de venta rápido." data-texto="Busca, escanea o toca los favoritos. Cobra en efectivo, tarjeta, transferencia o fiado, con varias ventas abiertas a la vez." data-alt="Punto de venta en la computadora con favoritos, carrito y cobro"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-carrito"/></svg><span>Venta</span></button>
-          <button type="button" role="tab" id="pc-tab-inventario" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="inventario" data-src="/site/img/pc-inventario.webp" data-titulo="Inventario con foto." data-texto="Productos, existencias, precios y alertas de stock bajo, con foto para encontrar todo rápido." data-alt="Inventario en la computadora con fotos de producto, precio, stock y estado"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-caja"/></svg><span>Inventario</span></button>
-          <button type="button" role="tab" id="pc-tab-creditos" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="creditos" data-src="/site/img/pc-creditos.webp" data-titulo="Fiado y créditos bajo control." data-texto="El saldo de cada cliente, sus abonos y quién está al día, para cobrar a tiempo." data-alt="Pantalla de créditos con el saldo pendiente y la lista de clientes"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-cartera"/></svg><span>Fiado</span></button>
-          <button type="button" role="tab" id="pc-tab-reportes" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="reportes" data-src="/site/img/pc-reportes.webp" data-titulo="Reportes claros." data-texto="Ventas del mes, ticket promedio, productos vendidos y las últimas ventas, listos para exportar." data-alt="Reportes de ventas con la gráfica del mes y las últimas ventas"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-grafica"/></svg><span>Reportes</span></button>
-          <button type="button" role="tab" id="pc-tab-recepcion" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="recepcion" data-src="/site/img/pc-recepcion.webp" data-titulo="Recepción inteligente." data-texto="Llega la factura de tu proveedor y Nexo arma la recepción: tú revisas, escaneas lo que llegó y confirmas. Factura de ejemplo." data-alt="Recepción inteligente con una factura de proveedor, los productos y los pasos para confirmar"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-camion"/></svg><span>Recepción</span></button>
-          <button type="button" role="tab" id="pc-tab-pedido" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="pedido" data-src="/site/img/pc-pedido.webp" data-titulo="Qué pedir a cada proveedor." data-texto="Según lo que vendes, Nexo te dice qué pedir y cuánto dinero apartar antes de que llegue el proveedor." data-alt="Pedido sugerido para un proveedor con lo que tienes, cuánto te dura y qué pedir"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-lista"/></svg><span>Pedido</span></button>
+          <button type="button" role="tab" id="pc-tab-inicio" aria-controls="pc-panel" aria-selected="true" tabindex="0" data-pantalla="inicio" data-src="/site/img/ferr-pc-inicio.webp?v=20261211" data-titulo="Tu día, de un vistazo." data-texto="Lo que vendiste, lo que ganaste y el fiado por cobrar, con los últimos 7 días y lo que toca revisar y pedir." data-alt="Inicio de Nexo en la computadora: vendiste hoy, ganaste hoy, fiado por cobrar y la gráfica de los últimos 7 días"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-grafica"/></svg><span>Tu día</span></button>
+          <button type="button" role="tab" id="pc-tab-venta" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="venta" data-src="/site/img/ferr-pc-venta.webp?v=20261211" data-titulo="Punto de venta rápido." data-texto="Busca, escanea o toca los favoritos. Cobra en efectivo, tarjeta, transferencia o fiado, con varias ventas abiertas a la vez." data-alt="Punto de venta en la computadora con favoritos, carrito y cobro"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-carrito"/></svg><span>Venta</span></button>
+          <button type="button" role="tab" id="pc-tab-inventario" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="inventario" data-src="/site/img/ferr-pc-inventario.webp?v=20261211" data-titulo="Inventario con foto." data-texto="Productos, existencias, precios y alertas de stock bajo, con foto para encontrar todo rápido." data-alt="Inventario en la computadora con fotos de producto, precio, stock y estado"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-caja"/></svg><span>Inventario</span></button>
+          <button type="button" role="tab" id="pc-tab-creditos" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="creditos" data-src="/site/img/ferr-pc-creditos.webp?v=20261211" data-titulo="Fiado y créditos bajo control." data-texto="El saldo de cada cliente, sus abonos y quién está al día, para cobrar a tiempo." data-alt="Pantalla de créditos con el saldo pendiente y la lista de clientes"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-cartera"/></svg><span>Fiado</span></button>
+          <button type="button" role="tab" id="pc-tab-reportes" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="reportes" data-src="/site/img/ferr-pc-reportes.webp?v=20261211" data-titulo="Reportes claros." data-texto="Ventas del mes, ticket promedio, productos vendidos y las últimas ventas, listos para exportar." data-alt="Reportes de ventas con la gráfica del mes y las últimas ventas"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-grafica"/></svg><span>Reportes</span></button>
+          <button type="button" role="tab" id="pc-tab-recepcion" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="recepcion" data-src="/site/img/ferr-pc-recepcion.webp?v=20261211" data-titulo="Recepción inteligente." data-texto="Llega la factura de tu proveedor y Nexo arma la recepción: tú revisas, escaneas lo que llegó y confirmas. Factura de ejemplo." data-alt="Recepción inteligente con una factura de proveedor, los productos y los pasos para confirmar"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-camion"/></svg><span>Recepción</span></button>
+          <button type="button" role="tab" id="pc-tab-pedido" aria-controls="pc-panel" aria-selected="false" tabindex="-1" data-pantalla="pedido" hidden data-src="/site/img/pc-pedido.webp?v=20261211" data-titulo="Qué pedir a cada proveedor." data-texto="Según lo que vendes, Nexo te dice qué pedir y cuánto dinero apartar antes de que llegue el proveedor." data-alt="Pedido sugerido para un proveedor con lo que tienes, cuánto te dura y qué pedir"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-lista"/></svg><span>Pedido</span></button>
         </div>
         <div class="pantallas-ventana" id="pc-panel" role="tabpanel" aria-live="polite">
           <div class="pantallas-barra" aria-hidden="true"><i></i><i></i><i></i><span>nexoposoficial.com</span></div>
-          <img id="pcImagen" src="/site/img/pc-inicio.webp" width="1500" height="938" alt="Inicio de Nexo en la computadora: vendiste hoy, ganaste hoy, fiado por cobrar y la gráfica de los últimos 7 días">
+          <img id="pcImagen" src="/site/img/ferr-pc-inicio.webp?v=20261211" width="1500" height="938" alt="Inicio de Nexo en la computadora: vendiste hoy, ganaste hoy, fiado por cobrar y la gráfica de los últimos 7 días">
         </div>
         <div class="pantallas-pie">
           <h3 id="pcTitulo">Tu día, de un vistazo.</h3>
@@ -249,49 +253,49 @@
 
       <div class="dispositivos-galeria" data-solo="general ferreteria ambos" role="list" aria-label="Capturas de Nexo en el celular para una ferretería, con datos de ejemplo">
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/ferr-movil-vender.webp" width="600" height="1298" loading="lazy" alt="Pantalla Vender en el celular de una ferretería: buscador, botones para escanear, foto y artículo rápido, y los productos que más vendes, como martillos, cinta y candados">
+          <img src="/site/img/ferr-movil-vender.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Pantalla Vender en el celular de una ferretería: buscador, botones para escanear, foto y artículo rápido, y los productos que más vendes, como martillos, cinta y candados">
           <figcaption><strong>Vender</strong><span>Busca, escanea o toca lo que más vendes.</span></figcaption>
         </figure>
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/ferr-movil-cobro.webp" width="600" height="1298" loading="lazy" alt="Cobro en efectivo en el celular de una ferretería con el total, lo que paga el cliente y el cambio en grande">
+          <img src="/site/img/ferr-movil-cobro.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Cobro en efectivo en el celular de una ferretería con el total, lo que paga el cliente y el cambio en grande">
           <figcaption><strong>Cobra</strong><span>Efectivo con el cambio a la vista, tarjeta, transferencia, mixto o crédito.</span></figcaption>
         </figure>
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/ferr-movil-escaneo.webp" width="600" height="1298" loading="lazy" alt="Recibir mercancía por marca en el celular de una ferretería: marcas como Truper, Pretul y Foset, y al escanear un código aparece la tarjeta del producto">
+          <img src="/site/img/ferr-movil-escaneo.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Recibir mercancía por marca en el celular de una ferretería: marcas como Truper, Pretul y Foset, y al escanear un código aparece la tarjeta del producto">
           <figcaption><strong>Recibe mercancía</strong><span>Por marca (Truper, Pretul, Foset…) escaneando lo que llega, o con la factura del proveedor.</span></figcaption>
         </figure>
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/ferr-movil-inventario.webp" width="600" height="1298" loading="lazy" alt="Inventario en el celular de una ferretería: buscar, producto nuevo, recibir mercancía y control de pasillos, estantes y bodega">
+          <img src="/site/img/ferr-movil-inventario.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Inventario en el celular de una ferretería: buscar, producto nuevo, recibir mercancía y control de pasillos, estantes y bodega">
           <figcaption><strong>Controla tu inventario</strong><span>Pasillos, estantes, bodega, conteos y resurtido.</span></figcaption>
         </figure>
       </div>
 
       <div class="dispositivos-galeria" data-solo="abarrotes" hidden role="list" aria-label="Capturas de Nexo en el celular, con datos de ejemplo">
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/movil-vender.webp" width="600" height="1298" loading="lazy" alt="Pantalla Vender en el celular: buscador, botones para escanear, foto y artículo rápido, y los productos que más vendes">
+          <img src="/site/img/movil-vender.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Pantalla Vender en el celular: buscador, botones para escanear, foto y artículo rápido, y los productos que más vendes">
           <figcaption><strong>Vender</strong><span>Busca, escanea o toca lo que más vendes.</span></figcaption>
         </figure>
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/movil-cobro.webp" width="600" height="1298" loading="lazy" alt="Cobro en efectivo en el celular con el total, lo que paga el cliente y el cambio en grande">
+          <img src="/site/img/movil-cobro.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Cobro en efectivo en el celular con el total, lo que paga el cliente y el cambio en grande">
           <figcaption><strong>Cobra</strong><span>Efectivo con el cambio a la vista, tarjeta, transferencia, mixto o crédito.</span></figcaption>
         </figure>
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/movil-escaneo.webp" width="600" height="1298" loading="lazy" alt="Recibir mercancía por marca en el celular: al escanear un código aparece la tarjeta del producto">
+          <img src="/site/img/movil-escaneo.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Recibir mercancía por marca en el celular: al escanear un código aparece la tarjeta del producto">
           <figcaption><strong>Recibe mercancía</strong><span>Escanea y aparece la tarjeta del producto. Sin leer tickets abreviados.</span></figcaption>
         </figure>
         <figure class="movil-foto" role="listitem">
-          <img src="/site/img/movil-inventario.webp" width="600" height="1298" loading="lazy" alt="Inventario en el celular: buscar, producto nuevo, recibir mercancía y control de estantes y bodega">
+          <img src="/site/img/movil-inventario.webp?v=20261211" width="600" height="1298" loading="lazy" alt="Inventario en el celular: buscar, producto nuevo, recibir mercancía y control de estantes y bodega">
           <figcaption><strong>Controla tu inventario</strong><span>Estantes, bodega, conteos y resurtido.</span></figcaption>
         </figure>
       </div>
 
       <div class="dispositivos-tablet">
         <figure class="tablet-foto" data-solo="general ferreteria ambos">
-          <img src="/site/img/ferr-tablet-vender.webp" width="1100" height="765" loading="lazy" alt="Nexo en una tablet en una ferretería: los productos a la izquierda y la venta actual siempre visible a la derecha">
+          <img src="/site/img/ferr-tablet-vender.webp?v=20261211" width="1100" height="765" loading="lazy" alt="Nexo en una tablet en una ferretería: los productos a la izquierda y la venta actual siempre visible a la derecha">
           <figcaption>En tablet, los productos y la venta actual conviven en la misma pantalla.</figcaption>
         </figure>
         <figure class="tablet-foto" data-solo="abarrotes" hidden>
-          <img src="/site/img/tablet-vender.webp" width="1100" height="765" loading="lazy" alt="Nexo en una tablet: los productos a la izquierda y la venta actual siempre visible a la derecha">
+          <img src="/site/img/tablet-vender.webp?v=20261211" width="1100" height="765" loading="lazy" alt="Nexo en una tablet: los productos a la izquierda y la venta actual siempre visible a la derecha">
           <figcaption>En tablet, los productos y la venta actual conviven en la misma pantalla.</figcaption>
         </figure>
         <div class="dispositivos-tablet-texto">
@@ -342,7 +346,7 @@
 
     <section id="nexo-ia" class="nexo-showcase">
       <div class="nexo-showcase-mascota">
-        <img class="nexo-showcase-img" src="/img/nexo-ia/feliz.jpg" alt="Nexo, el asistente de inteligencia artificial de Nexo">
+        <img class="nexo-showcase-img" src="/img/nexo-ia/celebrando-transparente.png" alt="Nexo, el asistente de inteligencia artificial de Nexo">
         <span class="nexo-showcase-spark" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="/site/iconos.svg#i-destellos"/></svg></span>
       </div>
       <div class="nexo-showcase-content">

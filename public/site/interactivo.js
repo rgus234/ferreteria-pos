@@ -142,3 +142,34 @@
         pantallas.addEventListener("pointerdown", function () { tocadoPc = true; pararPc(); });
     }
 })();
+
+// "Así se ve Nexo en tu mostrador": capturas de ferretería o de abarrotes según lo que elija el visitante.
+(function () {
+    var caja = document.querySelector("[data-pantallas]");
+    var interruptor = document.querySelectorAll("[data-pc-giro]");
+    if (!caja || !interruptor.length) return;
+
+    function poner(giro) {
+        var ferreteria = giro !== "abarrotes";
+        caja.querySelectorAll("[data-pantalla]").forEach(function (boton) {
+            var nombre = boton.getAttribute("data-pantalla");
+            // El pedido sugerido solo tiene ejemplo en abarrotes.
+            if (nombre === "pedido") { boton.hidden = ferreteria; return; }
+            boton.setAttribute("data-src", "/site/img/" + (ferreteria ? "ferr-" : "") + "pc-" + nombre + ".webp?v=20261211");
+        });
+        interruptor.forEach(function (b) { b.setAttribute("aria-pressed", String((b.getAttribute("data-pc-giro") === "abarrotes") !== ferreteria)); });
+
+        var activo = caja.querySelector('[data-pantalla][aria-selected="true"]');
+        if (activo && activo.hidden) { caja.querySelector('[data-pantalla="inicio"]').click(); activo = caja.querySelector('[data-pantalla="inicio"]'); }
+        var imagen = document.getElementById("pcImagen");
+        if (activo && imagen) imagen.src = activo.getAttribute("data-src");
+    }
+
+    interruptor.forEach(function (b) {
+        b.addEventListener("click", function () { poner(b.getAttribute("data-pc-giro")); });
+    });
+    // Sigue la elección del encabezado ("¿Qué negocio tienes?").
+    new MutationObserver(function () { poner(document.documentElement.getAttribute("data-giro")); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ["data-giro"] });
+    poner(document.documentElement.getAttribute("data-giro"));
+})();

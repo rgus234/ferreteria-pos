@@ -215,3 +215,77 @@
   .nv-fac li { margin: 5px 0; }
   .nv-fac-cel { height: 262px; overflow: hidden; box-sizing: border-box; }
 }
+
+/* ---------- Secciones que faltaban del diseño nuevo ---------- */
+.giro-seccion, .computadora, .dispositivos, .nexo-showcase { background: none; }
+.giro-seccion { padding: 44px 20px; background: #fff; }
+.giro-seccion h2, .computadora h2, .dispositivos h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.15; letter-spacing: -.01em; }
+.giro-seccion .eyebrow, .computadora .eyebrow, .dispositivos .eyebrow { color: #1f62c4; font-size: 13px; letter-spacing: .06em; }
+.giro-funciones { gap: 12px; margin: 20px 0 16px; }
+.giro-funcion { padding: 18px; border-radius: 16px; border: 1px solid #e3e8f0; border-top: 3px solid #1f62c4; box-shadow: none; background: linear-gradient(180deg, #f6f9ff, #fff 60%); }
+.giro-funcion h3 { font-size: 17px; }
+.giro-seccion .btn.primary, .computadora .btn.primary, .nexo-showcase .btn.primary { background: #1f62c4; border-radius: 12px; box-shadow: none; }
+
+.computadora { padding: 40px 16px; }
+.computadora .section-title { margin-bottom: 12px; text-align: center; }
+.nv-pc-giro { display: inline-flex; gap: 4px; margin-top: 8px; padding: 4px; border-radius: 12px; background: #e9eef6; }
+.nv-pc-giro button { padding: 8px 18px; border: 0; border-radius: 9px; background: none; color: #4b5768; font: inherit; font-weight: 700; cursor: pointer; }
+.nv-pc-giro button[aria-pressed="true"] { background: #1f62c4; color: #fff; }
+.computadora .pantallas-caja { max-width: 760px; margin: 0 auto; }
+.computadora .pantallas-tabs { justify-content: center; flex-wrap: wrap; gap: 6px; }
+.computadora .pantallas-tabs button { padding: 7px 12px; border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; box-shadow: none; font-size: 13.5px; }
+.computadora .pantallas-tabs button[hidden] { display: none; }
+.computadora .pantallas-tabs button[aria-selected="true"] { background: #0f141d; border-color: #0f141d; color: #fff; }
+.computadora .pantallas-ventana { border-radius: 14px; border: 6px solid #0f141d; box-shadow: 0 14px 34px rgba(15, 20, 29, .18); overflow: hidden; }
+.computadora .pantallas-barra { display: none; }
+.computadora .pantallas-ventana img { display: block; width: 100%; height: auto; }
+.computadora .pantallas-pie { text-align: center; }
+.computadora .pantallas-pie h3 { margin: 12px 0 2px; font-size: 19px; }
+.computadora .pantallas-pie p { margin: 0 auto 10px; max-width: 560px; font-size: 14.5px; }
+
+.dispositivos { padding: 40px clamp(16px, 5vw, 56px); background: #fff; }
+.dispositivos-cabeza { margin: 0 auto; text-align: center; }
+.dispositivos-cabeza h2 { margin-left: auto; margin-right: auto; }
+.dispositivos-cabeza > p:not(.eyebrow) { font-weight: 400; font-size: 15px; }
+.dispositivos-chips { justify-content: center; margin-top: 12px; }
+.dispositivos-chips li { padding: 7px 14px; box-shadow: none; font-size: 13.5px; }
+.dispositivos-galeria { max-width: 900px; margin: 22px auto 0; gap: 14px; }
+.dispositivos-galeria figure { margin: 0; padding: 10px 10px 12px; border: 1px solid #e3e8f0; border-radius: 18px; background: #f6f9ff; text-align: center; }
+.dispositivos-galeria img { display: block; width: 100%; max-width: 180px; height: auto; margin: 0 auto; border: 5px solid #0f141d; border-radius: 22px; box-shadow: none; box-sizing: border-box; }
+.dispositivos-galeria figcaption { margin-top: 8px; font-size: 13px; }
+.dispositivos-tablet { max-width: 900px; margin: 28px auto 0; gap: 28px; }
+.dispositivos-tablet img { display: block; width: 100%; height: auto; border: 6px solid #0f141d; border-radius: 18px; box-shadow: none; box-sizing: border-box; }
+.dispositivos-tablet-texto h3 { font-size: 21px; }
+.dispositivos-tablet-texto p { font-weight: 400; font-size: 15px; }
+.dispositivos-puntos article { border-radius: 16px; box-shadow: none; }
+.dispositivos-puntos p { font-weight: 400; }
+.dispositivos .ver-mas { max-width: 900px; margin-left: auto; margin-right: auto; border-radius: 14px; background: #fff; }
+.dispositivos .dispositivos-nota { max-width: 900px; margin: 14px auto 0; font-size: 13px; text-align: center; }
+@media (max-width: 760px) {
+  .dispositivos-galeria figure { flex: 0 0 190px; scroll-snap-align: start; }
+}
+
+.nexo-showcase { max-width: 1100px; margin: 24px auto; padding: 28px 32px; gap: 28px; border: 0; border-radius: 24px; background: linear-gradient(135deg, #0c0f14, #132a4f 45%, #1f62c4); color: #fff; box-shadow: none; }
+.nexo-showcase-mascota { background: none; box-shadow: none; border: 0; }
+.nexo-showcase-img { max-width: 250px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.nexo-showcase-spark { display: none; }
+.nexo-showcase .eyebrow { color: #9cc2ff; }
+.nexo-showcase-content h2 { color: #fff; font-size: clamp(24px, 3vw, 32px); }
+.nexo-showcase-content > p { color: #dbe7fb; font-weight: 400; font-size: 15.5px; }
+.nexo-showcase-tags span { border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; box-shadow: none; }
+.nexo-showcase .btn.primary { background: #fff; color: #131a26; }
+@media (max-width: 760px) {
+  .nexo-showcase { margin: 16px; padding: 22px 18px; }
+  .nexo-showcase-img { max-width: 160px; }
+}
+.computadora { padding-top: 24px; padding-bottom: 24px; }
+.computadora .section-title h2 { margin: 4px 0; }
+.computadora .seccion-nota { margin: 0; }
+.computadora .pantallas-caja { max-width: 640px; }
+.computadora .pantallas-tabs { margin-bottom: 8px; }
+.nexo-showcase-content .estado { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); color: #fff; }
+.computadora .pantallas-tabs { max-width: 800px; margin-left: auto; margin-right: auto; }
+.computadora .pantallas-tabs button { padding: 6px 10px; font-size: 13px; }
+.computadora .pantallas-pie { display: block; }
+.nexo-showcase-mascota { display: flex; justify-content: center; align-items: center; position: static; height: auto; min-height: 0; margin: 0; overflow: visible; }
+.nexo-showcase-img { position: static; width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; transform: none; }
