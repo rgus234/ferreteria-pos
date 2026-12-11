@@ -196,3 +196,22 @@
   .nv-rec li { font-size: 14px; }
   .nv-rec .nv-mp-escena { display: none; }
 }
+/* Factura electronica */
+#factura { padding-top: 0; }
+.nv-mp.nv-fac { grid-template-columns: 1.2fr .8fr; padding: 28px 32px; background: linear-gradient(135deg, #0c0f14, #2c2050 45%, #5b3fb0); }
+.nv-fac h3 { margin: 14px 0 0; color: #dbe7fb; font-size: 15px; }
+.nv-seccion .nv-fac h2 { margin: 6px 0 8px; font-size: clamp(25px, 3vw, 34px); }
+.nv-fac-cel { justify-self: center; width: 250px; padding: 9px; border-radius: 34px; background: #0c0f14; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.nv-fac-cel img { display: block; width: 100%; height: auto; border-radius: 26px; }
+@media (max-width: 760px) {
+  .nv-mp.nv-fac { grid-template-columns: 1fr; padding: 20px 16px; gap: 14px; }
+  .nv-seccion .nv-fac h2 { font-size: 23px; }
+  .nv-fac li { font-size: 14px; }
+  .nv-fac-cel { width: 200px; }
+}
+@media (max-width: 760px) {
+  .nv-fac h3 { margin-top: 8px; }
+  .nv-fac ul { margin: 12px 0; }
+  .nv-fac li { margin: 5px 0; }
+  .nv-fac-cel { height: 262px; overflow: hidden; box-sizing: border-box; }
+}
