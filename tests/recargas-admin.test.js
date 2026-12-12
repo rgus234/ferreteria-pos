@@ -88,3 +88,26 @@ test("datos invalidos no mandan nada a Taecel", async () => {
     assert.equal((await mandar({ token: `${marca}-bad003`, operadora: "nadie", numero: "5512345678", monto: 50 })).status, 400);
     assert.equal((await mandar({ token: "x", operadora: "telcel", numero: "5512345678", monto: 50 })).status, 400);
 });
+
+test("una recarga que Taecel tardo en confirmar se vuelve a consultar sola y entonces cuenta en la ganancia", async () => {
+    const llamar = cuerpo => api("/admin/api/mis-recargas/recargar", { metodo: "POST", cuerpo }).then(r => r.json());
+
+    // Taecel sigue "en proceso": queda pendiente y NO cuenta
+    const dudosa = await llamar({ token: `${marca}-pen001`, operadora: "telcel", numero: "5555555999", monto: 20 });
+    assert.equal(dudosa.pendiente, true, JSON.stringify(dudosa));
+    const antes = (await (await api("/admin/api/mis-recargas/resumen")).json()).ganancia.total;
+    await api("/admin/api/mis-recargas/historial");
+    assert.equal((await pool.query(`SELECT estado FROM public.recargas_admin WHERE token = $1`, [`${marca}-pen001`])).rows[0].estado, "pendiente");
+
+    // Una recarga buena que quedo pendiente (se perdio la confirmacion) se resuelve al abrir el historial
+    const buena = await llamar({ token: `${marca}-pen002`, operadora: "telcel", numero: "5512345679", monto: 50 });
+    assert.equal(buena.ok, true);
+    await pool.query(`UPDATE public.recargas_admin SET estado = 'pendiente', comision = NULL, folio = NULL WHERE token = $1`, [`${marca}-pen002`]);
+    const h = await (await api("/admin/api/mis-recargas/historial")).json();
+    const fila = h.recargas.find(x => x.numero === "5512345679");
+    assert.equal(fila.estado, "exitosa");
+    assert.equal(fila.comision, 2);
+
+    const despues = (await (await api("/admin/api/mis-recargas/resumen")).json()).ganancia.total;
+    assert.equal(Math.round((despues - antes) * 100) / 100, 2);
+});

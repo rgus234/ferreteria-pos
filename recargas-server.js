@@ -772,6 +772,24 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
         try {
             if (!(await adminOk(req, res))) return;
             await asegurarTablaAdmin(pool);
+
+            // Una recarga que Taecel tardo en confirmar se vuelve a consultar aqui (como en los negocios): asi pasa a exitosa/fallida y cuenta en Mi dinero.
+            const dudosas = (await pool.query(`SELECT * FROM public.recargas_admin WHERE estado IN ('pendiente', 'enviada') AND trans_id IS NOT NULL AND created_at > NOW() - INTERVAL '3 days' ORDER BY created_at DESC LIMIT 10`)).rows;
+
+            if (dudosas.length && hayCredenciales) {
+                const cli = obtenerCliente();
+
+                for (const f of dudosas) {
+                    const r = await consultarVenta(cli, f.trans_id, fechaMexico(f.created_at)).catch(() => ({ estado: "desconocido", datos: null }));
+                    if (r.estado !== "exitosa" && r.estado !== "fallida") continue;
+                    const d = r.datos || {};
+                    await pool.query(
+                        `UPDATE public.recargas_admin SET estado = $2, folio = $3, comision = $4, saldo_final = $5, codigo_error = $6, mensaje = $7, updated_at = NOW() WHERE id = $1`,
+                        [f.id, r.estado, d.Folio || null, montoDeTexto(d.Comision ?? d["Comisión"]), montoDeTexto(d["Saldo Final"]), r.error || null, r.estado === "fallida" ? r.mensaje || null : null]
+                    );
+                }
+            }
+
             res.json({ ok: true, recargas: (await pool.query(`SELECT * FROM public.recargas_admin ORDER BY created_at DESC LIMIT 40`)).rows.map(filaAdmin) });
         } catch (error) { responderError(res, error); }
     });
