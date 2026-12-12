@@ -6,9 +6,12 @@
   <title>Nexo Admin</title>
   <meta name="description" content="Panel interno de clientes, licencias, ingresos, soporte y versiones de Nexo.">
   <link rel="icon" href="../nexo-pos-icon.jpg">
+  <link rel="manifest" href="/admin/manifest.json">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="apple-touch-icon" href="/icons/nexo-pos-icon-192.png">
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211b">
+  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211c">
 </head>
 <body>
   <aside class="admin-sidebar">
@@ -43,7 +46,7 @@
     </nav>
     <div class="admin-sidebar-footer">
       <span id="adminSesionEstado">Sin sesion</span>
-      <button type="button" class="ghost" onclick="cerrarSesionAdmin()">Cambiar clave</button>
+      <button type="button" class="ghost" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
     </div>
   </aside>
 
@@ -568,15 +571,49 @@
   </main>
 
   <section id="adminLogin" class="admin-login">
-    <form class="login-card" id="adminLoginForm">
+    <form class="login-card" id="adminLoginForm" autocomplete="on">
       <img src="../nexo-pos-icon.jpg" alt="Nexo">
       <p class="eyebrow">Acceso interno</p>
       <h2>Entrar a Nexo Admin</h2>
-      <span>Usa la clave configurada en Render como <b>ADMIN_KEY</b>.</span>
-      <label>Clave de administrador
-        <input id="adminKeyInput" type="password" autocomplete="current-password" placeholder="Clave interna">
-      </label>
-      <button type="submit">Entrar al panel</button>
+
+      <div id="loginCuenta" class="login-modo">
+        <label>Correo
+          <input id="adminCorreoInput" type="email" autocomplete="username" inputmode="email" autocapitalize="off" placeholder="tu correo">
+        </label>
+        <label>Contraseña
+          <input id="adminClaveCuentaInput" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+        </label>
+        <button type="submit">Entrar</button>
+        <button type="button" class="login-enlace" data-login-modo="codigo">Es mi primera vez u olvidé mi contraseña</button>
+        <button type="button" class="login-enlace" data-login-modo="clave">Entrar con la clave de administrador</button>
+      </div>
+
+      <div id="loginCodigo" class="login-modo" hidden>
+        <span>Te mando un código de 6 números al correo del administrador. Con él creas tu contraseña.</span>
+        <button type="button" id="adminEnviarCodigo">Enviarme el código</button>
+        <div id="loginCodigoPaso" hidden class="login-modo">
+          <label>Código que te llegó
+            <input id="adminCodigoInput" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+          </label>
+          <label>Nueva contraseña (mínimo 10 caracteres)
+            <input id="adminNuevaClaveInput" type="password" autocomplete="new-password" placeholder="Elige una contraseña larga">
+          </label>
+          <label>Repite la contraseña
+            <input id="adminNuevaClave2Input" type="password" autocomplete="new-password" placeholder="Otra vez">
+          </label>
+          <button type="button" id="adminGuardarClave">Guardar y entrar</button>
+        </div>
+        <button type="button" class="login-enlace" data-login-modo="cuenta">Volver</button>
+      </div>
+
+      <div id="loginClave" class="login-modo" hidden>
+        <span>Usa la clave configurada en Render como <b>ADMIN_KEY</b>.</span>
+        <label>Clave de administrador
+          <input id="adminKeyInput" type="password" autocomplete="off" placeholder="Clave interna">
+        </label>
+        <button type="button" id="adminEntrarClave">Entrar con la clave</button>
+        <button type="button" class="login-enlace" data-login-modo="cuenta">Volver</button>
+      </div>
       <small id="adminLoginError"></small>
     </form>
   </section>

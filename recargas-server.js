@@ -23,11 +23,9 @@ const cuentas = require("./recargas-cuentas");
 const crypto = require("crypto");
 const { config } = require("./config");
 
-function claveAdminValida(req) {
-    const esperada = String(config.adminKey || "");
-    const recibida = String(req.get("x-admin-key") || "");
-    if (!esperada || recibida.length !== esperada.length) return false;
-    return crypto.timingSafeEqual(Buffer.from(recibida), Buffer.from(esperada));
+// Clave de administrador de siempre o sesion del administrador (correo + contrasena).
+function claveAdminValida(req, pool) {
+    return require("./admin-cuenta").adminAutorizado(pool, req, config.adminKey);
 }
 
 const MONTO_MINIMO = 10;
@@ -248,7 +246,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
     app.get("/admin/api/recargas-cuentas", async (req, res) => {
         try {
-            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            if (!(await claveAdminValida(req, pool))) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
             res.json({ ok: true, cuentas: await cuentas.listar(pool) });
         } catch (error) { responderError(res, error); }
     });
@@ -301,7 +299,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
     app.post("/admin/api/recargas-cuentas/activar", async (req, res) => {
         try {
-            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            if (!(await claveAdminValida(req, pool))) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
             const r = await crearCuenta(Number(req.body?.negocioId), req.body || {});
             res.status(r.estado).json(r.cuerpo);
         } catch (error) { responderError(res, error); }
@@ -352,7 +350,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
     // Saldo prepagado por negocio (clave de administrador): el dueño de Nexo abona lo que el negocio le pago. Ver recargas-cupo.js.
     app.get("/admin/api/recargas-cupo", async (req, res) => {
         try {
-            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            if (!(await claveAdminValida(req, pool))) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
             const id = Number(req.query.negocioId);
             res.json({ ok: true, negocios: await cupo.listar(pool), ...(Number.isInteger(id) && id > 0 ? { movimientos: await cupo.movimientos(pool, id) } : {}) });
         } catch (error) { responderError(res, error); }
@@ -360,7 +358,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
     app.post("/admin/api/recargas-cupo/abonar", async (req, res) => {
         try {
-            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            if (!(await claveAdminValida(req, pool))) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
             const idNegocio = Number(req.body?.negocioId);
             if (!Number.isInteger(idNegocio) || idNegocio < 1) { res.status(400).json({ ok: false, error: "Falta el número del negocio." }); return; }
             const existe = (await pool.query(`SELECT nombre FROM public.negocios WHERE id = $1`, [idNegocio])).rows[0];

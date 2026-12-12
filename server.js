@@ -3082,7 +3082,12 @@ app.post("/caja/autorizar-vieja", requerirAccesoNegocio, async (req, res) => {
     }
 });
 
-function validarAdminKey(req, res, next) {
+async function validarAdminKey(req, res, next) {
+    // Sesion del administrador (correo + contrasena): llega en el mismo encabezado x-admin-key.
+    try {
+        if (await require("./admin-cuenta").sesionValida(pool, req.get("x-admin-key"))) { next(); return; }
+    } catch (error) { console.error(error); }
+
     if (!config.adminKey) {
         return res.status(503).json({
             ok: false,

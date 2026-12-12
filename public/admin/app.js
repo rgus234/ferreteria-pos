@@ -3,6 +3,7 @@ let negocioEditandoAdmin = null;
 let versionesAdmin = [];
 let resumenAdmin = null;
 const ADMIN_KEY_STORAGE = "nexoAdminKey";
+const ADMIN_SESION_STORAGE = "nexoAdminSesion"; // sesion del administrador (correo + contraseña): se queda en este equipo
 
 const formatoDineroAdmin = new Intl.NumberFormat("es-MX", {
   style: "currency",
@@ -60,7 +61,7 @@ function slugAdmin(valor) {
 }
 
 function adminKeyActual() {
-  return sessionStorage.getItem(ADMIN_KEY_STORAGE) || "";
+  return localStorage.getItem(ADMIN_SESION_STORAGE) || sessionStorage.getItem(ADMIN_KEY_STORAGE) || "";
 }
 
 function setAdminSesion(activa) {
@@ -92,6 +93,7 @@ async function apiAdmin(endpoint, options = {}) {
   // sesion por eso pedia la clave de nuevo a medio uso sin motivo real.
   if (respuesta.status === 401) {
     sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+    localStorage.removeItem(ADMIN_SESION_STORAGE);
     setAdminSesion(false);
   }
   if (!respuesta.ok || data.ok === false) {
@@ -2322,9 +2324,37 @@ function exportarClientesAdmin() {
 }
 
 function cerrarSesionAdmin() {
+  const sesion = localStorage.getItem(ADMIN_SESION_STORAGE);
+  if (sesion) fetch("/admin/auth/salir", { method: "POST", headers: { "x-admin-key": sesion } }).catch(() => {});
   sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+  localStorage.removeItem(ADMIN_SESION_STORAGE);
   setAdminSesion(false);
-  document.getElementById("adminKeyInput")?.focus();
+  mostrarModoLoginAdmin("cuenta");
+}
+
+// ---- Entrada del administrador: correo + contraseña (o la clave de siempre como respaldo) ----
+function mostrarModoLoginAdmin(modo) {
+  ["cuenta", "codigo", "clave"].forEach(nombre => {
+    const caja = document.getElementById({ cuenta: "loginCuenta", codigo: "loginCodigo", clave: "loginClave" }[nombre]);
+    if (caja) caja.hidden = nombre !== modo;
+  });
+  const error = document.getElementById("adminLoginError");
+  if (error) error.textContent = "";
+  document.getElementById({ cuenta: "adminCorreoInput", codigo: "adminEnviarCodigo", clave: "adminKeyInput" }[modo])?.focus();
+}
+
+async function pedirAuthAdmin(ruta, cuerpo) {
+  const respuesta = await fetch(ruta, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+  const datos = await respuesta.json().catch(() => ({}));
+  if (!respuesta.ok || datos.ok === false) throw new Error(datos.error || "No se pudo completar.");
+  return datos;
+}
+
+async function terminarLoginConSesion(sesion) {
+  localStorage.setItem(ADMIN_SESION_STORAGE, sesion);
+  sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+  await cargarAdminNexo();
+  setAdminSesion(true);
 }
 
 // Ofertas destacadas de Nexo Market (Fase "Ofertas destacadas", ver
@@ -2490,13 +2520,62 @@ document.querySelectorAll(".admin-sidebar nav button").forEach(button => {
 });
 document.getElementById("adminLoginForm")?.addEventListener("submit", async event => {
   event.preventDefault();
+  const error = document.getElementById("adminLoginError");
+  const correo = document.getElementById("adminCorreoInput")?.value.trim() || "";
+  const clave = document.getElementById("adminClaveCuentaInput")?.value || "";
+  if (!correo || !clave) { error.textContent = "Escribe tu correo y tu contraseña."; return; }
+  error.textContent = "Entrando...";
+  try {
+    const datos = await pedirAuthAdmin("/admin/auth/entrar", { correo, clave });
+    await terminarLoginConSesion(datos.sesion);
+    error.textContent = "";
+    document.getElementById("adminClaveCuentaInput").value = "";
+  } catch (err) {
+    localStorage.removeItem(ADMIN_SESION_STORAGE);
+    setAdminSesion(false);
+    error.textContent = err.message || "No se pudo entrar.";
+  }
+});
+
+document.querySelectorAll("[data-login-modo]").forEach(boton => boton.addEventListener("click", () => mostrarModoLoginAdmin(boton.dataset.loginModo)));
+
+document.getElementById("adminEnviarCodigo")?.addEventListener("click", async () => {
+  const error = document.getElementById("adminLoginError");
+  const correo = document.getElementById("adminCorreoInput")?.value.trim() || "";
+  if (!correo) { mostrarModoLoginAdmin("cuenta"); error.textContent = "Primero escribe tu correo."; return; }
+  error.textContent = "Enviando...";
+  try {
+    const datos = await pedirAuthAdmin("/admin/auth/codigo", { correo });
+    document.getElementById("loginCodigoPaso").hidden = false;
+    error.textContent = datos.mensaje || "Revisa tu correo.";
+    document.getElementById("adminCodigoInput")?.focus();
+  } catch (err) { error.textContent = err.message; }
+});
+
+document.getElementById("adminGuardarClave")?.addEventListener("click", async () => {
+  const error = document.getElementById("adminLoginError");
+  const correo = document.getElementById("adminCorreoInput")?.value.trim() || "";
+  const codigo = document.getElementById("adminCodigoInput")?.value.trim() || "";
+  const clave = document.getElementById("adminNuevaClaveInput")?.value || "";
+  const repetida = document.getElementById("adminNuevaClave2Input")?.value || "";
+  if (!codigo) { error.textContent = "Escribe el código que te llegó."; return; }
+  if (clave.length < 10) { error.textContent = "La contraseña debe tener al menos 10 caracteres."; return; }
+  if (clave !== repetida) { error.textContent = "Las dos contraseñas no son iguales."; return; }
+  error.textContent = "Guardando...";
+  try {
+    const datos = await pedirAuthAdmin("/admin/auth/crear", { correo, codigo, clave });
+    await terminarLoginConSesion(datos.sesion);
+    error.textContent = "";
+    ["adminCodigoInput", "adminNuevaClaveInput", "adminNuevaClave2Input"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  } catch (err) { error.textContent = err.message; }
+});
+
+document.getElementById("adminEntrarClave")?.addEventListener("click", async () => {
   const input = document.getElementById("adminKeyInput");
   const error = document.getElementById("adminLoginError");
   const key = input?.value.trim() || "";
-  if (!key) {
-    error.textContent = "Escribe la clave de administrador.";
-    return;
-  }
+  if (!key) { error.textContent = "Escribe la clave de administrador."; return; }
+  localStorage.removeItem(ADMIN_SESION_STORAGE);
   sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
   error.textContent = "";
   try {

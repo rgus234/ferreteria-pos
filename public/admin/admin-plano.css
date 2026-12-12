@@ -185,3 +185,10 @@ small { font-weight: 500; }
 .panel-tools input, .panel-tools select { width: auto; flex: 1 1 170px; min-width: 0; }
 .admin-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 .admin-main { min-width: 0; overflow-x: clip; }
+
+/* Entrada del administrador */
+.login-modo { display: grid; gap: 14px; }
+.login-modo[hidden] { display: none; }
+.login-card button.login-enlace { min-height: 34px; padding: 0; background: none; border: 0; color: var(--plano-azul); font-weight: 600; font-size: 13.5px; text-decoration: underline; }
+.login-card button.login-enlace:hover { background: none; color: var(--plano-azul-fuerte); }
+.login-card #adminLoginError { color: #b42318; font-weight: 600; min-height: 1.2em; }

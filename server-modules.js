@@ -107,6 +107,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./recargas-server")(app, pool, requerirAccesoNegocio);
     });
 
+    cargarModuloPOS("cuenta del administrador de Nexo (correo y contrasena)", () => {
+        require("./admin-cuenta").instalar(app, pool);
+    });
+
     cargarModuloPOS("venta rapida con favoritos (abarrotes)", () => {
         require("./favoritos-server")(app, pool, requerirAccesoNegocio);
     });

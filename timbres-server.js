@@ -11,11 +11,8 @@ const { negocioIdDeRequest } = require("./plan-enforcement");
 const timbres = require("./timbres");
 const { obtenerStripe } = require("./stripe-server");
 
-function claveAdminValida(req) {
-    const esperada = String(config.adminKey || "");
-    const recibida = String(req.get("x-admin-key") || "");
-    if (!esperada || recibida.length !== esperada.length) return false;
-    return crypto.timingSafeEqual(Buffer.from(recibida), Buffer.from(esperada));
+function claveAdminValida(req, pool) {
+    return require("./admin-cuenta").adminAutorizado(pool, req, config.adminKey);
 }
 
 module.exports = (app, pool, requerirAccesoNegocio) => {
@@ -82,7 +79,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
 
     app.get("/admin/api/timbres", async (req, res) => {
         try {
-            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            if (!(await claveAdminValida(req, pool))) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
             await timbres.asegurarTablas(pool);
             const filas = (await pool.query(
                 `SELECT s.negocio_id, n.nombre, s.saldo, s.comprados_total, s.consumidos_total, s.updated_at
@@ -94,7 +91,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
 
     app.post("/admin/api/timbres/regalar", async (req, res) => {
         try {
-            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            if (!(await claveAdminValida(req, pool))) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
             const negocioId = Number(req.body?.negocioId);
             const cantidad = Number(req.body?.cantidad);
             if (!Number.isInteger(negocioId) || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 5000) { res.status(400).json({ ok: false, error: "negocioId y cantidad (1 a 5000) deben ser enteros." }); return; }
