@@ -8,6 +8,7 @@
   <link rel="icon" href="../nexo-pos-icon.jpg">
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211b">
 </head>
 <body>
   <aside class="admin-sidebar">
@@ -19,6 +20,7 @@
       <button type="button" class="active" data-view="resumen">Resumen</button>
       <button type="button" data-view="clientes">Clientes y licencias</button>
       <button type="button" data-view="ingresos">Ingresos y planes</button>
+      <button type="button" data-view="recargas">Recargas</button>
       <button type="button" data-view="soporte">Soporte</button>
       <button type="button" data-view="versiones">Versiones</button>
       <button type="button" data-view="fotos" style="position:relative;">
@@ -194,42 +196,78 @@
             <p class="hint">Cargando...</p>
           </div>
         </article>
-        <article class="panel wide">
+      </div>
+    </section>
+
+    <section class="admin-view" id="view-recargas">
+      <div class="rc-adm-stats" id="recargasStatsAdmin"></div>
+
+      <div class="rc-adm-columnas">
+        <article class="panel">
           <div class="panel-head">
             <div>
-              <p class="eyebrow">Recargas</p>
-              <h2>Saldo de recargas por negocio</h2>
+              <p class="eyebrow">Repartir saldo</p>
+              <h2>Pasar saldo a un negocio</h2>
             </div>
           </div>
-          <p class="hint">Un negocio con saldo aquí solo puede vender recargas mientras le alcance. Cuando te pague, abónaselo. Los negocios que no aparecen en la lista venden sin límite (son de tu cuenta).</p>
-          <div class="admin-form-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0">
-            <label>Negocio (número)<input type="number" id="cupoNegocioAdmin" min="1" step="1" placeholder="1"></label>
-            <label>Abono $<input type="number" id="cupoMontoAdmin" step="1" placeholder="1000"></label>
-            <label>Descuento % (opcional)<input type="number" id="cupoDescuentoAdmin" min="0" max="20" step="0.5" placeholder="0"></label>
-            <label>Nota<input type="text" id="cupoNotaAdmin" maxlength="120" placeholder="Transferencia del 11 dic"></label>
-            <button type="button" onclick="abonarCupoRecargasAdmin()">Abonar</button>
+          <p class="hint">Cuando un negocio te pague, elige su nombre y escribe cuánto. Su saldo sube al instante y cada recarga lo va descontando. Tu dinero sigue en tu cuenta de Taecel.</p>
+          <div class="rc-adm-form">
+            <label>Negocio
+              <select id="cupoNegocioAdmin"><option value="">Cargando negocios...</option></select>
+            </label>
+            <label>Cuánto te pagó
+              <input type="number" id="cupoMontoAdmin" step="1" inputmode="decimal" placeholder="Ej. 1000">
+            </label>
+            <div class="rc-adm-chips" aria-label="Montos rápidos">
+              <button type="button" class="secondary" data-monto="200">$200</button>
+              <button type="button" class="secondary" data-monto="500">$500</button>
+              <button type="button" class="secondary" data-monto="1000">$1,000</button>
+              <button type="button" class="secondary" data-monto="2000">$2,000</button>
+              <button type="button" class="secondary" data-monto="5000">$5,000</button>
+            </div>
+            <label>Descuento que le das (%)
+              <input type="number" id="cupoDescuentoAdmin" min="0" max="20" step="0.5" inputmode="decimal" placeholder="Déjalo vacío para no cambiarlo">
+            </label>
+            <label>Nota (opcional)
+              <input type="text" id="cupoNotaAdmin" maxlength="120" placeholder="Ej. Transferencia del 11 dic">
+            </label>
+            <button type="button" class="rc-adm-principal" onclick="abonarCupoRecargasAdmin()">Pasar saldo</button>
+            <small>Para quitarle saldo, escribe el monto con signo menos (ejemplo: -200). Con monto vacío y un descuento solo cambia el descuento.</small>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Saldos</p>
+              <h2>Negocios con saldo</h2>
+            </div>
           </div>
           <div id="cupoRecargasAdmin"><p class="hint">Cargando...</p></div>
-        </article>
-        <article class="panel wide">
-          <div class="panel-head">
-            <div>
-              <p class="eyebrow">Recargas</p>
-              <h2>Cuenta de Taecel de un negocio</h2>
-            </div>
-          </div>
-          <p class="hint">Crea la cuenta de Taecel del negocio dentro de tu red. Las claves quedan guardadas cifradas en el servidor: el dueño no copia ni pega nada. Al correo que escribas le llegan sus accesos de Taecel. Después le pasas saldo con un Traspaso en Taecel (Administración → Mi Red) o él deposita con su referencia.</p>
-          <div class="admin-form-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0">
-            <label>Negocio (número)<input type="number" id="cuentaNegocioAdmin" min="1" step="1" placeholder="1"></label>
-            <label>Nombre del titular<input type="text" id="cuentaNombreAdmin" maxlength="100" placeholder="Maria"></label>
-            <label>Apellidos<input type="text" id="cuentaApellidosAdmin" maxlength="100" placeholder="Lopez Garcia"></label>
-            <label>Correo<input type="email" id="cuentaCorreoAdmin" maxlength="120" placeholder="correo@ejemplo.com"></label>
-            <label>Teléfono (10 dígitos)<input type="tel" id="cuentaTelefonoAdmin" maxlength="14" placeholder="5512345678"></label>
-            <button type="button" onclick="activarCuentaTaecelAdmin()">Crear cuenta de Taecel</button>
-          </div>
-          <div id="cuentasTaecelAdmin"><p class="hint">Cargando...</p></div>
+          <p class="hint">Un negocio con saldo aquí vende recargas solo mientras le alcance. Un negocio que no aparece en esta lista vende sin límite con tu saldo de Taecel.</p>
         </article>
       </div>
+
+      <article class="panel wide">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Cuenta propia</p>
+            <h2>Cuenta de Taecel de un negocio</h2>
+          </div>
+        </div>
+        <p class="hint">Crea la cuenta de Taecel de un negocio dentro de tu red. Sus claves quedan guardadas cifradas en el servidor y el dueño no copia nada. Normalmente el dueño la crea solo desde su punto de venta; esto es por si quieres hacerlo tú.</p>
+        <div class="rc-adm-form rc-adm-form-ancho">
+          <label>Negocio
+            <select id="cuentaNegocioAdmin"><option value="">Cargando negocios...</option></select>
+          </label>
+          <label>Nombre del titular<input type="text" id="cuentaNombreAdmin" maxlength="100" placeholder="Maria"></label>
+          <label>Apellidos<input type="text" id="cuentaApellidosAdmin" maxlength="100" placeholder="Lopez Garcia"></label>
+          <label>Correo<input type="email" id="cuentaCorreoAdmin" maxlength="120" placeholder="correo@ejemplo.com"></label>
+          <label>Teléfono (10 dígitos)<input type="tel" id="cuentaTelefonoAdmin" maxlength="14" placeholder="5512345678"></label>
+          <button type="button" class="rc-adm-principal" onclick="activarCuentaTaecelAdmin()">Crear cuenta de Taecel</button>
+        </div>
+        <div id="cuentasTaecelAdmin"><p class="hint">Cargando...</p></div>
+      </article>
     </section>
 
     <section class="admin-view" id="view-soporte">

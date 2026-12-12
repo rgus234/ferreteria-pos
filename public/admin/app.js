@@ -109,7 +109,10 @@ function mostrarVistaAdmin(vista) {
   document.querySelectorAll(".admin-sidebar nav button").forEach(button => {
     button.classList.toggle("active", button.dataset.view === target);
   });
-  if (target === "ingresos") { cargarDescuentoFundadoresAdmin(); cargarCupoRecargasAdmin(); cargarCuentasTaecelAdmin(); }
+  const metricas = document.querySelector(".metrics-grid");
+  if (metricas) metricas.hidden = target !== "resumen";
+  if (target === "ingresos") cargarDescuentoFundadoresAdmin();
+  if (target === "recargas") cargarRecargasAdmin();
   if (target === "fotos") abrirVistaBancoImagenesAdmin();
   if (target === "ofertas-market") cargarBannersMarketAdmin();
   if (target === "catalogos") cargarCatalogosFabricante();
@@ -431,41 +434,107 @@ async function crearDescuentoFundadoresAdmin() {
   }
 }
 
-// Saldo de recargas por negocio (recargas-cupo.js): el dueño abona lo que cada negocio le pago.
+// ---- Recargas: repartir saldo a los negocios y cuentas propias de Taecel ----
+const dineroAdmin = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let cupoRecargasAdmin = [];
+let cuentasTaecelAdmin = [];
+
+function nombreNegocioAdmin(id) {
+  const n = negociosAdmin.find(item => Number(item.id) === Number(id));
+  return n?.nombre || `Negocio ${id}`;
+}
+
+function llenarSelectsNegociosAdmin() {
+  const ordenados = [...negociosAdmin].sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es"));
+
+  ["cupoNegocioAdmin", "cuentaNegocioAdmin"].forEach(id => {
+    const select = document.getElementById(id);
+    if (!select) return;
+    const previo = select.value;
+    select.innerHTML = `<option value="">Elige un negocio...</option>` + ordenados.map(n => `<option value="${Number(n.id)}">${escaparHTMLAdmin(n.nombre || "Sin nombre")} (#${Number(n.id)})</option>`).join("");
+    if (previo) select.value = previo;
+  });
+}
+
+function pintarResumenRecargasAdmin() {
+  const contenedor = document.getElementById("recargasStatsAdmin");
+  if (!contenedor) return;
+  const repartido = cupoRecargasAdmin.reduce((suma, n) => suma + Number(n.saldo || 0), 0);
+  const cobrado = cupoRecargasAdmin.reduce((suma, n) => suma + Number(n.abonadoTotal || 0), 0);
+  contenedor.innerHTML = `
+    <div class="rc-adm-stat"><span>Saldo repartido hoy</span><strong>${dineroAdmin(repartido)}</strong><small>Lo que los negocios aún pueden gastar</small></div>
+    <div class="rc-adm-stat"><span>Total que te han pagado</span><strong>${dineroAdmin(cobrado)}</strong><small>Suma de todos los abonos</small></div>
+    <div class="rc-adm-stat"><span>Negocios con saldo</span><strong>${cupoRecargasAdmin.length}</strong><small>Venden mientras les alcance</small></div>
+    <div class="rc-adm-stat"><span>Cuentas propias de Taecel</span><strong>${cuentasTaecelAdmin.length}</strong><small>Venden con su propio saldo</small></div>`;
+}
+
+async function cargarRecargasAdmin() {
+  llenarSelectsNegociosAdmin();
+  await Promise.all([cargarCupoRecargasAdmin(), cargarCuentasTaecelAdmin()]);
+  pintarResumenRecargasAdmin();
+}
+
 async function cargarCupoRecargasAdmin() {
   const contenedor = document.getElementById("cupoRecargasAdmin");
   if (!contenedor) return;
 
   try {
     const data = await apiAdmin("/admin/api/recargas-cupo");
-    const dinero = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    contenedor.innerHTML = data.negocios.length
-      ? `<div class="money-list">${data.negocios.map(n => `<div><span>#${n.negocioId} ${escaparHTMLAdmin(n.nombre || "")} · descuento ${n.descuentoPct}% · abonado ${dinero(n.abonadoTotal)}</span><strong>${dinero(n.saldo)}</strong></div>`).join("")}</div>`
-      : `<p class="hint">Todavía no hay negocios con saldo. Abona al primero con el formulario de arriba.</p>`;
+    cupoRecargasAdmin = data.negocios || [];
+    contenedor.innerHTML = cupoRecargasAdmin.length
+      ? `<div class="rc-adm-lista">${cupoRecargasAdmin.map(n => `
+          <div class="rc-adm-fila">
+            <span class="rc-adm-inicial">${escaparHTMLAdmin(String(n.nombre || "?").trim().charAt(0).toUpperCase())}</span>
+            <div class="rc-adm-fila-info"><strong>${escaparHTMLAdmin(n.nombre || "Negocio " + n.negocioId)}</strong><small>Descuento ${n.descuentoPct}% · ha pagado ${dineroAdmin(n.abonadoTotal)}</small></div>
+            <div class="rc-adm-fila-saldo ${Number(n.saldo) <= 0 ? "rc-adm-cero" : ""}"><strong>${dineroAdmin(n.saldo)}</strong><button type="button" class="secondary" onclick="elegirNegocioCupoAdmin(${Number(n.negocioId)})">Abonar</button></div>
+          </div>`).join("")}</div>`
+      : `<p class="hint">Todavía no hay negocios con saldo. Pasa saldo al primero con el formulario.</p>`;
   } catch (error) {
     contenedor.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudo cargar.")}</p>`;
   }
 }
 
+function elegirNegocioCupoAdmin(id) {
+  const select = document.getElementById("cupoNegocioAdmin");
+  if (select) select.value = String(id);
+  document.getElementById("cupoMontoAdmin")?.focus();
+  select?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+document.addEventListener("click", evento => {
+  const chip = evento.target.closest?.(".rc-adm-chips [data-monto]");
+  if (!chip) return;
+  const campo = document.getElementById("cupoMontoAdmin");
+  if (campo) campo.value = chip.dataset.monto;
+});
+
 async function abonarCupoRecargasAdmin() {
   const negocioId = Number(document.getElementById("cupoNegocioAdmin")?.value || 0);
-  const monto = Number(document.getElementById("cupoMontoAdmin")?.value || 0);
-  const descuento = document.getElementById("cupoDescuentoAdmin")?.value;
+  const montoTexto = document.getElementById("cupoMontoAdmin")?.value ?? "";
+  const monto = Number(montoTexto || 0);
+  const descuento = document.getElementById("cupoDescuentoAdmin")?.value ?? "";
   const nota = document.getElementById("cupoNotaAdmin")?.value || "";
 
-  if (!Number.isInteger(negocioId) || negocioId < 1) { await alertaAdmin("Escribe el número del negocio.", "Falta el negocio", "alerta"); return; }
-  if (!monto && descuento === "") { await alertaAdmin("Pon un abono o un descuento.", "Falta el monto", "alerta"); return; }
+  if (!Number.isInteger(negocioId) || negocioId < 1) { await alertaAdmin("Elige a qué negocio le vas a pasar saldo.", "Falta el negocio", "alerta"); return; }
+  if (!monto && descuento === "") { await alertaAdmin("Escribe cuánto te pagó, o un descuento si solo quieres cambiarlo.", "Falta el monto", "alerta"); return; }
+
+  const nombre = nombreNegocioAdmin(negocioId);
+  const partes = [];
+  if (monto > 0) partes.push(`pasarle ${dineroAdmin(monto)} de saldo`);
+  if (monto < 0) partes.push(`quitarle ${dineroAdmin(Math.abs(monto))} de saldo`);
+  if (descuento !== "") partes.push(`dejar su descuento en ${Number(descuento)}%`);
+  if (!await confirmarAdmin(`Vas a ${partes.join(" y ")} a ${nombre}. ¿Está bien?`, "Confirmar", "alerta")) return;
 
   try {
     const data = await apiAdmin("/admin/api/recargas-cupo/abonar", {
       method: "POST",
       body: JSON.stringify({ negocioId, monto, descuentoPct: descuento === "" ? null : Number(descuento), nota })
     });
-    await alertaAdmin(`${data.nombre}: saldo de recargas $${data.saldo.toFixed(2)} (descuento ${data.descuentoPct}%).`, "Saldo abonado", "exito");
-    ["cupoMontoAdmin", "cupoNotaAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-    cargarCupoRecargasAdmin();
+    await alertaAdmin(`${data.nombre || nombre} ahora tiene ${dineroAdmin(data.saldo)} de saldo (descuento ${data.descuentoPct}%).`, "Listo", "exito");
+    ["cupoMontoAdmin", "cupoNotaAdmin", "cupoDescuentoAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    cargarRecargasAdmin();
   } catch (error) {
-    await alertaAdmin(error.message || "No se pudo abonar.", "Error", "peligro");
+    await alertaAdmin(error.message || "No se pudo pasar el saldo.", "Error", "peligro");
   }
 }
 
@@ -476,8 +545,14 @@ async function cargarCuentasTaecelAdmin() {
 
   try {
     const data = await apiAdmin("/admin/api/recargas-cuentas");
-    contenedor.innerHTML = data.cuentas.length
-      ? `<div class="money-list">${data.cuentas.map(c => `<div><span>#${c.negocioId} ${escaparHTMLAdmin(c.nombre || "")} · titular ${escaparHTMLAdmin(c.titular)} · ${escaparHTMLAdmin(c.correo)}</span><strong>Cuenta ${escaparHTMLAdmin(c.cuentaId)} · ref. ${escaparHTMLAdmin(c.referenciaPagos)}</strong></div>`).join("")}</div>`
+    cuentasTaecelAdmin = data.cuentas || [];
+    contenedor.innerHTML = cuentasTaecelAdmin.length
+      ? `<div class="rc-adm-lista">${cuentasTaecelAdmin.map(c => `
+          <div class="rc-adm-fila">
+            <span class="rc-adm-inicial">${escaparHTMLAdmin(String(c.nombre || "?").trim().charAt(0).toUpperCase())}</span>
+            <div class="rc-adm-fila-info"><strong>${escaparHTMLAdmin(c.nombre || "Negocio " + c.negocioId)}</strong><small>Titular ${escaparHTMLAdmin(c.titular)} · ${escaparHTMLAdmin(c.correo)}</small></div>
+            <div class="rc-adm-fila-saldo"><small>Cuenta ${escaparHTMLAdmin(c.cuentaId)}</small><small>Referencia ${escaparHTMLAdmin(c.referenciaPagos)}</small></div>
+          </div>`).join("")}</div>`
       : `<p class="hint">Todavía ningún negocio tiene cuenta propia de Taecel.</p>`;
   } catch (error) {
     contenedor.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudo cargar.")}</p>`;
@@ -488,14 +563,15 @@ async function activarCuentaTaecelAdmin() {
   const valor = id => document.getElementById(id)?.value?.trim() || "";
   const cuerpo = { negocioId: Number(valor("cuentaNegocioAdmin")), nombre: valor("cuentaNombreAdmin"), apellidos: valor("cuentaApellidosAdmin"), correo: valor("cuentaCorreoAdmin"), telefono: valor("cuentaTelefonoAdmin") };
 
-  if (!Number.isInteger(cuerpo.negocioId) || cuerpo.negocioId < 1) { await alertaAdmin("Escribe el número del negocio.", "Falta el negocio", "alerta"); return; }
+  if (!Number.isInteger(cuerpo.negocioId) || cuerpo.negocioId < 1) { await alertaAdmin("Elige el negocio.", "Falta el negocio", "alerta"); return; }
   if (!cuerpo.nombre || !cuerpo.apellidos || !cuerpo.correo || !cuerpo.telefono) { await alertaAdmin("Llena nombre, apellidos, correo y teléfono del titular.", "Faltan datos", "alerta"); return; }
+  if (!await confirmarAdmin(`Se va a crear una cuenta de Taecel para ${nombreNegocioAdmin(cuerpo.negocioId)} a nombre de ${cuerpo.nombre} ${cuerpo.apellidos}. Esto no se puede repetir. ¿Seguimos?`, "Crear cuenta", "alerta")) return;
 
   try {
     const data = await apiAdmin("/admin/api/recargas-cuentas/activar", { method: "POST", body: JSON.stringify(cuerpo) });
-    await alertaAdmin(`${data.nombre}: cuenta de Taecel ${data.cuentaId} creada. Su referencia de depósito de tiempo aire es ${data.referenciaPagos}. Sus accesos de Taecel llegan a ${data.correo}.`, "Cuenta creada", "exito");
-    ["cuentaNegocioAdmin", "cuentaNombreAdmin", "cuentaApellidosAdmin", "cuentaCorreoAdmin", "cuentaTelefonoAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-    cargarCuentasTaecelAdmin();
+    await alertaAdmin(`${data.nombre}: cuenta de Taecel ${data.cuentaId} creada. Su referencia para depositar es ${data.referenciaPagos}. Sus accesos de Taecel llegan a ${data.correo}.`, "Cuenta creada", "exito");
+    ["cuentaNombreAdmin", "cuentaApellidosAdmin", "cuentaCorreoAdmin", "cuentaTelefonoAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    cargarRecargasAdmin();
   } catch (error) {
     await alertaAdmin(error.message || "No se pudo crear la cuenta.", "Error", "peligro");
   }
