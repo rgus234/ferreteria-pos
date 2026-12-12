@@ -211,6 +211,24 @@
           </div>
           <div id="cupoRecargasAdmin"><p class="hint">Cargando...</p></div>
         </article>
+        <article class="panel wide">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Recargas</p>
+              <h2>Cuenta de Taecel de un negocio</h2>
+            </div>
+          </div>
+          <p class="hint">Crea la cuenta de Taecel del negocio dentro de tu red. Las claves quedan guardadas cifradas en el servidor: el dueño no copia ni pega nada. Al correo que escribas le llegan sus accesos de Taecel. Después le pasas saldo con un Traspaso en Taecel (Administración → Mi Red) o él deposita con su referencia.</p>
+          <div class="admin-form-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0">
+            <label>Negocio (número)<input type="number" id="cuentaNegocioAdmin" min="1" step="1" placeholder="1"></label>
+            <label>Nombre del titular<input type="text" id="cuentaNombreAdmin" maxlength="100" placeholder="Maria"></label>
+            <label>Apellidos<input type="text" id="cuentaApellidosAdmin" maxlength="100" placeholder="Lopez Garcia"></label>
+            <label>Correo<input type="email" id="cuentaCorreoAdmin" maxlength="120" placeholder="correo@ejemplo.com"></label>
+            <label>Teléfono (10 dígitos)<input type="tel" id="cuentaTelefonoAdmin" maxlength="14" placeholder="5512345678"></label>
+            <button type="button" onclick="activarCuentaTaecelAdmin()">Crear cuenta de Taecel</button>
+          </div>
+          <div id="cuentasTaecelAdmin"><p class="hint">Cargando...</p></div>
+        </article>
       </div>
     </section>
 

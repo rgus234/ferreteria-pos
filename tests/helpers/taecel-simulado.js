@@ -31,6 +31,7 @@ function iniciar() {
     const llamadas = [];
     let contador = 260500000000;
     let saldo = 5000;
+    const cuentas = new Map(); // cuentas dadas de alta con RegistroCuenta: key -> { nip, saldo, cuentaID }
 
     const servidor = http.createServer((req, res) => {
         let cuerpo = "";
@@ -42,9 +43,24 @@ function iniciar() {
             const responder = objeto => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(objeto)); };
             const error = (codigo, mensaje) => responder({ success: false, error: codigo, message: mensaje, data: [], extra: null });
 
-            if (p.key !== KEY || p.nip !== NIP) return error(403, "Usted no tiene permisos suficientes");
+            const distribuidor = p.key === KEY && p.nip === NIP;
+            const cuenta = cuentas.get(p.key);
 
-            if (metodo === "getBalance") return responder({ success: true, error: 0, message: "Consulta Exitosa", data: [{ ID: "1", Bolsa: "Tiempo Aire", Saldo: saldo.toLocaleString("en-US", { minimumFractionDigits: 2 }) }, { ID: "2", Bolsa: "Pago de Servicios", Saldo: "590.00" }], extra: null });
+            if (!distribuidor && !(cuenta && cuenta.nip === p.nip)) return error(403, "Usted no tiene permisos suficientes");
+
+            if (metodo === "RegistroCuenta") {
+                if (!distribuidor) return error(403, "Usted no tiene permisos suficientes");
+                if (!p.nombre || p.nombre.length < 5 || !p.apellidos || p.apellidos.length < 5 || !/^\S+@\S+\.\S+$/.test(p.correo || "") || !/^\d{10}$/.test(p.telefono || "")) return error(405, "Los parametros son incorrectos");
+                if ([...cuentas.values()].some(c => c.correo === p.correo)) return error(8888, "Ocurrio un error en su solicitud");
+
+                const numero = cuentas.size + 1;
+                const nueva = { key: `KEY-CUENTA-${numero}-00000000000000000000`, nip: `NIP-CUENTA-${numero}-0000000000000000`, saldo: 0, cuentaID: 336 + numero, correo: p.correo };
+                cuentas.set(nueva.key, nueva);
+
+                return responder({ success: true, error: 0, message: "Registro de Cuenta Exitosa", data: { cuentaID: nueva.cuentaID, usuarioID: 301 + numero, perfilID: 208, Status: "Activa", ReferenciaPagos: `8800${3365 + numero}`, ReportarCompraKEY: "fe961d412d3224e", ReportarCompraURL: "https://taecel.com/app/public/ReportarCompra?key=fe961d412d3224e", dominio: "taecel.com", via: "ws", RolDefault: "Administración", Usuario: "usuario.prueba", Nombre: p.nombre, ws: { key: nueva.key, nip: nueva.nip } } });
+            }
+
+            if (metodo === "getBalance") return responder({ success: true, error: 0, message: "Consulta Exitosa", data: [{ ID: "1", Bolsa: "Tiempo Aire", Saldo: (cuenta ? cuenta.saldo : saldo).toLocaleString("en-US", { minimumFractionDigits: 2 }) }, { ID: "2", Bolsa: "Pago de Servicios", Saldo: "590.00" }], extra: null });
 
             if (metodo === "getProducts") return responder({ success: true, error: 0, message: "Consulta Exitosa", data: { bolsas: [{ ID: "1", Nombre: "Tiempo Aire" }, { ID: "2", Nombre: "Pago de Servicios" }], carriers: CARRIERS.map(({ montos, prefijo, ...c }) => c), productos: PRODUCTOS }, extra: null });
 
@@ -99,6 +115,7 @@ function iniciar() {
         key: KEY,
         nip: NIP,
         llamadas,
+        cuentas,
         cerrar: () => new Promise(r => servidor.close(r))
     })));
 }

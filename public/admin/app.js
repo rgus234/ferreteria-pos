@@ -109,7 +109,7 @@ function mostrarVistaAdmin(vista) {
   document.querySelectorAll(".admin-sidebar nav button").forEach(button => {
     button.classList.toggle("active", button.dataset.view === target);
   });
-  if (target === "ingresos") { cargarDescuentoFundadoresAdmin(); cargarCupoRecargasAdmin(); }
+  if (target === "ingresos") { cargarDescuentoFundadoresAdmin(); cargarCupoRecargasAdmin(); cargarCuentasTaecelAdmin(); }
   if (target === "fotos") abrirVistaBancoImagenesAdmin();
   if (target === "ofertas-market") cargarBannersMarketAdmin();
   if (target === "catalogos") cargarCatalogosFabricante();
@@ -466,6 +466,38 @@ async function abonarCupoRecargasAdmin() {
     cargarCupoRecargasAdmin();
   } catch (error) {
     await alertaAdmin(error.message || "No se pudo abonar.", "Error", "peligro");
+  }
+}
+
+// Cuenta de Taecel propia de cada negocio (recargas-cuentas.js): se crea con RegistroCuenta y sus claves quedan cifradas en el servidor.
+async function cargarCuentasTaecelAdmin() {
+  const contenedor = document.getElementById("cuentasTaecelAdmin");
+  if (!contenedor) return;
+
+  try {
+    const data = await apiAdmin("/admin/api/recargas-cuentas");
+    contenedor.innerHTML = data.cuentas.length
+      ? `<div class="money-list">${data.cuentas.map(c => `<div><span>#${c.negocioId} ${escaparHTMLAdmin(c.nombre || "")} · titular ${escaparHTMLAdmin(c.titular)} · ${escaparHTMLAdmin(c.correo)}</span><strong>Cuenta ${escaparHTMLAdmin(c.cuentaId)} · ref. ${escaparHTMLAdmin(c.referenciaPagos)}</strong></div>`).join("")}</div>`
+      : `<p class="hint">Todavía ningún negocio tiene cuenta propia de Taecel.</p>`;
+  } catch (error) {
+    contenedor.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudo cargar.")}</p>`;
+  }
+}
+
+async function activarCuentaTaecelAdmin() {
+  const valor = id => document.getElementById(id)?.value?.trim() || "";
+  const cuerpo = { negocioId: Number(valor("cuentaNegocioAdmin")), nombre: valor("cuentaNombreAdmin"), apellidos: valor("cuentaApellidosAdmin"), correo: valor("cuentaCorreoAdmin"), telefono: valor("cuentaTelefonoAdmin") };
+
+  if (!Number.isInteger(cuerpo.negocioId) || cuerpo.negocioId < 1) { await alertaAdmin("Escribe el número del negocio.", "Falta el negocio", "alerta"); return; }
+  if (!cuerpo.nombre || !cuerpo.apellidos || !cuerpo.correo || !cuerpo.telefono) { await alertaAdmin("Llena nombre, apellidos, correo y teléfono del titular.", "Faltan datos", "alerta"); return; }
+
+  try {
+    const data = await apiAdmin("/admin/api/recargas-cuentas/activar", { method: "POST", body: JSON.stringify(cuerpo) });
+    await alertaAdmin(`${data.nombre}: cuenta de Taecel ${data.cuentaId} creada. Su referencia de depósito de tiempo aire es ${data.referenciaPagos}. Sus accesos de Taecel llegan a ${data.correo}.`, "Cuenta creada", "exito");
+    ["cuentaNegocioAdmin", "cuentaNombreAdmin", "cuentaApellidosAdmin", "cuentaCorreoAdmin", "cuentaTelefonoAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    cargarCuentasTaecelAdmin();
+  } catch (error) {
+    await alertaAdmin(error.message || "No se pudo crear la cuenta.", "Error", "peligro");
   }
 }
 

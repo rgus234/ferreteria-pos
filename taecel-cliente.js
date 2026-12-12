@@ -55,7 +55,10 @@ function normalizarBase(url) {
     return String(url || "").trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 
-function crearCliente({ url, key, nip, fetchImpl = fetch, tiempoLlamadaMs = null }) {
+// RegistroCuenta (alta de una cuenta dentro de la red del distribuidor) vive en otro servidor de Taecel que el resto de los metodos.
+const URL_REGISTRO_TAECEL = "https://api.taecel.com";
+
+function crearCliente({ url, key, nip, fetchImpl = fetch, tiempoLlamadaMs = null, urlRegistro = URL_REGISTRO_TAECEL }) {
     const base = normalizarBase(url);
     const limites = { requestTXN: TIEMPO_REQUEST_MS, statusTXN: TIEMPO_STATUS_MS };
     const limiteDe = metodo => (tiempoLlamadaMs != null ? tiempoLlamadaMs : limites[metodo] || TIEMPO_LLAMADA_MS);
@@ -63,13 +66,13 @@ function crearCliente({ url, key, nip, fetchImpl = fetch, tiempoLlamadaMs = null
     if (!base || !key || !nip) throw new Error("Faltan los datos de conexion con Taecel (url, key y nip).");
 
     // Devuelve { ok, error, mensaje, data, bruto }. Nunca lanza por una respuesta de Taecel: solo por red / formato.
-    async function llamar(metodo, parametros = {}) {
+    async function llamar(metodo, parametros = {}, baseLlamada = base) {
         const cuerpo = new URLSearchParams({ key, nip, ...parametros });
         const control = new AbortController();
         const temporizador = setTimeout(() => control.abort(), limiteDe(metodo));
 
         try {
-            const respuesta = await fetchImpl(`${base}/api/${metodo}`, {
+            const respuesta = await fetchImpl(`${baseLlamada}/api/${metodo}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/x-www-form-urlencoded" },
                 body: cuerpo.toString(),
@@ -95,7 +98,9 @@ function crearCliente({ url, key, nip, fetchImpl = fetch, tiempoLlamadaMs = null
         statusTXN: transID => llamar("statusTXN", { transID: String(transID) }),
         getBalance: () => llamar("getBalance"),
         getProducts: () => llamar("getProducts"),
-        getSales: fecha => llamar("getSales", { fecha })
+        getSales: fecha => llamar("getSales", { fecha }),
+        // Da de alta una cuenta nueva en la red del distribuidor dueño de este key/nip. La respuesta trae las claves de la cuenta nueva (data.ws).
+        registrarCuenta: datos => llamar("RegistroCuenta", datos, normalizarBase(urlRegistro))
     };
 }
 

@@ -19,6 +19,7 @@ const control = require("./recargas-control");
 const { PERMISOS, requerirPermiso } = require("./rbac");
 const { crearCliente, esperarResultado, consultarVenta, mensajeDeError, montoDeTexto } = require("./taecel-cliente");
 const cupo = require("./recargas-cupo");
+const cuentas = require("./recargas-cuentas");
 const crypto = require("crypto");
 const { config } = require("./config");
 
@@ -163,13 +164,16 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
     const negociosPermitidos = new Set(String(entorno.TAECEL_NEGOCIOS || "").split(",").map(x => Number(x.trim())).filter(Boolean));
     const modoReal = String(entorno.TAECEL_MODO || "pruebas").toLowerCase() === "produccion" ? "produccion" : "pruebas";
     const hayCredenciales = Boolean(entorno.TAECEL_URL && entorno.TAECEL_KEY && entorno.TAECEL_NIP);
-    const fabricarCliente = opciones.crearCliente || (() => crearCliente({ url: entorno.TAECEL_URL, key: entorno.TAECEL_KEY, nip: entorno.TAECEL_NIP }));
+    const urlRegistro = entorno.TAECEL_REGISTRO_URL ? { urlRegistro: entorno.TAECEL_REGISTRO_URL } : {};
+    const fabricarCliente = opciones.crearCliente || (() => crearCliente({ url: entorno.TAECEL_URL, key: entorno.TAECEL_KEY, nip: entorno.TAECEL_NIP, ...urlRegistro }));
     const esperar = opciones.esperarResultado || esperarResultado;
 
     let cliente = null;
     const obtenerCliente = () => { if (!cliente) cliente = fabricarCliente(); return cliente; };
 
-    let cacheSaldo = { t: 0, datos: null };
+    const cachesSaldo = new Map(); // saldo de Taecel por negocio (cada negocio con cuenta propia tiene el suyo)
+    const clientesPropios = new Map();
+    const registrando = new Set();
     let cacheCatalogo = { t: 0, productos: [], carriers: [], servicios: [] };
     const enVuelo = new Set(); // negocio:numero: un mismo numero no recibe dos recargas a la vez
 
@@ -192,7 +196,26 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
         return f.recargas === true || (f._todas === true && f.recargas !== false);
     }
 
+    // Un negocio con cuenta propia de Taecel habla con Taecel con SUS claves; nunca cae a las del distribuidor.
+    async function clienteDe(idNegocio) {
+        if (!(await cuentas.existe(pool, idNegocio))) return obtenerCliente();
+
+        const propia = await cuentas.obtener(pool, idNegocio, entorno);
+
+        if (!propia) throw new Error("No se pudieron abrir las claves de Taecel de este negocio.");
+
+        const previo = clientesPropios.get(idNegocio);
+        if (previo && previo.key === propia.key) return previo.cliente;
+
+        const cliente = (opciones.crearClienteDe || crearCliente)({ url: entorno.TAECEL_URL, key: propia.key, nip: propia.nip, ...urlRegistro });
+        clientesPropios.set(idNegocio, { key: propia.key, cliente });
+
+        return cliente;
+    }
+
     async function modoDe(idNegocio) {
+        if (entorno.TAECEL_URL && await cuentas.existe(pool, idNegocio)) return (await funcionEncendida(idNegocio)) ? modoReal : "demostracion";
+
         if (!hayCredenciales || !negociosPermitidos.has(Number(idNegocio))) return "demostracion";
         return (await funcionEncendida(idNegocio)) ? modoReal : "demostracion";
     }
@@ -203,13 +226,13 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
         if (modo === "demostracion") { res.status(409).json({ ok: false, error: "Las recargas reales no estan activas para este negocio.", modo }); return null; }
 
-        return { id, modo };
+        return { id, modo, propia: await cuentas.existe(pool, id) };
     }
 
-    async function catalogo() {
+    async function catalogo(cli) {
         if (Date.now() - cacheCatalogo.t < CACHE_PRODUCTOS_MS && cacheCatalogo.productos.length) return cacheCatalogo;
 
-        const r = await obtenerCliente().getProducts();
+        const r = await cli.getProducts();
 
         if (r.ok) cacheCatalogo = { t: Date.now(), ...normalizarCatalogo(r.data), servicios: normalizarServicios(r.data) };
 
@@ -219,6 +242,65 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
     const permiso = requerirPermiso(PERMISOS.HACER_VENTAS);
 
     control.rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, asegurarTransacciones: asegurarTabla });
+
+    // Cuenta de Taecel propia de un negocio (clave de administrador): se da de alta con RegistroCuenta y las claves quedan cifradas, sin salir del servidor.
+    const limpio = (valor, largo) => String(valor || "").replace(/\s+/g, " ").trim().slice(0, largo);
+
+    app.get("/admin/api/recargas-cuentas", async (req, res) => {
+        try {
+            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            res.json({ ok: true, cuentas: await cuentas.listar(pool) });
+        } catch (error) { responderError(res, error); }
+    });
+
+    app.post("/admin/api/recargas-cuentas/activar", async (req, res) => {
+        let idNegocio = null;
+
+        try {
+            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            if (!hayCredenciales) { res.status(409).json({ ok: false, error: "Faltan las claves de distribuidor de Taecel en el servidor." }); return; }
+
+            const id = Number(req.body?.negocioId);
+            const nombre = limpio(req.body?.nombre, 100);
+            const apellidos = limpio(req.body?.apellidos, 100);
+            const correo = limpio(req.body?.correo, 120).toLowerCase();
+            const telefono = String(req.body?.telefono || "").replace(/\D/g, "").slice(-10);
+
+            if (!Number.isInteger(id) || id < 1) { res.status(400).json({ ok: false, error: "Falta el número del negocio." }); return; }
+            if (nombre.length < 5) { res.status(400).json({ ok: false, error: "El nombre del titular lleva al menos 5 letras (Taecel lo exige)." }); return; }
+            if (apellidos.length < 5) { res.status(400).json({ ok: false, error: "Los apellidos llevan al menos 5 letras (Taecel lo exige)." }); return; }
+            if (!/^\S+@\S+\.\S+$/.test(correo)) { res.status(400).json({ ok: false, error: "Escribe un correo válido: ahí le llegan sus accesos de Taecel." }); return; }
+            if (telefono.length !== 10) { res.status(400).json({ ok: false, error: "El teléfono lleva 10 dígitos." }); return; }
+
+            const negocio = (await pool.query(`SELECT nombre FROM public.negocios WHERE id = $1`, [id])).rows[0];
+            if (!negocio) { res.status(404).json({ ok: false, error: "Ese negocio no existe." }); return; }
+            if (await cuentas.existe(pool, id)) { res.status(409).json({ ok: false, error: "Ese negocio ya tiene su cuenta de Taecel." }); return; }
+            if (registrando.has(id)) { res.status(409).json({ ok: false, error: "Ya se está creando la cuenta de ese negocio." }); return; }
+
+            registrando.add(id);
+            idNegocio = id;
+
+            const nomComercial = limpio(negocio.nombre, 150);
+            const r = await obtenerCliente().registrarCuenta({ nombre, apellidos, correo, telefono, ...(nomComercial.length >= 5 ? { nomComercial } : {}), forzarActivacion: "1" });
+
+            if (!r.ok) { res.status(502).json({ ok: false, error: r.red ? "No se pudo confirmar con Taecel. Revisa en tu portal (Mi Red) si la cuenta se creó antes de repetir." : mensajeDeError(r.error, r.mensaje) }); return; }
+
+            const d = r.data || {};
+
+            if (!d.cuentaID || !d.ws?.key || !d.ws?.nip) { res.status(502).json({ ok: false, error: `Taecel creó la cuenta${d.cuentaID ? " " + d.cuentaID : ""} pero no devolvió sus claves. Avísale a Taecel.` }); return; }
+
+            try {
+                await cuentas.guardar(pool, { negocioId: id, cuentaId: d.cuentaID, usuarioId: d.usuarioID, referenciaPagos: d.ReferenciaPagos, reportarCompraUrl: d.ReportarCompraURL, titular: `${nombre} ${apellidos}`, correo, key: d.ws.key, nip: d.ws.nip }, entorno);
+            } catch (errorAlGuardar) {
+                console.error(errorAlGuardar);
+                res.status(500).json({ ok: false, error: `La cuenta ${d.cuentaID} se creó en Taecel pero no se pudo guardar. NO la repitas: pídele a su titular que genere nuevas claves en Taecel.` });
+                return;
+            }
+
+            await pool.query(`UPDATE public.negocios SET funciones_beta = COALESCE(funciones_beta, '{}'::jsonb) || '{"recargas": true}'::jsonb WHERE id = $1`, [id]);
+            res.json({ ok: true, nombre: negocio.nombre, cuentaId: String(d.cuentaID), referenciaPagos: d.ReferenciaPagos || "", correo });
+        } catch (error) { responderError(res, error); } finally { if (idNegocio) registrando.delete(idNegocio); }
+    });
 
     // Saldo prepagado por negocio (clave de administrador): el dueño de Nexo abona lo que el negocio le pago. Ver recargas-cupo.js.
     app.get("/admin/api/recargas-cupo", async (req, res) => {
@@ -257,22 +339,27 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             const real = await exigirReal(req, res);
             if (!real) return;
 
+            const cli = await clienteDe(real.id);
+
             // Un negocio con saldo prepagado ve SU saldo, nunca el de la cuenta de Taecel (que es del dueño de Nexo).
-            const propio = await cupo.obtener(pool, real.id ?? negocioId(req));
+            const propio = real.propia ? null : await cupo.obtener(pool, real.id);
 
             if (propio) { res.json({ ok: true, modo: real.modo, saldoRecargas: propio.saldo, saldoServicios: 0, cupo: true }); return; }
 
+            let cacheSaldo = cachesSaldo.get(real.id) || { t: 0, datos: null };
+
             if (Date.now() - cacheSaldo.t > CACHE_SALDO_MS || !cacheSaldo.datos) {
-                const r = await obtenerCliente().getBalance();
+                const r = await cli.getBalance();
 
                 if (!r.ok) { res.status(502).json({ ok: false, error: mensajeDeError(r.error, r.mensaje) }); return; }
 
                 const bolsas = Array.isArray(r.data) ? r.data : [];
                 const buscar = nombre => bolsas.find(b => String(b.Bolsa || "").toLowerCase().includes(nombre));
                 cacheSaldo = { t: Date.now(), datos: { saldoRecargas: montoDeTexto(buscar("tiempo")?.Saldo), saldoServicios: montoDeTexto(buscar("servicio")?.Saldo) } };
+                cachesSaldo.set(real.id, cacheSaldo);
             }
 
-            res.json({ ok: true, modo: real.modo, ...cacheSaldo.datos });
+            res.json({ ok: true, modo: real.modo, ...cacheSaldo.datos, ...(real.propia ? { cupo: true, cuentaPropia: true } : {}) });
         } catch (error) {
             responderError(res, error);
         }
@@ -283,7 +370,9 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             const real = await exigirReal(req, res);
             if (!real) return;
 
-            const { productos, carriers, servicios } = await catalogo();
+            const cli = await clienteDe(real.id);
+
+            const { productos, carriers, servicios } = await catalogo(cli);
             res.json({ ok: true, productos, carriers, servicios: servicios || [] });
         } catch (error) {
             responderError(res, error);
@@ -312,6 +401,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             const real = await exigirReal(req, res);
             if (!real) return;
 
+            const cli = await clienteDe(real.id);
+
             await asegurarTabla(pool);
 
             const token = String(req.body?.token || "").trim().slice(0, 64);
@@ -332,12 +423,12 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             if (enVuelo.has(llave)) { llave = null; res.status(409).json({ ok: false, error: "Ya hay una recarga en proceso para ese número." }); return; }
             enVuelo.add(llave);
 
-            const { productos: lista } = await catalogo().catch(() => ({ productos: [] }));
+            const { productos: lista } = await catalogo(cli).catch(() => ({ productos: [] }));
             const producto = codigoDeProducto(lista, operadora, monto);
 
             if (!producto) { res.status(400).json({ ok: false, error: "Ese monto no está disponible para esa compañía." }); return; }
 
-            const propio = await cupo.obtener(pool, real.id);
+            const propio = real.propia ? null : await cupo.obtener(pool, real.id);
             const cobro = propio ? await cupo.reservar(pool, real.id, cupo.costo(propio, { monto, esRecarga: true })) : null;
 
             if (propio && !cobro) { res.status(402).json({ ok: false, error: `No tienes saldo de recargas suficiente (te quedan $${propio.saldo.toFixed(2)}). Pídele saldo a tu distribuidor.`, saldo: propio.saldo }); return; }
@@ -365,7 +456,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             if (firma) await control.ligarTransaccion(pool, firma.id, fila.id);
 
             const desde = Date.now();
-            const envio = await obtenerCliente().requestTXN({ producto, referencia: numero });
+            const envio = await cli.requestTXN({ producto, referencia: numero });
 
             if (!envio.ok) {
                 // Sin respuesta de Taecel NO se sabe si proceso la recarga: no se reenvia y se pide verificar antes de repetir.
@@ -381,7 +472,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             await pool.query(`UPDATE public.recargas_transacciones SET trans_id = $2, estado = 'enviada', updated_at = NOW() WHERE id = $1`, [fila.id, transID]);
 
             const fechaTaecel = /^\d{4}-\d{2}-\d{2}/.test(String(envio.data?.fecha || "")) ? String(envio.data.fecha).slice(0, 10) : fechaMexico();
-            const resultado = await esperar(obtenerCliente(), transID, { desde, fecha: fechaTaecel });
+            const resultado = await esperar(cli, transID, { desde, fecha: fechaTaecel });
             const d = resultado.datos || {};
             const estado = resultado.estado === "exitosa" ? "exitosa" : resultado.estado === "fallida" ? "fallida" : "pendiente";
             const mensaje = estado === "fallida" ? resultado.mensaje : estado === "pendiente" ? "Taecel aún no confirma esta recarga. Se sigue consultando." : "";
@@ -395,7 +486,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
             if (estado === "fallida") await cupo.devolver(pool, actualizada);
 
-            cacheSaldo = { t: 0, datos: null };
+            cachesSaldo.delete(real.id);
             res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: paraQuien(req, filaPublica(actualizada)) });
         } catch (error) {
             responderError(res, error);
@@ -413,6 +504,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             const real = await exigirReal(req, res);
             if (!real) return;
 
+            const cli = await clienteDe(real.id);
+
             await asegurarTabla(pool);
 
             const token = String(req.body?.token || "").trim().slice(0, 64);
@@ -422,7 +515,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
             if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) { res.status(400).json({ ok: false, error: "Falta el identificador del pago." }); return; }
 
-            const { servicios: lista } = await catalogo().catch(() => ({ servicios: [] }));
+            const { servicios: lista } = await catalogo(cli).catch(() => ({ servicios: [] }));
             const servicio = (lista || []).find(s => s.id === carrierId);
 
             if (!servicio) { res.status(400).json({ ok: false, error: "Ese servicio no está disponible." }); return; }
@@ -475,7 +568,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             enVuelo.add(llave);
 
             const tipo = servicio.categoria === "GiftCards" ? "giftcard" : "servicio";
-            const propio = await cupo.obtener(pool, real.id);
+            const propio = real.propia ? null : await cupo.obtener(pool, real.id);
             const cobro = propio ? await cupo.reservar(pool, real.id, cupo.costo(propio, { monto, cargo: servicio.cargo || 0, esRecarga: false })) : null;
 
             if (propio && !cobro) { res.status(402).json({ ok: false, error: `No tienes saldo suficiente para este pago (te quedan $${propio.saldo.toFixed(2)}). Pídele saldo a tu distribuidor.`, saldo: propio.saldo }); return; }
@@ -503,7 +596,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             if (firma) await control.ligarTransaccion(pool, firma.id, fila.id);
 
             const desde = Date.now();
-            const envio = await obtenerCliente().requestTXN({ producto: producto.codigo, referencia, ...(servicio.libre ? { monto } : {}) });
+            const envio = await cli.requestTXN({ producto: producto.codigo, referencia, ...(servicio.libre ? { monto } : {}) });
 
             if (!envio.ok) {
                 const incierto = Boolean(envio.red);
@@ -518,7 +611,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             await pool.query(`UPDATE public.recargas_transacciones SET trans_id = $2, estado = 'enviada', updated_at = NOW() WHERE id = $1`, [fila.id, transID]);
 
             const fechaTaecel = /^\d{4}-\d{2}-\d{2}/.test(String(envio.data?.fecha || "")) ? String(envio.data.fecha).slice(0, 10) : fechaMexico();
-            const resultado = await esperar(obtenerCliente(), transID, { desde, fecha: fechaTaecel });
+            const resultado = await esperar(cli, transID, { desde, fecha: fechaTaecel });
             const d = resultado.datos || {};
             const estado = resultado.estado === "exitosa" ? "exitosa" : resultado.estado === "fallida" ? "fallida" : "pendiente";
             const mensaje = estado === "fallida" ? resultado.mensaje : estado === "pendiente" ? "Taecel aún no confirma este pago. Se sigue consultando." : "";
@@ -532,7 +625,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
             if (estado === "fallida") await cupo.devolver(pool, actualizada);
 
-            cacheSaldo = { t: 0, datos: null };
+            cachesSaldo.delete(real.id);
             res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: paraQuien(req, filaPublica(actualizada)) });
         } catch (error) {
             responderError(res, error);
@@ -547,6 +640,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             const real = await exigirReal(req, res);
             if (!real) return;
 
+            const cli = await clienteDe(real.id);
+
             await asegurarTabla(pool);
             const fila = (await pool.query(`SELECT * FROM public.recargas_transacciones WHERE id = $1 AND negocio_id = $2`, [Number(req.params.id), real.id])).rows[0];
 
@@ -556,7 +651,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
             if (fila.estado !== "pendiente" || !fila.trans_id || reciente) { res.json({ ok: true, recarga: filaPublica(fila) }); return; }
 
-            const r = await consultarVenta(obtenerCliente(), fila.trans_id, fechaMexico(fila.created_at)).catch(() => ({ estado: "desconocido", datos: null }));
+            const r = await consultarVenta(cli, fila.trans_id, fechaMexico(fila.created_at)).catch(() => ({ estado: "desconocido", datos: null }));
 
             if (r.estado === "exitosa" || r.estado === "fallida") {
                 const d = r.datos || {};
@@ -565,7 +660,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                     [fila.id, r.estado, d.Folio || null, montoDeTexto(d.Comision ?? d["Comisión"]), montoDeTexto(d["Saldo Final"]), r.error || null, r.mensaje || null, String(d.pin || "").trim() || null]
                 )).rows[0];
                 if (r.estado === "fallida") await cupo.devolver(pool, actualizada);
-                cacheSaldo = { t: 0, datos: null };
+                cachesSaldo.delete(real.id);
                 res.json({ ok: true, recarga: filaPublica(actualizada) });
                 return;
             }
