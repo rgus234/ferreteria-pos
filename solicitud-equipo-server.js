@@ -63,9 +63,9 @@ function instalar(app, pool) {
                     return;
                 }
 
-                const conPrograma = req.body.armado.programa === true && lista.programa;
-                const precio = piezas.reduce((suma, p) => suma + (p.precioKit ?? p.precios.mayoreo), 0) + (conPrograma ? lista.programa.precio : 0);
-                armado = { piezas, precio, texto: `KIT ARMADO ($${precio}): ${piezas.map(p => p.clave).join(", ")}${conPrograma ? " + Nexo POS" : ""}. ` };
+                const programa = (lista.programas || []).find(x => x.id === req.body.armado.programa) || null;
+                const precio = piezas.reduce((suma, p) => suma + (p.precioKit ?? p.precios.mayoreo), 0) + (programa && programa.pago === "unico" ? programa.precio : 0);
+                armado = { piezas, precio, texto: `KIT ARMADO ($${precio}): ${piezas.map(p => p.clave).join(", ")}${programa ? ` + Nexo POS (${programa.nombre}${programa.pago === "mensual" ? `, $${programa.precio}/mes aparte` : ""})` : ""}. ` };
             }
 
             const equipo = armado ? armado.piezas[0] : kit ? equipos().find(e => e.id === kit.items[0]) : equipos().find(e => e.id === String(req.body?.equipoId || ""));

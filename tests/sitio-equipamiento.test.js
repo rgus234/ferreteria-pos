@@ -144,9 +144,17 @@ test("la solicitud de un equipo se guarda aparte, valida y no crea invitaciones"
         const armado = (items, programa) => enviar({ armado: { items, programa }, nombre: marca + " armado", telefono: "4421234567" });
         assert.equal((await armado(["43944"], true)).status, 400, "un solo equipo no es kit");
         assert.equal((await armado(["43944", "no-existe"], false)).status, 400, "equipo inexistente");
-        assert.equal((await armado(["43944", "44189", "43943"], true)).status, 201);
-        const armadoFila = (await pool.query("SELECT mensaje, equipo_clave FROM public.solicitudes_equipo WHERE nombre = $1", [marca + " armado"])).rows[0];
-        assert.match(armadoFila.mensaje, /^KIT ARMADO \(\$5794\): PDV-58I, PDV-11L, PDV-58C \+ Nexo POS\./);
+        const filaArmado = async (items, programa) => {
+            await pool.query("DELETE FROM public.solicitudes_equipo WHERE nombre = $1", [marca + " armado"]);
+            assert.equal((await armado(items, programa)).status, 201);
+            return (await pool.query("SELECT mensaje, equipo_clave FROM public.solicitudes_equipo WHERE nombre = $1", [marca + " armado"])).rows[0];
+        };
+        const tres = ["43944", "44189", "43943"];
+        assert.match((await filaArmado(tres, "unico1")).mensaje, /^KIT ARMADO \(\$5794\): PDV-58I, PDV-11L, PDV-58C \+ Nexo POS \(Pago único · 1 computadora\)\./);
+        assert.match((await filaArmado(tres, "unico3")).mensaje, /^KIT ARMADO \(\$7794\): .*hasta 3 computadoras/);
+        assert.match((await filaArmado(tres, "renta")).mensaje, /^KIT ARMADO \(\$2295\): .*Renta mensual.*\$249\/mes aparte/, "la renta no suma al precio del kit");
+        assert.match((await filaArmado(tres, "")).mensaje, /^KIT ARMADO \(\$2295\): PDV-58I, PDV-11L, PDV-58C\.$/);
+        const armadoFila = await filaArmado(tres, "unico1");
         assert.equal(armadoFila.equipo_clave, "PDV-58I");
 
         await pool.query("DELETE FROM public.solicitudes_equipo WHERE nombre LIKE $1", [marca + "%"]);

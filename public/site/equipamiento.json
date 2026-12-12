@@ -1345,7 +1345,7 @@
       "conexiones": [
         "RJ11"
       ],
-      "foto": "",
+      "foto": "/site/equipos/43943.jpg",
       "precios": {
         "mayoreo": 1250,
         "medioMayoreo": 1375,
@@ -1475,6 +1475,41 @@
       "precio": 2310,
       "normal": 2530,
       "inicio": false
+    }
+  ],
+  "programas": [
+    {
+      "id": "unico1",
+      "nombre": "Pago único · 1 computadora",
+      "precio": 3499,
+      "pago": "unico",
+      "incluye": [
+        "Vender, inventario y fiado",
+        "12 meses de soporte y respaldo",
+        "Después, renovación de $600 al año (opcional)"
+      ]
+    },
+    {
+      "id": "unico3",
+      "nombre": "Pago único · hasta 3 computadoras",
+      "precio": 5499,
+      "pago": "unico",
+      "incluye": [
+        "Hasta 3 computadoras y tu celular, con el mismo inventario",
+        "12 meses de soporte y respaldo",
+        "Después, renovación de $600 al año (opcional)"
+      ]
+    },
+    {
+      "id": "renta",
+      "nombre": "Renta mensual · sin pago inicial",
+      "precio": 249,
+      "pago": "mensual",
+      "incluye": [
+        "Todo Nexo POS, incluida Nexo IA",
+        "30 días de prueba sin costo",
+        "Cancelas cuando quieras"
+      ]
     }
   ]
 }

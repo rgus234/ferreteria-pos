@@ -254,7 +254,11 @@
     // ---------- Arma tu kit ----------
 
     var ARMA_PASOS = [["impresoras", "1. Impresora de tickets"], ["lectores", "2. Lector de códigos de barras"], ["cajones", "3. Cajón de dinero"], ["basculas", "4. Báscula (opcional)"]];
-    var arma = { impresoras: "", lectores: "", cajones: "", basculas: "", programa: false };
+    var arma = { impresoras: "", lectores: "", cajones: "", basculas: "", programa: "" };
+
+    function armaPrograma() {
+        return (estado.datos.programas || []).filter(function (x) { return x.id === arma.programa; })[0] || null;
+    }
 
     function armaPiezas() {
         return ARMA_PASOS.map(function (p) { return arma[p[0]] ? producto(arma[p[0]]) : null; }).filter(Boolean);
@@ -262,10 +266,13 @@
 
     function armaTotales() {
         var piezas = armaPiezas();
-        var programa = arma.programa ? estado.datos.programa.precio : 0;
+        var prog = armaPrograma();
+        var programa = prog && prog.pago === "unico" ? prog.precio : 0;
 
         return {
             piezas: piezas,
+            programa: prog,
+            mensual: prog && prog.pago === "mensual" ? prog.precio : 0,
             precio: piezas.reduce(function (t, p) { return t + p.precioKit; }, 0) + programa,
             normal: piezas.reduce(function (t, p) { return t + p.precios.medioMayoreo; }, 0) + programa
         };
@@ -274,13 +281,13 @@
     function enlaceWhatsappArma() {
         var t = armaTotales();
         var texto = "Hola, quiero armar este kit: " + t.piezas.map(function (p) { return p.marca + " " + p.clave + " (" + p.nombre + ")"; }).join(", ") +
-            (arma.programa ? " y el programa Nexo POS" : "") + ". Me salió en " + dinero(t.precio) + ". ¿Me ayudas con disponibilidad y envío?";
+            (t.programa ? " y Nexo POS (" + t.programa.nombre + ")" : "") + ". Me salió en " + dinero(t.precio) + (t.mensual ? " más " + dinero(t.mensual) + " al mes del programa" : "") + ". ¿Me ayudas con disponibilidad y envío?";
         return WHATSAPP + encodeURIComponent(texto);
     }
 
     function pintarArma() {
         var caja = document.getElementById("equipoArma");
-        if (!caja || !estado.datos.programa) return;
+        if (!caja || !estado.datos.programas) return;
 
         var pasos = ARMA_PASOS.map(function (paso) {
             var opciones = estado.datos.productos.filter(function (p) { return p.categoria === paso[0] && (paso[0] !== "basculas" || p.esencial); });
@@ -291,8 +298,10 @@
                     "<em>" + dinero(p.precioKit) + " <s>" + dinero(p.precios.medioMayoreo) + "</s></em></button>";
             }).join("") + "</div></div>";
         }).join("") +
-            '<div class="equipo-arma-paso"><h3>5. El programa (opcional)</h3><div class="equipo-arma-opciones"><button type="button" class="equipo-arma-opcion equipo-arma-programa' + (arma.programa ? " activo" : "") + '" data-arma-programa>' +
-            '<span class="equipo-arma-foto equipo-sin-foto" aria-hidden="true">' + icono("compu") + "</span><strong>Nexo POS</strong><span>" + esc(estado.datos.programa.nombre) + "</span><em>" + dinero(estado.datos.programa.precio) + "</em></button></div></div>";
+            '<div class="equipo-arma-paso"><h3>5. El programa (opcional)</h3><div class="equipo-arma-opciones">' + estado.datos.programas.map(function (x) {
+                return '<button type="button" class="equipo-arma-opcion equipo-arma-programa' + (arma.programa === x.id ? " activo" : "") + '" data-arma-programa="' + esc(x.id) + '">' +
+                    '<span class="equipo-arma-foto equipo-sin-foto" aria-hidden="true">' + icono("compu") + "</span><strong>Nexo POS</strong><span>" + esc(x.nombre) + "</span><em>" + dinero(x.precio) + (x.pago === "mensual" ? " al mes" : "") + "</em></button>";
+            }).join("") + "</div></div>";
 
         var t = armaTotales();
         var listo = t.piezas.length >= 2;
@@ -300,8 +309,8 @@
         caja.innerHTML = '<div class="equipo-arma-pasos">' + pasos + "</div>" +
             '<aside class="equipo-arma-resumen"><h3>Tu kit</h3>' +
             (t.piezas.length ? '<ul>' + t.piezas.map(function (p) { return "<li><span>" + esc(p.clave) + "</span><b>" + dinero(p.precioKit) + "</b></li>"; }).join("") +
-                (arma.programa ? "<li><span>Nexo POS</span><b>" + dinero(estado.datos.programa.precio) + "</b></li>" : "") + "</ul>" : '<p class="equipo-arma-vacio">Toca los equipos que quieras.</p>') +
-            '<p class="equipo-kit-precio"><strong>' + dinero(t.precio) + "</strong>" + (t.piezas.length ? "<small>Precio normal <s>" + dinero(t.normal) + "</s> · ahorras " + dinero(t.normal - t.precio) + "</small>" : "") + "</p>" +
+                (t.programa ? "<li><span>Nexo POS" + (t.mensual ? " (renta)" : "") + "</span><b>" + dinero(t.programa.precio) + (t.mensual ? "/mes" : "") + "</b></li>" : "") + "</ul>" : '<p class="equipo-arma-vacio">Toca los equipos que quieras.</p>') +
+            '<p class="equipo-kit-precio"><strong>' + dinero(t.precio) + "</strong>" + (t.mensual ? "<small>Hoy, en equipos. Después " + dinero(t.mensual) + " al mes por el programa.</small>" : "") + (t.piezas.length && !t.mensual ? "<small>Precio normal <s>" + dinero(t.normal) + "</s> · ahorras " + dinero(t.normal - t.precio) + "</small>" : "") + "</p>" +
             (listo ? "" : '<p class="equipo-arma-aviso">Elige al menos 2 equipos para tener precio de kit.</p>') +
             '<button type="button" class="nv-btn" data-arma-pedir ' + (listo ? "" : "disabled") + '>Pedir mi kit</button>' +
             (listo ? '<a class="nv-btn nv-claro" target="_blank" rel="noopener" href="' + enlaceWhatsappArma() + '">Preguntar por WhatsApp</a>' : "") + "</aside>";
@@ -311,7 +320,7 @@
         var t = armaTotales();
         if (t.piezas.length < 2) return;
 
-        abrirPantallaKit("Tu kit armado", "Los equipos que elegiste, con precio de kit" + (arma.programa ? " y el programa incluido." : "."), t.piezas, arma.programa ? estado.datos.programa : null, t.precio, t.normal, enlaceWhatsappArma(), "data-arma");
+        abrirPantallaKit("Tu kit armado", "Los equipos que elegiste, con precio de kit" + (t.programa ? (t.mensual ? ". El programa se renta aparte por " + dinero(t.mensual) + " al mes." : " y el programa incluido.") : "."), t.piezas, t.programa, t.precio, t.normal, enlaceWhatsappArma(), "data-arma");
     }
 
     // ---------- Ficha ----------
@@ -445,7 +454,7 @@
         else if (evento.target.closest("[data-ir-pedido]")) { var f = document.getElementById("equipoPedido"); if (f) { f.scrollIntoView({ behavior: "smooth", block: "start" }); var n = f.querySelector("input[name=nombre]"); if (n) n.focus({ preventScroll: true }); } }
         else if (ficha) abrirFicha(ficha.getAttribute("data-ficha"));
         else if (opcion) { var cat = opcion.getAttribute("data-arma"); arma[cat] = arma[cat] === opcion.getAttribute("data-codigo") ? "" : opcion.getAttribute("data-codigo"); pintarArma(); }
-        else if (evento.target.closest("[data-arma-programa]")) { arma.programa = !arma.programa; pintarArma(); }
+        else if (evento.target.closest("[data-arma-programa]")) { var idp = evento.target.closest("[data-arma-programa]").getAttribute("data-arma-programa"); arma.programa = arma.programa === idp ? "" : idp; pintarArma(); }
         else if (evento.target.closest("[data-arma-pedir]")) pedirArma();
         else if (kit && !evento.target.closest("a, form")) abrirKit(kit.getAttribute("data-kit"));
     });
