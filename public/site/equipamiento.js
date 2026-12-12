@@ -94,8 +94,8 @@
                 ? '<p class="equipo-precio equipo-precio-oferta"><span class="equipo-oferta-etiqueta">Oferta</span><strong>' + dinero(p.oferta.precio) + '</strong><small>Antes <s>' + dinero(p.oferta.antes) + '</s> · confirma vigencia</small></p>'
                 : '<p class="equipo-precio"><span>Precio</span><strong>' + dinero(p.precios.medioMayoreo) + '</strong><small>Referencia · confirma vigencia</small></p>') +
             '<div class="equipo-acciones">' +
-            '<button type="button" class="btn secondary" data-ficha="' + esc(p.id) + '">Ver ficha</button>' +
-            '<a class="btn primary" target="_blank" rel="noopener" href="' + enlaceWhatsapp(p) + '">WhatsApp</a>' +
+            '<button type="button" class="nv-btn nv-claro" data-ficha="' + esc(p.id) + '">Ver ficha</button>' +
+            '<a class="nv-btn" target="_blank" rel="noopener" href="' + enlaceWhatsapp(p) + '">WhatsApp</a>' +
             "</div></div></article>";
     }
 
@@ -153,25 +153,26 @@
 
     // ---------- Kits y ofertas ----------
 
+    function piezasDe(k) {
+        return k.items.map(producto).filter(Boolean);
+    }
+
     function pintarKits() {
         var caja = document.getElementById("equipoKits");
         var d = estado.datos;
         if (!caja || !d.kits) return;
 
         caja.innerHTML = d.kits.map(function (k) {
-            var piezas = k.items.map(function (c) {
-                var p = producto(c);
-                return p ? '<li>' + foto(p, "equipo-kit-mini") + "<span>" + esc(p.nombre) + "<small>" + esc(p.marca + " " + p.clave) + "</small></span></li>" : "";
-            }).join("");
-            var programa = k.programa ? '<li class="equipo-kit-programa"><span class="equipo-kit-mini equipo-sin-foto" aria-hidden="true">' + icono("compu") + "</span><span>" + esc(d.programa.nombre) + "<small>" + esc(d.programa.incluye.join(" · ")) + "</small></span></li>" : "";
+            var fotos = piezasDe(k).map(function (p) { return foto(p, "equipo-kit-mini"); }).join("") +
+                (k.programa ? '<span class="equipo-kit-mini equipo-sin-foto equipo-kit-programa-icono" aria-hidden="true">' + icono("compu") + "</span>" : "");
 
-            return '<article class="equipo-kit' + (k.destacado ? " equipo-kit-destacado" : "") + '">' +
+            return '<article class="equipo-kit' + (k.destacado ? " equipo-kit-destacado" : "") + '" data-kit="' + esc(k.id) + '" tabindex="0" role="button" aria-label="Ver detalles de ' + esc(k.nombre) + '">' +
                 (k.destacado ? '<span class="equipo-kit-cinta">Más pedido</span>' : "") +
                 "<h3>" + esc(k.nombre) + "</h3><p>" + esc(k.descripcion) + "</p>" +
-                '<ul class="equipo-kit-lista">' + piezas + programa + "</ul>" +
+                '<div class="equipo-kit-fotos">' + fotos + "</div>" +
                 '<p class="equipo-kit-precio"><strong>' + dinero(k.precio) + '</strong><small>Precio normal <s>' + dinero(k.normal) + "</s> · ahorras " + dinero(k.normal - k.precio) + "</small></p>" +
-                '<div class="equipo-acciones"><button type="button" class="btn secondary" data-kit="' + esc(k.id) + '">Pedir este kit</button>' +
-                '<a class="btn primary" target="_blank" rel="noopener" href="' + enlaceWhatsappKit(k) + '">WhatsApp</a></div></article>';
+                '<div class="equipo-acciones"><button type="button" class="nv-btn" data-kit="' + esc(k.id) + '">Ver detalles</button>' +
+                '<a class="nv-btn nv-claro" target="_blank" rel="noopener" href="' + enlaceWhatsappKit(k) + '">WhatsApp</a></div></article>';
         }).join("");
     }
 
@@ -182,45 +183,135 @@
         caja.innerHTML = estado.datos.productos.filter(function (p) { return p.oferta; }).map(tarjeta).join("");
     }
 
-    function abrirKit(id) {
-        var k = (estado.datos.kits || []).filter(function (x) { return x.id === id; })[0];
-        if (!k) return;
+    // Pantalla completa del kit: todas sus piezas con foto, lo que incluye cada una y el boton para pedirlo.
+    function cerrarPantalla() {
+        var p = document.getElementById("equipoPantalla");
+        if (p) p.remove();
+        if (!document.getElementById("equipoFicha")) document.documentElement.classList.remove("equipo-abierta");
+    }
 
-        cerrarFicha();
-
-        var capa = document.createElement("div");
-        capa.id = "equipoFicha";
-        capa.className = "equipo-ficha";
-        capa.setAttribute("role", "dialog");
-        capa.setAttribute("aria-modal", "true");
-        capa.setAttribute("aria-label", k.nombre);
-
-        capa.innerHTML =
-            '<div class="equipo-ficha-caja">' +
-            '<button type="button" class="equipo-cerrar" data-cerrar aria-label="Cerrar">&times;</button>' +
-            "<h3>" + esc(k.nombre) + "</h3><p>" + esc(k.descripcion) + "</p>" +
-            '<div class="equipo-precios"><h4>Precio del kit</h4><div class="equipo-precios-fila"><div class="destacado"><span>Kit</span><strong>' + dinero(k.precio) + "</strong></div>" +
-            "<div><span>Precio normal</span><strong><s>" + dinero(k.normal) + "</s></strong></div></div>" +
-            '<p class="equipo-nota">' + esc(estado.datos.avisoPrecios) + "</p></div>" +
-            '<form class="equipo-form" id="equipoForm" data-kit="' + esc(k.id) + '">' +
+    function formularioKit(atributo, boton) {
+        return '<form class="equipo-form" id="equipoForm" ' + atributo + ">" +
             "<h4>Déjanos tus datos y te respondemos</h4>" +
             '<label>Tu nombre<input name="nombre" type="text" maxlength="140" required autocomplete="name"></label>' +
             '<label>Teléfono o WhatsApp<input name="telefono" type="tel" maxlength="40" autocomplete="tel" inputmode="tel"></label>' +
             '<label>Correo (opcional)<input name="correo" type="email" maxlength="140" autocomplete="email"></label>' +
             '<div class="equipo-form-fila"><label>Cantidad<input name="cantidad" type="number" min="1" max="999" value="1" inputmode="numeric"></label>' +
             '<label>Ciudad<input name="ciudad" type="text" maxlength="80" autocomplete="address-level2"></label></div>' +
-            '<label>Comentario (opcional)<input name="mensaje" type="text" maxlength="200" placeholder="Ej. es para una tienda de abarrotes"></label>' +
+            '<label>Comentario (opcional)<input name="mensaje" type="text" maxlength="150" placeholder="Ej. es para una tienda de abarrotes"></label>' +
             '<input class="equipo-trampa" name="empresaWeb" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-            '<button class="btn primary" type="submit">Pedir este kit</button>' +
-            '<div class="equipo-resultado" aria-live="polite"></div></form></div>';
+            '<button class="nv-btn" type="submit">' + boton + "</button>" +
+            '<div class="equipo-resultado" aria-live="polite"></div></form>';
+    }
 
-        capa.addEventListener("click", function (evento) {
-            if (evento.target === capa || evento.target.closest("[data-cerrar]")) cerrarFicha();
-        });
+    function piezaPantalla(p) {
+        return '<article class="equipo-pieza">' + foto(p, "equipo-pieza-foto") +
+            '<div><p class="equipo-marca">' + esc(p.marca) + " · " + esc(p.clave) + "</p><h4>" + esc(p.nombre) + "</h4>" +
+            '<ul class="equipo-resumen">' + p.resumen.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
+            '<p class="equipo-pieza-precio">Suelto <s>' + dinero(p.precios.medioMayoreo) + '</s> · en el kit <b>' + dinero(p.precioKit) + '</b></p>' +
+            '<button type="button" class="equipo-enlace" data-ficha="' + esc(p.id) + '">Ver ficha completa</button></div></article>';
+    }
+
+    function abrirPantallaKit(titulo, intro, piezas, programa, precio, normal, whatsapp, atributo) {
+        cerrarPantalla();
+
+        var capa = document.createElement("div");
+        capa.id = "equipoPantalla";
+        capa.className = "equipo-pantalla";
+        capa.setAttribute("role", "dialog");
+        capa.setAttribute("aria-modal", "true");
+        capa.setAttribute("aria-label", titulo);
+
+        capa.innerHTML =
+            '<div class="equipo-pantalla-barra"><button type="button" class="equipo-volver" data-cerrar-pantalla>← Volver</button><span>' + esc(titulo) + "</span></div>" +
+            '<div class="equipo-pantalla-cuerpo">' +
+            '<div class="equipo-kit-hero"><h2>' + esc(titulo) + "</h2><p>" + esc(intro) + "</p>" +
+            '<p class="equipo-kit-precio-grande"><strong>' + dinero(precio) + "</strong><small>Precio normal <s>" + dinero(normal) + "</s> · ahorras " + dinero(normal - precio) + "</small></p></div>" +
+            "<h3>Qué incluye</h3>" +
+            '<div class="equipo-piezas">' + piezas.map(piezaPantalla).join("") +
+            (programa ? '<article class="equipo-pieza equipo-pieza-programa"><span class="equipo-pieza-foto equipo-sin-foto" aria-hidden="true">' + icono("compu") + "</span><div><p class=\"equipo-marca\">Nexo POS</p><h4>" +
+                esc(programa.nombre) + '</h4><ul class="equipo-resumen">' + programa.incluye.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul></div></article>" : "") + "</div>" +
+            '<p class="equipo-nota">' + esc(estado.datos.avisoPrecios) + "</p>" +
+            '<div id="equipoPedido">' + formularioKit(atributo, "Pedir este kit") + "</div>" +
+            "</div>" +
+            '<div class="equipo-pantalla-pie"><div><small>Precio del kit</small><strong>' + dinero(precio) + '</strong></div>' +
+            '<a class="nv-btn nv-claro" target="_blank" rel="noopener" href="' + whatsapp + '">WhatsApp</a>' +
+            '<button type="button" class="nv-btn" data-ir-pedido>Pedir este kit</button></div>';
 
         document.documentElement.classList.add("equipo-abierta");
         document.body.appendChild(capa);
-        capa.querySelector(".equipo-cerrar").focus();
+        capa.querySelector(".equipo-volver").focus();
+    }
+
+    function abrirKit(id) {
+        var k = (estado.datos.kits || []).filter(function (x) { return x.id === id; })[0];
+        if (!k) return;
+
+        abrirPantallaKit(k.nombre, k.descripcion, piezasDe(k), k.programa ? estado.datos.programa : null, k.precio, k.normal, enlaceWhatsappKit(k), 'data-kit="' + esc(k.id) + '"');
+        history.replaceState(null, "", "#" + k.id);
+    }
+
+    // ---------- Arma tu kit ----------
+
+    var ARMA_PASOS = [["impresoras", "1. Impresora de tickets"], ["lectores", "2. Lector de códigos de barras"], ["cajones", "3. Cajón de dinero"], ["basculas", "4. Báscula (opcional)"]];
+    var arma = { impresoras: "", lectores: "", cajones: "", basculas: "", programa: false };
+
+    function armaPiezas() {
+        return ARMA_PASOS.map(function (p) { return arma[p[0]] ? producto(arma[p[0]]) : null; }).filter(Boolean);
+    }
+
+    function armaTotales() {
+        var piezas = armaPiezas();
+        var programa = arma.programa ? estado.datos.programa.precio : 0;
+
+        return {
+            piezas: piezas,
+            precio: piezas.reduce(function (t, p) { return t + p.precioKit; }, 0) + programa,
+            normal: piezas.reduce(function (t, p) { return t + p.precios.medioMayoreo; }, 0) + programa
+        };
+    }
+
+    function enlaceWhatsappArma() {
+        var t = armaTotales();
+        var texto = "Hola, quiero armar este kit: " + t.piezas.map(function (p) { return p.marca + " " + p.clave + " (" + p.nombre + ")"; }).join(", ") +
+            (arma.programa ? " y el programa Nexo POS" : "") + ". Me salió en " + dinero(t.precio) + ". ¿Me ayudas con disponibilidad y envío?";
+        return WHATSAPP + encodeURIComponent(texto);
+    }
+
+    function pintarArma() {
+        var caja = document.getElementById("equipoArma");
+        if (!caja || !estado.datos.programa) return;
+
+        var pasos = ARMA_PASOS.map(function (paso) {
+            var opciones = estado.datos.productos.filter(function (p) { return p.categoria === paso[0] && (paso[0] !== "basculas" || p.esencial); });
+
+            return '<div class="equipo-arma-paso"><h3>' + paso[1] + '</h3><div class="equipo-arma-opciones">' + opciones.map(function (p) {
+                return '<button type="button" class="equipo-arma-opcion' + (arma[paso[0]] === p.codigo ? " activo" : "") + '" data-arma="' + paso[0] + '" data-codigo="' + esc(p.codigo) + '">' +
+                    foto(p, "equipo-arma-foto") + "<strong>" + esc(p.clave) + "</strong><span>" + esc(p.nombre) + "</span>" +
+                    "<em>" + dinero(p.precioKit) + " <s>" + dinero(p.precios.medioMayoreo) + "</s></em></button>";
+            }).join("") + "</div></div>";
+        }).join("") +
+            '<div class="equipo-arma-paso"><h3>5. El programa (opcional)</h3><div class="equipo-arma-opciones"><button type="button" class="equipo-arma-opcion equipo-arma-programa' + (arma.programa ? " activo" : "") + '" data-arma-programa>' +
+            '<span class="equipo-arma-foto equipo-sin-foto" aria-hidden="true">' + icono("compu") + "</span><strong>Nexo POS</strong><span>" + esc(estado.datos.programa.nombre) + "</span><em>" + dinero(estado.datos.programa.precio) + "</em></button></div></div>";
+
+        var t = armaTotales();
+        var listo = t.piezas.length >= 2;
+
+        caja.innerHTML = '<div class="equipo-arma-pasos">' + pasos + "</div>" +
+            '<aside class="equipo-arma-resumen"><h3>Tu kit</h3>' +
+            (t.piezas.length ? '<ul>' + t.piezas.map(function (p) { return "<li><span>" + esc(p.clave) + "</span><b>" + dinero(p.precioKit) + "</b></li>"; }).join("") +
+                (arma.programa ? "<li><span>Nexo POS</span><b>" + dinero(estado.datos.programa.precio) + "</b></li>" : "") + "</ul>" : '<p class="equipo-arma-vacio">Toca los equipos que quieras.</p>') +
+            '<p class="equipo-kit-precio"><strong>' + dinero(t.precio) + "</strong>" + (t.piezas.length ? "<small>Precio normal <s>" + dinero(t.normal) + "</s> · ahorras " + dinero(t.normal - t.precio) + "</small>" : "") + "</p>" +
+            (listo ? "" : '<p class="equipo-arma-aviso">Elige al menos 2 equipos para tener precio de kit.</p>') +
+            '<button type="button" class="nv-btn" data-arma-pedir ' + (listo ? "" : "disabled") + '>Pedir mi kit</button>' +
+            (listo ? '<a class="nv-btn nv-claro" target="_blank" rel="noopener" href="' + enlaceWhatsappArma() + '">Preguntar por WhatsApp</a>' : "") + "</aside>";
+    }
+
+    function pedirArma() {
+        var t = armaTotales();
+        if (t.piezas.length < 2) return;
+
+        abrirPantallaKit("Tu kit armado", "Los equipos que elegiste, con precio de kit" + (arma.programa ? " y el programa incluido." : "."), t.piezas, arma.programa ? estado.datos.programa : null, t.precio, t.normal, enlaceWhatsappArma(), "data-arma");
     }
 
     // ---------- Ficha ----------
@@ -228,7 +319,7 @@
     function cerrarFicha() {
         var capa = document.getElementById("equipoFicha");
         if (capa) capa.remove();
-        document.documentElement.classList.remove("equipo-abierta");
+        if (!document.getElementById("equipoPantalla")) document.documentElement.classList.remove("equipo-abierta");
     }
 
     function abrirFicha(id) {
@@ -268,7 +359,7 @@
             '<p class="equipo-pendiente"><b>Con Nexo POS: por confirmar.</b> Todavía no hemos probado este modelo dentro de Nexo; te lo confirmamos antes de que compres.</p>' +
 
             '<div class="equipo-acciones equipo-ficha-acciones">' +
-            '<a class="btn primary" target="_blank" rel="noopener" href="' + enlaceWhatsapp(p) + '">Preguntar por WhatsApp</a>' +
+            '<a class="nv-btn" target="_blank" rel="noopener" href="' + enlaceWhatsapp(p) + '">Preguntar por WhatsApp</a>' +
             "</div>" +
 
             '<form class="equipo-form" id="equipoForm" data-equipo="' + esc(p.id) + '">' +
@@ -280,7 +371,7 @@
             '<label>Ciudad<input name="ciudad" type="text" maxlength="80" autocomplete="address-level2"></label></div>' +
             '<label>Comentario (opcional)<input name="mensaje" type="text" maxlength="300" placeholder="Ej. la necesito para una tienda de abarrotes"></label>' +
             '<input class="equipo-trampa" name="empresaWeb" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-            '<button class="btn primary" type="submit">Solicitar información</button>' +
+            '<button class="nv-btn" type="submit">Solicitar información</button>' +
             '<div class="equipo-resultado" aria-live="polite"></div></form>' +
             '<p class="equipo-fuente">' + esc(estado.datos.fuentes) + "</p>" +
             "</div>";
@@ -298,9 +389,12 @@
     function enviarSolicitud(formulario) {
         var resultado = formulario.querySelector(".equipo-resultado");
         var boton = formulario.querySelector("button[type=submit]");
-        var cuerpo = formulario.getAttribute("data-kit") ? { kitId: formulario.getAttribute("data-kit") } : { equipoId: formulario.getAttribute("data-equipo") };
+        var cuerpo = formulario.hasAttribute("data-arma")
+            ? { armado: { items: armaPiezas().map(function (p) { return p.codigo; }), programa: arma.programa } }
+            : formulario.getAttribute("data-kit") ? { kitId: formulario.getAttribute("data-kit") } : { equipoId: formulario.getAttribute("data-equipo") };
 
         new FormData(formulario).forEach(function (valor, clave) { cuerpo[clave] = valor; });
+        if (cuerpo.armado) cuerpo.armado = { items: armaPiezas().map(function (p) { return p.codigo; }), programa: arma.programa };
 
         if (!String(cuerpo.telefono || "").trim() && !String(cuerpo.correo || "").trim()) {
             resultado.className = "equipo-resultado error";
@@ -345,9 +439,15 @@
     document.addEventListener("click", function (evento) {
         var ficha = evento.target.closest("[data-ficha]");
         var kit = evento.target.closest("[data-kit]");
+        var opcion = evento.target.closest("[data-arma][data-codigo]");
 
-        if (ficha) abrirFicha(ficha.getAttribute("data-ficha"));
-        else if (kit && kit.tagName === "BUTTON") abrirKit(kit.getAttribute("data-kit"));
+        if (evento.target.closest("[data-cerrar-pantalla]")) { cerrarPantalla(); if (/^#kit-|^#combo-/.test(location.hash)) history.replaceState(null, "", location.pathname); }
+        else if (evento.target.closest("[data-ir-pedido]")) { var f = document.getElementById("equipoPedido"); if (f) { f.scrollIntoView({ behavior: "smooth", block: "start" }); var n = f.querySelector("input[name=nombre]"); if (n) n.focus({ preventScroll: true }); } }
+        else if (ficha) abrirFicha(ficha.getAttribute("data-ficha"));
+        else if (opcion) { var cat = opcion.getAttribute("data-arma"); arma[cat] = arma[cat] === opcion.getAttribute("data-codigo") ? "" : opcion.getAttribute("data-codigo"); pintarArma(); }
+        else if (evento.target.closest("[data-arma-programa]")) { arma.programa = !arma.programa; pintarArma(); }
+        else if (evento.target.closest("[data-arma-pedir]")) pedirArma();
+        else if (kit && !evento.target.closest("a, form")) abrirKit(kit.getAttribute("data-kit"));
     });
 
     raiz.addEventListener("input", function (evento) {
@@ -365,15 +465,21 @@
     });
 
     document.addEventListener("keydown", function (evento) {
-        if (evento.key === "Escape") cerrarFicha();
+        if (evento.key === "Escape") { if (document.getElementById("equipoFicha")) cerrarFicha(); else cerrarPantalla(); }
+        if ((evento.key === "Enter" || evento.key === " ") && evento.target.classList && evento.target.classList.contains("equipo-kit")) { evento.preventDefault(); abrirKit(evento.target.getAttribute("data-kit")); }
     });
 
     fetch("/site/equipamiento.json", { cache: "no-cache" })
         .then(function (r) { if (!r.ok) throw new Error("sin catalogo"); return r.json(); })
-        .then(function (datos) { estado.datos = datos; pintarBase(); pintarKits(); pintarOfertas(); })
+        .then(function (datos) {
+            estado.datos = datos; pintarBase(); pintarKits(); pintarOfertas(); pintarArma();
+            // Un enlace como /site/equipamiento.html#kit-tienda abre ese kit directamente.
+            var enlace = decodeURIComponent(location.hash.replace("#", ""));
+            if (enlace && (datos.kits || []).some(function (k) { return k.id === enlace; })) abrirKit(enlace);
+        })
         .catch(function () {
             raiz.querySelector("[data-equipo-filtros]").innerHTML = "";
             document.getElementById("equipoLista").innerHTML = '<p class="equipo-vacio">No pudimos cargar el catálogo en este momento. Escríbenos por WhatsApp y te ayudamos a elegir.</p>';
-            ["equipoKits", "equipoOfertas"].forEach(function (id) { var c = document.getElementById(id); if (c) c.innerHTML = ""; });
+            ["equipoKits", "equipoOfertas", "equipoArma"].forEach(function (id) { var c = document.getElementById(id); if (c) c.innerHTML = ""; });
         });
 })();

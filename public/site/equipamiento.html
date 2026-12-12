@@ -6,9 +6,9 @@
   <title>Equipamiento: kits, ofertas y equipos · Nexo POS</title>
   <meta name="description" content="Kits completos con impresora, lector, cajón de dinero y Nexo POS; ofertas y equipos sueltos para tu negocio.">
   <link rel="icon" href="/img/nexo-icon-192.png">
-  <link rel="stylesheet" href="/site/styles.css?v=equipamiento-20261212">
-  <link rel="stylesheet" href="/site/nueva.css?v=pagina-20261212-recargas">
-  <script src="/site/equipamiento.js?v=equipamiento-20261212-01" defer></script>
+  <link rel="stylesheet" href="/site/styles.css?v=equipamiento-20261212b">
+  <link rel="stylesheet" href="/site/nueva.css?v=pagina-20261212-equipo">
+  <script src="/site/equipamiento.js?v=equipamiento-20261212-02" defer></script>
 </head>
 <body class="nv-plan-pagina">
   <header class="nv-plan-barra"><a href="/site/index.html">Nexo POS</a><a href="/site/index.html">← Volver al inicio</a></header>
@@ -17,35 +17,44 @@
       <p class="eyebrow">Equipamiento</p>
       <h1>Todo para cobrar en tu negocio, en un solo pedido</h1>
       <p>Kits completos con el programa incluido, ofertas y equipos sueltos.</p>
-      <p><a class="nv-btn" href="#kits">Ver los kits</a> <a class="nv-mas" href="#ofertas">o las ofertas</a></p>
+      <p><a class="nv-btn" href="#kits">Ver los kits</a> <a class="nv-mas" href="#arma">o arma el tuyo</a></p>
     </section>
 
-    <section id="kits" class="equipo-seccion">
-      <div class="equipo-seccion-interior">
-        <p class="eyebrow">Kits y combos</p>
+    <section id="kits" class="nv-seccion">
+      <div class="nv-ancho">
+        <span class="nv-etiqueta">Kits y combos</span>
         <h2>Llévalo todo junto y paga menos</h2>
-        <p class="equipo-seccion-intro">Los kits traen los equipos a precio de oferta. Los que dicen "con el programa" incluyen Nexo POS en pago único para una computadora.</p>
+        <p class="nv-sub">Toca un kit para ver todo lo que incluye. Los que dicen "programa" traen Nexo POS en pago único para una computadora.</p>
         <div id="equipoKits" class="equipo-kits" aria-live="polite"><p class="equipo-vacio">Cargando kits...</p></div>
       </div>
     </section>
 
-    <section id="ofertas" class="equipo-seccion nv-blanco">
-      <div class="equipo-seccion-interior">
-        <p class="eyebrow">Ofertas</p>
+    <section id="arma" class="nv-seccion nv-blanco">
+      <div class="nv-ancho">
+        <span class="nv-etiqueta">Hazlo a tu medida</span>
+        <h2>Arma tu propio kit</h2>
+        <p class="nv-sub">Elige los equipos que necesitas. Con 2 o más equipos tienes precio de kit.</p>
+        <div id="equipoArma" class="equipo-arma" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="ofertas" class="nv-seccion">
+      <div class="nv-ancho">
+        <span class="nv-etiqueta">Ofertas</span>
         <h2>Equipos en oferta</h2>
-        <p class="equipo-seccion-intro">Los equipos más pedidos, con precio especial. Confirma la vigencia y la disponibilidad al pedir.</p>
+        <p class="nv-sub">Los equipos más pedidos, con precio especial. Confirma la vigencia y la disponibilidad al pedir.</p>
         <div id="equipoOfertas" class="equipo-lista" aria-live="polite"></div>
       </div>
     </section>
 
-    <section id="equipamiento" class="equipamiento">
-      <div class="equipamiento-interior">
-        <p class="eyebrow">Catálogo</p>
+    <section id="equipamiento" class="nv-seccion nv-blanco">
+      <div class="nv-ancho">
+        <span class="nv-etiqueta">Catálogo</span>
         <h2>Todos los equipos</h2>
-        <p class="equipamiento-intro">Impresoras de tickets, lectores de códigos de barras, cajones de dinero y básculas. Consulta la ficha de cada equipo y pídenos precio o asesoría.</p>
+        <p class="nv-sub">Impresoras de tickets, lectores de códigos de barras, cajones de dinero y básculas. Consulta la ficha de cada equipo y pídenos precio o asesoría.</p>
         <div data-equipo-filtros class="equipo-filtros"></div>
         <div id="equipoLista" class="equipo-lista" aria-live="polite"><p class="equipo-vacio">Cargando equipos...</p></div>
-        <button type="button" id="equipoMas" class="btn secondary equipo-mas" hidden></button>
+        <button type="button" id="equipoMas" class="nv-btn nv-claro equipo-mas" hidden></button>
         <p class="equipo-aviso" data-equipo-aviso></p>
         <div class="equipo-compra" data-equipo-compra></div>
       </div>

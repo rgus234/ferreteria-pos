@@ -50,12 +50,30 @@ function instalar(app, pool) {
 
             // Un kit o combo se guarda con su primer equipo y el nombre del kit en el mensaje: no cambia la tabla de solicitudes.
             const kit = req.body?.kitId ? (catalogo().kits || []).find(k => k.id === String(req.body.kitId)) : null;
-            const equipo = kit ? equipos().find(e => e.id === kit.items[0]) : equipos().find(e => e.id === String(req.body?.equipoId || ""));
+            // Kit armado por el cliente: se valida contra el catalogo y el precio lo calcula el servidor (nunca viene del navegador).
+            let armado = null;
+
+            if (req.body?.armado) {
+                const lista = catalogo();
+                const codigos = [...new Set((Array.isArray(req.body.armado.items) ? req.body.armado.items : []).map(c => String(c)))].slice(0, 8);
+                const piezas = codigos.map(c => (lista.productos || []).find(p => p.codigo === c));
+
+                if (piezas.length < 2 || piezas.some(p => !p)) {
+                    res.status(400).json({ ok: false, error: "Elige al menos 2 equipos para armar tu kit." });
+                    return;
+                }
+
+                const conPrograma = req.body.armado.programa === true && lista.programa;
+                const precio = piezas.reduce((suma, p) => suma + (p.precioKit ?? p.precios.mayoreo), 0) + (conPrograma ? lista.programa.precio : 0);
+                armado = { piezas, precio, texto: `KIT ARMADO ($${precio}): ${piezas.map(p => p.clave).join(", ")}${conPrograma ? " + Nexo POS" : ""}. ` };
+            }
+
+            const equipo = armado ? armado.piezas[0] : kit ? equipos().find(e => e.id === kit.items[0]) : equipos().find(e => e.id === String(req.body?.equipoId || ""));
             const nombre = limpiar(req.body?.nombre, 140);
             const telefono = limpiar(req.body?.telefono, 40);
             const correo = limpiar(req.body?.correo, 140).toLowerCase();
             const ciudad = limpiar(req.body?.ciudad, 80);
-            const mensaje = limpiar((kit ? `KIT: ${kit.nombre} ($${kit.precio}). ` : "") + (req.body?.mensaje || ""), 300);
+            const mensaje = limpiar((armado ? armado.texto : kit ? `KIT: ${kit.nombre} ($${kit.precio}). ` : "") + (req.body?.mensaje || ""), 300);
             const cantidad = Math.min(999, Math.max(1, parseInt(req.body?.cantidad, 10) || 1));
 
             if (!equipo) {

@@ -116,7 +116,8 @@
       "oferta": {
         "precio": 1615,
         "antes": 1765
-      }
+      },
+      "precioKit": 1615
     },
     {
       "id": "43945",
@@ -189,7 +190,8 @@
           "Android"
         ]
       },
-      "garantia": "1 año"
+      "garantia": "1 año",
+      "precioKit": 1155
     },
     {
       "id": "43944",
@@ -264,7 +266,8 @@
       "oferta": {
         "precio": 595,
         "antes": 655
-      }
+      },
+      "precioKit": 595
     },
     {
       "id": "44197",
@@ -345,7 +348,8 @@
           "Mac"
         ]
       },
-      "garantia": "1 año"
+      "garantia": "1 año",
+      "precioKit": 1385
     },
     {
       "id": "44196",
@@ -425,7 +429,8 @@
           "Mac"
         ]
       },
-      "garantia": "1 año"
+      "garantia": "1 año",
+      "precioKit": 835
     },
     {
       "id": "44195",
@@ -495,7 +500,8 @@
       "oferta": {
         "precio": 695,
         "antes": 765
-      }
+      },
+      "precioKit": 695
     },
     {
       "id": "44189",
@@ -565,7 +571,8 @@
       "oferta": {
         "precio": 450,
         "antes": 495
-      }
+      },
+      "precioKit": 450
     },
     {
       "id": "27119",
@@ -608,7 +615,8 @@
       "oferta": {
         "precio": 695,
         "antes": 765
-      }
+      },
+      "precioKit": 695
     },
     {
       "id": "29966",
@@ -649,7 +657,8 @@
       },
       "garantia": "",
       "esencial": true,
-      "uso": "Recomendada para el mostrador de abarrotes: frutas, verduras y todo lo que se vende por peso."
+      "uso": "Recomendada para el mostrador de abarrotes: frutas, verduras y todo lo que se vende por peso.",
+      "precioKit": 785
     },
     {
       "id": "28461",
@@ -690,7 +699,8 @@
       },
       "garantia": "",
       "esencial": true,
-      "uso": "Recomendada para ferretería y bodega: tornillería a granel, costales y paquetes."
+      "uso": "Recomendada para ferretería y bodega: tornillería a granel, costales y paquetes.",
+      "precioKit": 1325
     },
     {
       "id": "28462",
@@ -731,7 +741,8 @@
       },
       "garantia": "",
       "esencial": true,
-      "uso": "Recomendada para cargas más pesadas: sacos, cajas y mercancía de bodega."
+      "uso": "Recomendada para cargas más pesadas: sacos, cajas y mercancía de bodega.",
+      "precioKit": 1750
     },
     {
       "id": "100786",
@@ -775,7 +786,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 150
     },
     {
       "id": "102316",
@@ -814,7 +826,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 240
     },
     {
       "id": "102317",
@@ -860,7 +873,8 @@
       },
       "garantia": "",
       "esencial": true,
-      "uso": "Recomendada para porciones pequeñas y producto de precisión: especias, dulces, semillas."
+      "uso": "Recomendada para porciones pequeñas y producto de precisión: especias, dulces, semillas.",
+      "precioKit": 420
     },
     {
       "id": "102651",
@@ -899,7 +913,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 965
     },
     {
       "id": "15241",
@@ -938,7 +953,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 1250
     },
     {
       "id": "100871",
@@ -981,7 +997,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 1500
     },
     {
       "id": "103131",
@@ -1026,7 +1043,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 1500
     },
     {
       "id": "103112",
@@ -1065,7 +1083,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 1800
     },
     {
       "id": "15729",
@@ -1104,7 +1123,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 2165
     },
     {
       "id": "15732",
@@ -1143,7 +1163,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 2650
     },
     {
       "id": "103771",
@@ -1186,7 +1207,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 3000
     },
     {
       "id": "103721",
@@ -1225,7 +1247,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 3600
     },
     {
       "id": "15733",
@@ -1264,7 +1287,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 6000
     },
     {
       "id": "103772",
@@ -1307,7 +1331,8 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "precioKit": 6600
     },
     {
       "id": "43943",
@@ -1364,7 +1389,8 @@
       "oferta": {
         "precio": 1250,
         "antes": 1375
-      }
+      },
+      "precioKit": 1250
     }
   ],
   "programa": {
@@ -1388,7 +1414,8 @@
       "programa": true,
       "descripcion": "Para empezar a cobrar con ticket: impresora de 58 mm, lector de códigos de barras, cajón de dinero y el programa.",
       "precio": 5794,
-      "normal": 6024
+      "normal": 6024,
+      "inicio": true
     },
     {
       "id": "kit-tienda",
@@ -1402,7 +1429,8 @@
       "programa": true,
       "descripcion": "El punto de venta completo: impresora de 80 mm con WiFi, lector 2D, cajón de dinero y el programa.",
       "precio": 7059,
-      "normal": 7404
+      "normal": 7404,
+      "inicio": true
     },
     {
       "id": "kit-bascula",
@@ -1417,7 +1445,8 @@
       "programa": true,
       "descripcion": "El kit completo más una báscula electrónica de 30 kg, para vender por peso.",
       "precio": 7754,
-      "normal": 8169
+      "normal": 8169,
+      "inicio": false
     },
     {
       "id": "combo-ticket",
@@ -1430,7 +1459,8 @@
       "programa": false,
       "descripcion": "Impresora de 58 mm y lector de códigos de barras, sin el programa.",
       "precio": 1045,
-      "normal": 1150
+      "normal": 1150,
+      "inicio": false
     },
     {
       "id": "combo-ticket-80",
@@ -1443,7 +1473,8 @@
       "programa": false,
       "descripcion": "Impresora de 80 mm con WiFi y lector 2D, sin el programa.",
       "precio": 2310,
-      "normal": 2530
+      "normal": 2530,
+      "inicio": false
     }
   ]
 }

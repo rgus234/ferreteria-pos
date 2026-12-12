@@ -65,11 +65,15 @@ test("la pagina muestra la seccion, la ficha y distingue compatibilidad comproba
     assert.match(inicio, /<section id="equipamiento"/);
     assert.match(inicio, /Equipamiento para tu negocio/);
     assert.match(inicio, /href="\/site\/equipamiento\.html"/);
-    assert.doesNotMatch(inicio, /equipamiento\.js/);
+    assert.doesNotMatch(inicio, /equipamiento\.js/, "la principal no carga el catalogo completo");
 
     assert.match(html, /<section id="equipamiento"/);
     assert.match(html, /id="equipoKits"/);
     assert.match(html, /id="equipoOfertas"/);
+    assert.match(html, /id="equipoArma"/, "la pagina trae el armador de kits");
+    assert.match(inicio, /id="equipoInicioKits"/);
+    assert.match(inicio, /equipamiento-inicio\.js/, "la principal muestra 2 kits");
+    assert.ok(datos.kits.filter(k => k.inicio).length === 2, "dos kits salen en la principal");
     assert.match(html, /equipamiento\.js[^>]*defer/);
 
     assert.match(js, /Con Nexo POS: por confirmar/);
@@ -136,6 +140,15 @@ test("la solicitud de un equipo se guarda aparte, valida y no crea invitaciones"
         assert.match(kit.mensaje, /^KIT: Kit Tienda Completa/);
         assert.match(kit.mensaje, /Para abarrotes/);
 
+        // Un kit armado por el cliente: minimo 2 equipos y el precio lo calcula el servidor.
+        const armado = (items, programa) => enviar({ armado: { items, programa }, nombre: marca + " armado", telefono: "4421234567" });
+        assert.equal((await armado(["43944"], true)).status, 400, "un solo equipo no es kit");
+        assert.equal((await armado(["43944", "no-existe"], false)).status, 400, "equipo inexistente");
+        assert.equal((await armado(["43944", "44189", "43943"], true)).status, 201);
+        const armadoFila = (await pool.query("SELECT mensaje, equipo_clave FROM public.solicitudes_equipo WHERE nombre = $1", [marca + " armado"])).rows[0];
+        assert.match(armadoFila.mensaje, /^KIT ARMADO \(\$5794\): PDV-58I, PDV-11L, PDV-58C \+ Nexo POS\./);
+        assert.equal(armadoFila.equipo_clave, "PDV-58I");
+
         await pool.query("DELETE FROM public.solicitudes_equipo WHERE nombre LIKE $1", [marca + "%"]);
     } finally {
         await detenerServidorPrueba();
@@ -166,6 +179,7 @@ test("ofertas y kits: precio de mayoreo, el programa a su precio, y NUNCA por de
     // Oferta = precio de mayoreo; el "antes" es el medio mayoreo que se muestra normalmente.
     const ofertas = datos.productos.filter(p => p.oferta);
     assert.ok(ofertas.length >= 4);
+    for (const p of datos.productos) assert.equal(p.precioKit, p.precios.mayoreo, `${p.clave}: el precio dentro de un kit es el de mayoreo`);
     for (const p of ofertas) {
         assert.equal(p.oferta.precio, p.precios.mayoreo, `${p.clave}: la oferta es el precio de mayoreo`);
         assert.equal(p.oferta.antes, p.precios.medioMayoreo, `${p.clave}: el antes es el medio mayoreo`);
