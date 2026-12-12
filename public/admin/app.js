@@ -105,6 +105,7 @@ async function apiAdmin(endpoint, options = {}) {
 
 function mostrarVistaAdmin(vista) {
   const target = vista || "resumen";
+  actualizarMarcoAppAdmin(target);
   document.querySelectorAll(".admin-view").forEach(section => {
     section.classList.toggle("active", section.id === `view-${target}`);
   });
@@ -121,6 +122,54 @@ function mostrarVistaAdmin(vista) {
   if (target === "errores") cargarErroresAdmin();
   if (target === "solicitudes") { cargarSolicitudesAdmin(); cargarPilotosAdmin(); }
 }
+
+// ---- Marco de app en el celular: barra de abajo, titulo arriba y boton de volver ----
+const TITULOS_APP_ADMIN = {
+  resumen: "Hoy", clientes: "Clientes", recargas: "Recargas", pendientes: "Pendientes", mas: "Más",
+  ingresos: "Ingresos y planes", soporte: "Clientes por atender", solicitudes: "Solicitudes de pilotos", errores: "Errores",
+  versiones: "Versiones", fotos: "Banco de imágenes", "ofertas-market": "Ofertas de Market", catalogos: "Catálogos"
+};
+// A que pestaña de abajo pertenece cada pantalla, y a donde regresa la flecha.
+const PESTANA_APP_ADMIN = { soporte: "pendientes", solicitudes: "pendientes", errores: "pendientes", ingresos: "mas", versiones: "mas", fotos: "mas", "ofertas-market": "mas", catalogos: "mas" };
+
+function actualizarMarcoAppAdmin(target) {
+  const pestana = PESTANA_APP_ADMIN[target] || target;
+  document.querySelectorAll("#appTabs button").forEach(boton => boton.classList.toggle("activa", boton.dataset.tab === pestana));
+  const titulo = document.getElementById("appTitulo");
+  if (titulo) titulo.textContent = TITULOS_APP_ADMIN[target] || "Nexo Admin";
+  const atras = document.getElementById("appAtras");
+  if (atras) { atras.hidden = !PESTANA_APP_ADMIN[target]; atras.dataset.destino = PESTANA_APP_ADMIN[target] || ""; }
+  const nuevo = document.getElementById("appNuevo");
+  if (nuevo) nuevo.hidden = target !== "clientes";
+  window.scrollTo(0, 0);
+}
+
+function volverAppAdmin() {
+  const destino = document.getElementById("appAtras")?.dataset.destino || "resumen";
+  mostrarVistaAdmin(destino);
+}
+
+// Los numeros rojos de la barra salen de los mismos avisos que ya calcula el panel.
+function sincronizarInsigniasAppAdmin() {
+  const copiar = (origen, destino) => {
+    const a = document.getElementById(origen);
+    const b = document.getElementById(destino);
+    if (!a || !b) return 0;
+    const n = Number(String(a.textContent).replace(/\D/g, "")) || 0;
+    const visible = a.style.display !== "none" && n > 0;
+    b.hidden = !visible;
+    b.textContent = visible ? n : "";
+    return visible ? n : 0;
+  };
+  const total = copiar("badgeSolicitudesAdmin", "appInsigniaSolicitudes") + copiar("badgeErroresAdmin", "appInsigniaErrores");
+  const barra = document.getElementById("appInsigniaPendientes");
+  if (barra) { barra.hidden = total === 0; barra.textContent = total > 99 ? "99+" : total; }
+}
+
+["badgeSolicitudesAdmin", "badgeErroresAdmin"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) new MutationObserver(sincronizarInsigniasAppAdmin).observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
+});
 
 function pintarMetricasAdmin(resumen) {
   const mrr = Number(resumen?.licencias?.mrr || 0);
@@ -2022,6 +2071,7 @@ function pintarHistorialImportacionBanco(trabajos) {
 function pintarSoporteAdmin() {
   const contenedor = document.getElementById("soporteAtencionAdmin");
   if (!contenedor) return;
+  setTimeout(() => { const espejo = document.getElementById("hoyAtencionAdmin"); if (espejo) espejo.innerHTML = contenedor.innerHTML; }, 0);
 
   const pendientes = negociosAdmin
     .filter(negocio => negocio.anomalia_fantasma || ["gracia", "limitado"].includes(negocio.licencia_modo))

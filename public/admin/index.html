@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Nexo Admin</title>
   <meta name="description" content="Panel interno de clientes, licencias, ingresos, soporte y versiones de Nexo.">
   <link rel="icon" href="../nexo-pos-icon.jpg">
@@ -11,7 +14,7 @@
   <link rel="apple-touch-icon" href="/icons/nexo-pos-icon-192.png">
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211c">
+  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211e">
 </head>
 <body>
   <aside class="admin-sidebar">
@@ -49,6 +52,13 @@
       <button type="button" class="ghost" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
     </div>
   </aside>
+
+  <header class="app-bar" id="appBar">
+    <button type="button" class="app-bar-atras" id="appAtras" onclick="volverAppAdmin()" aria-label="Volver" hidden>&larr;</button>
+    <h1 id="appTitulo">Hoy</h1>
+    <button type="button" class="app-bar-accion" id="appNuevo" onclick="abrirNuevoClienteAdmin()" aria-label="Nuevo cliente" hidden>+ Cliente</button>
+    <button type="button" class="app-bar-accion" onclick="actualizarDatosAdmin()" aria-label="Actualizar">Actualizar</button>
+  </header>
 
   <main class="admin-main">
     <header class="topbar">
@@ -98,6 +108,15 @@
     </section>
 
     <section class="admin-view active" id="view-resumen">
+      <article class="panel wide app-solo-celular">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Atención</p>
+            <h2>Necesitan que los atiendas</h2>
+          </div>
+        </div>
+        <div class="support-list" id="hoyAtencionAdmin"><div class="empty">Cargando...</div></div>
+      </article>
       <div class="admin-grid">
         <article class="panel">
           <div class="panel-head">
@@ -271,6 +290,44 @@
         </div>
         <div id="cuentasTaecelAdmin"><p class="hint">Cargando...</p></div>
       </article>
+    </section>
+
+    <section class="admin-view" id="view-pendientes">
+      <div class="app-menu">
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('solicitudes')">
+        <span class="app-fila-texto"><b>Solicitudes de pilotos</b><small>Negocios que pidieron probar Nexo</small></span><i class="app-insignia" id="appInsigniaSolicitudes" hidden></i><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('soporte')">
+        <span class="app-fila-texto"><b>Clientes por atender</b><small>Pagos vencidos, cuentas sin actividad</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('errores')">
+        <span class="app-fila-texto"><b>Errores</b><small>Fallos que reportó el sistema</small></span><i class="app-insignia" id="appInsigniaErrores" hidden></i><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      </div>
+    </section>
+
+    <section class="admin-view" id="view-mas">
+      <div class="app-menu">
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('ingresos')">
+        <span class="app-fila-texto"><b>Ingresos y planes</b><small>Mensualidades, planes y descuento de fundadores</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('versiones')">
+        <span class="app-fila-texto"><b>Versiones</b><small>Instaladores publicados</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('ofertas-market')">
+        <span class="app-fila-texto"><b>Ofertas de Market</b><small>Banners y ofertas destacadas</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('fotos')">
+        <span class="app-fila-texto"><b>Banco de imágenes</b><small>Fotos de productos (mejor desde la compu)</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('catalogos')">
+        <span class="app-fila-texto"><b>Catálogos de fabricantes</b><small>Listas de proveedores (mejor desde la compu)</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="window.open('/site/', '_blank')">
+        <span class="app-fila-texto"><b>Página comercial</b><small>Abre nexoposoficial.com</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      </div>
+      <button type="button" class="secondary app-cerrar" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
     </section>
 
     <section class="admin-view" id="view-soporte">
@@ -569,6 +626,14 @@
       </article>
     </section>
   </main>
+
+  <nav class="app-tabs" id="appTabs" aria-label="Secciones">
+    <button type="button" data-tab="resumen" class="activa" onclick="mostrarVistaAdmin('resumen')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><span>Hoy</span></button>
+    <button type="button" data-tab="clientes" onclick="mostrarVistaAdmin('clientes')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5"/><path d="M16.5 5.2a3 3 0 0 1 0 5.6M18 14.4c1.7.6 2.7 2.1 3 4.6"/></svg><span>Clientes</span></button>
+    <button type="button" data-tab="recargas" onclick="mostrarVistaAdmin('recargas')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>Recargas</span></button>
+    <button type="button" data-tab="pendientes" onclick="mostrarVistaAdmin('pendientes')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>Pendientes</span><i class="app-insignia" id="appInsigniaPendientes" hidden></i></button>
+    <button type="button" data-tab="mas" onclick="mostrarVistaAdmin('mas')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span>Más</span></button>
+  </nav>
 
   <section id="adminLogin" class="admin-login">
     <form class="login-card" id="adminLoginForm" autocomplete="on">
