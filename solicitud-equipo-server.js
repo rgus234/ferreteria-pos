@@ -7,15 +7,19 @@ const { responderError } = require("./error-utils");
 const email = require("./email");
 
 const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_POR_HORA = 6;
+const MAX_POR_HORA = Number(process.env.SOLICITUD_EQUIPO_MAX_POR_HORA) || 6; // el limite real es 6; solo las pruebas lo suben
 const intentos = new Map(); // ip -> marcas de tiempo
 
-function equipos() {
+function catalogo() {
     try {
-        return JSON.parse(fs.readFileSync(path.join(__dirname, "public", "site", "equipamiento.json"), "utf8")).productos;
+        return JSON.parse(fs.readFileSync(path.join(__dirname, "public", "site", "equipamiento.json"), "utf8"));
     } catch (error) {
-        return [];
+        return { productos: [], kits: [] };
     }
+}
+
+function equipos() {
+    return catalogo().productos || [];
 }
 
 function limpiar(valor, max) {
@@ -44,12 +48,14 @@ function instalar(app, pool) {
                 return;
             }
 
-            const equipo = equipos().find(e => e.id === String(req.body?.equipoId || ""));
+            // Un kit o combo se guarda con su primer equipo y el nombre del kit en el mensaje: no cambia la tabla de solicitudes.
+            const kit = req.body?.kitId ? (catalogo().kits || []).find(k => k.id === String(req.body.kitId)) : null;
+            const equipo = kit ? equipos().find(e => e.id === kit.items[0]) : equipos().find(e => e.id === String(req.body?.equipoId || ""));
             const nombre = limpiar(req.body?.nombre, 140);
             const telefono = limpiar(req.body?.telefono, 40);
             const correo = limpiar(req.body?.correo, 140).toLowerCase();
             const ciudad = limpiar(req.body?.ciudad, 80);
-            const mensaje = limpiar(req.body?.mensaje, 300);
+            const mensaje = limpiar((kit ? `KIT: ${kit.nombre} ($${kit.precio}). ` : "") + (req.body?.mensaje || ""), 300);
             const cantidad = Math.min(999, Math.max(1, parseInt(req.body?.cantidad, 10) || 1));
 
             if (!equipo) {

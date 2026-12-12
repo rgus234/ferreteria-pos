@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-10-30",
+  "actualizado": "2026-12-12",
   "fotosAutorizadas": true,
   "avisoPrecios": "Precios de referencia del catálogo del fabricante (Truper), sin verificar su vigencia. Confirma el precio actual y la disponibilidad al cotizar.",
   "compra": {
@@ -29,6 +29,10 @@
     {
       "id": "lectores",
       "nombre": "Lectores de códigos de barras"
+    },
+    {
+      "id": "cajones",
+      "nombre": "Cajones de dinero"
     },
     {
       "id": "basculas",
@@ -108,7 +112,11 @@
           "Android"
         ]
       },
-      "garantia": "1 año"
+      "garantia": "1 año",
+      "oferta": {
+        "precio": 1615,
+        "antes": 1765
+      }
     },
     {
       "id": "43945",
@@ -252,7 +260,11 @@
           "Android"
         ]
       },
-      "garantia": "1 año"
+      "garantia": "1 año",
+      "oferta": {
+        "precio": 595,
+        "antes": 655
+      }
     },
     {
       "id": "44197",
@@ -479,7 +491,11 @@
           "Mac"
         ]
       },
-      "garantia": "1 año"
+      "garantia": "1 año",
+      "oferta": {
+        "precio": 695,
+        "antes": 765
+      }
     },
     {
       "id": "44189",
@@ -545,7 +561,11 @@
           "Mac"
         ]
       },
-      "garantia": "1 año"
+      "garantia": "1 año",
+      "oferta": {
+        "precio": 450,
+        "antes": 495
+      }
     },
     {
       "id": "27119",
@@ -584,7 +604,11 @@
       "compatibilidad": {
         "sistemas": []
       },
-      "garantia": ""
+      "garantia": "",
+      "oferta": {
+        "precio": 695,
+        "antes": 765
+      }
     },
     {
       "id": "29966",
@@ -1215,7 +1239,7 @@
       "foto": "/site/equipos/15733.jpg",
       "precios": {
         "mayoreo": 6000,
-        "medioMayoreo": 6000,
+        "medioMayoreo": 6600,
         "publico": 7250
       },
       "resumen": [
@@ -1284,6 +1308,142 @@
         "sistemas": []
       },
       "garantia": ""
+    },
+    {
+      "id": "43943",
+      "codigo": "43943",
+      "clave": "PDV-58C",
+      "marca": "Volteck",
+      "fabricante": "Truper",
+      "categoria": "cajones",
+      "nombre": "Cajón de dinero",
+      "conexiones": [
+        "RJ11"
+      ],
+      "foto": "",
+      "precios": {
+        "mayoreo": 1250,
+        "medioMayoreo": 1375,
+        "publico": 1515
+      },
+      "resumen": [
+        "5 espacios para billetes y 8 para monedas",
+        "Acero con interior de ABS",
+        "Se abre solo desde la impresora (RJ11, 12 V) o a mano"
+      ],
+      "especificaciones": [
+        [
+          "Compartimentos",
+          "5 para billetes y 8 para monedas"
+        ],
+        [
+          "Material",
+          "Acero con interior de ABS"
+        ],
+        [
+          "Apertura",
+          "Electrónica desde la impresora o manual; palanca de emergencia si falla la energía"
+        ],
+        [
+          "Conexión",
+          "Interfaz RJ11, impresoras térmicas de 12 V"
+        ],
+        [
+          "Compatibilidad indicada por el fabricante",
+          "Impresoras Volteck PDV-58I y PDV-80I"
+        ]
+      ],
+      "incluye": [
+        "2 llaves",
+        "Cable con conectores"
+      ],
+      "compatibilidad": {
+        "sistemas": []
+      },
+      "garantia": "",
+      "oferta": {
+        "precio": 1250,
+        "antes": 1375
+      }
+    }
+  ],
+  "programa": {
+    "nombre": "Nexo POS, pago único (1 computadora)",
+    "precio": 3499,
+    "incluye": [
+      "Vender, inventario y fiado",
+      "12 meses de soporte y respaldo"
+    ]
+  },
+  "kits": [
+    {
+      "id": "kit-mostrador",
+      "nombre": "Kit Mostrador",
+      "destacado": false,
+      "items": [
+        "43944",
+        "44189",
+        "43943"
+      ],
+      "programa": true,
+      "descripcion": "Para empezar a cobrar con ticket: impresora de 58 mm, lector de códigos de barras, cajón de dinero y el programa.",
+      "precio": 5794,
+      "normal": 6024
+    },
+    {
+      "id": "kit-tienda",
+      "nombre": "Kit Tienda Completa",
+      "destacado": true,
+      "items": [
+        "43946",
+        "44195",
+        "43943"
+      ],
+      "programa": true,
+      "descripcion": "El punto de venta completo: impresora de 80 mm con WiFi, lector 2D, cajón de dinero y el programa.",
+      "precio": 7059,
+      "normal": 7404
+    },
+    {
+      "id": "kit-bascula",
+      "nombre": "Kit Tienda con báscula",
+      "destacado": false,
+      "items": [
+        "43946",
+        "44195",
+        "43943",
+        "27119"
+      ],
+      "programa": true,
+      "descripcion": "El kit completo más una báscula electrónica de 30 kg, para vender por peso.",
+      "precio": 7754,
+      "normal": 8169
+    },
+    {
+      "id": "combo-ticket",
+      "nombre": "Combo ticket básico",
+      "destacado": false,
+      "items": [
+        "43944",
+        "44189"
+      ],
+      "programa": false,
+      "descripcion": "Impresora de 58 mm y lector de códigos de barras, sin el programa.",
+      "precio": 1045,
+      "normal": 1150
+    },
+    {
+      "id": "combo-ticket-80",
+      "nombre": "Combo ticket 80 mm",
+      "destacado": false,
+      "items": [
+        "43946",
+        "44195"
+      ],
+      "programa": false,
+      "descripcion": "Impresora de 80 mm con WiFi y lector 2D, sin el programa.",
+      "precio": 2310,
+      "normal": 2530
     }
   ]
 }

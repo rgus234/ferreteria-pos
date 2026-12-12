@@ -2892,3 +2892,31 @@ h3 > .ic { width: 1.1em; height: 1.1em; margin-right: 6px; color: var(--blue); }
   .pantallas-barra span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pantallas-ventana img { transition: none; } .pantallas-tabs button { transition: none; } }
+
+/* ---------- Pagina de equipamiento: kits y ofertas ---------- */
+.equipo-kits { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; align-items: stretch; }
+.equipo-kit { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 8px 24px rgba(20, 32, 51, .06); }
+.equipo-kit-destacado { border: 2px solid var(--blue); box-shadow: 0 14px 34px rgba(16, 103, 232, .18); }
+.equipo-kit-cinta { position: absolute; top: -12px; left: 20px; padding: 4px 12px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 800; }
+.equipo-kit h3 { margin: 0; font-size: 21px; }
+.equipo-kit > p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.equipo-kit-lista { display: grid; gap: 8px; margin: 4px 0; padding: 0; list-style: none; }
+.equipo-kit-lista li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.equipo-kit-lista small { display: block; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.equipo-kit-mini { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #f4f7fb; font-size: 22px; }
+.equipo-kit-programa .equipo-kit-mini { color: var(--blue); }
+.equipo-kit-precio { display: grid; margin: 6px 0 0; }
+.equipo-kit-precio strong { font-size: 34px; letter-spacing: -.02em; }
+.equipo-kit-precio small { color: var(--muted); font-size: 13px; }
+.equipo-oferta-etiqueta { display: inline-block; width: fit-content; padding: 2px 9px; border-radius: 999px; background: #fee2e2; color: #b42318; }
+.equipo-precio-oferta strong { color: #b42318; }
+.equipo-precio-oferta small s { color: var(--muted); }
+.equipo-seccion { padding: 34px 16px; }
+.equipo-seccion-interior { max-width: 1100px; margin: 0 auto; }
+.equipo-seccion h2 { margin: 6px 0 8px; font-size: clamp(26px, 4vw, 36px); }
+.equipo-seccion-intro { color: var(--muted); max-width: 680px; margin: 0 0 22px; }
+.equipo-resumen-inicio { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 18px 0; }
+.equipo-resumen-inicio article { padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.equipo-resumen-inicio h3 { margin: 0 0 4px; font-size: 17px; }
+.equipo-resumen-inicio p { margin: 0; color: var(--muted); font-size: 14px; }
+.equipo-kit-precio strong { color: var(--ink, #0f141d); }
