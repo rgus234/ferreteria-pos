@@ -1646,29 +1646,71 @@ async function cargarErroresAdmin() {
   }
 }
 
+// La ruta trae numeros y datos de cada llamada (/producto/123?x=1): se quitan para juntar los errores que son el mismo problema.
+function grupoDeRutaErrorAdmin(ruta) {
+  return String(ruta || "desconocida").split("?")[0].replace(/\/\d+/g, "/:id");
+}
+
 function pintarErroresAdmin(errores) {
   const contenedor = document.getElementById("listaErroresAdmin");
   if (!contenedor) return;
 
+  window.__erroresAdminCache = errores;
+
   if (!errores.length) {
-    contenedor.innerHTML = `<div class="empty">Sin errores en este filtro.</div>`;
+    contenedor.innerHTML = `<div class="empty">Sin errores en este filtro. Todo en orden.</div>`;
     return;
   }
 
-  contenedor.innerHTML = errores.map(fila => `
-    <div class="banco-imagenes-solicitud-fila">
-      <strong>${escaparHTMLAdmin(fila.ruta)}</strong>
-      <span>${escaparHTMLAdmin(fila.negocio_nombre)}</span>
-      <span>${escaparHTMLAdmin(fila.mensaje)}</span>
-      <span>${fila.veces}x -- ${fechaHoraCortaAdmin(fila.ultima_vez)}</span>
-      <button type="button" class="ghost" onclick="copiarDiagnosticoErrorAdmin(${fila.id})">Copiar diagnostico</button>
-      ${fila.resuelto
-        ? `<span class="pill ok">Resuelto</span>`
-        : `<button type="button" class="ghost" onclick="resolverErrorAdmin(${fila.id})">Marcar resuelto</button>`}
-    </div>
-  `).join("");
+  const grupos = new Map();
+  errores.forEach(fila => {
+    const clave = grupoDeRutaErrorAdmin(fila.ruta);
+    if (!grupos.has(clave)) grupos.set(clave, []);
+    grupos.get(clave).push(fila);
+  });
 
-  window.__erroresAdminCache = errores;
+  const pendientes = errores.filter(f => !f.resuelto);
+  const barra = pendientes.length
+    ? `<div class="err-barra"><span><b>${pendientes.length}</b> pendiente${pendientes.length === 1 ? "" : "s"} en <b>${[...grupos.values()].filter(g => g.some(f => !f.resuelto)).length}</b> problema${grupos.size === 1 ? "" : "s"}</span><button type="button" onclick="resolverVariosErroresAdmin(null)">Ya los revisé todos</button></div>`
+    : "";
+
+  contenedor.innerHTML = barra + [...grupos.entries()]
+    .sort((a, b) => Math.max(...b[1].map(f => new Date(f.ultima_vez))) - Math.max(...a[1].map(f => new Date(f.ultima_vez))))
+    .map(([ruta, filas]) => {
+      const abiertos = filas.filter(f => !f.resuelto);
+      const veces = filas.reduce((suma, f) => suma + Number(f.veces || 0), 0);
+      const ultima = filas.reduce((m, f) => (new Date(f.ultima_vez) > new Date(m) ? f.ultima_vez : m), filas[0].ultima_vez);
+      return `<details class="err-grupo">
+        <summary>
+          <span class="err-ruta">${escaparHTMLAdmin(ruta)}</span>
+          <span class="err-meta">${veces} vez/veces · ${fechaHoraCortaAdmin(ultima)}</span>
+          <em class="pill ${abiertos.length ? "danger" : "ok"}">${abiertos.length ? abiertos.length + " pendiente" + (abiertos.length === 1 ? "" : "s") : "Resuelto"}</em>
+        </summary>
+        ${abiertos.length ? `<div class="err-acciones"><button type="button" class="secondary" onclick='resolverVariosErroresAdmin(${JSON.stringify(abiertos.map(f => f.id))})'>Ya revisé este problema</button></div>` : ""}
+        ${filas.map(fila => `
+        <div class="err-fila">
+          <span class="err-mensaje">${escaparHTMLAdmin(fila.mensaje)}</span>
+          <small>${escaparHTMLAdmin(fila.negocio_nombre)} · ${fila.veces}x · ${fechaHoraCortaAdmin(fila.ultima_vez)}</small>
+          <div class="err-botones">
+            <button type="button" class="secondary" onclick="copiarDiagnosticoErrorAdmin(${fila.id})">Copiar diagnóstico</button>
+            ${fila.resuelto ? "" : `<button type="button" class="secondary" onclick="resolverErrorAdmin(${fila.id})">Revisado</button>`}
+          </div>
+        </div>`).join("")}
+      </details>`;
+    }).join("");
+}
+
+// ids = lista de errores, o null para todos los pendientes
+async function resolverVariosErroresAdmin(ids) {
+  const mensaje = ids ? "¿Marcar este problema como revisado? Si vuelve a ocurrir, reaparece solo." : "¿Marcar TODOS los errores pendientes como revisados? Si alguno vuelve a ocurrir, reaparece solo.";
+  if (!await confirmarAdmin(mensaje, "Ya los revisé", "alerta")) return;
+
+  try {
+    await apiAdmin("/admin/api/errores/resolver-varios", { method: "POST", body: JSON.stringify(ids ? { ids } : { todos: true }) });
+    await Promise.all([cargarErroresAdmin(), cargarConteoErroresAdmin()]);
+  } catch (error) {
+    await alertaAdmin(error.message || "No se pudo marcar como revisado.", "Error", "peligro");
+  }
 }
 
 async function copiarDiagnosticoErrorAdmin(id) {

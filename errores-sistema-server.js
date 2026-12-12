@@ -92,6 +92,25 @@ function registrarRutasErroresSistema(app) {
         }
     });
 
+    // "Ya los revise": marca como resueltos varios pendientes de una vez (los ids que se mandan, o todos con todos:true).
+    // Si el mismo error vuelve a ocurrir, la fila se reabre sola (ver registrarYAlertarError).
+    app.post("/admin/api/errores/resolver-varios", async (req, res) => {
+        try {
+            const todos = req.body?.todos === true;
+            const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(Number.isInteger).slice(0, 1000) : [];
+
+            if (!todos && !ids.length) { res.status(400).json({ ok: false, error: "No se indicó qué errores marcar." }); return; }
+
+            const r = todos
+                ? await pool.query(`UPDATE public.errores_sistema SET resuelto = true WHERE resuelto = false`)
+                : await pool.query(`UPDATE public.errores_sistema SET resuelto = true WHERE resuelto = false AND id = ANY($1::int[])`, [ids]);
+            res.json({ ok: true, marcados: r.rowCount });
+        } catch (error) {
+            console.error("No se pudieron marcar resueltos en errores_sistema:", error);
+            res.status(500).json({ ok: false, error: "No se pudieron marcar como resueltos." });
+        }
+    });
+
     app.patch("/admin/api/errores/:id/resolver", async (req, res) => {
         try {
             await pool.query(`UPDATE public.errores_sistema SET resuelto = true WHERE id = $1`, [Number(req.params.id)]);

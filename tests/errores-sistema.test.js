@@ -134,3 +134,28 @@ test("extremo a extremo contra el servidor real: provocar un 500 real, verlo en 
 
     await limpiarPorRuta(ruta);
 });
+
+test("'ya los revisé': marca varios pendientes de una vez, solo los pedidos, y exige decir cuáles", async () => {
+    const rutas = ["GET /prueba-lote-a", "GET /prueba-lote-b", "GET /prueba-lote-c"];
+    for (const ruta of rutas) {
+        await limpiarPorRuta(ruta);
+        await registrarYAlertarError({ req: { method: "GET", originalUrl: ruta.replace("GET ", "") } }, new Error("error de lote"));
+    }
+    const ids = (await pool.query(`SELECT id, ruta FROM public.errores_sistema WHERE ruta = ANY($1) ORDER BY ruta`, [rutas])).rows;
+    const llamar = cuerpo => fetch(`${BASE_URL}/admin/api/errores/resolver-varios`, { method: "POST", headers: { ...headersAdmin(), "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+
+    assert.equal((await llamar({})).status, 400, "sin ids ni todos no hace nada");
+
+    const r = await llamar({ ids: [ids[0].id, ids[1].id] });
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).marcados, 2);
+
+    const estado = (await pool.query(`SELECT ruta, resuelto FROM public.errores_sistema WHERE ruta = ANY($1) ORDER BY ruta`, [rutas])).rows;
+    assert.deepEqual(estado.map(f => f.resuelto), [true, true, false], "el tercero sigue pendiente");
+
+    // si el mismo error vuelve a ocurrir, se reabre solo
+    await registrarYAlertarError({ req: { method: "GET", originalUrl: "/prueba-lote-a" } }, new Error("error de lote"));
+    assert.equal((await pool.query(`SELECT resuelto FROM public.errores_sistema WHERE ruta = 'GET /prueba-lote-a'`)).rows[0].resuelto, false);
+
+    for (const ruta of rutas) await limpiarPorRuta(ruta);
+});
