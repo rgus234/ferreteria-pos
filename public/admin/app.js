@@ -689,6 +689,144 @@ async function cargarRecargasAdmin() {
   llenarSelectsNegociosAdmin();
   await Promise.all([cargarCupoRecargasAdmin(), cargarCuentasTaecelAdmin()]);
   pintarResumenRecargasAdmin();
+  cargarMiDineroAdmin();
+  cargarVentaRecargasAdmin();
+}
+
+function elegirParteRecargasAdmin(parte) {
+  document.getElementById("recParteVender").hidden = parte !== "vender";
+  document.getElementById("recParteDinero").hidden = parte !== "dinero";
+  document.querySelectorAll("#chipsRecargasAdmin button").forEach(b => b.classList.toggle("activo", b.dataset.parte === parte));
+  if (parte === "dinero") cargarMiDineroAdmin();
+}
+
+// ---- Mi dinero: saldo real de Taecel, repartido, libre y ganancia ----
+async function cargarMiDineroAdmin() {
+  const caja = document.getElementById("miDineroAdmin");
+  if (!caja) return;
+  try {
+    const r = await apiAdmin("/admin/api/mis-recargas/resumen");
+    const sinDato = r.taecel.saldoRecargas == null;
+    caja.innerHTML = `
+      <div class="rc-adm-stat rc-adm-destacado"><span>Tengo en Taecel</span><strong>${sinDato ? "—" : dineroAdmin(r.taecel.saldoRecargas)}</strong><small>${escaparHTMLAdmin(r.taecel.error || "Saldo real de tiempo aire, al momento")}</small></div>
+      <div class="rc-adm-stat"><span>Ya repartido a negocios</span><strong>${dineroAdmin(r.repartido)}</strong><small>Lo que aún pueden gastar</small></div>
+      <div class="rc-adm-stat"><span>Libre (mío)</span><strong>${r.libre == null ? "—" : dineroAdmin(r.libre)}</strong><small>Lo que tengo menos lo repartido</small></div>
+      <div class="rc-adm-stat"><span>Mi ganancia (aprox.)</span><strong>${dineroAdmin(r.ganancia.mes)}</strong><small>Este mes · hoy ${dineroAdmin(r.ganancia.hoy)} · total ${dineroAdmin(r.ganancia.total)}</small></div>`;
+  } catch (error) {
+    caja.innerHTML = `<div class="rc-adm-stat"><span>Mi dinero</span><strong>—</strong><small>${escaparHTMLAdmin(error.message || "No se pudo cargar.")}</small></div>`;
+  }
+}
+
+// ---- Recargar un número desde el admin ----
+const CARRIERS_RECARGA_ADMIN = [["telcel", "Telcel", "1"], ["movistar", "Movistar", "2"], ["att", "AT&T", "5"], ["bait", "Bait", "239"], ["unefon", "Unefon", "4"], ["virgin", "Virgin", "11"], ["weex", "Weex", "93"]];
+let catalogoRecargaAdmin = null;
+let ventaRecargaAdmin = { operadora: "", monto: 0, token: "", enCurso: false };
+
+const nuevoTokenRecargaAdmin = () => "adm" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 24) : String(Date.now()) + Math.random().toString(36).slice(2, 10));
+
+async function cargarVentaRecargasAdmin() {
+  const caja = document.getElementById("recCarriersAdmin");
+  if (!caja) return;
+  if (!ventaRecargaAdmin.token) ventaRecargaAdmin.token = nuevoTokenRecargaAdmin();
+
+  try {
+    if (!catalogoRecargaAdmin) catalogoRecargaAdmin = await apiAdmin("/admin/api/mis-recargas/productos");
+    caja.innerHTML = CARRIERS_RECARGA_ADMIN.map(([id, nombre]) => `<button type="button" class="secondary ${ventaRecargaAdmin.operadora === id ? "activo" : ""}" data-op="${id}" onclick="elegirOperadoraRecargaAdmin('${id}')">${nombre}</button>`).join("");
+  } catch (error) {
+    caja.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudo cargar el catálogo de Taecel.")}</p>`;
+  }
+  pintarMontosRecargaAdmin();
+  cargarHistorialRecargasAdmin();
+}
+
+function elegirOperadoraRecargaAdmin(id) {
+  ventaRecargaAdmin.operadora = id;
+  ventaRecargaAdmin.monto = 0;
+  document.querySelectorAll("#recCarriersAdmin button").forEach(b => b.classList.toggle("activo", b.dataset.op === id));
+  pintarMontosRecargaAdmin();
+}
+
+function pintarMontosRecargaAdmin() {
+  const caja = document.getElementById("recMontosAdmin");
+  if (!caja) return;
+  const carrierId = (CARRIERS_RECARGA_ADMIN.find(c => c[0] === ventaRecargaAdmin.operadora) || [])[2];
+  const montos = carrierId && catalogoRecargaAdmin
+    ? [...new Set((catalogoRecargaAdmin.productos || []).filter(p => p.carrierId === carrierId && p.monto >= 10 && p.monto <= 500).map(p => p.monto))].sort((a, b) => a - b)
+    : [];
+  caja.innerHTML = montos.length
+    ? montos.map(m => `<button type="button" class="secondary ${ventaRecargaAdmin.monto === m ? "activo" : ""}" onclick="elegirMontoRecargaAdmin(${m})">$${m}</button>`).join("")
+    : `<small>${carrierId ? "No hay montos para esta compañía." : "Primero elige la compañía."}</small>`;
+  actualizarBotonRecargaAdmin();
+}
+
+function elegirMontoRecargaAdmin(monto) {
+  ventaRecargaAdmin.monto = monto;
+  pintarMontosRecargaAdmin();
+}
+
+const numeroRecargaAdmin = () => String(document.getElementById("recNumeroAdmin")?.value || "").replace(/\D/g, "");
+
+function actualizarBotonRecargaAdmin() {
+  const boton = document.getElementById("recBotonAdmin");
+  if (!boton) return;
+  const numero = numeroRecargaAdmin();
+  const listo = ventaRecargaAdmin.operadora && ventaRecargaAdmin.monto && numero.length === 10 && !ventaRecargaAdmin.enCurso;
+  boton.disabled = !listo;
+  boton.textContent = ventaRecargaAdmin.enCurso ? "Enviando a Taecel..."
+    : listo ? `Recargar $${ventaRecargaAdmin.monto} a ${numero.slice(0, 2)} ${numero.slice(2, 6)} ${numero.slice(6)}`
+    : "Elige compañía, monto y número";
+}
+document.addEventListener("input", evento => { if (evento.target?.id === "recNumeroAdmin") actualizarBotonRecargaAdmin(); });
+
+async function hacerRecargaAdmin() {
+  const v = ventaRecargaAdmin;
+  const numero = numeroRecargaAdmin();
+  if (v.enCurso || !v.operadora || !v.monto || numero.length !== 10) return;
+  const nombre = (CARRIERS_RECARGA_ADMIN.find(c => c[0] === v.operadora) || [])[1];
+
+  if (!await confirmarAdmin(`Recargar $${v.monto} de ${nombre} al ${numero.slice(0, 2)} ${numero.slice(2, 6)} ${numero.slice(6)}.\n\nSale de tu saldo de Taecel y no se puede deshacer.`, "Confirmar recarga", "alerta")) return;
+
+  const resultado = document.getElementById("recResultadoAdmin");
+  v.enCurso = true;
+  actualizarBotonRecargaAdmin();
+  resultado.hidden = true;
+
+  try {
+    const r = await apiAdmin("/admin/api/mis-recargas/recargar", { method: "POST", body: JSON.stringify({ token: v.token, operadora: v.operadora, numero, monto: v.monto }) });
+    resultado.className = "rc-venta-resultado ok";
+    resultado.textContent = r.pendiente ? "Enviada. Taecel aún no confirma; revisa el historial en un momento." : `Listo: $${v.monto} al ${numero}. Folio ${r.recarga?.folio || "—"}.`;
+    v.token = nuevoTokenRecargaAdmin();
+    v.monto = 0;
+    document.getElementById("recNumeroAdmin").value = "";
+  } catch (error) {
+    // Con el mismo token un reintento no cobra dos veces; si Taecel rechazo, se genera token nuevo para poder volver a intentar.
+    resultado.className = "rc-venta-resultado error";
+    resultado.textContent = error.message || "No se pudo hacer la recarga.";
+    if (!/confirmar con Taecel/i.test(error.message || "")) v.token = nuevoTokenRecargaAdmin();
+  } finally {
+    v.enCurso = false;
+    resultado.hidden = false;
+    pintarMontosRecargaAdmin();
+    cargarHistorialRecargasAdmin();
+    cargarMiDineroAdmin();
+  }
+}
+
+async function cargarHistorialRecargasAdmin() {
+  const caja = document.getElementById("recHistorialAdmin");
+  if (!caja) return;
+  try {
+    const r = await apiAdmin("/admin/api/mis-recargas/historial");
+    caja.innerHTML = r.recargas.length
+      ? `<div class="rc-adm-lista">${r.recargas.map(x => `
+          <div class="rc-adm-fila">
+            <span class="rc-adm-inicial">${escaparHTMLAdmin(x.operadora.charAt(0).toUpperCase())}</span>
+            <div class="rc-adm-fila-info"><strong>$${x.monto} · ${escaparHTMLAdmin(x.numero)}</strong><small>${fechaHoraCortaAdmin(x.t)} · ${x.estado === "exitosa" ? "Exitosa · ganas $" + x.comision.toFixed(2) : escaparHTMLAdmin(x.estado === "fallida" ? "No se hizo" : x.estado)}</small></div>
+          </div>`).join("")}</div>`
+      : `<p class="hint">Todavía no has hecho recargas desde aquí.</p>`;
+  } catch (error) {
+    caja.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudo cargar.")}</p>`;
+  }
 }
 
 async function cargarCupoRecargasAdmin() {

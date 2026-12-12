@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="/icons/nexo-pos-icon-192.png">
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261212b">
+  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261212d">
 </head>
 <body>
   <aside class="admin-sidebar">
@@ -230,6 +230,33 @@
     </section>
 
     <section class="admin-view" id="view-recargas">
+      <div class="app-chips" id="chipsRecargasAdmin" aria-label="Partes de Recargas">
+        <button type="button" class="activo" data-parte="vender" onclick="elegirParteRecargasAdmin('vender')">Recargar</button>
+        <button type="button" data-parte="dinero" onclick="elegirParteRecargasAdmin('dinero')">Mi dinero y repartir</button>
+      </div>
+
+      <div id="recParteVender">
+        <article class="panel">
+          <div class="panel-head"><div><p class="eyebrow">Mis recargas</p><h2>Recargar un número</h2></div></div>
+          <p class="hint">Sale de tu saldo de Taecel y la ganancia es toda tuya. <b>Una recarga hecha no se puede deshacer</b>: revisa bien el número.</p>
+          <div class="rc-adm-form">
+            <div class="rc-venta-carriers" id="recCarriersAdmin"></div>
+            <label>Número a 10 dígitos
+              <input type="tel" id="recNumeroAdmin" inputmode="numeric" maxlength="14" placeholder="Ej. 55 1234 5678" autocomplete="off">
+            </label>
+            <div class="rc-adm-chips rc-venta-montos" id="recMontosAdmin" aria-label="Monto"></div>
+            <button type="button" class="rc-adm-principal" id="recBotonAdmin" onclick="hacerRecargaAdmin()" disabled>Elige compañía y monto</button>
+            <div id="recResultadoAdmin" class="rc-venta-resultado" hidden></div>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><p class="eyebrow">Historial</p><h2>Mis últimas recargas</h2></div></div>
+          <div id="recHistorialAdmin"><p class="hint">Cargando...</p></div>
+        </article>
+      </div>
+
+      <div id="recParteDinero" hidden>
+      <div class="rc-adm-stats" id="miDineroAdmin"></div>
       <div class="rc-adm-stats" id="recargasStatsAdmin"></div>
 
       <div class="rc-adm-columnas">
@@ -300,6 +327,7 @@
         </details>
         <div id="cuentasTaecelAdmin"><p class="hint">Cargando...</p></div>
       </article>
+          </div>
     </section>
 
     <section class="admin-view" id="view-pendientes">

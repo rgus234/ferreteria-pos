@@ -47,6 +47,31 @@ const TARJETAS_CON_LIMITE = ["166", "87", "211", "147"];
 const LIMITE_DIARIO_TARJETA = 2000;
 
 let tablaLista = false;
+let tablaAdminLista = false;
+
+async function asegurarTablaAdmin(pool) {
+    if (tablaAdminLista) return;
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS public.recargas_admin (
+            id SERIAL PRIMARY KEY,
+            token TEXT NOT NULL UNIQUE,
+            operadora TEXT NOT NULL,
+            numero TEXT NOT NULL,
+            monto NUMERIC(10, 2) NOT NULL,
+            producto TEXT NOT NULL,
+            trans_id TEXT,
+            folio TEXT,
+            estado TEXT NOT NULL DEFAULT 'enviando',
+            comision NUMERIC(10, 2),
+            saldo_final NUMERIC(12, 2),
+            codigo_error INTEGER,
+            mensaje TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+    tablaAdminLista = true;
+}
 
 async function asegurarTabla(pool) {
     if (tablaLista) return;
@@ -681,6 +706,143 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
     });
 
     // Una recarga que quedo pendiente: se le vuelve a preguntar a Taecel por getSales (nunca por statusTXN: ya se acabo su tiempo), no mas de una vez cada 10 s.
+    // ---- Recargas del administrador de Nexo: venden con el saldo de Taecel de la distribuidora, sin pasar por ningun negocio ----
+    const adminOk = async (req, res) => {
+        if (await claveAdminValida(req, pool)) return true;
+        res.status(401).json({ ok: false, error: "No autorizado" });
+        return false;
+    };
+    const clienteAdmin = () => {
+        if (!hayCredenciales) { const e = new Error("Las recargas reales no estan configuradas en el servidor."); e.httpStatus = 409; throw e; }
+        return obtenerCliente();
+    };
+    const filaAdmin = f => ({ id: f.id, operadora: f.operadora, numero: f.numero, monto: Number(f.monto), comision: f.comision != null ? Number(f.comision) : 0, estado: f.estado, folio: f.folio || "", mensaje: f.mensaje || "", t: new Date(f.created_at).getTime() });
+
+    // Mi dinero: lo que hay en Taecel, lo que ya repartiste a negocios, lo que queda libre y la ganancia (lo que Taecel te da menos lo que descuentas).
+    app.get("/admin/api/mis-recargas/resumen", async (req, res) => {
+        try {
+            if (!(await adminOk(req, res))) return;
+            await asegurarTabla(pool);
+            await asegurarTablaAdmin(pool);
+
+            let taecel = { disponible: hayCredenciales, saldoRecargas: null, saldoServicios: null, error: null };
+
+            if (hayCredenciales) {
+                const r = await obtenerCliente().getBalance();
+                if (r.ok) {
+                    const bolsas = Array.isArray(r.data) ? r.data : [];
+                    const buscar = nombre => bolsas.find(b => String(b.Bolsa || "").toLowerCase().includes(nombre));
+                    taecel.saldoRecargas = montoDeTexto(buscar("tiempo")?.Saldo);
+                    taecel.saldoServicios = montoDeTexto(buscar("servicio")?.Saldo);
+                } else taecel.error = mensajeDeError(r.error, r.mensaje);
+            }
+
+            const repartido = Number((await pool.query(`SELECT COALESCE(SUM(saldo), 0) AS t FROM public.recargas_cupo`)).rows[0].t);
+            const mx = "(created_at AT TIME ZONE 'America/Mexico_City')";
+            // Ganancia estimada = comision de Taecel - lo que se le dio al negocio (monto - lo que pago). En ventas del admin es toda la comision.
+            const g = (await pool.query(`
+                SELECT
+                  COALESCE(SUM(g) FILTER (WHERE ${mx}::date = (NOW() AT TIME ZONE 'America/Mexico_City')::date), 0) AS hoy,
+                  COALESCE(SUM(g) FILTER (WHERE date_trunc('month', ${mx}) = date_trunc('month', NOW() AT TIME ZONE 'America/Mexico_City')), 0) AS mes,
+                  COALESCE(SUM(g), 0) AS total
+                FROM (
+                  SELECT created_at, comision - (monto - cupo_cobrado) AS g FROM public.recargas_transacciones
+                   WHERE estado = 'exitosa' AND tipo = 'recarga' AND cupo_cobrado IS NOT NULL AND comision IS NOT NULL
+                  UNION ALL
+                  SELECT created_at, comision AS g FROM public.recargas_admin WHERE estado = 'exitosa' AND comision IS NOT NULL
+                ) x`)).rows[0];
+
+            res.json({
+                ok: true, taecel, repartido,
+                libre: taecel.saldoRecargas != null ? Math.round((taecel.saldoRecargas - repartido) * 100) / 100 : null,
+                ganancia: { hoy: Number(g.hoy), mes: Number(g.mes), total: Number(g.total) }
+            });
+        } catch (error) { responderError(res, error); }
+    });
+
+    app.get("/admin/api/mis-recargas/productos", async (req, res) => {
+        try {
+            if (!(await adminOk(req, res))) return;
+            const { productos, carriers } = await catalogo(clienteAdmin());
+            res.json({ ok: true, productos, carriers });
+        } catch (error) { if (error.httpStatus === 409) { res.status(409).json({ ok: false, error: error.message }); return; } responderError(res, error); }
+    });
+
+    app.get("/admin/api/mis-recargas/historial", async (req, res) => {
+        try {
+            if (!(await adminOk(req, res))) return;
+            await asegurarTablaAdmin(pool);
+            res.json({ ok: true, recargas: (await pool.query(`SELECT * FROM public.recargas_admin ORDER BY created_at DESC LIMIT 40`)).rows.map(filaAdmin) });
+        } catch (error) { responderError(res, error); }
+    });
+
+    app.post("/admin/api/mis-recargas/recargar", async (req, res) => {
+        let llave = null;
+
+        try {
+            if (!(await adminOk(req, res))) return;
+            const cli = clienteAdmin();
+            await asegurarTablaAdmin(pool);
+
+            const token = String(req.body?.token || "").trim().slice(0, 64);
+            const operadora = String(req.body?.operadora || "").toLowerCase();
+            const numero = String(req.body?.numero || "").replace(/\D/g, "");
+            const monto = Number(req.body?.monto);
+
+            if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) { res.status(400).json({ ok: false, error: "Falta el identificador de la recarga." }); return; }
+            if (!carrierDe(operadora)) { res.status(400).json({ ok: false, error: "Elige la compañía." }); return; }
+            if (numero.length !== 10) { res.status(400).json({ ok: false, error: "El número lleva 10 dígitos." }); return; }
+            if (!Number.isInteger(monto) || monto < MONTO_MINIMO || monto > MONTO_MAXIMO) { res.status(400).json({ ok: false, error: `El monto va de $${MONTO_MINIMO} a $${MONTO_MAXIMO}.` }); return; }
+
+            // Un reintento con el mismo token NO vuelve a cobrar.
+            const previa = (await pool.query(`SELECT * FROM public.recargas_admin WHERE token = $1`, [token])).rows[0];
+            if (previa) { res.json({ ok: previa.estado === "exitosa", repetida: true, recarga: filaAdmin(previa), error: previa.estado === "exitosa" ? undefined : previa.mensaje || "Esa recarga no se completó." }); return; }
+
+            llave = `admin:${numero}`;
+            if (enVuelo.has(llave)) { llave = null; res.status(409).json({ ok: false, error: "Ya hay una recarga en proceso para ese número." }); return; }
+            enVuelo.add(llave);
+
+            const { productos: lista } = await catalogo(cli).catch(() => ({ productos: [] }));
+            const producto = codigoDeProducto(lista, operadora, monto);
+            if (!producto) { res.status(400).json({ ok: false, error: "Ese monto no está disponible para esa compañía." }); return; }
+
+            const fila = (await pool.query(`INSERT INTO public.recargas_admin (token, operadora, numero, monto, producto) VALUES ($1, $2, $3, $4, $5) RETURNING *`, [token, operadora, numero, monto, producto])).rows[0];
+
+            const desde = Date.now();
+            const envio = await cli.requestTXN({ producto, referencia: numero });
+
+            if (!envio.ok) {
+                // Sin respuesta de Taecel NO se sabe si proceso: no se reenvia y se pide verificar antes de repetir.
+                const incierto = Boolean(envio.red);
+                const mensaje = incierto ? "No se pudo confirmar con Taecel. Revisa el reporte de ventas antes de repetir esta recarga." : mensajeDeError(envio.error, envio.mensaje);
+                const act = (await pool.query(`UPDATE public.recargas_admin SET estado = $2, codigo_error = $3, mensaje = $4, updated_at = NOW() WHERE id = $1 RETURNING *`, [fila.id, incierto ? "pendiente" : "fallida", envio.error || null, mensaje])).rows[0];
+                res.json({ ok: false, error: mensaje, recarga: filaAdmin(act) });
+                return;
+            }
+
+            const transID = String(envio.data?.transID || "");
+            await pool.query(`UPDATE public.recargas_admin SET trans_id = $2, estado = 'enviada', updated_at = NOW() WHERE id = $1`, [fila.id, transID]);
+
+            const fechaTaecel = /^\d{4}-\d{2}-\d{2}/.test(String(envio.data?.fecha || "")) ? String(envio.data.fecha).slice(0, 10) : fechaMexico();
+            const resultado = await esperar(cli, transID, { desde, fecha: fechaTaecel });
+            const d = resultado.datos || {};
+            const estado = resultado.estado === "exitosa" ? "exitosa" : resultado.estado === "fallida" ? "fallida" : "pendiente";
+            const mensaje = estado === "fallida" ? resultado.mensaje : estado === "pendiente" ? "Taecel aún no confirma esta recarga. Revisa el historial en un momento." : "";
+
+            const act = (await pool.query(
+                `UPDATE public.recargas_admin SET estado = $2, folio = $3, comision = $4, saldo_final = $5, codigo_error = $6, mensaje = $7, updated_at = NOW() WHERE id = $1 RETURNING *`,
+                [fila.id, estado, d.Folio || null, montoDeTexto(d.Comision ?? d["Comisión"]), montoDeTexto(d["Saldo Final"]), resultado.error || null, mensaje || null]
+            )).rows[0];
+
+            res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: filaAdmin(act) });
+        } catch (error) {
+            if (error.httpStatus === 409) { res.status(409).json({ ok: false, error: error.message }); return; }
+            responderError(res, error);
+        } finally {
+            if (llave) enVuelo.delete(llave);
+        }
+    });
+
     app.get("/recargas/:id", requerirAccesoNegocio, permiso, async (req, res) => {
         try {
             const real = await exigirReal(req, res);

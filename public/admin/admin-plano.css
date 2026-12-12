@@ -355,3 +355,14 @@ body { touch-action: manipulation; overscroll-behavior-y: none; -webkit-tap-high
 .huella-admin-caja button { width: 100%; }
 .huella-admin-caja .login-enlace { color: #8fb4f5; }
 .huella-admin-caja .login-enlace { min-height: 34px; background: none; border: 0; box-shadow: none; text-decoration: underline; font-weight: 600; }
+
+/* ---------- Recargar desde el admin ---------- */
+.rc-venta-carriers { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc-venta-carriers button, .rc-venta-montos button { min-height: 44px; padding: 0 16px; }
+.rc-venta-carriers button.activo, .rc-venta-montos button.activo { background: var(--plano-azul); border-color: var(--plano-azul); color: #fff; }
+.rc-venta-resultado { padding: 12px 14px; border-radius: 12px; font-weight: 600; }
+.rc-venta-resultado.ok { background: #ecfdf3; color: #067647; border: 1px solid #a6f4c5; }
+.rc-venta-resultado.error { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+.rc-adm-destacado { border-color: var(--plano-azul); }
+#recBotonAdmin:disabled { opacity: .55; }
+.rc-venta-carriers button.secondary.activo, .rc-venta-montos button.secondary.activo { background: var(--plano-azul); border-color: var(--plano-azul); color: #fff; }
