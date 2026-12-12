@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="/icons/nexo-pos-icon-192.png">
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211i">
+  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261212b">
 </head>
 <body>
   <aside class="admin-sidebar">
@@ -337,10 +337,26 @@
         <span class="app-fila-texto"><b>Página comercial</b><small>Abre nexoposoficial.com</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
       </button>
       </div>
+      <button type="button" class="app-fila" id="appHuella" onclick="alternarHuellaAdmin()" hidden>
+        <span class="app-fila-texto"><b id="appHuellaTitulo">Entrar con Face ID</b><small id="appHuellaDetalle">Pide tu cara o tu huella al abrir la app</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <button type="button" class="app-fila" onclick="mostrarVistaAdmin('limpieza')">
+        <span class="app-fila-texto"><b>Limpiar negocios</b><small>Borrar los negocios de prueba que ya no sirven</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
+      </button>
       <button type="button" class="app-fila" id="appInstalar" onclick="instalarAppAdmin()" hidden>
         <span class="app-fila-texto"><b>Instalar en este celular</b><small>Con su icono propio, a pantalla completa</small></span><span class="app-fila-flecha" aria-hidden="true">&rsaquo;</span>
       </button>
       <button type="button" class="secondary app-cerrar" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
+    </section>
+
+    <section class="admin-view" id="view-limpieza">
+      <article class="panel wide">
+        <div class="panel-head"><div><p class="eyebrow">Limpieza</p><h2>Elige los que SÍ te quedas</h2></div></div>
+        <p class="hint">Marca los negocios que quieres conservar. Los que no marques se pueden borrar con todos sus datos (ventas, productos, clientes). <b>Borrar no se puede deshacer.</b> Los que aparecen con "Paga" o "Lo usan" probablemente son clientes reales.</p>
+        <div class="app-chips"><button type="button" onclick="marcarLimpiezaAdmin('pagan')">Marcar los que pagan</button><button type="button" onclick="marcarLimpiezaAdmin('usan')">Marcar los que usan Nexo</button><button type="button" onclick="marcarLimpiezaAdmin('ninguno')">Quitar marcas</button></div>
+        <div id="limpiezaListaAdmin"></div>
+        <div class="limpieza-barra" id="limpiezaBarraAdmin"></div>
+      </article>
     </section>
 
     <section class="admin-view" id="view-soporte">
@@ -859,6 +875,7 @@
   <script src="./dialogo-admin.js"></script>
   <script src="/js/nexo-whatsapp.js?v=wa-20261120-01"></script>
   <script src="./app.js"></script>
+  <script src="./admin-huella.js?v=huella-20261212"></script>
   <script src="./catalogos-fabricante.js"></script>
 </body>
 </html>

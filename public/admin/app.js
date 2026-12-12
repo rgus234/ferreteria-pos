@@ -116,6 +116,7 @@ function mostrarVistaAdmin(vista) {
   if (metricas) metricas.hidden = target !== "resumen";
   if (target === "ingresos") cargarDescuentoFundadoresAdmin();
   if (target === "recargas") cargarRecargasAdmin();
+  if (target === "limpieza") pintarLimpiezaAdmin();
   if (target === "fotos") abrirVistaBancoImagenesAdmin();
   if (target === "ofertas-market") cargarBannersMarketAdmin();
   if (target === "catalogos") cargarCatalogosFabricante();
@@ -127,10 +128,10 @@ function mostrarVistaAdmin(vista) {
 const TITULOS_APP_ADMIN = {
   resumen: "Hoy", clientes: "Clientes", recargas: "Recargas", pendientes: "Pendientes", mas: "Más",
   ingresos: "Ingresos y planes", soporte: "Clientes por atender", solicitudes: "Solicitudes de pilotos", errores: "Errores",
-  versiones: "Versiones", fotos: "Banco de imágenes", "ofertas-market": "Ofertas de Market", catalogos: "Catálogos"
+  versiones: "Versiones", fotos: "Banco de imágenes", "ofertas-market": "Ofertas de Market", catalogos: "Catálogos", limpieza: "Limpiar negocios"
 };
 // A que pestaña de abajo pertenece cada pantalla, y a donde regresa la flecha.
-const PESTANA_APP_ADMIN = { soporte: "pendientes", solicitudes: "pendientes", errores: "pendientes", ingresos: "mas", versiones: "mas", fotos: "mas", "ofertas-market": "mas", catalogos: "mas" };
+const PESTANA_APP_ADMIN = { soporte: "pendientes", solicitudes: "pendientes", errores: "pendientes", ingresos: "mas", versiones: "mas", fotos: "mas", "ofertas-market": "mas", catalogos: "mas", limpieza: "mas" };
 
 function actualizarMarcoAppAdmin(target) {
   const pestana = PESTANA_APP_ADMIN[target] || target;
@@ -544,6 +545,77 @@ async function crearDescuentoFundadoresAdmin() {
   }
 }
 
+// ---- Limpieza de negocios: se marcan los que se QUEDAN y se borran los demás ----
+let limpiezaConservarAdmin = new Set();
+const haceDiasAdmin = valor => (valor ? (Date.now() - new Date(valor).getTime()) / 86400000 : Infinity);
+const pagaAdmin = n => Boolean(n.ultimo_pago_at) || Number(n.monto_mensual || 0) > 0 && String(n.licencia_estado) === "activa" && Boolean(n.stripe_customer_id);
+const usaAdmin = n => haceDiasAdmin(n.ultimo_uso) <= 30;
+
+function pintarLimpiezaAdmin() {
+  const lista = document.getElementById("limpiezaListaAdmin");
+  const barra = document.getElementById("limpiezaBarraAdmin");
+  if (!lista || !barra) return;
+
+  const ordenados = [...negociosAdmin].sort((a, b) => (Number(pagaAdmin(b)) - Number(pagaAdmin(a))) || (Number(usaAdmin(b)) - Number(usaAdmin(a))) || String(a.nombre).localeCompare(String(b.nombre), "es"));
+  lista.innerHTML = ordenados.map(n => {
+    const conserva = limpiezaConservarAdmin.has(Number(n.id));
+    return `<label class="limpieza-fila ${conserva ? "conserva" : ""}">
+      <input type="checkbox" ${conserva ? "checked" : ""} onchange="alternarConservarAdmin(${Number(n.id)})">
+      <span class="limpieza-texto"><b>${escaparHTMLAdmin(n.nombre || n.slug)}</b>
+        <small>#${Number(n.id)} · ${escaparHTMLAdmin(n.giro || "negocio")} · ${n.ultimo_uso ? "último uso " + fechaCortaAdmin(n.ultimo_uso) : "nunca lo han usado"}</small></span>
+      <span class="limpieza-marcas">${pagaAdmin(n) ? '<em class="pill danger">Paga</em>' : ""}${usaAdmin(n) ? '<em class="pill trial">Lo usan</em>' : ""}</span>
+    </label>`;
+  }).join("") || `<div class="empty">No hay negocios.</div>`;
+
+  const aBorrar = negociosAdmin.filter(n => !limpiezaConservarAdmin.has(Number(n.id)));
+  barra.innerHTML = `<span>Te quedas con <b>${limpiezaConservarAdmin.size}</b> · se borrarían <b>${aBorrar.length}</b></span>
+    <button type="button" class="danger" ${limpiezaConservarAdmin.size && aBorrar.length ? "" : "disabled"} onclick="borrarNegociosLimpiezaAdmin()">Borrar los ${aBorrar.length} que no marqué</button>`;
+}
+
+function alternarConservarAdmin(id) {
+  if (limpiezaConservarAdmin.has(id)) limpiezaConservarAdmin.delete(id); else limpiezaConservarAdmin.add(id);
+  pintarLimpiezaAdmin();
+}
+
+function marcarLimpiezaAdmin(tipo) {
+  limpiezaConservarAdmin = new Set(tipo === "ninguno" ? [] : negociosAdmin.filter(tipo === "pagan" ? pagaAdmin : usaAdmin).map(n => Number(n.id)).concat([...limpiezaConservarAdmin]));
+  pintarLimpiezaAdmin();
+}
+
+async function borrarNegociosLimpiezaAdmin() {
+  const aBorrar = negociosAdmin.filter(n => !limpiezaConservarAdmin.has(Number(n.id)));
+  if (!limpiezaConservarAdmin.size || !aBorrar.length) return;
+
+  const delicados = aBorrar.filter(n => pagaAdmin(n) || usaAdmin(n));
+  const nombres = aBorrar.slice(0, 12).map(n => "• " + (n.nombre || n.slug)).join("\n") + (aBorrar.length > 12 ? `\n• ...y ${aBorrar.length - 12} más` : "");
+  const aviso = delicados.length ? `\n\nOJO: ${delicados.length} de ellos pagan o lo usaron en los últimos 30 días (${delicados.slice(0, 4).map(n => n.nombre).join(", ")}${delicados.length > 4 ? "..." : ""}).` : "";
+
+  if (!await confirmarAdmin(`Se van a borrar ${aBorrar.length} negocios con TODOS sus datos. No se puede deshacer.\n\n${nombres}${aviso}`, "Borrar negocios", "peligro")) return;
+  const texto = await pedirTextoAdmin(`Para confirmar escribe BORRAR ${aBorrar.length}`, "", "Confirmar borrado");
+  if (texto === null) return;
+  if (String(texto).trim().toUpperCase() !== `BORRAR ${aBorrar.length}`) { await alertaAdmin("El texto no coincide. No se borró nada.", "Confirmación inválida", "alerta"); return; }
+
+  const barra = document.getElementById("limpiezaBarraAdmin");
+  let hechos = 0;
+
+  for (const n of aBorrar) {
+    if (barra) barra.innerHTML = `<span>Borrando ${hechos + 1} de ${aBorrar.length}: ${escaparHTMLAdmin(n.nombre || n.slug)}...</span>`;
+
+    try {
+      await apiAdmin(`/admin/api/negocios/${Number(n.id)}`, { method: "DELETE", body: JSON.stringify({ confirmarSlug: n.slug }) });
+      hechos++;
+    } catch (error) {
+      await alertaAdmin(`Se borraron ${hechos} y se detuvo en "${n.nombre || n.slug}": ${error.message || "no se pudo borrar"}. Los demás siguen intactos.`, "Se detuvo", "peligro");
+      break;
+    }
+  }
+
+  await cargarAdminNexo().catch(() => {});
+  limpiezaConservarAdmin = new Set([...limpiezaConservarAdmin].filter(id => negociosAdmin.some(n => Number(n.id) === id)));
+  pintarLimpiezaAdmin();
+  if (hechos === aBorrar.length) await alertaAdmin(`Listo: se borraron ${hechos} negocios.`, "Limpieza terminada", "exito");
+}
+
 // ---- Recargas: repartir saldo a los negocios y cuentas propias de Taecel ----
 const dineroAdmin = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let cupoRecargasAdmin = [];
@@ -563,7 +635,42 @@ function llenarSelectsNegociosAdmin() {
     const previo = select.value;
     select.innerHTML = `<option value="">Elige un negocio...</option>` + ordenados.map(n => `<option value="${Number(n.id)}">${escaparHTMLAdmin(n.nombre || "Sin nombre")} (#${Number(n.id)})</option>`).join("");
     if (previo) select.value = previo;
+    mejorarSelectNegociosAdmin(select);
   });
+}
+
+// El desplegable de negocios se vuelve un buscador: escribes parte del nombre y tocas el que quieres.
+function mejorarSelectNegociosAdmin(select) {
+  if (!select) return;
+  let caja = document.getElementById(select.id + "Buscar");
+  if (!caja) {
+    caja = document.createElement("div");
+    caja.id = select.id + "Buscar";
+    caja.className = "buscador-negocio";
+    caja.innerHTML = `<input type="search" placeholder="Escribe el nombre del negocio" autocomplete="off"><div class="buscador-negocio-lista" hidden></div>`;
+    select.insertAdjacentElement("afterend", caja);
+    select.hidden = true;
+    const entrada = caja.querySelector("input");
+    const lista = caja.querySelector(".buscador-negocio-lista");
+    const mostrar = () => {
+      const q = entrada.value.trim().toLowerCase();
+      const opciones = [...select.options].filter(o => o.value && (!q || o.textContent.toLowerCase().includes(q))).slice(0, 12);
+      lista.innerHTML = opciones.length ? opciones.map(o => `<button type="button" data-id="${o.value}">${escaparHTMLAdmin(o.textContent)}</button>`).join("") : `<p>No hay negocios con ese nombre.</p>`;
+      lista.hidden = false;
+    };
+    entrada.addEventListener("focus", mostrar);
+    entrada.addEventListener("input", () => { select.value = ""; mostrar(); });
+    lista.addEventListener("click", evento => {
+      const boton = evento.target.closest("button[data-id]");
+      if (!boton) return;
+      select.value = boton.dataset.id;
+      entrada.value = boton.textContent;
+      lista.hidden = true;
+    });
+    document.addEventListener("click", evento => { if (!caja.contains(evento.target)) lista.hidden = true; });
+  }
+  const elegido = select.options[select.selectedIndex];
+  caja.querySelector("input").value = select.value && elegido ? elegido.textContent : "";
 }
 
 function pintarResumenRecargasAdmin() {
@@ -606,7 +713,7 @@ async function cargarCupoRecargasAdmin() {
 
 function elegirNegocioCupoAdmin(id) {
   const select = document.getElementById("cupoNegocioAdmin");
-  if (select) select.value = String(id);
+  if (select) { select.value = String(id); mejorarSelectNegociosAdmin(select); }
   document.getElementById("cupoMontoAdmin")?.focus();
   select?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
