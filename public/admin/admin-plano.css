@@ -366,3 +366,11 @@ body { touch-action: manipulation; overscroll-behavior-y: none; -webkit-tap-high
 .rc-adm-destacado { border-color: var(--plano-azul); }
 #recBotonAdmin:disabled { opacity: .55; }
 .rc-venta-carriers button.secondary.activo, .rc-venta-montos button.secondary.activo { background: var(--plano-azul); border-color: var(--plano-azul); color: #fff; }
+
+/* Recargas del admin: dentro de la app el contenedor no lleva margenes propios */
+.rc-shell.rc-admin { max-width: none; padding: 0; }
+.rc-admin .rc-ok-msg { margin: 0; padding: 9px 12px; border-radius: 12px; background: #dcfce7; color: #166534; font-size: 13.5px; font-weight: 700; }
+.rc-admin .rc-saldo-der { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .rc-admin .rc-saldo { grid-template-columns: 1fr; } .rc-admin .rc-saldo-monto { font-size: 38px; } .rc-admin .rc-grid { grid-template-columns: 1fr; } .rc-admin .rc-operadoras, .rc-admin .rc-montos { grid-template-columns: repeat(3, 1fr); } }
+.rc-admin .rc-recargar, .rc-admin .rc-sigue { width: 100%; }
+.rc-shell[hidden], #recParteDinero[hidden], #recParteVender[hidden] { display: none !important; }
