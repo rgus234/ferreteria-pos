@@ -151,3 +151,47 @@ test("si las claves guardadas no se pueden abrir, el negocio NO cae a las claves
     assert.equal(r.estado, 500);
     assert.equal(taecel.llamadas.filter(l => l.parametros.key === taecel.key && l.metodo !== "RegistroCuenta").length, antes, "no se uso el saldo del distribuidor");
 });
+
+// ---- El dueño lo hace solo desde su punto de venta ----
+test("dueño: ve que puede activar, crea su cuenta sin pasar por el administrador y recibe como depositar", async () => {
+    await pool.query(`INSERT INTO public.licencias (negocio_id, plan) VALUES ($1, 'basico') ON CONFLICT (negocio_id) DO NOTHING`, [sinCuenta.negocioId]);
+    const yo = { negocioId: sinCuenta.negocioId };
+
+    const modo = (await api("/recargas/modo", yo)).cuerpo;
+    assert.equal(modo.modo, "demostracion");
+    assert.equal(modo.puedeActivar, true);
+    assert.equal(modo.cuentaPropia, false);
+
+    const previo = (await api("/recargas/activar-datos", yo)).cuerpo;
+    assert.equal(previo.ok, true);
+    assert.equal(previo.puedeActivar, true);
+
+    const malo = await api("/recargas/activar", { ...yo, metodo: "POST", cuerpo: { nombre: "Ana", apellidos: "Lopez Garcia", correo: "dueno-c@ejemplo.com", telefono: "5512345678" } });
+    assert.equal(malo.estado, 400);
+    assert.equal(await cuentas.existe(pool, sinCuenta.negocioId), false);
+
+    const r = await api("/recargas/activar", { ...yo, metodo: "POST", cuerpo: { nombre: "Maria", apellidos: "Lopez Garcia", correo: "dueno-c@ejemplo.com", telefono: "5512345678" } });
+    assert.equal(r.estado, 200, r.texto);
+    assert.match(r.cuerpo.referenciaPagos, /^88/);
+    assert.equal(r.cuerpo.deposito.banco, "Banorte");
+    assert.match(r.cuerpo.deposito.clabe, /^\d{18}$/);
+    assert.equal(r.texto.includes("KEY-CUENTA"), false, "las claves nunca llegan a su pantalla");
+
+    assert.equal((await api("/recargas/modo", yo)).cuerpo.modo, "pruebas", "ya vende de verdad");
+    assert.equal((await api("/recargas/modo", yo)).cuerpo.puedeActivar, false);
+    assert.equal((await api("/recargas/activar", { ...yo, metodo: "POST", cuerpo: { nombre: "Maria", apellidos: "Lopez Garcia", correo: "otro@ejemplo.com", telefono: "5512345678" } })).estado, 409, "no puede crear una segunda");
+
+    const cuenta = (await api("/recargas/mi-cuenta", yo)).cuerpo;
+    assert.equal(cuenta.referenciaPagos, r.cuerpo.referenciaPagos);
+    assert.equal((await api("/recargas/saldo", yo)).cuerpo.cuentaPropia, true);
+});
+
+test("dueño: sin licencia viva no puede activar, y un negocio sin cuenta no ve la referencia de otro", async () => {
+    await pool.query(`INSERT INTO public.licencias (negocio_id, plan) VALUES ($1, 'basico') ON CONFLICT (negocio_id) DO NOTHING`, [b.negocioId]);
+    await pool.query(`UPDATE public.licencias SET estado = 'vencida' WHERE negocio_id = $1`, [b.negocioId]);
+
+    assert.equal((await api("/recargas/modo", { negocioId: b.negocioId })).cuerpo.puedeActivar, false);
+    assert.equal((await api("/recargas/activar", { negocioId: b.negocioId, metodo: "POST", cuerpo: { nombre: "Maria", apellidos: "Lopez Garcia", correo: "dueno-b@ejemplo.com", telefono: "5512345678" } })).estado, 409);
+    assert.equal((await api("/recargas/mi-cuenta", { negocioId: b.negocioId })).estado, 404);
+    assert.equal(await cuentas.existe(pool, b.negocioId), false);
+});

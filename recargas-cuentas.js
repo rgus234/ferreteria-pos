@@ -86,4 +86,15 @@ async function listar(pool) {
     )).rows.map(f => ({ negocioId: f.negocio_id, nombre: f.nombre, cuentaId: f.cuenta_id, referenciaPagos: f.referencia_pagos || "", titular: f.titular || "", correo: f.correo || "", creada: f.created_at }));
 }
 
-module.exports = { asegurarTabla, obtener, existe, guardar, listar, cifrar, descifrar };
+// Cuantas cuentas se dieron de alta hoy (tope diario del alta automatica).
+async function creadasHoy(pool) {
+    await asegurarTabla(pool);
+    return Number((await pool.query(`SELECT COUNT(*) AS n FROM public.recargas_cuentas WHERE created_at > NOW() - INTERVAL '24 hours'`)).rows[0].n);
+}
+
+// A donde se deposita para tener saldo de tiempo aire: la cuenta de Taecel (verificada contra su portal, 2026-12-11) y la referencia de cada negocio en el concepto.
+function deposito(entorno = process.env) {
+    return { banco: "Banorte", clabe: entorno.TAECEL_CLABE || "072680013745172379", beneficiario: "IO Enterprise Holding SAPI de CV" };
+}
+
+module.exports = { creadasHoy, deposito, asegurarTabla, obtener, existe, guardar, listar, cifrar, descifrar };

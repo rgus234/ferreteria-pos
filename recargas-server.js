@@ -253,53 +253,100 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
         } catch (error) { responderError(res, error); }
     });
 
-    app.post("/admin/api/recargas-cuentas/activar", async (req, res) => {
-        let idNegocio = null;
+    // Da de alta la cuenta de Taecel de un negocio (la usan el administrador y el propio dueño desde su punto de venta). Regresa { estado, cuerpo } para responder tal cual.
+    async function crearCuenta(id, { nombre, apellidos, correo, telefono }) {
+        nombre = limpio(nombre, 100);
+        apellidos = limpio(apellidos, 100);
+        correo = limpio(correo, 120).toLowerCase();
+        telefono = String(telefono || "").replace(/\D/g, "").slice(-10);
+
+        if (!hayCredenciales) return { estado: 409, cuerpo: { ok: false, error: "Las recargas todavía no están disponibles." } };
+        if (!Number.isInteger(id) || id < 1) return { estado: 400, cuerpo: { ok: false, error: "Falta el número del negocio." } };
+        if (nombre.length < 5) return { estado: 400, cuerpo: { ok: false, error: "Escribe el nombre completo del titular (al menos 5 letras)." } };
+        if (apellidos.length < 5) return { estado: 400, cuerpo: { ok: false, error: "Escribe los apellidos del titular (al menos 5 letras)." } };
+        if (!/^\S+@\S+\.\S+$/.test(correo)) return { estado: 400, cuerpo: { ok: false, error: "Escribe un correo válido." } };
+        if (telefono.length !== 10) return { estado: 400, cuerpo: { ok: false, error: "El teléfono lleva 10 dígitos." } };
+
+        const negocio = (await pool.query(`SELECT nombre FROM public.negocios WHERE id = $1`, [id])).rows[0];
+        if (!negocio) return { estado: 404, cuerpo: { ok: false, error: "Ese negocio no existe." } };
+        if (await cuentas.existe(pool, id)) return { estado: 409, cuerpo: { ok: false, error: "Ese negocio ya tiene su cuenta de Taecel." } };
+        if (registrando.has(id)) return { estado: 409, cuerpo: { ok: false, error: "Ya se está creando la cuenta de ese negocio." } };
+
+        registrando.add(id);
 
         try {
-            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
-            if (!hayCredenciales) { res.status(409).json({ ok: false, error: "Faltan las claves de distribuidor de Taecel en el servidor." }); return; }
-
-            const id = Number(req.body?.negocioId);
-            const nombre = limpio(req.body?.nombre, 100);
-            const apellidos = limpio(req.body?.apellidos, 100);
-            const correo = limpio(req.body?.correo, 120).toLowerCase();
-            const telefono = String(req.body?.telefono || "").replace(/\D/g, "").slice(-10);
-
-            if (!Number.isInteger(id) || id < 1) { res.status(400).json({ ok: false, error: "Falta el número del negocio." }); return; }
-            if (nombre.length < 5) { res.status(400).json({ ok: false, error: "El nombre del titular lleva al menos 5 letras (Taecel lo exige)." }); return; }
-            if (apellidos.length < 5) { res.status(400).json({ ok: false, error: "Los apellidos llevan al menos 5 letras (Taecel lo exige)." }); return; }
-            if (!/^\S+@\S+\.\S+$/.test(correo)) { res.status(400).json({ ok: false, error: "Escribe un correo válido: ahí le llegan sus accesos de Taecel." }); return; }
-            if (telefono.length !== 10) { res.status(400).json({ ok: false, error: "El teléfono lleva 10 dígitos." }); return; }
-
-            const negocio = (await pool.query(`SELECT nombre FROM public.negocios WHERE id = $1`, [id])).rows[0];
-            if (!negocio) { res.status(404).json({ ok: false, error: "Ese negocio no existe." }); return; }
-            if (await cuentas.existe(pool, id)) { res.status(409).json({ ok: false, error: "Ese negocio ya tiene su cuenta de Taecel." }); return; }
-            if (registrando.has(id)) { res.status(409).json({ ok: false, error: "Ya se está creando la cuenta de ese negocio." }); return; }
-
-            registrando.add(id);
-            idNegocio = id;
-
             const nomComercial = limpio(negocio.nombre, 150);
             const r = await obtenerCliente().registrarCuenta({ nombre, apellidos, correo, telefono, ...(nomComercial.length >= 5 ? { nomComercial } : {}), forzarActivacion: "1" });
 
-            if (!r.ok) { res.status(502).json({ ok: false, error: r.red ? "No se pudo confirmar con Taecel. Revisa en tu portal (Mi Red) si la cuenta se creó antes de repetir." : mensajeDeError(r.error, r.mensaje) }); return; }
+            if (!r.ok) return { estado: 502, cuerpo: { ok: false, error: r.red ? "No se pudo confirmar con Taecel. Espera unos minutos y avisa antes de repetir." : mensajeDeError(r.error, r.mensaje) } };
 
             const d = r.data || {};
 
-            if (!d.cuentaID || !d.ws?.key || !d.ws?.nip) { res.status(502).json({ ok: false, error: `Taecel creó la cuenta${d.cuentaID ? " " + d.cuentaID : ""} pero no devolvió sus claves. Avísale a Taecel.` }); return; }
+            if (!d.cuentaID || !d.ws?.key || !d.ws?.nip) return { estado: 502, cuerpo: { ok: false, error: `Taecel creó la cuenta${d.cuentaID ? " " + d.cuentaID : ""} pero no devolvió sus claves. Avísale a Taecel.` } };
 
             try {
                 await cuentas.guardar(pool, { negocioId: id, cuentaId: d.cuentaID, usuarioId: d.usuarioID, referenciaPagos: d.ReferenciaPagos, reportarCompraUrl: d.ReportarCompraURL, titular: `${nombre} ${apellidos}`, correo, key: d.ws.key, nip: d.ws.nip }, entorno);
             } catch (errorAlGuardar) {
                 console.error(errorAlGuardar);
-                res.status(500).json({ ok: false, error: `La cuenta ${d.cuentaID} se creó en Taecel pero no se pudo guardar. NO la repitas: pídele a su titular que genere nuevas claves en Taecel.` });
-                return;
+                return { estado: 500, cuerpo: { ok: false, error: `La cuenta ${d.cuentaID} se creó en Taecel pero no se pudo guardar. NO la repitas: avisa a Nexo.` } };
             }
 
             await pool.query(`UPDATE public.negocios SET funciones_beta = COALESCE(funciones_beta, '{}'::jsonb) || '{"recargas": true}'::jsonb WHERE id = $1`, [id]);
-            res.json({ ok: true, nombre: negocio.nombre, cuentaId: String(d.cuentaID), referenciaPagos: d.ReferenciaPagos || "", correo });
-        } catch (error) { responderError(res, error); } finally { if (idNegocio) registrando.delete(idNegocio); }
+
+            return { estado: 200, cuerpo: { ok: true, nombre: negocio.nombre, cuentaId: String(d.cuentaID), referenciaPagos: d.ReferenciaPagos || "", correo } };
+        } finally {
+            registrando.delete(id);
+        }
+    }
+
+    app.post("/admin/api/recargas-cuentas/activar", async (req, res) => {
+        try {
+            if (!claveAdminValida(req)) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            const r = await crearCuenta(Number(req.body?.negocioId), req.body || {});
+            res.status(r.estado).json(r.cuerpo);
+        } catch (error) { responderError(res, error); }
+    });
+
+    // ---- El dueño lo hace solo desde su punto de venta ----
+    const soloDueno = requerirPermiso(PERMISOS.ADMINISTRAR_USUARIOS);
+    const MAX_CUENTAS_POR_DIA = Number(entorno.TAECEL_MAX_CUENTAS_DIA) || 15;
+
+    // Una cuenta de Taecel cuelga de la red del distribuidor: solo negocios con licencia viva, y con tope diario para que nadie llene la red de cuentas de relleno.
+    async function puedeActivar(id) {
+        if (!hayCredenciales || negociosPermitidos.has(Number(id)) || await cuentas.existe(pool, id)) return false;
+
+        const licencia = (await pool.query(`SELECT estado FROM public.licencias WHERE negocio_id = $1 ORDER BY id DESC LIMIT 1`, [id])).rows[0];
+        if (!licencia || ["vencida", "cancelada", "suspendida"].includes(String(licencia.estado || "").toLowerCase())) return false;
+
+        return (await cuentas.creadasHoy(pool)) < MAX_CUENTAS_POR_DIA;
+    }
+
+    app.get("/recargas/activar-datos", requerirAccesoNegocio, soloDueno, async (req, res) => {
+        try {
+            const id = negocioId(req);
+            const n = (await pool.query(`SELECT nombre, COALESCE(correo_negocio, correo) AS correo, telefono FROM public.negocios WHERE id = $1`, [id])).rows[0] || {};
+            res.json({ ok: true, puedeActivar: await puedeActivar(id), negocio: n.nombre || "", correo: n.correo || "", telefono: n.telefono || "" });
+        } catch (error) { responderError(res, error); }
+    });
+
+    app.post("/recargas/activar", requerirAccesoNegocio, soloDueno, async (req, res) => {
+        try {
+            const id = negocioId(req);
+
+            if (!(await puedeActivar(id))) { res.status(409).json({ ok: false, error: "Las recargas propias no están disponibles para este negocio por ahora." }); return; }
+
+            const r = await crearCuenta(id, req.body || {});
+            res.status(r.estado).json(r.estado === 200 ? { ok: true, referenciaPagos: r.cuerpo.referenciaPagos, correo: r.cuerpo.correo, deposito: cuentas.deposito(entorno) } : r.cuerpo);
+        } catch (error) { responderError(res, error); }
+    });
+
+    // Como depositar para tener saldo: la referencia es de SU cuenta y el deposito se aplica solo.
+    app.get("/recargas/mi-cuenta", requerirAccesoNegocio, soloDueno, async (req, res) => {
+        try {
+            const fila = (await pool.query(`SELECT referencia_pagos, reportar_compra_url FROM public.recargas_cuentas WHERE negocio_id = $1`, [negocioId(req)])).rows[0];
+            if (!fila) { res.status(404).json({ ok: false, error: "Este negocio no tiene cuenta propia de Taecel." }); return; }
+            res.json({ ok: true, referenciaPagos: fila.referencia_pagos || "", reportarUrl: fila.reportar_compra_url || "", deposito: cuentas.deposito(entorno) });
+        } catch (error) { responderError(res, error); }
     });
 
     // Saldo prepagado por negocio (clave de administrador): el dueño de Nexo abona lo que el negocio le pago. Ver recargas-cupo.js.
@@ -328,7 +375,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
     app.get("/recargas/modo", requerirAccesoNegocio, async (req, res) => {
         try {
-            res.json({ ok: true, modo: await modoDe(negocioId(req)) });
+            const id = negocioId(req);
+            res.json({ ok: true, modo: await modoDe(id), cuentaPropia: await cuentas.existe(pool, id), puedeActivar: await puedeActivar(id) });
         } catch (error) {
             res.json({ ok: true, modo: "demostracion" });
         }

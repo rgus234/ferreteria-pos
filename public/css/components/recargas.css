@@ -479,3 +479,31 @@ body.oscuro .rc-frecuentes button em { background: rgba(245, 158, 11, .25); colo
 .rc-capa .rc-tarjeta-confirma h3 { color: #0f172a !important; }
 .rc-capa .rc-tarjeta-confirma :is(.rc-digitos span, .rc-chip-op) { color: #0f172a; }
 .rc-capa .rc-tarjeta-confirma p { color: #64748b; }
+
+/* Activar recargas propias y depositar saldo (el dueño lo hace solo desde su punto de venta) */
+.rc-activar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: 13px; }
+.rc-activar button { border: 0; border-radius: 10px; background: #1f62c4; color: #fff; font-weight: 700; padding: 8px 14px; cursor: pointer; }
+.rc-activar-capa { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .55); }
+.rc-activar-tarjeta { width: min(440px, 100%); max-height: 92vh; overflow: auto; border-radius: 16px; background: #fff; color: #0f172a; padding: 20px; display: grid; gap: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+.rc-activar-tarjeta h3 { margin: 0; font-size: 19px; }
+.rc-activar-tarjeta p { margin: 0; color: #475569; font-size: 14px; }
+.rc-activar-tarjeta label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #334155; }
+.rc-activar-tarjeta input { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-size: 15px; color: #0f172a; background: #fff; }
+.rc-activar-datos { margin: 0; display: grid; gap: 8px; }
+.rc-activar-datos div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #f1f5f9; }
+.rc-activar-datos dt { font-size: 12px; color: #64748b; margin: 0; }
+.rc-activar-datos dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; word-break: break-all; }
+.rc-activar-datos button { border: 0; border-radius: 8px; background: #e2e8f0; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+.rc-activar-aviso { background: #fef9c3; color: #713f12 !important; padding: 8px 10px; border-radius: 10px; }
+.rc-activar-error { color: #b91c1c !important; font-weight: 600; }
+.rc-activar-botones { display: flex; justify-content: flex-end; gap: 8px; }
+.rc-activar-botones button { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; background: #e2e8f0; color: #0f172a; cursor: pointer; }
+.rc-activar-botones .rc-activar-ok { background: #1f62c4; color: #fff; }
+.rc-activar-botones button:disabled { opacity: .6; cursor: default; }
+body.oscuro .rc-activar { background: #1e293b; color: #bfdbfe; }
+body.oscuro .rc-activar-tarjeta { background: #0f172a; color: #f1f5f9; }
+body.oscuro .rc-activar-tarjeta p, body.oscuro .rc-activar-tarjeta label { color: #cbd5e1; }
+body.oscuro .rc-activar-tarjeta input { background: #1e293b; color: #f1f5f9; border-color: #334155; }
+body.oscuro .rc-activar-datos div { background: #1e293b; }
+body.oscuro .rc-activar-datos button, body.oscuro .rc-activar-botones button { background: #334155; color: #f1f5f9; }
+body.oscuro .rc-activar-botones .rc-activar-ok { background: #1f62c4; color: #fff; }

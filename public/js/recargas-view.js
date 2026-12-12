@@ -240,7 +240,8 @@
                 saldoServicios: saldo.cuerpo.ok ? Number(saldo.cuerpo.saldoServicios || 0) : this.cache.saldoServicios || 0,
                 historial: historial.cuerpo.ok ? historial.cuerpo.recargas : this.cache.historial,
                 sinSaldo: !saldo.cuerpo.ok,
-                cupo: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.cupo) : Boolean(this.cache.cupo)
+                cupo: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.cupo) : Boolean(this.cache.cupo),
+                cuentaPropia: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.cuentaPropia) : Boolean(this.cache.cuentaPropia)
             };
 
             return this.cache;
@@ -280,6 +281,7 @@
 
     let adaptador = ADAPTADOR_DEMO;
     let modoPantalla = "demostracion"; // demostracion | pruebas | produccion
+    let puedeActivar = false; // el dueño puede crear su cuenta de recargas desde aqui
 
     // ------------------------------------------------------------------
     // Estado de la pantalla
@@ -335,7 +337,8 @@
             const r = await fetch("/recargas/modo");
             const cuerpo = await r.json();
             modoPantalla = cuerpo.ok && ["pruebas", "produccion"].includes(cuerpo.modo) ? cuerpo.modo : "demostracion";
-        } catch (error) { modoPantalla = "demostracion"; }
+            puedeActivar = Boolean(cuerpo.ok && cuerpo.puedeActivar);
+        } catch (error) { modoPantalla = "demostracion"; puedeActivar = false; }
 
         adaptador = modoPantalla === "demostracion" ? ADAPTADOR_DEMO : ADAPTADOR_REAL;
 
@@ -369,7 +372,10 @@
     function notaModo() {
         if (modoPantalla === "produccion") return "";
         if (modoPantalla === "pruebas") return `<small class="rc-nota">Ambiente de pruebas de Taecel: no se cobra dinero real.</small>`;
-        return `<small class="rc-nota">Modo demostración: no se recarga ni se cobra nada de verdad.</small>`;
+        const demo = `<small class="rc-nota">Modo demostración: no se recarga ni se cobra nada de verdad.</small>`;
+        if (!puedeActivar) return demo;
+
+        return `${demo}<div class="rc-activar"><span>¿Quieres vender recargas de verdad? Crea tu cuenta en un minuto, sin salir de aquí.</span><button type="button" data-rc="activar">Activar mis recargas</button></div>`;
     }
     // Recargas y servicios tienen cada uno su saldo en Taecel: la tarjeta muestra el de la pestaña en la que estás.
     function tarjetaSaldo() {
@@ -1297,7 +1303,120 @@ Gracias${negocio ? " — " + negocio : ""}.`;
         pintar();
     }
 
+    // ------------------------------------------------------------------
+    // Cuenta propia de recargas: el dueño la crea solo y despues deposita con su referencia
+    // ------------------------------------------------------------------
+    function abrirCapaSimple(html) {
+        const capa = document.createElement("div");
+        capa.className = "rc-activar-capa";
+        capa.innerHTML = `<div class="rc-activar-tarjeta" role="dialog" aria-modal="true">${html}</div>`;
+        document.body.appendChild(capa);
+        const cerrar = () => capa.remove();
+        capa.addEventListener("click", evento => { if (evento.target === capa) cerrar(); });
+        return { capa, cerrar };
+    }
+
+    const copiar = texto => { try { navigator.clipboard?.writeText(texto); } catch (error) { /* sin permiso: se puede copiar a mano */ } };
+
+    async function mostrarDeposito(info) {
+        let datosDeposito = info;
+
+        if (!datosDeposito) {
+            try {
+                const r = await fetch("/recargas/mi-cuenta");
+                const cuerpo = await r.json();
+                datosDeposito = cuerpo.ok ? cuerpo : null;
+            } catch (error) { datosDeposito = null; }
+        }
+
+        if (!datosDeposito) {
+            if (typeof dialogoPOS === "function") await dialogoPOS({ titulo: "Agregar saldo", mensaje: "Pídele al dueño del negocio que agregue el saldo de recargas." });
+            return;
+        }
+
+        const dep = datosDeposito.deposito || {};
+
+        await new Promise(resolver => {
+            const { capa, cerrar } = abrirCapaSimple(`
+                <h3>Agrega saldo a tus recargas</h3>
+                <p>Haz una transferencia desde tu banco con estos datos. En cuanto llegue, tu saldo se actualiza solo.</p>
+                <dl class="rc-activar-datos">
+                    <div><dt>Banco</dt><dd>${esc(dep.banco)}</dd></div>
+                    <div><dt>CLABE</dt><dd>${esc(dep.clabe)} <button type="button" data-copiar="${esc(dep.clabe)}">Copiar</button></dd></div>
+                    <div><dt>Beneficiario</dt><dd>${esc(dep.beneficiario)}</dd></div>
+                    <div><dt>Concepto / referencia</dt><dd><b>${esc(datosDeposito.referenciaPagos)}</b> <button type="button" data-copiar="${esc(datosDeposito.referenciaPagos)}">Copiar</button></dd></div>
+                </dl>
+                <p class="rc-activar-aviso">Pon tu referencia en el concepto y no la cambies: con ella el saldo llega solo. Sin ella el depósito no se aplica a tu cuenta.</p>
+                <div class="rc-activar-botones"><button type="button" class="rc-activar-ok" data-cerrar>Listo</button></div>`);
+
+            capa.querySelectorAll("[data-copiar]").forEach(boton => boton.addEventListener("click", () => { copiar(boton.dataset.copiar); boton.textContent = "Copiado"; }));
+            capa.querySelector("[data-cerrar]").addEventListener("click", () => { cerrar(); resolver(); });
+        });
+    }
+
+    async function activarCuenta() {
+        let previo = { correo: "", telefono: "" };
+
+        try {
+            const r = await fetch("/recargas/activar-datos");
+            const cuerpo = await r.json();
+
+            if (r.status === 403 || cuerpo.ok === false) {
+                if (typeof dialogoPOS === "function") await dialogoPOS({ titulo: "Activar recargas", mensaje: "Solo el dueño del negocio puede activar las recargas." });
+                return;
+            }
+
+            if (!cuerpo.puedeActivar) {
+                if (typeof dialogoPOS === "function") await dialogoPOS({ titulo: "Activar recargas", mensaje: "Las recargas propias no están disponibles para este negocio por ahora." });
+                return;
+            }
+
+            previo = cuerpo;
+        } catch (error) { /* se deja el formulario vacio */ }
+
+        const { capa, cerrar } = abrirCapaSimple(`
+            <h3>Activa tus recargas</h3>
+            <p>Escribe los datos de quien será el titular de la cuenta (el dueño del negocio). Se crea al momento y te llega un correo de confirmación.</p>
+            <label>Nombre<input id="rcAcNombre" type="text" maxlength="100" autocomplete="given-name"></label>
+            <label>Apellidos<input id="rcAcApellidos" type="text" maxlength="100" autocomplete="family-name"></label>
+            <label>Correo<input id="rcAcCorreo" type="email" maxlength="120" value="${esc(previo.correo)}" autocomplete="email"></label>
+            <label>Teléfono (10 dígitos)<input id="rcAcTelefono" type="tel" maxlength="14" value="${esc(previo.telefono)}" autocomplete="tel"></label>
+            <p class="rc-activar-error" id="rcAcError" hidden></p>
+            <div class="rc-activar-botones"><button type="button" data-cerrar>Ahora no</button><button type="button" class="rc-activar-ok" id="rcAcCrear">Crear mi cuenta</button></div>`);
+
+        const error = capa.querySelector("#rcAcError");
+        const boton = capa.querySelector("#rcAcCrear");
+        capa.querySelector("[data-cerrar]").addEventListener("click", cerrar);
+
+        boton.addEventListener("click", async () => {
+            const valor = id => capa.querySelector(id).value.trim();
+            error.hidden = true;
+            boton.disabled = true;
+            boton.textContent = "Creando…";
+
+            try {
+                const r = await fetch("/recargas/activar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: valor("#rcAcNombre"), apellidos: valor("#rcAcApellidos"), correo: valor("#rcAcCorreo"), telefono: valor("#rcAcTelefono") }) });
+                const cuerpo = await r.json().catch(() => ({}));
+
+                if (!cuerpo.ok) { error.textContent = cuerpo.error || "No se pudo crear la cuenta. Intenta de nuevo."; error.hidden = false; boton.disabled = false; boton.textContent = "Crear mi cuenta"; return; }
+
+                cerrar();
+                await mostrarDeposito({ referenciaPagos: cuerpo.referenciaPagos, deposito: cuerpo.deposito });
+                await window.mostrarRecargas();
+            } catch (fallo) {
+                error.textContent = "No se pudo conectar. Revisa tu internet e intenta de nuevo.";
+                error.hidden = false;
+                boton.disabled = false;
+                boton.textContent = "Crear mi cuenta";
+            }
+        });
+
+        capa.querySelector("#rcAcNombre").focus();
+    }
+
     async function agregarSaldo() {
+        if (modoPantalla !== "demostracion" && datos && datos.cuentaPropia) { await mostrarDeposito(); return; }
+
         if (modoPantalla !== "demostracion") {
             const aviso = datos && datos.cupo
                 ? "Tu saldo de recargas se compra con tu distribuidor: págale y él te lo abona aquí. Se actualiza solo."
@@ -1327,6 +1446,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
             el.addEventListener("click", () => {
                 if (accion === "tab") { pestana = el.dataset.id; pintar(); return; }
                 if (accion === "ver-historial") { pestana = "historial"; pintar(); return; }
+                if (accion === "activar") { activarCuenta(); return; }
 
                 if (accion === "operadora") {
                     eleg.operadora = el.dataset.id;
