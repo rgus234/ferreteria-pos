@@ -263,3 +263,49 @@ body { touch-action: manipulation; overscroll-behavior-y: none; -webkit-tap-high
   .support-item span, .support-item p { font-size: 13.5px; font-weight: 500; line-height: 1.45; color: var(--plano-suave); }
   .support-item button { min-height: 40px; }
 }
+
+/* ---------- Clientes (paso 2): tarjeta compacta que se abre al tocarla ---------- */
+.client-titulo { cursor: pointer; }
+.client-flecha { display: none; }
+.boton-enlace { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid #cfd7e3; border-radius: 10px; background: #fff; color: var(--plano-texto); font-weight: 700; font-size: 14px; text-decoration: none; }
+.app-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.app-chips::-webkit-scrollbar { display: none; }
+.app-chips button { flex: 0 0 auto; min-height: 36px; padding: 0 14px; border: 1px solid #cfd7e3; border-radius: 999px; background: #fff; color: var(--plano-suave); font-size: 13.5px; font-weight: 700; }
+.app-chips button:hover { background: #f1f4f9; }
+.app-chips button.activo { background: var(--plano-azul); border-color: var(--plano-azul); color: #fff; }
+.rc-adm-plegable { margin-bottom: 12px; border: 1px solid var(--plano-borde); border-radius: 12px; padding: 0 14px; }
+.rc-adm-plegable summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.rc-adm-plegable[open] summary { margin-bottom: 8px; }
+
+@media (max-width: 900px) {
+  #view-clientes .panel { padding: 12px; border: 0; background: transparent; }
+  #view-clientes .panel-head { margin-bottom: 8px; }
+  #view-clientes .panel-head .eyebrow, #view-clientes .panel-head h2 { display: none; }
+  #view-clientes .panel-tools { justify-content: stretch; }
+  #view-clientes #filtroEstadoAdmin { display: none; }
+  .clientes-board { gap: 10px; }
+  .client-card { padding: 14px; border-radius: 14px; }
+  .client-main { display: grid; gap: 10px; }
+  .client-titulo { position: relative; display: grid; gap: 3px; padding-right: 28px; }
+  .client-titulo h3 { font-size: 17px; }
+  .client-slug { display: none; }
+  .client-flecha { display: block; position: absolute; right: 2px; top: 50%; margin-top: -16px; font-size: 28px; color: #98a2b3; transition: transform .15s; }
+  .client-card.abierta .client-flecha { transform: rotate(90deg); }
+  .client-actions { display: none; }
+  .client-details { display: none; }
+  .client-card.abierta .client-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .client-card.abierta .client-actions button, .client-card.abierta .client-actions .boton-enlace { width: 100%; }
+  .client-card.abierta .client-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .client-pills { margin-top: 8px; }
+}
+@media (max-width: 900px) {
+  .panel-head { flex-direction: column; align-items: stretch; }
+  .panel-tools { flex: 0 0 auto; width: 100%; min-width: 0; }
+  .panel-tools input[type="search"] { width: 100%; flex: 1 1 100%; }
+  .client-card { display: grid; gap: 8px; }
+  .client-main { display: contents; }
+  .client-titulo { order: 1; }
+  .client-pills { order: 2; margin-top: 0; }
+  .client-card .client-actions { order: 3; }
+  .client-card .client-details { order: 4; margin-top: 0; }
+}

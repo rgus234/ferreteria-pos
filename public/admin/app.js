@@ -254,6 +254,31 @@ function negociosFiltradosAdmin() {
   });
 }
 
+function telefonoLimpioAdmin(valor) {
+  const numero = String(valor || "").replace(/\D/g, "");
+  return numero.length >= 10 ? numero : "";
+}
+
+// En el celular cada cliente llega cerrado (nombre, plan, vencimiento y estado); al tocarlo se abren sus datos y acciones.
+function alternarClienteAdmin(elemento) {
+  elemento.closest(".client-card")?.classList.toggle("abierta");
+}
+
+function marcarChipsClientesAdmin() {
+  const valor = String(document.getElementById("filtroEstadoAdmin")?.value || "");
+  document.querySelectorAll("#chipsClientesAdmin button").forEach(boton => boton.classList.toggle("activo", boton.dataset.estado === valor));
+}
+
+document.getElementById("chipsClientesAdmin")?.addEventListener("click", evento => {
+  const boton = evento.target.closest("button[data-estado]");
+  const select = document.getElementById("filtroEstadoAdmin");
+  if (!boton || !select) return;
+  select.value = boton.dataset.estado;
+  marcarChipsClientesAdmin();
+  pintarNegociosAdmin();
+});
+document.getElementById("filtroEstadoAdmin")?.addEventListener("change", marcarChipsClientesAdmin);
+
 function pintarNegociosAdmin() {
   const board = document.getElementById("clientesBoardAdmin");
   if (!board) return;
@@ -277,12 +302,15 @@ function pintarNegociosAdmin() {
     return `
       <article class="client-card${esFantasma ? " client-card-fantasma" : ""}">
         <div class="client-main">
-          <div>
+          <div class="client-titulo" onclick="alternarClienteAdmin(this)">
             <span class="eyebrow">${escaparHTMLAdmin(negocio.giro || "cliente")}</span>
             <h3>${escaparHTMLAdmin(negocio.nombre || negocio.slug)}</h3>
-            <small>${escaparHTMLAdmin(negocio.slug || "")}${negocio.dias_desde_creacion != null ? ` -- creado hace ${negocio.dias_desde_creacion} dia(s)` : ""}</small>
+            <small>${escaparHTMLAdmin(plan)} · ${monto}/mes${negocio.fecha_vencimiento ? " · vence " + fechaCortaAdmin(negocio.fecha_vencimiento) : ""}</small>
+            <small class="client-slug">${escaparHTMLAdmin(negocio.slug || "")}${negocio.dias_desde_creacion != null ? ` -- creado hace ${negocio.dias_desde_creacion} dia(s)` : ""}</small>
+            <span class="client-flecha" aria-hidden="true">&rsaquo;</span>
           </div>
           <div class="client-actions">
+            ${telefonoLimpioAdmin(negocio.telefono) ? `<a class="boton-enlace" href="tel:${telefonoLimpioAdmin(negocio.telefono)}">Llamar</a><a class="boton-enlace" href="https://wa.me/52${telefonoLimpioAdmin(negocio.telefono).slice(-10)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
             <button type="button" onclick="abrirLicenciaAdmin(${Number(negocio.id)})">Editar licencia</button>
             <button type="button" class="secondary" onclick="cambiarTipoNegocioAdmin(${Number(negocio.id)})">Tipo de negocio</button>
             <button type="button" class="secondary" onclick="abrirDiagnosticoEquiposAdmin(${Number(negocio.id)}, '${escaparHTMLAdmin(negocio.nombre || negocio.slug).replace(/'/g, "\\'")}')">Ver equipos (${equipos})</button>

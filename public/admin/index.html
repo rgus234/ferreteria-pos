@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="/icons/nexo-pos-icon-192.png">
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211e">
+  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261211g">
 </head>
 <body>
   <aside class="admin-sidebar">
@@ -166,6 +166,14 @@
             </select>
           </div>
         </div>
+        <div class="app-chips" id="chipsClientesAdmin" aria-label="Filtrar por estado">
+          <button type="button" class="activo" data-estado="">Todos</button>
+          <button type="button" data-estado="activa">Activos</button>
+          <button type="button" data-estado="prueba">En prueba</button>
+          <button type="button" data-estado="gracia">En gracia</button>
+          <button type="button" data-estado="limitado">Limitados</button>
+          <button type="button" data-estado="fantasma">Fantasma</button>
+        </div>
         <div class="clientes-board" id="clientesBoardAdmin">
           <div class="empty">Cargando clientes...</div>
         </div>
@@ -278,6 +286,7 @@
           </div>
         </div>
         <p class="hint">Crea la cuenta de Taecel de un negocio dentro de tu red. Sus claves quedan guardadas cifradas en el servidor y el dueño no copia nada. Normalmente el dueño la crea solo desde su punto de venta; esto es por si quieres hacerlo tú.</p>
+        <details class="rc-adm-plegable"><summary>Crear una cuenta yo mismo</summary>
         <div class="rc-adm-form rc-adm-form-ancho">
           <label>Negocio
             <select id="cuentaNegocioAdmin"><option value="">Cargando negocios...</option></select>
@@ -288,6 +297,7 @@
           <label>Teléfono (10 dígitos)<input type="tel" id="cuentaTelefonoAdmin" maxlength="14" placeholder="5512345678"></label>
           <button type="button" class="rc-adm-principal" onclick="activarCuentaTaecelAdmin()">Crear cuenta de Taecel</button>
         </div>
+        </details>
         <div id="cuentasTaecelAdmin"><p class="hint">Cargando...</p></div>
       </article>
     </section>
