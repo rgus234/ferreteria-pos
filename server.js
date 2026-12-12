@@ -3495,6 +3495,34 @@ async function eliminarDatosNegocioAdmin(client, negocioId) {
         "licencias"
     ];
 
+    // Ademas de la lista de arriba, se limpian TODAS las tablas que apuntan al negocio sin borrado automatico
+    // (se descubren solas: asi una tabla nueva no vuelve a bloquear el borrado). Las que dependen de otras
+    // (items de un pedido, etc.) se reintentan hasta que sus padres ya se borraron.
+    const { rows: referencias } = await client.query(`
+        SELECT DISTINCT c.conrelid::regclass::text AS tabla, a.attname AS columna
+        FROM pg_constraint c
+        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+        WHERE c.contype = 'f' AND c.confrelid = 'public.negocios'::regclass AND c.confdeltype IN ('a', 'r')`);
+
+    let pendientes = referencias.filter(r => /^[a-z0-9_.]+$/i.test(r.tabla) && /^[a-z0-9_]+$/i.test(r.columna));
+
+    for (let pasada = 0; pasada < 6 && pendientes.length; pasada++) {
+        const fallidas = [];
+        for (const r of pendientes) {
+            await client.query("SAVEPOINT limpiar_tabla");
+            try {
+                await client.query(`DELETE FROM ${r.tabla} WHERE ${r.columna} = $1`, [Number(negocioId)]);
+                await client.query("RELEASE SAVEPOINT limpiar_tabla");
+            } catch (error) {
+                await client.query("ROLLBACK TO SAVEPOINT limpiar_tabla");
+                if (error.code !== "23503") throw error;
+                fallidas.push(r);
+            }
+        }
+        if (fallidas.length === pendientes.length) break;
+        pendientes = fallidas;
+    }
+
     for (const tabla of tablas) {
         await client.query(
             `
