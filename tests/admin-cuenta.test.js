@@ -92,3 +92,13 @@ test("olvidé mi contraseña: con otro codigo se cambia y las sesiones viejas se
     assert.equal((await post("/admin/auth/entrar", { correo: CORREO, clave: "contraseña-larga-1" })).estado, 401);
     assert.equal((await post("/admin/auth/entrar", { correo: CORREO, clave: "contraseña-nueva-99" })).estado, 200);
 });
+
+test("el manifiesto instala el panel como app propia: nombre, pantalla completa, iconos y atajos", async () => {
+    const m = await fetch(base + "/admin/manifest.json").then(r => r.json());
+    assert.equal(m.name, "Nexo Admin");
+    assert.equal(m.display, "standalone");
+    assert.equal(m.scope, "/admin/");
+    assert.equal(m.start_url, "/admin/");
+    assert.deepEqual(m.icons.map(i => i.sizes).sort(), ["192x192", "512x512"]);
+    assert.deepEqual(m.shortcuts.map(a => a.url), ["/admin/#clientes", "/admin/#recargas", "/admin/#pendientes"]);
+});

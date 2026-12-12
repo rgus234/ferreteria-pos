@@ -148,8 +148,10 @@ function instalar(app, pool, { entorno = process.env, enviar } = {}) {
     // Manifiesto para instalar el panel como app propia en el celular.
     app.get("/admin/manifest.json", (_req, res) => {
         res.type("application/manifest+json").send(JSON.stringify({
-            id: "/admin/", name: "Nexo Admin", short_name: "Nexo Admin", lang: "es-MX", display: "standalone", scope: "/admin/", start_url: "/admin/",
+            id: "/admin/", name: "Nexo Admin", short_name: "Nexo Admin", description: "Administración de Nexo: clientes, recargas y pendientes.", lang: "es-MX",
+            display: "standalone", display_override: ["standalone"], orientation: "portrait", scope: "/admin/", start_url: "/admin/",
             background_color: "#0d1117", theme_color: "#0d1117",
+            shortcuts: [["Clientes", "clientes"], ["Recargas", "recargas"], ["Pendientes", "pendientes"]].map(([name, vista]) => ({ name, short_name: name, url: `/admin/#${vista}`, icons: [{ src: "/icons/nexo-pos-icon-192.png", sizes: "192x192", type: "image/png" }] })),
             icons: [192, 512].map(t => ({ src: `/icons/nexo-pos-icon-${t}.png`, sizes: `${t}x${t}`, type: "image/png", purpose: "any" }))
         }));
     });

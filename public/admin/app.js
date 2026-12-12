@@ -144,6 +144,37 @@ function actualizarMarcoAppAdmin(target) {
   window.scrollTo(0, 0);
 }
 
+// ---- Instalar como app y abrir directo en una seccion (/admin/#clientes) ----
+let instalacionPendienteAdmin = null;
+const yaInstaladaAdmin = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+window.addEventListener("beforeinstallprompt", evento => {
+  evento.preventDefault();
+  instalacionPendienteAdmin = evento;
+});
+
+function pintarBotonInstalarAdmin() {
+  const boton = document.getElementById("appInstalar");
+  if (boton) boton.hidden = yaInstaladaAdmin();
+}
+
+async function instalarAppAdmin() {
+  if (instalacionPendienteAdmin) {
+    instalacionPendienteAdmin.prompt();
+    await instalacionPendienteAdmin.userChoice.catch(() => {});
+    instalacionPendienteAdmin = null;
+    return;
+  }
+  await alertaAdmin("Abre el menú de tu navegador (los tres puntos, o el botón Compartir en iPhone) y toca \"Instalar app\" o \"Agregar a pantalla de inicio\". Aparece con su icono, como cualquier app.", "Instalar Nexo Admin", "info");
+}
+
+function abrirSeccionDelEnlaceAdmin() {
+  const vista = decodeURIComponent(location.hash.replace("#", ""));
+  if (vista && TITULOS_APP_ADMIN[vista] && document.getElementById("view-" + vista)) mostrarVistaAdmin(vista);
+}
+window.addEventListener("hashchange", abrirSeccionDelEnlaceAdmin);
+document.addEventListener("DOMContentLoaded", () => { pintarBotonInstalarAdmin(); abrirSeccionDelEnlaceAdmin(); });
+
 function volverAppAdmin() {
   const destino = document.getElementById("appAtras")?.dataset.destino || "resumen";
   mostrarVistaAdmin(destino);
