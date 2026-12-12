@@ -107,10 +107,6 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./recargas-server")(app, pool, requerirAccesoNegocio);
     });
 
-    cargarModuloPOS("administrar Nexo desde el celular", () => {
-        require("./admin-app-server")(app, pool, requerirAccesoNegocio);
-    });
-
     cargarModuloPOS("venta rapida con favoritos (abarrotes)", () => {
         require("./favoritos-server")(app, pool, requerirAccesoNegocio);
     });
