@@ -444,3 +444,18 @@ body.oscuro #pantallaRecibirMarca .rf-facturas .rm-btn.principal { background: #
 body.oscuro #pantallaRecibirMarca .rm-marca.rm-prov { background: #1a2538 !important; border-color: #33415a !important; }
 body.oscuro #pantallaRecibirMarca .rm-marca.rm-prov b { color: #eef2f8 !important; }
 body.oscuro #pantallaRecibirMarca .rm-marca.rm-prov small { color: #9aa7bd !important; }
+
+/* Solo escanear: foto en cada renglon, marcas en la misma pantalla y aviso de producto nuevo */
+#pantallaRecibirMarca .rf-renglon .rf-mini { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; overflow: hidden; border-radius: 8px; background: #fff; }
+#pantallaRecibirMarca .rf-renglon .rf-mini > * { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
+#pantallaRecibirMarca .rf-renglon .rf-nombre { flex: 1; }
+#pantallaRecibirMarca .rf-marcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+#pantallaRecibirMarca .rf-marca { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; margin: 0; padding: 10px 14px; border: 1px solid var(--rf-linea); border-radius: 10px; background: var(--rf-tarjeta); box-shadow: none; color: var(--rf-texto); font-size: 16px; text-align: left; cursor: pointer; transform: none; }
+#pantallaRecibirMarca .rf-marca small { color: var(--rf-suave); }
+#pantallaRecibirMarca .rf-nuevo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border: 2px solid #1d5fae; border-radius: 12px; background: var(--rf-tarjeta); color: var(--rf-texto); }
+#pantallaRecibirMarca .rf-nuevo span { color: var(--rf-suave); }
+#pantallaRecibirMarca .rf-nuevo button { margin: 0; padding: 12px 18px; border: 0; border-radius: 10px; background: #1d5fae; box-shadow: none; color: #fff; font-size: 16px; cursor: pointer; transform: none; }
+#pantallaRecibirMarca .rf-con-icono { display: inline-flex; align-items: center; gap: 6px; }
+#pantallaRecibirMarca .rf-acciones.rf-escaneo { justify-content: flex-start; }
+#pantallaRecibirMarca .rf-acciones.rf-escaneo .rm-enlace { margin: 0; }
+#pantallaRecibirMarca .rf-acciones.rf-escaneo .rf-guardar { margin-left: auto; }

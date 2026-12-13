@@ -321,7 +321,7 @@
     window.rmPaso = function (paso) {
         if (!rm) return;
         rm.paso = paso === "escanear" ? "" : paso;
-        rm.porMarca = false;
+        rm.marcaFacil = null;
         rm.editando = null;
         rm.consulta = "";
         rm.verFacturas = rm.paso === "factura";
@@ -386,24 +386,43 @@
             <button type="button" class="rf-guardar" id="rmConfirmar" onclick="rmConfirmar()" ${ls.length && !rm.enviando ? "" : "disabled"}>${rm.enviando ? "Guardando…" : "Guardar lo que llegó"}</button></div>`;
     }
 
-    // "Solo escanear" con el mismo diseño. La pantalla por marcas sigue a un toque (rm.porMarca).
-    const escaneoFacil = () => facil() && !rm.factura && !rm.paso && !rm.porMarca;
+    // "Solo escanear": una sola pantalla. Elegir por marca se abre aqui mismo (rm.marcaFacil: null cerrado, "" lista de marcas).
+    const escaneoFacil = () => facil() && !rm.factura && !rm.paso;
+
+    const miniFacil = p => `<i class="rf-mini" aria-hidden="true">${typeof miniaturaProducto === "function" ? miniaturaProducto(p) : ""}</i>`;
+
+    function filaParaAgregar(p) {
+        const n = rm.cantidades.get(Number(p.id)) || 0;
+        return `<div class="rf-fila${n > 0 ? " rf-completo" : ""}"><button type="button" class="rf-renglon" onclick="rmAgregarFacil(${Number(p.id)})">${miniFacil(p)}<span class="rf-nombre">${esc(p.nombre)}</span><span class="rf-estado">${n > 0 ? `${numero(n)} · ` : ""}+ Agregar</span></button></div>`;
+    }
+
+    function marcasFacilHtml() {
+        const grupo = rm.marcaFacil ? rm.grupos.find(g => g.marca === rm.marcaFacil) : null;
+        if (!grupo) {
+            return `<div class="rf-marcas">${rm.grupos.map((g, i) => `<button type="button" class="rf-marca" onclick="rmMarcaFacil(${i})"><b>${esc(g.marca)}</b><small>${g.productos.length}</small></button>`).join("")}</div>`;
+        }
+        return `<button type="button" class="rm-enlace rf-volver" onclick="rmMarcaFacil(-1)">← Todas las marcas</button>`
+            + grupo.productos.slice(0, 200).map(filaParaAgregar).join("")
+            + (grupo.productos.length > 200 ? `<p class="rm-nota">Se muestran 200 de ${grupo.productos.length}. Usa el buscador para acotar.</p>` : "");
+    }
 
     function escaneoFacilHtml() {
         const q = plano(rm.consulta).trim();
 
         if (q) {
-            const palabras = q.split(/s+/).filter(Boolean);
+            const palabras = q.split(/\s+/).filter(Boolean);
             const solo = q.replace(/[^a-z0-9]/g, "");
             const hallados = rm.todos.filter(p => palabras.every(w => plano([p.nombre, p.marca].join(" ")).includes(w)) || (solo.length >= 3 && codigosDe(p).some(c => c.includes(solo))));
-            return hallados.slice(0, 30).map(p => `<div class="rf-fila"><button type="button" class="rf-renglon" onclick="rmAgregarFacil(${Number(p.id)})"><span class="rf-nombre">${esc(p.nombre)}</span><span class="rf-estado">+ Agregar</span></button></div>`).join("")
-                || '<p class="rm-nota">No encontré nada con eso.</p>';
+            if (hallados.length) return hallados.slice(0, 30).map(filaParaAgregar).join("");
+            return `<div class="rf-nuevo"><b>${/^\d{4,}$/.test(solo) ? "Ese código no está en tu catálogo" : "No encontré nada con eso"}</b><span>Si es mercancía nueva, dala de alta aquí y se suma a lo que llegó.</span><button type="button" onclick="rmAltaDesdeRecibir()">Dar de alta producto nuevo</button></div>`;
         }
+
+        if (rm.marcaFacil != null) return marcasFacilHtml();
 
         return lineas().map(l => {
             const abierta = rm.editando === l.id;
             return `<div class="rf-fila rf-completo${rm.ultimo && rm.ultimo.id === l.id ? " rf-ultima" : ""}" data-id="${l.id}">
-                <button type="button" class="rf-renglon" onclick="rmCorregir(${l.id})" aria-expanded="${abierta}" title="Corregir"><span class="rf-nombre">${esc(l.p.nombre)}</span><span class="rf-estado">${numero(l.n)} pieza${l.n === 1 ? "" : "s"}</span></button>
+                <button type="button" class="rf-renglon" onclick="rmCorregir(${l.id})" aria-expanded="${abierta}" title="Corregir">${miniFacil(l.p)}<span class="rf-nombre">${esc(l.p.nombre)}</span><span class="rf-estado">${numero(l.n)} pieza${l.n === 1 ? "" : "s"}</span></button>
                 ${abierta ? `<div class="rf-cantidad"><small>${esc(l.p.codigo || "")}</small>${fechaLineaHtml(l)}${costoLineaHtml(l)}<span>Llegaron</span><button type="button" onclick="rmSumar(${l.id}, -1)" aria-label="Quitar uno">−</button><input type="number" min="0" step="any" value="${l.n}" aria-label="Llegaron" onchange="rmEscribir(${l.id}, this.value)"><button type="button" onclick="rmSumar(${l.id}, 1)" aria-label="Agregar uno">+</button><button type="button" onclick="rmQuitar(${l.id})" aria-label="Borrar de la lista">✕</button></div>` : ""}
             </div>`;
         }).join("") || '<p class="rm-nota">Lo que vayas pasando aparece aquí.</p>';
@@ -419,9 +438,16 @@
     };
 
     window.rmPorMarca = function () {
-        rm.porMarca = true;
+        rm.marcaFacil = rm.marcaFacil == null ? "" : null;
         rm.consulta = "";
-        pintar();
+        const campo = document.getElementById("rmBuscar");
+        if (campo) campo.value = "";
+        pintarResumen();
+    };
+
+    window.rmMarcaFacil = function (indice) {
+        rm.marcaFacil = indice >= 0 && rm.grupos[indice] ? rm.grupos[indice].marca : "";
+        pintarGrid();
     };
 
     function pintarEscaneoFacil(pantalla) {
@@ -443,7 +469,7 @@
         const elegido = document.getElementById("rmProveedor")?.value || "";
         r.innerHTML = `${rm.proveedores.length ? `<label class="rf-proveedor">¿De qué proveedor viene? <select id="rmProveedor" onchange="rmProveedorCambio()"><option value="">Sin proveedor / no espero factura</option>${rm.proveedores.map(p => `<option value="${esc(p.nombre)}"${p.nombre === elegido ? " selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>` : ""}
             ${pagoRepartidorHtml()}
-            <div class="rf-acciones"><button type="button" class="rm-enlace" onclick="rmPorMarca()">Elegir por marca</button><button type="button" class="rm-enlace" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()">Usar mi celular como escáner</button>${pideCosto() ? `<button type="button" class="rm-enlace" onclick="rmAltaDesdeRecibir()">Producto nuevo</button>` : ""}
+            <div class="rf-acciones rf-escaneo"><button type="button" class="rm-enlace" onclick="rmPorMarca()">${rm.marcaFacil == null ? "Elegir por marca" : "Cerrar marcas"}</button><button type="button" class="rm-enlace rf-con-icono" onclick="if(window.abrirEscanerRemotoPOS)abrirEscanerRemotoPOS()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>Usar mi celular como escáner</button><button type="button" class="rm-enlace" onclick="rmAltaDesdeRecibir()">+ Producto nuevo</button>
             <button type="button" class="rf-guardar" id="rmConfirmar" onclick="rmConfirmar()" ${ls.length && !rm.enviando ? "" : "disabled"}>${rm.enviando ? "Guardando…" : "Guardar lo que llegó"}</button></div>`;
     }
 
@@ -1176,6 +1202,13 @@
             return;
         }
 
+        // Solo escanear: codigo que no esta y que ningun producto contiene = mercancia nueva.
+        if (escaneoFacil() && /^\d{4,}$/.test(codigo) && typeof window.rmAltaAbrir === "function" && !rm.todos.some(x => codigosDe(x).some(c => c.includes(codigo)))) {
+            if (campo) { campo.value = ""; rm.consulta = ""; pintarGrid(); }
+            window.rmAltaAbrir({ codigo: String(texto || "").trim(), proveedores: (rm.proveedores || []).map(p => p.nombre) });
+            return;
+        }
+
         // Llegada sin factura: un codigo que no esta en el catalogo se da de alta ahi mismo, sin salir de Recibir.
         if (pideCosto() && /^\d{6,}$/.test(codigo) && typeof window.rmAltaAbrir === "function") {
             window.rmAltaAbrir({ codigo: String(texto || "").trim(), proveedores: (rm.proveedores || []).map(p => p.nombre) });
@@ -1189,7 +1222,8 @@
     // Boton "No está en mi catálogo": abre el alta completa con el proveedor que ya se eligio.
     window.rmAltaDesdeRecibir = function () {
         if (typeof window.rmAltaAbrir !== "function") return;
-        window.rmAltaAbrir({ nombre: (rm && rm.consulta && !/^\d+$/.test(rm.consulta)) ? rm.consulta : "", proveedores: (rm && rm.proveedores ? rm.proveedores : []).map(p => p.nombre) });
+        const escrito = String((rm && rm.consulta) || "").trim();
+        window.rmAltaAbrir({ codigo: /^\d{4,}$/.test(escrito) ? escrito : "", nombre: /^\d+$/.test(escrito) ? "" : escrito, proveedores: (rm && rm.proveedores ? rm.proveedores : []).map(p => p.nombre) });
     };
 
     // El producto recien dado de alta entra a la lista de lo que llego, con su cantidad y su costo.
