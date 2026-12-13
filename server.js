@@ -6186,6 +6186,7 @@ app.post("/market/:slug/catalogo/:codigo/pedido", async (req, res) => {
 // que registra este mismo modulo no tienen ese conflicto (prefijos
 // distintos), se quedan aqui tambien para no partir el modulo en dos.
 require("./banners-market-server")(app, pool);
+require("./listas-proveedor-server").registrarRutasListasProveedor(app, pool, { requerirAccesoNegocio, requerirPermiso, permisoInventario: PERMISOS.MODIFICAR_INVENTARIO, negocioActual });
 
 app.get("/market/:slug", redirigirMarketTiendaLegacy(() => ""));
 app.get("/market/:slug/catalogo", redirigirMarketTiendaLegacy(() => "/catalogo"));

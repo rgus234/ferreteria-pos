@@ -24,3 +24,11 @@ body.oscuro .aec-no { background: #243044; color: #e8edf5; }
 .aec-caja .ps-fila input { flex: none; width: 20px; height: 20px; padding: 0; }
 .ps-fila span { flex: 1; }
 body.oscuro .aec-caja label.ps-fila { border-color: #2c394b; }
+.aec-opciones { display: flex; flex-direction: column; gap: 6px; max-height: 34vh; overflow: auto; flex: none; }
+.aec-opciones[hidden] { display: none; }
+.aec-caja button.aec-opcion { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 6px 10px; border: 1px solid #e0e5ee; border-radius: 10px; background: #fff; color: #16202c; box-shadow: none; font-size: 14px; text-align: left; cursor: pointer; transform: none; }
+.aec-opcion img, .aec-opcion .aec-sin { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; object-fit: contain; }
+.aec-opcion span:not(.aec-sin) { flex: 1; }
+.aec-opcion b { flex: none; }
+body.oscuro .aec-caja button.aec-opcion { background: #0f1621; color: #e8edf5; border-color: #2c394b; }
+body.oscuro .aec-opcion img { background: #fff; border-radius: 6px; }
