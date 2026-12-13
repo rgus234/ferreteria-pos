@@ -50,7 +50,9 @@ const PLANTILLAS_ETIQUETAS_POR_DEFECTO = [
 const TAMANOS_PAPEL_ETIQUETAS = [
  { nombre: "A4", anchoMm: 210, altoMm: 297 },
  { nombre: "Carta", anchoMm: 216, altoMm: 279 },
- { nombre: "Rollo continuo", anchoMm: 58, altoMm: null }
+ { nombre: "Rollo continuo", anchoMm: 58, altoMm: null },
+ // Brother QL y parecidas con cinta continua: cada etiqueta es una pagina de su alto, para que corte al terminar y no gaste tira.
+ { nombre: "Etiquetadora 62 mm", anchoMm: 62, altoMm: null }
 ];
 
 const ETAPAS_ETIQUETAS = [
@@ -1497,8 +1499,12 @@ function imprimirEtiquetas() {
 
  const papel = tamanoPapelActual;
 
- const paginasHtml =
- paginas.map(pagina => `<div class="hoja-etiquetas-pagina">${construirHtmlGridEtiquetas(pagina, disenoActualEtiquetas)}</div>`).join("");
+ const porEtiqueta = papel.nombre === "Etiquetadora 62 mm";
+ const altoEtiqueta = Math.max(20, disenoActualEtiquetas.altoMm);
+
+ const paginasHtml = porEtiqueta
+ ? instanciasEtiquetasAImprimir().map(producto => `<div class="hoja-etiquetas-pagina rollo">${construirUnaEtiquetaHtml(producto, { ...disenoActualEtiquetas, anchoMm: papel.anchoMm - 4, altoMm: altoEtiqueta - 1 })}</div>`).join("")
+ : paginas.map(pagina => `<div class="hoja-etiquetas-pagina">${construirHtmlGridEtiquetas(pagina, disenoActualEtiquetas)}</div>`).join("");
 
  const ventana =
  window.open("", "_blank", "width=900,height=720");
@@ -1518,7 +1524,9 @@ function imprimirEtiquetas() {
  .etiqueta-producto{page-break-inside:avoid;}
  .hoja-etiquetas-pagina{page-break-after:always;}
  .hoja-etiquetas-pagina:last-child{page-break-after:auto;}
- @page{size:${papel.anchoMm}mm${papel.altoMm != null ? ` ${papel.altoMm}mm` : ""};margin:0;}
+ @page{size:${papel.anchoMm}mm${porEtiqueta ? ` ${altoEtiqueta}mm` : papel.altoMm != null ? ` ${papel.altoMm}mm` : ""};margin:0;}
+ .rollo .etiqueta-producto{box-sizing:border-box;margin:0 auto;border:0 !important;padding:1mm !important;}
+ .rollo svg{max-width:100%;height:auto;}
  @media print{
  .encabezado-impresion{display:none;}
  .etiqueta-producto{break-inside:avoid;}
