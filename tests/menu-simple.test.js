@@ -270,8 +270,8 @@ test("cobrar con Enter no le quita el cursor a la ventana de cobro, y la ventana
 
 test("Recibir mercancia habla de abarrotes (marca y cuanto llego, caja completa) sin cambiar lo de la ferreteria", () => {
     const menu = leer("js/menu-simple.js");
-    assert.match(menu, /titulo: \(\) => \(typeof perfilEsSimple === "function" && perfilEsSimple\(\) \? "Recibir mercancía" : "Recibir sin factura"\)/);
-    assert.match(menu, /"Elige la marca y anota cuánto llegó" : "Escaneando lo que llegó"/, "la ferreteria conserva su texto");
+    assert.match(menu, /titulo: \(\) => \(puertaUnicaRecibir\(\) \|\| \(typeof perfilEsSimple === "function" && perfilEsSimple\(\)\) \? "Recibir mercancía" : "Recibir sin factura"\)/);
+    assert.match(menu, /"Elige la marca y anota cuánto llegó" : puertaUnicaRecibir\(\) \? "Con factura o escaneando lo que llegó" : "Escaneando lo que llegó"/, "la ferreteria conserva su texto");
     assert.match(menu, /valorDe\(c\.titulo\)/);
 
     const recibir = leer("js/recibir-marca-view.js");

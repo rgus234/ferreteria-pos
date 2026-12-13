@@ -51,7 +51,7 @@
             grupos: [
                 { tam: "g", cards: [
                     { modulo: "recepcion-inteligente", icono: "truck", titulo: "Recibir mercancía", texto: "Con la factura de tu proveedor", ocultaSi: () => recepcionUnica() },
-                    { modulo: "recibir-marca", icono: "arrowDownBox", titulo: () => (typeof perfilEsSimple === "function" && perfilEsSimple() ? "Recibir mercancía" : "Recibir sin factura"), texto: () => (typeof perfilEsSimple === "function" && perfilEsSimple() ? "Elige la marca y anota cuánto llegó" : "Escaneando lo que llegó") },
+                    { modulo: "recibir-marca", icono: "arrowDownBox", titulo: () => (puertaUnicaRecibir() || (typeof perfilEsSimple === "function" && perfilEsSimple()) ? "Recibir mercancía" : "Recibir sin factura"), texto: () => (typeof perfilEsSimple === "function" && perfilEsSimple() ? "Elige la marca y anota cuánto llegó" : puertaUnicaRecibir() ? "Con factura o escaneando lo que llegó" : "Escaneando lo que llegó") },
                     { modulo: "pedidos-unico", icono: "clipboard", titulo: "Pedidos", texto: "Crea un pedido o deja que Nexo te diga qué pedir" },
                     { modulo: "recepcion-inteligente", accion: "abrirHistorialRecepciones", icono: "receipt", titulo: "Recepciones anteriores", texto: "Lo que ya recibiste y cuándo", ocultaSi: () => recepcionUnica() }
                 ] }
@@ -187,6 +187,8 @@
     // Abarrotes con "Recibir por marca": una sola puerta "Recibir mercancia" (la factura y el historial quedan dentro de esa pantalla).
     // Abarrotes con "Pedidos": una sola puerta (Crear, Sugerir y Pedidos hechos); las entradas sueltas de antes se esconden.
     const pedidosUnicos = () => disponible(original("pedidos-unico"));
+    // Con "Recibir en un solo lugar" la factura se sube dentro de esta misma pantalla: ya no es "sin factura".
+    function puertaUnicaRecibir() { return typeof window.funcionBeta === "function" && window.funcionBeta("recepcion_unica"); }
     const recepcionUnica = () => typeof perfilEsSimple === "function" && perfilEsSimple() && disponible(original("recibir-marca"));
 
     // "Solo lo necesario" (negocios chicos): del menu solo quedan estos modulos. Nada se borra: al apagar la funcion vuelve todo.
