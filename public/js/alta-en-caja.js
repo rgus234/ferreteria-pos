@@ -25,15 +25,17 @@
         const catalogo = actual.catalogo;
         const h = window.precioDeHermanos(el("nombre").value, catalogo?.marca, actual.productos);
         const publico = Number(catalogo?.publico) || 0;
+        const marca = window.precioSugerido?.(el("nombre").value, catalogo?.marca);
         const precio = el("precio");
         // Lo que el cajero ya tecleo no se pisa.
         if (!actual.tecleado) {
-            precio.value = h ? h.precio : (publico || "");
+            precio.value = h ? h.precio : (marca?.precio || publico || "");
             // Se vuelve a marcar: si no, lo que teclee el cajero se pega al sugerido (18 + 19 = 1819).
             if (document.activeElement === precio) precio.select();
         }
         el("porque").textContent = h
-            ? `Sugerido: en $${h.precio.toFixed(2)} tienes “${h.ejemplo}”${h.iguales > 1 ? ` y ${h.iguales - 1} más` : ""}.`
+            ? `Sugerido: en $${h.precio.toFixed(2)} tienes “${h.ejemplo}”${h.iguales > 1 ? ` y ${h.iguales - 1} más` : ""}.${marca && marca.precio !== h.precio ? ` ${marca.marca} sugiere $${marca.precio}.` : ""}`
+            : marca ? `Precio que sugiere ${marca.marca}.`
             : publico ? "Precio de lista del catálogo. Revísalo." : "No tengo un precio para sugerirte: escribe el tuyo.";
     }
 
