@@ -1283,6 +1283,10 @@ function renderEtapaVistaPreviaEtiquetas() {
  renderPaginaVistaPreviaEtiquetas();
 }
 
+// En la etiquetadora cada etiqueta es una pagina y la impresora corta despues de cada una.
+const altoEtiquetadoraMm = () => Math.max(20, disenoActualEtiquetas.altoMm);
+const htmlEtiquetaSuelta = producto => construirUnaEtiquetaHtml(producto, { ...disenoActualEtiquetas, anchoMm: tamanoPapelActual.anchoMm - 4, altoMm: altoEtiquetadoraMm() - 1 });
+
 function renderPaginaVistaPreviaEtiquetas() {
  const contenedor = document.getElementById("etiquetaPreviaHojaContenedor");
  const textoPagina = document.getElementById("etiquetaPreviaPaginaTexto");
@@ -1307,6 +1311,21 @@ function renderPaginaVistaPreviaEtiquetas() {
  const papel = tamanoPapelActual;
  const pagina = vistaPreviaEtiquetasPaginas[paginaVistaPreviaActual];
  const esRollo = papel.altoMm == null;
+
+ if (papel.nombre === "Etiquetadora 62 mm") {
+ const todas = instanciasEtiquetasAImprimir();
+ const centimetros = Math.ceil(todas.length * altoEtiquetadoraMm() / 10);
+ if (textoPagina) textoPagina.textContent = `${todas.length} etiqueta${todas.length === 1 ? "" : "s"}, cortadas una por una · unos ${centimetros} cm de cinta`;
+ if (botonAnterior) botonAnterior.disabled = true;
+ if (botonSiguiente) botonSiguiente.disabled = true;
+ contenedor.innerHTML = `
+ <div class="etiqueta-preview-tira" style="width:${papel.anchoMm}mm;margin:0 auto;transform:scale(${zoomVistaPreviaEtiquetas});transform-origin:top center;">
+ ${todas.slice(0, 60).map(producto => `<div style="background:#fff;padding:0.5mm 2mm;border-bottom:2px dashed #94a3b8;">${htmlEtiquetaSuelta(producto)}</div>`).join("")}
+ ${todas.length > 60 ? `<p style="text-align:center;font-size:12px;">… y ${todas.length - 60} más</p>` : ""}
+ </div>
+ `;
+ return;
+ }
 
  contenedor.innerHTML = `
  <div class="etiqueta-preview-hoja" style="width:${papel.anchoMm}mm;${esRollo ? "" : `height:${papel.altoMm}mm;`}transform:scale(${zoomVistaPreviaEtiquetas});">
@@ -1516,10 +1535,10 @@ function imprimirEtiquetas() {
  const papel = tamanoPapelActual;
 
  const porEtiqueta = papel.nombre === "Etiquetadora 62 mm";
- const altoEtiqueta = Math.max(20, disenoActualEtiquetas.altoMm);
+ const altoEtiqueta = altoEtiquetadoraMm();
 
  const paginasHtml = porEtiqueta
- ? instanciasEtiquetasAImprimir().map(producto => `<div class="hoja-etiquetas-pagina rollo">${construirUnaEtiquetaHtml(producto, { ...disenoActualEtiquetas, anchoMm: papel.anchoMm - 4, altoMm: altoEtiqueta - 1 })}</div>`).join("")
+ ? instanciasEtiquetasAImprimir().map(producto => `<div class="hoja-etiquetas-pagina rollo">${htmlEtiquetaSuelta(producto)}</div>`).join("")
  : paginas.map(pagina => `<div class="hoja-etiquetas-pagina">${construirHtmlGridEtiquetas(pagina, disenoActualEtiquetas)}</div>`).join("");
 
  const ventana =
