@@ -3229,6 +3229,10 @@ if (codigoFinal && !normalizarCodigo(codigo)) {
  const esEdicion =
  Boolean(productoEditandoId);
 
+ // Como estaba antes de guardar, para ofrecer el mismo precio a sus otros sabores.
+ const productoAntes =
+ esEdicion ? { ...(todosProductos.find(p => Number(p.id) === Number(productoEditandoId)) || {}) } : null;
+
  const url =
  esEdicion
  ? `/editar-producto/${productoEditandoId}`
@@ -3437,6 +3441,10 @@ if (codigoFinal && !normalizarCodigo(codigo)) {
  productoOffline ? "Producto offline guardado" : (esEdicion ? "Producto actualizado" : "Producto agregado"),
  "exito"
  );
+
+ if (productoAntes && !productoOffline && typeof ofrecerCambiarSabores === "function") {
+  await ofrecerCambiarSabores(productoAntes, { nombre, marca, precio: Number(precioPublico || precio) || 0 });
+ }
 
  if (continuarCaptura) {
   limpiarFormularioProductoParaSiguientePOS({

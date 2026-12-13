@@ -66,7 +66,7 @@ async function conOrigen(pool, { origen, lote, motivo, usuario }, fn) {
 async function aplicarCampo(client, negocioId, productoId, campo, nuevo) {
     if (campo === "precio_publico") {
         await client.query(
-            `UPDATE public.productos SET precio = CASE WHEN precio IS NOT DISTINCT FROM precio_publico THEN $1::numeric ELSE precio END, precio_publico = $1::numeric WHERE id = $2 AND negocio_id = $3`,
+            `UPDATE public.productos SET precio = CASE WHEN precio IS NOT DISTINCT FROM precio_publico OR precio_publico IS NULL THEN $1::numeric ELSE precio END, precio_publico = $1::numeric WHERE id = $2 AND negocio_id = $3`,
             [nuevo, productoId, negocioId]
         );
     } else {

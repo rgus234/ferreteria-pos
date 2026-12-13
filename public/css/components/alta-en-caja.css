@@ -19,3 +19,8 @@ body.oscuro .aec-caja { background: #141c28; color: #e8edf5; }
 body.oscuro .aec-caja input { background: #0f1621; color: #e8edf5; border-color: #2c394b; }
 body.oscuro .aec-caja small, body.oscuro .aec-porque { color: #9aa8bc; }
 body.oscuro .aec-no { background: #243044; color: #e8edf5; }
+.ps-lista { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow: auto; }
+.aec-caja label.ps-fila { flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #e0e5ee; border-radius: 10px; font-size: 15px; cursor: pointer; }
+.aec-caja .ps-fila input { flex: none; width: 20px; height: 20px; padding: 0; }
+.ps-fila span { flex: 1; }
+body.oscuro .aec-caja label.ps-fila { border-color: #2c394b; }
