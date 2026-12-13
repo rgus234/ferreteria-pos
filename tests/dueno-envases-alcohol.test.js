@@ -75,7 +75,7 @@ test("celular: los archivos nuevos estan en la pagina y en el cache, y el cache 
         assert.ok(sw.includes(`/${archivo}?v=`), `${archivo} en el cache`);
     }
 
-    assert.match(sw, /nexo-dueno-shell-v13[6-9]|nexo-dueno-shell-v1[4-9]\d/);
+    assert.match(sw, /nexo-dueno-shell-v(13[6-9]|1[4-9]\d|[2-9]\d\d)/);
     const cliente = leer("dueno-envases-alcohol.js");
     assert.match(cliente, /f\.envases === true/);
     assert.match(cliente, /f\.alcohol === true/);

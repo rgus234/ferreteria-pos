@@ -86,7 +86,7 @@
         entrada.addEventListener("keypress", e => e.stopPropagation());
         entrada.addEventListener("keyup", e => e.stopPropagation());
         entrada.addEventListener("input", () => sugerir(entrada.value));
-        entrada.addEventListener("blur", () => setTimeout(() => { if (abierto && !document.querySelector(".eb-fondo") && !raiz.querySelector("#mosPanel").contains(document.activeElement)) entrada.focus(); }, 120));
+        entrada.addEventListener("blur", () => setTimeout(() => { if (abierto && !document.querySelector(".eb-fondo, #altaEnCaja") && !raiz.querySelector("#mosPanel").contains(document.activeElement)) entrada.focus(); }, 120));
 
         raiz.querySelector("#mosAuto").checked = guardado(CLAVE_AUTO, "0") === "1";
         raiz.querySelector("#mosAuto").addEventListener("change", e => { guardar(CLAVE_AUTO, e.target.checked ? "1" : "0"); entrada.focus(); });
@@ -97,7 +97,7 @@
         raiz.querySelector("#mosEscena").addEventListener("click", e => {
             if (e.target.closest("#mosSumar")) sumarActual();
             const agregar = e.target.closest("#mosAgregar");
-            if (agregar && window.nexoMiMercancia) { const codigo = agregar.dataset.codigo; cerrar(true); window.nexoMiMercancia.abrirConCodigo(codigo); }
+            if (agregar) altaRapida(agregar.dataset.codigo);
         });
         raiz.querySelector("#mosLista").addEventListener("click", e => {
             const b = e.target.closest("button[data-acc]");
@@ -119,7 +119,7 @@
 
         // Todo lo que se teclee aqui NO debe llegar al punto de venta que esta debajo.
         window.addEventListener("keydown", e => {
-            if (!abierto || document.querySelector(".eb-fondo")) return; // la ventana de pregunta de la etiqueta usa su propio teclado
+            if (!abierto || document.querySelector(".eb-fondo, #altaEnCaja")) return; // las ventanas de etiqueta y de alta rapida usan su propio teclado
             if (e.target !== entrada) {
                 if (e.key === "F2") { e.preventDefault(); alternarPanel(); }
                 else if (e.key === "F4") { e.preventDefault(); nuevaCuenta(); }
@@ -149,10 +149,39 @@
         const etiqueta = window.etiquetaBascula && window.etiquetaBascula.leer(t);
         if (etiqueta) { procesarEtiqueta(etiqueta); return; }
 
-        if (/^\d{6,}$/.test(t)) { actual = { desconocido: t }; sonido(false); pintarEscena(); return; }
+        if (/^\d{6,}$/.test(t)) { actual = { desconocido: t }; sonido(false); pintarEscena(); if (solo()) altaRapida(t); return; }
 
         const r = buscar(t);
         if (r.length) { sonido(true); mostrar(r[0]); } else { actual = { desconocido: t }; sonido(false); pintarEscena(); }
+    }
+
+    // "Solo lo necesario": el codigo que no esta abre la misma alta rapida de la caja (js/alta-en-caja.js), sin salir de esta pantalla.
+    async function altaRapida(codigo) {
+        if (!window.abrirAltaEnCaja || document.getElementById("altaEnCaja")) return;
+        let catalogo = null;
+        try { catalogo = (await pedir(`/catalogo-proveedor/buscar-codigo?codigo=${encodeURIComponent(codigo)}`)).producto || null; } catch (e) { /* sin ficha de catalogo */ }
+        // Mientras se consultaba pudieron escanear otra cosa o salir.
+        if (!abierto || actual?.desconocido !== codigo || document.getElementById("altaEnCaja")) return;
+
+        const sumar = p => { mostrar(p); if (raiz.querySelector("#mosAuto").checked) sumarActual(); };
+        await window.abrirAltaEnCaja(codigo, catalogo, {
+            boton: "Guardar",
+            listo: "Producto guardado.",
+            productos: () => productos,
+            async pedir(url, opciones) {
+                const r = await fetch(url, opciones);
+                return { status: r.status, datos: await r.json().catch(() => ({})) };
+            },
+            cobrar(p) {
+                const nuevo = { ...p, codigo, precio_publico: p.precio };
+                productos.push(nuevo);
+                porCodigo.set(codigoNorm(codigo), nuevo);
+                if (typeof todosProductos !== "undefined" && Array.isArray(todosProductos)) todosProductos.push(nuevo);
+                sumar(nuevo);
+            },
+            rapido: (nombre, precio) => sumar({ id: -Date.now(), nombre, precio }),
+            cerrar: () => raiz.querySelector("#mosEntrada").focus()
+        });
     }
 
     async function procesarEtiqueta(lec) {

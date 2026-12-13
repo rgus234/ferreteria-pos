@@ -27,7 +27,11 @@
         const publico = Number(catalogo?.publico) || 0;
         const precio = el("precio");
         // Lo que el cajero ya tecleo no se pisa.
-        if (!actual.tecleado) precio.value = h ? h.precio : (publico || "");
+        if (!actual.tecleado) {
+            precio.value = h ? h.precio : (publico || "");
+            // Se vuelve a marcar: si no, lo que teclee el cajero se pega al sugerido (18 + 19 = 1819).
+            if (document.activeElement === precio) precio.select();
+        }
         el("porque").textContent = h
             ? `Sugerido: en $${h.precio.toFixed(2)} tienes “${h.ejemplo}”${h.iguales > 1 ? ` y ${h.iguales - 1} más` : ""}.`
             : publico ? "Precio de lista del catálogo. Revísalo." : "No tengo un precio para sugerirte: escribe el tuyo.";
@@ -56,7 +60,7 @@
                     <label>Nombre<input id="aec_nombre" type="text" autocomplete="off" value="${esc(catalogo?.nombre || "")}" placeholder="Ej. Jugo Jumex durazno 335 ml"><small>Código ${esc(codigo)}</small></label></div>
                 <label>Precio<input id="aec_precio" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
                 <p id="aec_porque" class="aec-porque" aria-live="polite"></p>
-                <div class="aec-botones"><button type="button" class="aec-no" onclick="cerrarAltaEnCaja()">Cancelar</button><button type="submit" class="aec-si" id="aec_guardar">Guardar y cobrar</button></div>
+                <div class="aec-botones"><button type="button" class="aec-no" onclick="cerrarAltaEnCaja()">Cancelar</button><button type="submit" class="aec-si" id="aec_guardar">${esc(medio.boton || "Guardar y cobrar")}</button></div>
             </form>`;
             document.body.appendChild(modal);
             modal.querySelector("form").addEventListener("submit", e => { e.preventDefault(); guardar(); });
@@ -116,14 +120,14 @@
                 if (status >= 400 || datos.success === false || !(id > 0)) throw new Error(datos.error || "No se pudo guardar el producto.");
                 const producto = { ...datos.producto, id, nombre, precio, stock: 1 };
                 medio.cobrar(producto);
-                aviso("Guardado y agregado a la venta.");
+                aviso(medio.listo || "Guardado y agregado a la venta.");
             }
             actual.enviando = false;
             window.cerrarAltaEnCaja(true);
         } catch (error) {
             actual.enviando = false;
             boton.disabled = false;
-            boton.textContent = "Guardar y cobrar";
+            boton.textContent = medio.boton || "Guardar y cobrar";
             aviso(error.message || "No se pudo guardar el producto.", "error");
         }
     }
