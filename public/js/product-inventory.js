@@ -1,6 +1,9 @@
 /* Utilidades de producto y catalogo */
+// Con el teclado en español el lector escribe ' donde la etiqueta trae un guion (NX-853 llega NX'853).
+// Entre letras o numeros ese apostrofo es un guion; al principio (texto de Excel) se sigue quitando.
 function normalizarCodigo(codigo) {
  return String(codigo || "")
+ .replace(/(?<=[0-9A-Za-z.])['’´](?=[0-9A-Za-z.])/g, "-")
  .replace(/[="'\s]/g, "")
  .trim();
 }
@@ -1483,13 +1486,17 @@ function buscarProductosLocalesPorCodigo(codigo) {
 
  if (!limpio) return [];
 
- return todosProductos.filter(producto =>
- producto.visible_pos !== false &&
- (
+ const vendibles = todosProductos.filter(producto => producto.visible_pos !== false);
+ const exactos = vendibles.filter(producto =>
   normalizarCodigo(producto.id) === limpio ||
   codigosProducto(producto).includes(limpio)
- )
  );
+
+ if (exactos.length || !limpio.includes("-")) return exactos;
+
+ // Codigos que se guardaron sin el guion porque se capturaron con el lector.
+ const sinGuion = texto => String(texto).replace(/-/g, "");
+ return vendibles.filter(producto => codigosProducto(producto).some(c => sinGuion(c) === sinGuion(limpio)));
 }
 
 function buscarProductoLocalPorCodigo(codigo) {
