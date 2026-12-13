@@ -186,6 +186,13 @@ async function procesarCodigoBarrasPos(codigoManual) {
  const productoCatalogo =
  await productoDesdeCatalogo(codigo);
 
+ // Abarrotes: hay un cliente esperando. Ventanita con foto y precio sugerido; se guarda y se cobra de una vez.
+ if (typeof abrirAltaEnCaja === "function" && typeof perfilEsSimple === "function" && perfilEsSimple() && /^\d{6,}$/.test(codigo)) {
+   input.value = "";
+   await abrirAltaEnCaja(codigo, productoCatalogo);
+   return;
+ }
+
  if (productoCatalogo) {
  llenarFormularioConProductoCatalogo(
  productoCatalogo,
@@ -206,7 +213,7 @@ async function procesarCodigoBarrasPos(codigoManual) {
 
  if (/[a-zA-ZÀ-ſ]/.test(textoEscrito) && typeof todosProductos !== "undefined") {
   const sinAcentos = valor => String(valor || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const palabras = sinAcentos(textoEscrito).split(/s+/).filter(Boolean);
+  const palabras = sinAcentos(textoEscrito).split(/\s+/).filter(Boolean);
   const hallados = todosProductos.filter(p => Number(p.id) > 0 && palabras.every(w => sinAcentos(p.nombre).includes(w)));
 
   if (hallados.length === 1 && typeof agregarDesdeFlyoutPOS === "function") {

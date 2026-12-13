@@ -1,0 +1,21 @@
+/* Alta rapida en la caja (abarrotes): foto, nombre y precio sugerido */
+.aec-fondo { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 16, 26, .6); }
+.aec-caja { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 460px; max-height: 100%; overflow: auto; margin: 0; padding: 22px; border-radius: 14px; background: #fff; color: #16202c; }
+.aec-caja h3 { margin: 0; font-size: 20px; }
+.aec-caja label { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; }
+.aec-caja input { box-sizing: border-box; width: 100%; margin: 0; padding: 10px 12px; border: 1px solid #c3cbd8; border-radius: 10px; background: #fff; color: #16202c; font-size: 17px; }
+.aec-caja #aec_precio { font-size: 30px; font-weight: 700; }
+.aec-caja small, .aec-porque { color: #5b6675; }
+.aec-porque { margin: -6px 0 0; font-size: 14px; }
+.aec-fila { display: flex; gap: 14px; align-items: flex-start; }
+.aec-fila label { flex: 1; }
+.aec-foto { flex: none; display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; overflow: hidden; border: 1px solid #e0e5ee; border-radius: 10px; font-size: 34px; }
+.aec-foto img { width: 100%; height: 100%; object-fit: contain; }
+.aec-botones { display: flex; justify-content: flex-end; gap: 10px; }
+.aec-botones button { margin: 0; padding: 12px 18px; border: 0; border-radius: 10px; box-shadow: none; font-size: 16px; cursor: pointer; transform: none; }
+.aec-no { background: #eef1f6; color: #16202c; }
+.aec-si { background: #1f62c4; color: #fff; }
+body.oscuro .aec-caja { background: #141c28; color: #e8edf5; }
+body.oscuro .aec-caja input { background: #0f1621; color: #e8edf5; border-color: #2c394b; }
+body.oscuro .aec-caja small, body.oscuro .aec-porque { color: #9aa8bc; }
+body.oscuro .aec-no { background: #243044; color: #e8edf5; }
