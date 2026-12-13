@@ -17,14 +17,26 @@
         return cambios;
     }
 
-    window.ofrecerCambiarSabores = function (antes, despues) {
+    const medioPC = () => ({
+        esAbarrotes: () => typeof perfilEsSimple === "function" && perfilEsSimple(),
+        productos: () => todosProductos,
+        async pedir(url, opciones) {
+            const r = await fetch(url, opciones);
+            return { status: r.status, datos: await r.json().catch(() => ({})) };
+        },
+        refrescar: () => cargarProductos()
+    });
+
+    window.ofrecerCambiarSabores = async function (antes, despues, medio = medioPC()) {
         const nuevo = Number(despues.precio) || 0;
         const viejo = publico(antes);
-        if (typeof perfilEsSimple !== "function" || !perfilEsSimple() || !(nuevo > 0) || Math.abs(nuevo - viejo) < 0.005) return Promise.resolve();
+        if (!medio.esAbarrotes() || !(nuevo > 0) || Math.abs(nuevo - viejo) < 0.005) return;
 
-        const otros = window.hermanosDe(despues.nombre, despues.marca, todosProductos)
+        let lista = [];
+        try { lista = await medio.productos(); } catch (error) { return; } // sin senal no se ofrece; el producto ya quedo guardado
+        const otros = window.hermanosDe(despues.nombre, despues.marca, lista)
             .filter(p => Number(p.id) !== Number(antes.id) && Math.abs(publico(p) - nuevo) >= 0.005);
-        if (!otros.length) return Promise.resolve();
+        if (!otros.length) return;
 
         return new Promise(resolver => {
             const modal = document.createElement("div");
@@ -49,13 +61,12 @@
                 boton.disabled = true;
                 boton.textContent = "Cambiando…";
                 try {
-                    const r = await fetch("/precios-lote/aplicar", {
+                    const { datos } = await medio.pedir("/precios-lote/aplicar", {
                         method: "POST", headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ motivo: `Mismo precio que ${despues.nombre}`, cambios: otros.filter(p => ids.has(Number(p.id))).flatMap(p => cambiosDe(p, nuevo)) })
                     });
-                    const datos = await r.json().catch(() => ({}));
-                    if (!r.ok || !datos.ok) throw new Error(datos.error || "No se pudieron cambiar los precios.");
-                    await cargarProductos();
+                    if (!datos.ok) throw new Error(datos.error || "No se pudieron cambiar los precios.");
+                    await medio.refrescar();
                     aviso(`Listo: ${ids.size} producto${ids.size === 1 ? "" : "s"} a ${dinero(nuevo)}.`);
                     cerrar();
                 } catch (error) {

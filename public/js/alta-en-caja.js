@@ -6,9 +6,24 @@
     const el = id => document.getElementById("aec_" + id);
     let actual = null;
 
+    // Computadora (por defecto). El celular manda el suyo.
+    const medioPC = () => ({
+        productos: () => (typeof todosProductos !== "undefined" ? todosProductos : []),
+        async pedir(url, opciones) {
+            const r = await fetch(url, opciones);
+            return { status: r.status, datos: await r.json().catch(() => ({})) };
+        },
+        cobrar(producto) {
+            if (typeof todosProductos !== "undefined" && Array.isArray(todosProductos)) todosProductos.push(producto);
+            agregar(producto.id, producto.nombre, producto.precio, producto);
+        },
+        rapido: (nombre, precio) => agregarArticuloRapido(nombre, precio, 1),
+        cerrar: () => document.getElementById("codigoBarras")?.focus()
+    });
+
     function sugerir() {
         const catalogo = actual.catalogo;
-        const h = window.precioDeHermanos(el("nombre").value, catalogo?.marca, typeof todosProductos !== "undefined" ? todosProductos : []);
+        const h = window.precioDeHermanos(el("nombre").value, catalogo?.marca, actual.productos);
         const publico = Number(catalogo?.publico) || 0;
         const precio = el("precio");
         // Lo que el cajero ya tecleo no se pisa.
@@ -18,18 +33,20 @@
             : publico ? "Precio de lista del catálogo. Revísalo." : "No tengo un precio para sugerirte: escribe el tuyo.";
     }
 
-    window.cerrarAltaEnCaja = function () {
+    window.cerrarAltaEnCaja = function (guardado) {
         if (actual?.enviando) return;
         document.getElementById("altaEnCaja")?.remove();
-        actual?.resolver();
+        const antes = actual;
         actual = null;
-        document.getElementById("codigoBarras")?.focus();
+        antes?.resolver(guardado === true);
+        antes?.medio.cerrar?.();
     };
 
-    window.abrirAltaEnCaja = function (codigo, catalogo) {
+    window.abrirAltaEnCaja = function (codigo, catalogo, medio = medioPC()) {
         window.cerrarAltaEnCaja();
         return new Promise(resolver => {
-            actual = { codigo, catalogo, resolver, tecleado: false, enviando: false };
+            actual = { codigo, catalogo, resolver, medio, productos: [], tecleado: false, enviando: false };
+            const abierta = actual;
             const modal = document.createElement("div");
             modal.id = "altaEnCaja";
             modal.className = "aec-fondo";
@@ -47,6 +64,12 @@
             el("precio").addEventListener("input", () => { actual.tecleado = true; });
             el("nombre").addEventListener("input", sugerir);
             sugerir();
+            // La lista puede tardar en el celular: la ventana abre ya y el precio aparece en cuanto llega.
+            Promise.resolve(medio.productos()).then(lista => {
+                if (actual !== abierta) return;
+                abierta.productos = lista || [];
+                sugerir();
+            }).catch(() => {});
             (el("nombre").value ? el("precio") : el("nombre")).focus();
             if (el("nombre").value) el("precio").select();
             ponerFoto(codigo);
@@ -55,7 +78,7 @@
 
     async function ponerFoto(codigo) {
         try {
-            const d = await (await fetch(`/banco-imagenes-existe/${encodeURIComponent(codigo)}`)).json();
+            const d = (await actual.medio.pedir(`/banco-imagenes-existe/${encodeURIComponent(codigo)}`)).datos;
             const marco = el("foto");
             if (d.ok && d.existe && d.imagenUrl && marco) marco.innerHTML = `<img src="${esc(d.imagenUrl)}" alt="">`;
         } catch (error) { /* sin foto se queda el icono */ }
@@ -69,14 +92,14 @@
         // Un precio de 6 cifras o mas es un codigo de barras que cayo en la casilla del precio.
         if (!(precio > 0) || precio >= 100000) { el("precio").value = ""; el("precio").focus(); return aviso("Escribe el precio.", "error"); }
 
-        const { codigo, catalogo } = actual;
+        const { codigo, catalogo, medio } = actual;
         const boton = el("guardar");
         actual.enviando = true;
         boton.disabled = true;
         boton.textContent = "Guardando…";
 
         try {
-            const r = await fetch("/agregar-producto", {
+            const { status, datos } = await medio.pedir("/agregar-producto", {
                 method: "POST", headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     nombre, codigo, precio, precioPublico: precio, precioMayoreo: precio, precioDistribuidor: precio, stock: 1,
@@ -84,22 +107,19 @@
                     catalogoMaestroId: catalogo?.catalogoMaestroId || null, unidadVenta: "pieza", tipoProducto: catalogo ? "catalogo" : "manual", visiblePos: true
                 })
             });
-            const datos = await r.json().catch(() => ({}));
-
             // Quien no puede dar de alta productos igual cobra: va como articulo rapido y no se guarda.
-            if (r.status === 403) {
-                agregarArticuloRapido(nombre, precio, 1);
+            if (status === 403) {
+                medio.rapido(nombre, precio);
                 aviso("Cobrado como artículo rápido. Tu usuario no puede guardar productos.");
             } else {
                 const id = Number(datos.productoId);
-                if (!r.ok || datos.success === false || !(id > 0)) throw new Error(datos.error || "No se pudo guardar el producto.");
+                if (status >= 400 || datos.success === false || !(id > 0)) throw new Error(datos.error || "No se pudo guardar el producto.");
                 const producto = { ...datos.producto, id, nombre, precio, stock: 1 };
-                if (typeof todosProductos !== "undefined" && Array.isArray(todosProductos)) todosProductos.push(producto);
-                agregar(id, nombre, precio, producto);
+                medio.cobrar(producto);
                 aviso("Guardado y agregado a la venta.");
             }
             actual.enviando = false;
-            window.cerrarAltaEnCaja();
+            window.cerrarAltaEnCaja(true);
         } catch (error) {
             actual.enviando = false;
             boton.disabled = false;

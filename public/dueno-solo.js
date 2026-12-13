@@ -1362,7 +1362,9 @@
                 if (Math.abs(precio - precioDe(p)) > 0.0001) cambios.precioPublico = precio;
                 const grupo = el("dsGrupo")?.value;
                 if (grupo && grupo !== window.gruposTienda.claveDeCategoria(p.categoria)) cambios.categoria = window.gruposTienda.categoriaDe(grupo);
+                const antes = { ...p };
                 if (Object.keys(cambios).length) await llamar(`/productos/${p.id}/edicion-rapida`, { method: "PATCH", body: JSON.stringify(cambios) });
+                if (cambios.precioPublico !== undefined && typeof ofrecerSaboresDueno === "function") await ofrecerSaboresDueno(antes, { nombre, marca: antes.marca, precio });
                 if (ficha.fotoNueva) await subirFotoDeFicha(p.codigo, p.id);
                 if (stockTexto !== "" && Number(stockTexto) !== Number(p.stock || 0)) {
                     await llamar("/ajustes-inventario", { method: "POST", body: JSON.stringify({ productoId: p.id, tipo: "conteo", cantidad: Number(stockTexto), motivo: "Conteo desde Mi mercancía" }) });

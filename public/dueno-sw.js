@@ -9,22 +9,27 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v198";
+const CACHE_NAME = "nexo-dueno-shell-v199";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
     "/dueno",
+    "/js/precio-hermanos.js?v=sabores-20261213-01",
+    "/js/alta-en-caja.js?v=celular-20261213-01",
+    "/js/precio-sabores.js?v=celular-20261213-01",
+    "/dueno-precios-sabores.js?v=celular-20261213-01",
+    "/css/components/alta-en-caja.css?v=celular-20261213-01",
     "/dueno-equipo.js?v=quien-20261207-01",
     "/dueno-lugares.js?v=lugares-20261206-01",
     "/js/equipo-ui.js?v=quien-20261207-01",
     "/js/recargas-quien.js?v=quien-20261207-02",
     "/dueno.css?v=celular-plan-b-20261105-19",
     "/js/nexo-whatsapp.js?v=wa-20261120-01",
-    "/dueno.js?v=conteo-20261206-02",
+    "/dueno.js?v=sabores-20261213-01",
     "/js/seleccionar-cero.js?v=abono-20261204-01",
     "/dueno-instalar.js?v=instalar-20261126-03",
     "/dueno-lector.js?v=lector-20261207-01",
-    "/dueno-inventario.js?v=celular-plan-b-20261108-15",
+    "/dueno-inventario.js?v=celular-plan-b-20261213-01",
     "/dueno-ventas-offline.js?v=nivel-20261102-02",
     "/dueno-gestion.js?v=celular-plan-b-20261126-17",
     "/dueno-tareas.js?v=tareas-20261103-02",
@@ -45,7 +50,7 @@ const ARCHIVOS_CASCARON = [
     "/js/etiqueta-bascula.js?v=bascula-20261208-01",
     "/dueno-mi-negocio.js?v=prov-20261207-01",
     "/dueno-mi-negocio.css?v=prov-20261207-01",
-    "/dueno-solo.js?v=fotos-20261208-02",
+    "/dueno-solo.js?v=sabores-20261213-01",
     "/dueno-huella.js?v=huella-20261206-02",
     "/dueno-solo.css?v=grupos-20261208-01",
     "/dueno-gafi.js?v=gafi-20261106-02",

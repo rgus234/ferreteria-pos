@@ -3728,6 +3728,9 @@ async function duenoVenderIntentarAgregarPorCodigo(codigo) {
         }
     }
 
+    // Abarrotes: codigo nuevo con el cliente enfrente -> alta rapida con precio sugerido (dueno-precios-sabores.js).
+    if (coincidencias.length === 0 && typeof altaDesdeEscaneoDueno === "function" && await altaDesdeEscaneoDueno(codigoLimpio, estado)) return;
+
     if (coincidencias.length === 0) {
         if (estado) estado.textContent = `Sin coincidencia para "${codigoLimpio}". Sigue apuntando o escribe el nombre en Vender.`;
         return;

@@ -663,6 +663,10 @@ async function guardarEdicionProductoDueno() {
     cerrarFormularioProductoDueno();
     mostrarToastDueno("Cambios guardados.");
 
+    if (cambios.precioPublico !== undefined && typeof ofrecerSaboresDueno === "function") {
+        await ofrecerSaboresDueno(original, { nombre: cambios.nombre || original.nombre, marca: cambios.marca || original.marca, precio: cambios.precioPublico });
+    }
+
     await refrescarCatalogoLocalDueno();
     if (typeof filtrarInventarioDueno === "function") filtrarInventarioDueno();
     abrirDetalleProductoInventarioDueno(original.id);
