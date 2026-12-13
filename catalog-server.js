@@ -48,7 +48,8 @@ async function buscarEnCatalogoMaestro(pool, codigo) {
             marca: identidad.marca || "",
             categoria: "",
             unidadVenta: identidad.unidad || "pieza",
-            codigoInterno: identidad.codigo_fabricante || "",
+            // Pintura: el numero del color (1010) queda como codigo interno para buscar todas sus medidas.
+            codigoInterno: identidad.codigo_fabricante || (identidad.marca === "PintoLux" ? identidad.clave || "" : ""),
             codigoBarras: identidad.ean || "",
             // Precios de lista del fabricante. Pueden venir vacios: el
             // catalogo oficial todavia no cubre todos los productos, y es
