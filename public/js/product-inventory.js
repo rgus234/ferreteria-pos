@@ -8,6 +8,16 @@ function normalizarCodigo(codigo) {
  .trim();
 }
 
+// Con que codigo se buscan las fotos en el formulario: el de catalogo; en pintura (1010-.250), el del bote,
+// porque su codigo interno es solo el numero del color y lo comparten todas las medidas.
+function codigoParaFotosDelFormulario() {
+ const interno = document.getElementById("nuevoCodigoInterno")?.value;
+ const barras = normalizarCodigo(document.getElementById("nuevoCodigo")?.value);
+ const esPintura = /^\d{3,4}S?-(\.250|\.500|1|4|19)$/i.test(barras);
+
+ return normalizarCodigo(esPintura ? barras : interno || barras);
+}
+
 // Compara texto de busqueda contra un producto incluyendo sus codigos
 // alternos (codigo interno, clave de proveedor, etc. guardados en
 // codigos_relacionados) -- antes las busquedas solo revisaban el codigo
@@ -67,12 +77,7 @@ async function verificarCodigoDuplicadoEnVivo(inputId) {
  // chequeo que corre justo despues de resolver el catalogo -- sin esto,
  // el blur del campo de barras podia sobreescribir con "no existe" el
  // resultado correcto que ya se habia mostrado.
- const codigoParaFotos =
- normalizarCodigo(
- document.getElementById("nuevoCodigoInterno")?.value ||
- document.getElementById("nuevoCodigo")?.value ||
- ""
- );
+ const codigoParaFotos = codigoParaFotosDelFormulario();
 
  verificarImagenExistenteParaCodigo(codigoParaFotos)
  .then(() => verificarBancoImagenesParaCodigo(codigoParaFotos))
@@ -1492,7 +1497,7 @@ function buscarProductosLocalesPorCodigo(codigo) {
   codigosProducto(producto).includes(limpio)
  );
 
- if (exactos.length || !limpio.includes("-")) return exactos;
+ if (exactos.length || !limpio.includes("-") || !/[a-zA-Z.]/.test(limpio)) return exactos;
 
  // Codigos que se guardaron sin el guion porque se capturaron con el lector.
  const sinGuion = texto => String(texto).replace(/-/g, "");
@@ -5225,12 +5230,7 @@ async function aplicarProductoCatalogoAlFormulario(producto, origen) {
  // de barras nunca encontraba la foto del banco aunque si existiera
  // para su codigo de catalogo -- solo funcionaba tecleando el codigo
  // de catalogo directo en nuevoCodigoInterno.
- const codigoParaFotos =
- normalizarCodigo(
- document.getElementById("nuevoCodigoInterno")?.value ||
- document.getElementById("nuevoCodigo")?.value ||
- ""
- );
+ const codigoParaFotos = codigoParaFotosDelFormulario();
 
  // Encadenado (no en paralelo): verificarBancoImagenesParaCodigo lee
  // codigoImagenExistenteActual para saber si ya hay foto propia y en

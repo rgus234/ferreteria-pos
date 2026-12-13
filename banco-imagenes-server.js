@@ -34,11 +34,7 @@ async function negocioActual(req, pool) {
     return resultado.rows[0];
 }
 
-function normalizarCodigoFoto(codigo) {
-    return String(codigo || "")
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "");
-}
+const { normalizarCodigoFoto } = require("./llave-foto");
 
 async function comprimirImagen(buffer, anchoMax = 320) {
     const { data, info } = await sharp(buffer)

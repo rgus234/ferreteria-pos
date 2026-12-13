@@ -4312,7 +4312,9 @@ app.get("/updates/latest", requerirAccesoNegocio, async (req, res) => {
 });
 
 function normalizarCodigo(codigo) {
-    return String(codigo || "")
+    const texto = String(codigo || "").trim();
+    if (PINTURA.test(texto)) return texto.toUpperCase();
+    return texto
         .replace(/[^a-zA-Z0-9]/g, "")
         .trim();
 }
@@ -4353,11 +4355,7 @@ async function negocioActual(req) {
 // de IA de un turno (mismo patron: Haiku, gateado por
 // licenciaDelNegocio().iaDisponible).
 
-function normalizarCodigoFoto(codigo) {
-    return String(codigo || "")
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "");
-}
+const { normalizarCodigoFoto, sqlCodigoComparable, PINTURA } = require("./llave-foto");
 
 async function comprimirImagen(buffer, anchoMax = 320) {
     return sharp(buffer)
@@ -6744,8 +6742,8 @@ app.get("/producto-codigo/:codigo", requerirAccesoNegocio, async (req, res) => {
             WHERE
                 p.negocio_id = $2
                 AND (
-                    LOWER(regexp_replace(COALESCE(p.codigo, ''), '[^a-zA-Z0-9]', '', 'g')) = LOWER($1)
-                    OR LOWER(regexp_replace(COALESCE(pc.codigo, ''), '[^a-zA-Z0-9]', '', 'g')) = LOWER($1)
+                    ${sqlCodigoComparable("p.codigo", codigo)} = LOWER($1)
+                    OR ${sqlCodigoComparable("pc.codigo", codigo)} = LOWER($1)
                 )
             ORDER BY p.id
             LIMIT 1
@@ -7291,8 +7289,8 @@ app.patch("/productos/:id/edicion-rapida", requerirAccesoNegocio, requerirPermis
                 WHERE p.negocio_id = $1
                 AND p.id <> $2
                 AND (
-                    LOWER(regexp_replace(COALESCE(p.codigo, ''), '[^a-zA-Z0-9]', '', 'g')) = LOWER($3)
-                    OR LOWER(regexp_replace(COALESCE(pc.codigo, ''), '[^a-zA-Z0-9]', '', 'g')) = LOWER($3)
+                    ${sqlCodigoComparable("p.codigo", codigoNuevo)} = LOWER($3)
+                    OR ${sqlCodigoComparable("pc.codigo", codigoNuevo)} = LOWER($3)
                 )
                 LIMIT 1
                 `,
@@ -7339,7 +7337,7 @@ app.patch("/productos/:id/edicion-rapida", requerirAccesoNegocio, requerirPermis
                     `
                     DELETE FROM public.producto_codigos
                     WHERE producto_id = $1 AND negocio_id = $2 AND tipo = 'barra'
-                    AND LOWER(regexp_replace(codigo, '[^a-zA-Z0-9]', '', 'g')) = LOWER($3)
+                    AND ${sqlCodigoComparable("codigo", codigoAnterior)} = LOWER($3)
                     `,
                     [id, negocio.id, codigoAnterior]
                 );
@@ -11668,6 +11666,7 @@ async function inicializarCreditos() {
             proveedor
         FROM public.productos
         WHERE regexp_replace(COALESCE(codigo, ''), '[^a-zA-Z0-9]', '', 'g') <> ''
+          AND COALESCE(codigo, '') !~* '^\\d{3,4}S?-(\\.250|\\.500|1|4|19)$'
         ON CONFLICT DO NOTHING
     `);
 

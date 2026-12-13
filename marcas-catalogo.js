@@ -1,3 +1,4 @@
+const { sqlLlaveFoto } = require("./llave-foto");
 // Catalogo central de MARCAS de abarrotes. Vive en Nexo (no por negocio): cada marca trae su logo (public/marcas/<id>.jpg), su color y las
 // palabras con las que se reconoce un producto. Sirve para que un abarrotes nuevo ya tenga sus exhibidores por marca (Sabritas, Coca-Cola,
 // Gamesa...) sin armarlos a mano: cada producto que se da de alta cae solo en el exhibidor de su marca.
@@ -77,7 +78,7 @@ async function fotoDeMarcaDesdeBanco(db, marca) {
         const r = await db.query(
             `SELECT b.imagen_principal, b.imagen_principal_tipo
                FROM public.catalogo_maestro_productos m
-               JOIN public.banco_imagenes_producto b ON b.codigo = UPPER(regexp_replace(m.codigo, '[^A-Za-z0-9]', '', 'g'))
+               JOIN public.banco_imagenes_producto b ON b.codigo = ${sqlLlaveFoto("m.codigo")}
               WHERE m.giro = 'abarrotes' AND translate(lower(m.nombre), 'áéíóúñ', 'aeioun') LIKE ANY($1::text[])
               ORDER BY COALESCE(b.imagen_principal_ancho, 0) DESC, m.id LIMIT 1`,
             [patrones]

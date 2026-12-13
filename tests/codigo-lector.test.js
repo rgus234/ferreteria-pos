@@ -24,3 +24,17 @@ test("encuentra el producto guardado con guion o sin el", () => {
   assert.deepEqual([...ids("7501234567890")], [3]);
   assert.deepEqual([...ids("NX854")], []);
 });
+
+test("un bote de pintura sin registrar no cobra una herramienta con los mismos digitos", () => {
+  ctx.todosProductos = [{ id: 9, codigo: "10104" }];
+  assert.deepEqual([...ids("1010'4")], []);
+});
+
+test("las fotos de pintura no comparten llave con codigos sin guion", () => {
+  const { normalizarCodigoFoto } = require("../llave-foto");
+  assert.equal(normalizarCodigoFoto("1010-4"), "PL1010X4");
+  assert.equal(normalizarCodigoFoto("1010-.250"), "PL1010X250");
+  assert.equal(normalizarCodigoFoto("PL1010X250"), "PL1010X250");
+  assert.equal(normalizarCodigoFoto("10104"), "10104");
+  assert.equal(normalizarCodigoFoto("PET-15X"), "PET15X");
+});

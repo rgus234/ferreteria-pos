@@ -80,9 +80,7 @@ async function negocioActual(req, pool) {
     return resultado.rows[0];
 }
 
-function normalizarCodigoFotoIA(codigo) {
-    return String(codigo || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-}
+const { normalizarCodigoFoto: normalizarCodigoFotoIA } = require("./llave-foto");
 
 // Emparejamiento por trigram para "identificar producto por foto" --
 // mismo operador `%`+similarity() ya usado en catalog-server.js (CAT2,

@@ -1,8 +1,6 @@
 // Foto de cada producto para las pantallas del celular de estantes/bodega: misma URL firmada que usa GET /productos
 // (fotos_producto por codigo normalizado), calculada solo para las filas que se van a mostrar.
-function normalizarCodigoFoto(codigo) {
-    return String(codigo || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-}
+const { normalizarCodigoFoto } = require("./llave-foto");
 
 async function agregarFotos(pool, negocioId, filas, firmarTokenImagen) {
     if (!filas.length || typeof firmarTokenImagen !== "function") return filas.map(f => ({ ...f, imagenUrl: null }));

@@ -37,13 +37,14 @@ function filtrosDe(cuerpo = {}) {
     };
 }
 
-const UNION_FOTO = `LEFT JOIN public.fotos_producto fp ON fp.negocio_id = p.negocio_id AND fp.codigo = regexp_replace(upper(COALESCE(p.codigo, '')), '[^A-Z0-9]', '', 'g')`;
+const { sqlLlaveFoto } = require("./llave-foto");
+const UNION_FOTO = `LEFT JOIN public.fotos_producto fp ON fp.negocio_id = p.negocio_id AND fp.codigo = ${sqlLlaveFoto("p.codigo")}`;
 
 async function consultar(pool, negocioId, f, limite) {
     const r = await pool.query(`
         SELECT p.id, p.nombre, p.codigo, p.marca, p.descripcion, p.unidad_venta, p.precio, p.precio_publico, p.precio_mayoreo, p.precio_distribuidor, p.stock,
                cn.departamento, cn.nombre AS subcategoria, cn.orden, (fp.codigo IS NOT NULL) AS con_foto,
-               regexp_replace(upper(COALESCE(p.codigo, '')), '[^A-Z0-9]', '', 'g') AS codigo_foto
+               ${sqlLlaveFoto("p.codigo")} AS codigo_foto
           FROM public.productos p
           LEFT JOIN public.categorias_nexo cn ON cn.id = p.categoria_nexo_id
           ${UNION_FOTO}
