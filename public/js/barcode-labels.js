@@ -135,12 +135,17 @@ async function mostrarCodigosBarras(opciones = {}) {
  actualizarTopbarContexto("Códigos de barras", "Arma tu lista y diseña la hoja de etiquetas", "codigos-barras");
  }
 
- itemsCodigosBarras = (opciones.productosIniciales || [])
+ const nuevos = (opciones.productosIniciales || [])
  .filter(producto => producto && producto.id != null)
  .map(producto => crearItemEtiqueta(producto.id, 1));
+ const seguir = !nuevos.length && itemsCodigosBarras.some(item => productoParaEtiqueta(item.productoId));
+ const etapaPrevia = seguir ? etapaActualEtiquetas : 0;
 
+ if (!seguir) {
+ itemsCodigosBarras = nuevos;
  disenoActualEtiquetas = { ...PLANTILLAS_ETIQUETAS_POR_DEFECTO[1] };
  tamanoPapelActual = { ...TAMANOS_PAPEL_ETIQUETAS[0] };
+ }
  vistaCategoriaEtiquetas = null;
  modoCatalogoEtiquetas = "vacio";
  busquedaEtiquetaTextoActual = "";
@@ -157,7 +162,17 @@ async function mostrarCodigosBarras(opciones = {}) {
  cargarListasGuardadasEtiquetas();
  cargarPlantillasEtiquetas();
 
- cambiarEtapaEtiquetas(0);
+ cambiarEtapaEtiquetas(etapaPrevia);
+}
+
+// La flecha "‹ Inventario" de arriba regresa un paso mientras no se este en el primero.
+if (typeof document !== "undefined" && document.addEventListener) {
+ document.addEventListener("click", evento => {
+ const pantalla = document.getElementById("pantallaCodigosBarras");
+ if (!evento.target.closest?.("#msVolver button") || !pantalla || pantalla.style.display === "none" || etapaActualEtiquetas === 0) return;
+ evento.stopPropagation();
+ retrocederEtapaEtiquetas();
+ }, true);
 }
 
 // --- Esqueleto del wizard ---
@@ -1384,6 +1399,7 @@ function construirUnaEtiquetaHtml(item, diseno) {
  displayValue: diseno.mostrarNumeroCodigo
  });
 
+ svg.setAttribute("style", "display:block;width:100%;height:100%;");
  barcodeHtml = svg.outerHTML;
  } catch (error) {
  console.warn("No se pudo generar codigo de barras para", item.codigo, error);
@@ -1392,11 +1408,11 @@ function construirUnaEtiquetaHtml(item, diseno) {
 
  return `
  <div class="etiqueta-producto" style="width:${diseno.anchoMm}mm;height:${diseno.altoMm}mm;border:1px solid ${item.__color || "#d0d5dd"};${item.__color ? `border-top:3px solid ${item.__color};` : ""}border-radius:6px;padding:4px;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
- ${diseno.mostrarNombre ? `<strong style="font-size:11px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${escaparPOS(item.nombre)}</strong>` : ""}
- ${diseno.mostrarMarca && item.marca ? `<small style="font-size:9px;color:#475467;">${escaparPOS(item.marca)}</small>` : ""}
- ${diseno.mostrarCategoria && item.categoria ? `<small style="font-size:9px;color:#475467;">${escaparPOS(item.categoria)}</small>` : ""}
- ${barcodeHtml ? `<div class="etiqueta-barcode">${barcodeHtml}</div>` : (diseno.mostrarCodigoBarras ? `<small style="font-size:9px;color:#b42318;">Sin código</small>` : "")}
- ${diseno.mostrarPrecio ? `<span style="font-size:12px;font-weight:700;">${typeof dinero === "function" ? dinero(item.precio || 0) : item.precio}</span>` : ""}
+ ${diseno.mostrarNombre ? `<strong style="flex:none;font-size:11px;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escaparPOS(item.nombre)}</strong>` : ""}
+ ${diseno.mostrarMarca && item.marca ? `<small style="flex:none;font-size:9px;line-height:1.1;color:#475467;">${escaparPOS(item.marca)}</small>` : ""}
+ ${diseno.mostrarCategoria && item.categoria ? `<small style="flex:none;font-size:9px;line-height:1.1;color:#475467;">${escaparPOS(item.categoria)}</small>` : ""}
+ ${barcodeHtml ? `<div class="etiqueta-barcode" style="flex:1 1 0;min-height:24px;width:100%;">${barcodeHtml}</div>` : (diseno.mostrarCodigoBarras ? `<small style="font-size:9px;color:#b42318;">Sin código</small>` : "")}
+ ${diseno.mostrarPrecio ? `<span style="flex:none;font-size:12px;line-height:1.15;font-weight:700;">${typeof dinero === "function" ? dinero(item.precio || 0) : item.precio}</span>` : ""}
  </div>
  `;
 }
