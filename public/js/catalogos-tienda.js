@@ -64,14 +64,67 @@
 
     // ---------- Estructura ----------
 
+    // ---------- Pantalla del cliente ----------
+    // Lo que se ve aqui se manda a la pantalla del cliente: solo nombre, foto, el precio que se esta mostrando y si hay.
+    let avisoCliente = null, enviado = "", vigia = null;
+    // Un precio de distribuidor tomado de la lista del proveedor es lo que le cuesta a la tienda: ese no sale.
+    function precioCliente(x) {
+        const p = precioDe(x);
+        return x.deLista && p.nivel === "distribuidor" ? x.precios?.publico || null : p.valor;
+    }
+    function colorCliente(li, ci, mi) {
+        const l = pintura.lineas[li], c = l.colores[ci], m = mi === undefined ? medidaMuestra(c) : c.medidas[mi];
+        return {
+            nombre: c.nombre, marca: `PintoLux ${l.linea}`, clave: c.clave, color: c.hex, foto: l.foto,
+            precio: m ? precioCliente(m) : null, medida: m?.medida || "", disponible: existencia(c) > 0,
+            medidas: mi === undefined ? [] : c.medidas.map((x, i) => ({ medida: x.medida, precio: precioCliente(x), disponible: x.stock > 0, elegida: i === mi }))
+        };
+    }
+    function productoCliente(x) {
+        return { nombre: x.nombre, marca: x.marca, foto: x.foto ? x.foto.replace("mini=1&", "") : null, precio: precioCliente(x), disponible: Number(x.stock) > 0 };
+    }
+    function loQueSeVe() {
+        if (elegido?.paraCliente && !zona("ctPanel").hidden) return { tipo: "uno", articulos: [elegido.paraCliente()] };
+        const marco = zona("ctContenido").getBoundingClientRect();
+        const visibles = [...zona("ctContenido").querySelectorAll("[data-producto], [data-color]")].filter(t => {
+            const r = t.getBoundingClientRect(), medio = r.top + r.height / 2;
+            return medio > marco.top && medio < marco.bottom;
+        }).slice(0, 8);
+        const articulos = visibles.map(t => {
+            if (t.dataset.color) return colorCliente(...t.dataset.color.split(":").map(Number));
+            const x = lista?.items[Number(t.dataset.producto)];
+            return x && productoCliente(x);
+        }).filter(Boolean);
+        return articulos.length ? { tipo: "lista", articulos } : null;
+    }
+    function avisarCliente() {
+        clearTimeout(avisoCliente);
+        avisoCliente = setTimeout(() => {
+            const catalogo = raiz() ? loQueSeVe() : null;
+            const cuerpo = JSON.stringify(catalogo ? { catalogo } : { origen: "catalogos" });
+            if (cuerpo === enviado) return;
+            enviado = cuerpo;
+            fetch("/pantalla-cliente/" + (catalogo ? "mostrar" : "limpiar"), { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo }).catch(() => { enviado = ""; });
+        }, 250);
+    }
+
     async function abrir() {
         cerrar();
+        enviado = "";
         const div = document.createElement("div");
         div.id = "catalogosTienda";
-        div.innerHTML = `<header class="cx-barra"><nav id="ctMigas"><b>Catálogos</b></nav><div class="cx-precios" id="ctNiveles">${botonesNivel()}</div><button type="button" id="ctCerrar">Cerrar ✕</button></header>
+        div.innerHTML = `<header class="cx-barra"><nav id="ctMigas"><b>Catálogos</b></nav><div class="cx-precios" id="ctNiveles">${botonesNivel()}</div><button type="button" id="ctCliente">Pantalla del cliente</button><button type="button" id="ctCerrar">Cerrar ✕</button></header>
             <div class="cx-cuerpo"><section id="ctContenido">${cargando()}</section><aside id="ctPanel" hidden></aside></div>`;
         document.body.appendChild(div);
         div.querySelector("#ctCerrar").onclick = cerrar;
+        div.querySelector("#ctCliente").onclick = () => {
+            enviado = ""; avisarCliente();
+            if (typeof pantallaClienteAbrirProyeccion === "function") pantallaClienteAbrirProyeccion();
+        };
+        // Cada cambio en pantalla (buscar, abrir, desplazar, cambiar precio) se refleja en la del cliente.
+        vigia = new MutationObserver(avisarCliente);
+        vigia.observe(div, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+        div.querySelector("#ctContenido").addEventListener("scroll", avisarCliente, { passive: true });
         div.addEventListener("click", alHacerClic);
         document.addEventListener("keydown", alTeclear);
 
@@ -121,7 +174,10 @@
     }
 
     function cerrar() {
+        const estaba = Boolean(raiz());
+        vigia?.disconnect();
         raiz()?.remove();
+        if (estaba) avisarCliente();
         document.removeEventListener("keydown", alTeclear);
         pasos = []; elegido = null;
     }
@@ -296,7 +352,7 @@
     function verProducto(indice) {
         const x = lista.items[indice];
         if (!x) return;
-        elegido = { productoId: x.productoId, codigo: x.codigo, nombre: x.nombre, marca: x.marca, stock: x.stock, precio: precioDe(x).valor, dato: x, otraVez: () => verProducto(indice) };
+        elegido = { productoId: x.productoId, codigo: x.codigo, nombre: x.nombre, marca: x.marca, stock: x.stock, precio: precioDe(x).valor, dato: x, otraVez: () => verProducto(indice), paraCliente: () => productoCliente(x) };
         const panel = zona("ctPanel");
         panel.hidden = false;
         panel.innerHTML = `<button type="button" class="cx-x" data-cerrar-panel>✕</button>
@@ -430,7 +486,7 @@
         const elegida = mi ?? Math.max(0, c.medidas.findIndex(m => m.stock > 0));
         const m = c.medidas[elegida];
         elegido = {
-            productoId: m.productoId, codigo: m.codigo, marca: PINTURA, stock: m.stock, precio: precioDe(m).valor, dato: m, otraVez: () => verColor(li, ci, elegida),
+            productoId: m.productoId, codigo: m.codigo, marca: PINTURA, stock: m.stock, precio: precioDe(m).valor, dato: m, otraVez: () => verColor(li, ci, elegida), paraCliente: () => colorCliente(li, ci, elegida),
             nombre: `Pintura ${l.linea} ${c.nombre} ${c.clave}${c.acabado ? " " + c.acabado : ""}, ${m.medida}`
         };
         const panel = zona("ctPanel");

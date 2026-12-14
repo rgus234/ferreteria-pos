@@ -35,11 +35,36 @@ function negocioIdDeRequest(req) {
     return negocioId;
 }
 
+// Lo que manda Catalogos: solo estos campos, para que al cliente nunca le llegue costo, proveedor ni existencias.
+const texto = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+const precioDe = v => Number(v) > 0 && Number.isFinite(Number(v)) ? Number(v) : null;
+function limpiarArticulo(x) {
+    return {
+        nombre: texto(x?.nombre, 200), marca: texto(x?.marca, 60), foto: texto(x?.foto, 500) || null,
+        clave: texto(x?.clave, 20), color: /^#[0-9a-f]{3,8}$/i.test(x?.color || "") ? x.color : null,
+        precio: precioDe(x?.precio), medida: texto(x?.medida, 20), disponible: x?.disponible === true,
+        medidas: (Array.isArray(x?.medidas) ? x.medidas : []).slice(0, 8)
+            .map(m => ({ medida: texto(m?.medida, 20), precio: precioDe(m?.precio), disponible: m?.disponible === true, elegida: m?.elegida === true }))
+    };
+}
+function limpiarCatalogo(c) {
+    const articulos = (Array.isArray(c?.articulos) ? c.articulos : []).slice(0, 12).map(limpiarArticulo).filter(x => x.nombre);
+    return articulos.length ? { tipo: c.tipo === "uno" ? "uno" : "lista", articulos } : null;
+}
+
 module.exports = (app, pool, requerirAccesoNegocio) => {
     app.post("/pantalla-cliente/mostrar", requerirAccesoNegocio, (req, res) => {
         try {
             const negocioId = negocioIdDeRequest(req);
             const { nombre, foto, fotos, precio, marca, origen } = req.body || {};
+
+            if (req.body?.catalogo) {
+                const catalogo = limpiarCatalogo(req.body.catalogo);
+                if (!catalogo) { res.status(400).json({ ok: false, error: "No hay nada que mostrar" }); return; }
+                ESTADO_POR_NEGOCIO.set(negocioId, { nombre: catalogo.articulos[0].nombre, fotos: [], origen: "catalogos", catalogo, actualizadoEn: Date.now() });
+                res.json({ ok: true });
+                return;
+            }
 
             if (!nombre || typeof nombre !== "string") {
                 res.status(400).json({ ok: false, error: "Falta el nombre del producto" });
@@ -93,7 +118,8 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
     app.post("/pantalla-cliente/limpiar", requerirAccesoNegocio, (req, res) => {
         try {
             const negocioId = negocioIdDeRequest(req);
-            ESTADO_POR_NEGOCIO.delete(negocioId);
+            // Al cerrar Catalogos solo se borra lo que el puso, no lo que ya puso otra pantalla.
+            if (!req.body?.origen || ESTADO_POR_NEGOCIO.get(negocioId)?.origen === req.body.origen) ESTADO_POR_NEGOCIO.delete(negocioId);
             res.json({ ok: true });
         } catch (error) {
             if (error.httpStatus) { res.status(error.httpStatus).json({ ok: false, error: error.message }); return; }

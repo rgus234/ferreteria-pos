@@ -242,3 +242,42 @@ body.modo-proyeccion .pcli-shell {
 		padding: 28px 16px;
 	}
 }
+
+/* Catalogos en la pantalla del cliente */
+body.modo-proyeccion #pantallaClienteDisplay:has(.pcli-cat) { padding: 14px; }
+#pantallaClienteDisplay .pcli-shell:has(.pcli-cat) { max-width: 1500px; }
+.pcli-cat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-content: center; min-height: 60vh; }
+.pcli-cat article { display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 12px; text-align: left; color: #111827; min-width: 0; }
+.pcli-cat-foto, .pcli-bote { display: flex; align-items: center; justify-content: center; height: 21vh; gap: 10px; }
+.pcli-cat-foto img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pcli-cat-foto > span { font-size: 64px; }
+.pcli-bote img { width: 48%; max-height: 100%; object-fit: contain; }
+.pcli-bote i { flex: 1; align-self: stretch; border-radius: 14px; border: 1px solid #e5e7eb; }
+.pcli-cat-texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pcli-cat-texto > b { font-size: 26px; line-height: 1; }
+.pcli-cat-texto h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.25; color: #111827; }
+.pcli-cat-texto > span { font-size: 13px; color: #6b7280; }
+.pcli-cat-texto > strong { font-size: 26px; color: #111827; }
+.pcli-cat-texto > strong small { font-size: 15px; font-weight: 500; color: #6b7280; }
+.pcli-cat em { align-self: flex-start; font-style: normal; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 3px 10px; }
+.pcli-cat .pcli-si { background: #dcfce7; color: #166534; }
+.pcli-cat .pcli-no { background: #f1f2f4; color: #6b7280; }
+.pcli-cat.pcli-cat-uno { grid-template-columns: 1fr; }
+.pcli-cat-uno article { flex-direction: row; align-items: center; gap: 32px; padding: 32px; }
+.pcli-cat-uno .pcli-cat-foto, .pcli-cat-uno .pcli-bote { flex: 1; height: 68vh; }
+.pcli-cat-uno .pcli-cat-texto { flex: 1; gap: 12px; }
+.pcli-cat-uno .pcli-cat-texto > b { font-size: 72px; }
+.pcli-cat-uno .pcli-cat-texto h2 { font-size: 34px; }
+.pcli-cat-uno .pcli-cat-texto > span { font-size: 20px; }
+.pcli-cat-uno .pcli-cat-texto > strong { font-size: 68px; }
+.pcli-cat-uno em { font-size: 18px; }
+.pcli-cat-uno ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pcli-cat-uno li { display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 2px solid #e5e7eb; border-radius: 12px; padding: 10px 16px; font-size: 22px; font-weight: 700; }
+.pcli-cat-uno li em { font-size: 14px; }
+.pcli-cat-uno li strong { margin-left: auto; font-size: 28px; }
+.pcli-cat-uno li.on { border-color: #1f62c4; background: #eef4ff; }
+@media (max-width: 900px) {
+	.pcli-cat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.pcli-cat-uno article { flex-direction: column; }
+	.pcli-cat-uno .pcli-cat-foto, .pcli-cat-uno .pcli-bote { height: 36vh; width: 100%; }
+}

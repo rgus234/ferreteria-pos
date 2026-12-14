@@ -118,7 +118,7 @@ async function pantallaClienteActualizar() {
 		if (!datos.ok) return;
 
 		const producto = datos.producto;
-		const firma = producto ? `${producto.nombre}|${(producto.fotos || []).join(",")}|${producto.precio}|${producto.actualizadoEn}` : null;
+		const firma = producto?.catalogo ? JSON.stringify(producto.catalogo) : producto ? `${producto.nombre}|${(producto.fotos || []).join(",")}|${producto.precio}|${producto.actualizadoEn}` : null;
 		if (firma === pantallaClienteUltimaFirma) return;
 		pantallaClienteUltimaFirma = firma;
 
@@ -135,6 +135,13 @@ async function pantallaClienteActualizar() {
 		// nada mas eso -- nunca se pierde la foto principal. Un producto
 		// nuevo siempre reinicia el carrusel en la primera foto y cierra
 		// el zoom si el cliente se habia quedado viendo el anterior.
+		if (producto.catalogo) {
+			pantallaClienteCerrarZoom();
+			pantallaClienteFotosActuales = [];
+			pantallaClientePintarCatalogo(contenido, producto.catalogo);
+			return;
+		}
+
 		pantallaClienteCerrarZoom();
 		pantallaClienteFotosActuales = Array.isArray(producto.fotos) && producto.fotos.length
 			? producto.fotos
@@ -170,6 +177,28 @@ async function pantallaClienteActualizar() {
 		// Sin internet momentaneo: se queda con lo ultimo que ya mostro,
 		// no lo borra ni muestra un error que asuste al cliente.
 	}
+}
+
+// Lo que se esta viendo en Catalogos: una rejilla, o un producto en grande.
+function pantallaClientePintarCatalogo(contenido, catalogo) {
+	const uno = catalogo.tipo === "uno";
+	const imagen = x => x.color
+		? `<span class="pcli-bote"><img src="${escaparPOS(x.foto || "")}" alt=""><i style="background:${escaparPOS(x.color)}"></i></span>`
+		: `<span class="pcli-cat-foto">${x.foto ? `<img src="${escaparPOS(x.foto)}" alt="">` : "<span>📦</span>"}</span>`;
+	const hay = x => `<em class="${x.disponible ? "pcli-si" : "pcli-no"}">${x.disponible ? "Disponible" : "Sobre pedido"}</em>`;
+	const precio = x => x.precio ? `<strong>${dinero(x.precio)}${x.medida && !(x.medidas || []).length ? ` <small>${escaparPOS(x.medida)}</small>` : ""}</strong>` : "";
+	contenido.className = uno ? "pcli-cat pcli-cat-uno" : "pcli-cat";
+	contenido.innerHTML = catalogo.articulos.map(x => `<article>
+		${imagen(x)}
+		<div class="pcli-cat-texto">
+			${x.clave ? `<b>${escaparPOS(x.clave)}</b>` : ""}
+			<h2>${escaparPOS(x.nombre)}</h2>
+			${x.marca ? `<span>${escaparPOS(x.marca)}</span>` : ""}
+			${uno && x.medidas?.length
+				? `<ul>${x.medidas.map(m => `<li class="${m.elegida ? "on" : ""}"><span>${escaparPOS(m.medida)}</span>${hay(m)}<strong>${m.precio ? dinero(m.precio) : ""}</strong></li>`).join("")}</ul>`
+				: `${precio(x)}${hay(x)}`}
+		</div>
+	</article>`).join("");
 }
 
 // Pinta la foto en pantallaClienteIndiceFoto y marca el punto activo --
