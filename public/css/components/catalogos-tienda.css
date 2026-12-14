@@ -106,3 +106,9 @@ body.perfil-simple .solo-catalogos { display: none !important; }
 #catalogosTienda .cx-editar { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
 #catalogosTienda .cx-editar label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: #374151; }
 #catalogosTienda .cx-editar input { width: 130px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; text-align: right; background: #fff; color: #111827; }
+#catalogosTienda .cx-regla { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 14px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; font-size: 14px; color: #374151; }
+#catalogosTienda .cx-regla label { display: flex; align-items: center; gap: 6px; margin: 0; }
+#catalogosTienda .cx-regla input { width: 82px; padding: 7px 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; background: #fff; color: #111827; }
+#catalogosTienda .cx-regla select { width: auto; padding: 7px 6px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; }
+#catalogosTienda .cx-regla button { background: #1f62c4; color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+#catalogosTienda .cx-regla em { color: #b91c1c; font-style: normal; }

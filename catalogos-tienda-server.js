@@ -4,10 +4,15 @@
 //   GET /catalogos-tienda/productos                    ?marca=&proveedor=&depto=&q=&pagina=  (propios=1: lo suyo de ese proveedor)
 //   GET /catalogos-tienda/pintura                      colores de PintoLux con existencia por medida
 //   PUT /catalogos-tienda/proveedor/:id/marcas         { marcas: [] }
+//   PUT /catalogos-tienda/precios/regla                { marca, publico: { tipo, valor }, medio: { tipo, valor } }
+//   PUT /catalogos-tienda/precios/producto             { marca, codigo, publico, medio }
+// Precios propios (tabla catalogo_precios_propios, por negocio): "lista:<Marca>" = lo que cuesta como distribuidor
+// {codigo: precio}; "regla:<Marca>" = lo que se le gana (% o pesos); "cod:<Marca>|<llave>" = precio puesto a mano.
 const { responderError } = require("./error-utils");
 const { normalizarCodigoFoto } = require("./llave-foto");
 const { agregarFotos } = require("./fotos-lugar");
 const { asegurarTabla, plano } = require("./proveedores-marca");
+const { PERMISOS, requerirPermiso } = require("./rbac");
 const pintura = require("./catalogo-pintura-pintolux.json");
 const { construirIndice, buscar } = require("./buscador-catalogo");
 
@@ -15,6 +20,13 @@ const POR_PAGINA = 60;
 const CATALOGO = "m.giro = 'ferreteria' AND m.necesita_revision IS NOT TRUE AND COALESCE(m.marca, '') <> ''";
 
 const BLOQUE_FOTOS = 6 * 3600 * 1000;
+
+// Precio de venta a partir del de distribuidor: +% o +pesos, subido al peso.
+function conGanancia(base, ganancia) {
+    if (!base || !ganancia) return null;
+    const valor = ganancia.tipo === "monto" ? base + ganancia.valor : base * (1 + ganancia.valor / 100);
+    return Math.ceil(valor - 0.001);
+}
 
 module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
     let catalogo = null, leyendo = null;
@@ -87,26 +99,60 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
     const numero = v => Number(v) > 0 ? Number(v) : null;
     const preciosDe = p => ({ publico: numero(p.precio), medio: numero(p.precio_mayoreo), distribuidor: numero(p.precio_distribuidor) });
 
+    let tablaPrecios = null;
+    const asegurarPrecios = () => tablaPrecios || (tablaPrecios = pool.query(`CREATE TABLE IF NOT EXISTS public.catalogo_precios_propios (
+            negocio_id INTEGER NOT NULL, llave TEXT NOT NULL, datos JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (negocio_id, llave))`).catch(error => { tablaPrecios = null; throw error; }));
+    async function guardarPropio(negocioId, llave, datos) {
+        await asegurarPrecios();
+        if (!datos) await pool.query(`DELETE FROM public.catalogo_precios_propios WHERE negocio_id = $1 AND llave = $2`, [negocioId, llave]);
+        else await pool.query(`INSERT INTO public.catalogo_precios_propios (negocio_id, llave, datos) VALUES ($1, $2, $3)
+                               ON CONFLICT (negocio_id, llave) DO UPDATE SET datos = EXCLUDED.datos, updated_at = NOW()`, [negocioId, llave, JSON.stringify(datos)]);
+        recientes.delete("lista:" + negocioId);
+    }
+
     // Lo que no esta en el inventario toma el precio de la lista del proveedor que surte esa marca (la que el negocio
-    // importo). Solo de ese proveedor: los codigos de otra lista pueden ser de otra cosa.
+    // importo, solo de ese proveedor: los codigos de otra lista pueden ser de otra cosa) o los precios propios.
     const preciosDeLista = negocioId => recordar("lista:" + negocioId, 600000, () => leerListas(negocioId));
     async function leerListas(negocioId) {
+        const listas = new Map(), distribuidor = new Map(), aMano = new Map(), reglas = new Map();
+        const proveedorDe = new Map();
         try {
-            const proveedorDe = new Map((await pool.query(
+            for (const f of (await pool.query(
                 `SELECT pm.marca_id, p.nombre FROM public.proveedor_marcas pm JOIN public.proveedores p ON p.id = pm.proveedor_id AND p.negocio_id = pm.negocio_id
-                  WHERE pm.negocio_id = $1 AND pm.marca_id LIKE 'cat:%'`, [negocioId])).rows.map(f => [f.marca_id.slice(4), plano(f.nombre)]));
-            if (!proveedorDe.size) return () => null;
-            const filas = (await pool.query(
+                  WHERE pm.negocio_id = $1 AND pm.marca_id LIKE 'cat:%'`, [negocioId])).rows) proveedorDe.set(f.marca_id.slice(4), plano(f.nombre));
+            await asegurarPrecios();
+            for (const f of (await pool.query(`SELECT llave, datos FROM public.catalogo_precios_propios WHERE negocio_id = $1`, [negocioId])).rows) {
+                const [tipo, ...resto] = f.llave.split(":"), de = resto.join(":");
+                if (tipo === "regla") reglas.set(de, f.datos);
+                else if (tipo === "cod") aMano.set(de, f.datos);
+                else if (tipo === "lista") for (const [codigo, precio] of Object.entries(f.datos)) distribuidor.set(de + "|" + normalizarCodigoFoto(codigo), Number(precio));
+            }
+        } catch (error) { console.error("catalogos: sin precios propios", error.message); }
+        try {
+            if (proveedorDe.size) for (const f of (await pool.query(
                 `SELECT x.proveedor, c.codigo_proveedor, c.precio_publico, c.precio_medio_mayoreo, c.precio_distribuidor
                    FROM public.catalogo_productos c JOIN public.catalogos_proveedor x ON x.id = c.catalogo_id AND x.negocio_id = c.negocio_id
-                  WHERE c.negocio_id = $1 AND c.precio_publico > 0 ORDER BY c.updated_at`, [negocioId])).rows;
-            const listas = new Map(filas.map(f => [plano(f.proveedor) + "|" + normalizarCodigoFoto(f.codigo_proveedor),
-                { publico: numero(f.precio_publico), medio: numero(f.precio_medio_mayoreo), distribuidor: numero(f.precio_distribuidor) }]));
-            return fila => listas.get(proveedorDe.get(fila.marca) + "|" + normalizarCodigoFoto(fila.codigo)) || null;
-        } catch (error) {
-            console.error("catalogos: sin precios de lista", error.message);
-            return () => null;
-        }
+                  WHERE c.negocio_id = $1 AND c.precio_publico > 0 ORDER BY c.updated_at`, [negocioId])).rows)
+                listas.set(plano(f.proveedor) + "|" + normalizarCodigoFoto(f.codigo_proveedor),
+                    { publico: numero(f.precio_publico), medio: numero(f.precio_medio_mayoreo), distribuidor: numero(f.precio_distribuidor) });
+        } catch (error) { console.error("catalogos: sin precios de lista", error.message); }
+
+        const de = fila => {
+            const llave = fila.marca + "|" + normalizarCodigoFoto(fila.codigo);
+            const base = listas.get(proveedorDe.get(fila.marca) + "|" + normalizarCodigoFoto(fila.codigo))
+                || (distribuidor.get(llave) ? { publico: null, medio: null, distribuidor: distribuidor.get(llave) } : null);
+            const mio = aMano.get(llave), regla = reglas.get(fila.marca);
+            if (!base && !mio) return null;
+            return {
+                publico: numero(mio?.publico) ?? base?.publico ?? conGanancia(base?.distribuidor, regla?.publico),
+                medio: numero(mio?.medio) ?? base?.medio ?? conGanancia(base?.distribuidor, regla?.medio),
+                distribuidor: base?.distribuidor ?? null
+            };
+        };
+        de.regla = marca => reglas.get(marca) || null;
+        de.conLista = marca => [...distribuidor.keys()].some(k => k.startsWith(marca + "|"));
+        return de;
     }
 
     async function fotosDeBanco(negocioId, indice) {
@@ -277,12 +323,39 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
         } catch (error) { responderError(res, error); }
     });
 
+    const puedeEditar = requerirPermiso(PERMISOS.MODIFICAR_INVENTARIO);
+    const marcaDe = v => String(v || "").trim().slice(0, 60);
+    const cantidad = v => { const n = Number(v); return Number.isFinite(n) && n > 0 && n < 10000000 ? Math.round(n * 100) / 100 : null; };
+
+    app.put("/catalogos-tienda/precios/regla", requerirAccesoNegocio, puedeEditar, async (req, res) => {
+        try {
+            const marca = marcaDe(req.body?.marca);
+            const una = g => cantidad(g?.valor) ? { tipo: g.tipo === "monto" ? "monto" : "porcentaje", valor: cantidad(g.valor) } : null;
+            const regla = { publico: una(req.body?.publico), medio: una(req.body?.medio) };
+            if (!marca) { res.status(400).json({ ok: false, error: "Falta la marca." }); return; }
+            await guardarPropio(negocioDe(req), "regla:" + marca, regla.publico || regla.medio ? regla : null);
+            res.json({ ok: true, regla });
+        } catch (error) { responderError(res, error); }
+    });
+
+    app.put("/catalogos-tienda/precios/producto", requerirAccesoNegocio, puedeEditar, async (req, res) => {
+        try {
+            const marca = marcaDe(req.body?.marca), codigo = normalizarCodigoFoto(req.body?.codigo);
+            const datos = { publico: cantidad(req.body?.publico), medio: cantidad(req.body?.medio) };
+            if (!marca || !codigo) { res.status(400).json({ ok: false, error: "Ese producto no tiene código." }); return; }
+            await guardarPropio(negocioDe(req), "cod:" + marca + "|" + codigo, datos.publico || datos.medio ? datos : null);
+            res.json({ ok: true });
+        } catch (error) { responderError(res, error); }
+    });
+
     app.get("/catalogos-tienda/pintura", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocioId = negocioDe(req);
             const [inv, deLista] = await Promise.all([inventario(negocioId), preciosDeLista(negocioId)]);
             res.json({
                 ok: true,
+                conLista: deLista.conLista("PintoLux"),
+                regla: deLista.regla("PintoLux"),
                 lineas: pintura.lineas.map(l => ({
                     ...l,
                     colores: l.colores.map(c => ({

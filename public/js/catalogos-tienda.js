@@ -306,20 +306,27 @@
 
     function tresPrecios(x) {
         const actual = precioDe(x).nivel;
+        const sinAlta = !x.productoId;
         return `<div class="cx-tres">${NIVELES.map(([v, t]) => `<button type="button" class="${x.precios?.[v] && v === actual ? "on" : ""}" data-este="${v}" ${x.precios?.[v] ? "" : "disabled"}><span>${t}</span><strong>${x.precios?.[v] ? dinero(x.precios[v]) : "—"}</strong></button>`).join("")}</div>
-            ${x.deLista ? `<p class="cx-nota">Precios de la lista del proveedor. Para cambiarlos, primero dalo de alta en tu inventario.</p>` : ""}
-            ${x.productoId ? `<button type="button" class="cx-enlace" data-cambiar-precios>Cambiar precios de este producto</button>` : ""}`;
+            ${sinAlta && x.deLista ? `<p class="cx-nota">Todavía no está en tu inventario; el precio sale de la lista de tu proveedor.</p>` : ""}
+            <button type="button" class="cx-enlace" data-cambiar-precios>${sinAlta ? "Poner mi precio a este producto" : "Cambiar precios de este producto"}</button>`;
     }
 
     function formularioPrecios() {
         const x = elegido.dato;
         const hueco = zona("ctPanel").querySelector("[data-cambiar-precios]");
-        hueco.outerHTML = `<form class="cx-editar">${NIVELES.map(([v, t]) => `<label>${t}<input name="${v}" type="number" step="0.01" min="0" inputmode="decimal" value="${x.precios?.[v] || ""}"></label>`).join("")}
+        const campos = x.productoId ? NIVELES : NIVELES.slice(0, 2);
+        hueco.outerHTML = `<form class="cx-editar">${campos.map(([v, t]) => `<label>${t}<input name="${v}" type="number" step="0.01" min="0" inputmode="decimal" value="${x.precios?.[v] || ""}"></label>`).join("")}
             <button type="submit" class="cx-principal">Guardar precios</button><p class="cx-nota" data-error></p></form>`;
         const forma = zona("ctPanel").querySelector(".cx-editar");
         forma.onsubmit = async e => {
             e.preventDefault();
             const valor = n => forma.elements[n].value.trim();
+            if (!x.productoId) {
+                const r = await pedir("/catalogos-tienda/precios/producto", { method: "PUT", body: JSON.stringify({ marca: elegido.marca, codigo: elegido.codigo, publico: valor("publico"), medio: valor("medio") }) });
+                if (!r.ok) { forma.querySelector("[data-error]").textContent = r.error; return; }
+                return refrescar();
+            }
             if (!(Number(valor("publico")) > 0)) { forma.querySelector("[data-error]").textContent = "El precio público no puede quedar vacío."; return; }
             const nuevos = { precioPublico: Number(valor("publico")), precioMayoreo: valor("medio"), precioDistribuidor: valor("distribuidor") };
             const r = await pedir(`/productos/${x.productoId}/edicion-rapida`, { method: "PATCH", body: JSON.stringify(nuevos) });
@@ -329,6 +336,27 @@
             repintarPrecios();
         };
         forma.elements[0].select();
+    }
+
+    const refrescar = () => zona("ctBuscar") && pintura && pasos[pasos.length - 1].ver === verPintura ? verPintura() : cargarLista();
+
+    // La lista de pintura es precio de distribuidor: aqui se dice cuanto se le gana.
+    function formaRegla(regla) {
+        const campo = (llave, titulo) => `<label>${titulo} <input name="${llave}v" type="number" step="0.01" min="0" inputmode="decimal" value="${regla?.[llave]?.valor ?? ""}">
+            <select name="${llave}t"><option value="porcentaje">%</option><option value="monto" ${regla?.[llave]?.tipo === "monto" ? "selected" : ""}>pesos</option></select></label>`;
+        return `<form class="cx-regla" id="ctRegla"><span>Ganancia sobre distribuidor:</span>${campo("publico", "Público +")}${campo("medio", "Medio mayoreo +")}
+            <button type="submit">Guardar</button><em data-error></em></form>`;
+    }
+    function activarRegla() {
+        const forma = zona("ctRegla");
+        if (!forma) return;
+        forma.onsubmit = async e => {
+            e.preventDefault();
+            const una = llave => ({ tipo: forma.elements[llave + "t"].value, valor: forma.elements[llave + "v"].value });
+            const r = await pedir("/catalogos-tienda/precios/regla", { method: "PUT", body: JSON.stringify({ marca: PINTURA, publico: una("publico"), medio: una("medio") }) });
+            if (!r.ok) { forma.querySelector("[data-error]").textContent = r.error; return; }
+            verPintura();
+        };
     }
 
     const botones = () => `<div class="cx-botones">
@@ -351,9 +379,11 @@
         pintura.lineas = r.lineas;
         zona("ctContenido").innerHTML = `
             <input id="ctBuscar" class="cx-busca" placeholder="Buscar por número o nombre del color…" autocomplete="off" spellcheck="false" value="${esc(pintura.q)}">
+            ${r.conLista ? formaRegla(r.regla) : ""}
             <div class="cx-chips cx-lineas" id="ctLineas"></div><div class="cx-chips" id="ctSolo"></div>
             <div class="cx-rejilla" id="ctRejilla"></div>`;
         zona("ctBuscar").oninput = e => { pintura.q = limpiarBusqueda(e.target.value); pintarColores(); };
+        activarRegla();
         zona("ctBuscar").focus();
         pintarColores();
     }
