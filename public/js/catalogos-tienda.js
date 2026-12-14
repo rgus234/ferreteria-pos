@@ -35,19 +35,22 @@
 
     const nombreNivel = n => NIVELES.find(x => x[0] === n)[1];
     const llaveDe = x => x.productoId ? "p" + x.productoId : "c" + x.codigo;
+    // La pintura maneja un solo precio de venta.
+    const unico = x => x.marca === PINTURA;
     // Si el producto no tiene ese precio se muestra el publico, diciendolo.
     function precioDe(x) {
-        const pedido = aparte.get(llaveDe(x)) || nivel;
+        const pedido = unico(x) ? "publico" : aparte.get(llaveDe(x)) || nivel;
         const usado = x.precios?.[pedido] ? pedido : "publico";
         return { valor: x.precios?.[usado] || null, nivel: usado, pedido };
     }
     function etiquetaPrecio(x, detalle) {
         const p = precioDe(x);
         if (!p.valor) return `<span class="cx-precio cx-sin" data-precio>Sin precio</span>`;
-        const notas = [detalle, p.nivel !== nivel || p.pedido !== p.nivel ? nombreNivel(p.nivel) : "", x.deLista ? "de lista" : ""].filter(Boolean).join(" · ");
-        return `<span class="cx-precio" data-precio title="Toca para cambiar de precio"><strong>${dinero(p.valor)}</strong>${notas ? `<small>${esc(notas)}</small>` : ""}</span>`;
+        const notas = [detalle, !unico(x) && (p.nivel !== nivel || p.pedido !== p.nivel) ? nombreNivel(p.nivel) : "", x.deLista ? "de lista" : ""].filter(Boolean).join(" · ");
+        return `<span class="cx-precio" data-precio ${unico(x) ? "" : 'title="Toca para cambiar de precio"'}><strong>${dinero(p.valor)}</strong>${notas ? `<small>${esc(notas)}</small>` : ""}</span>`;
     }
     const siguienteNivel = x => {
+        if (unico(x)) return;
         const con = NIVELES.map(n => n[0]).filter(n => x.precios?.[n]);
         if (con.length < 2) return;
         aparte.set(llaveDe(x), con[(con.indexOf(precioDe(x).nivel) + 1) % con.length]);
@@ -149,6 +152,7 @@
             ? `<b>${esc(p.titulo)}</b>`
             : `<button type="button" data-miga="${i}">${esc(p.titulo)}</button><span>›</span>`).join("");
         zona("ctContenido").scrollTop = 0;
+        zona("ctNiveles").hidden = pasos[pasos.length - 1].ver === verPintura;
         pasos[pasos.length - 1].ver();
     }
 
@@ -307,7 +311,9 @@
     function tresPrecios(x) {
         const actual = precioDe(x).nivel;
         const sinAlta = !x.productoId;
-        return `<div class="cx-tres">${NIVELES.map(([v, t]) => `<button type="button" class="${x.precios?.[v] && v === actual ? "on" : ""}" data-este="${v}" ${x.precios?.[v] ? "" : "disabled"}><span>${t}</span><strong>${x.precios?.[v] ? dinero(x.precios[v]) : "—"}</strong></button>`).join("")}</div>
+        const opciones = unico(elegido) ? "" : `<div class="cx-tres">${NIVELES.map(([v, t]) => `<button type="button" class="${x.precios?.[v] && v === actual ? "on" : ""}" data-este="${v}" ${x.precios?.[v] ? "" : "disabled"}><span>${t}</span><strong>${x.precios?.[v] ? dinero(x.precios[v]) : "—"}</strong></button>`).join("")}</div>`;
+        const solo = unico(elegido) ? `<div class="cx-solo">${x.precios?.publico ? dinero(x.precios.publico) : "Sin precio"}</div>` : "";
+        return `${solo}${opciones}
             ${sinAlta && x.deLista ? `<p class="cx-nota">Todavía no está en tu inventario; el precio sale de la lista de tu proveedor.</p>` : ""}
             <button type="button" class="cx-enlace" data-cambiar-precios>${sinAlta ? "Poner mi precio a este producto" : "Cambiar precios de este producto"}</button>`;
     }
@@ -315,7 +321,7 @@
     function formularioPrecios() {
         const x = elegido.dato;
         const hueco = zona("ctPanel").querySelector("[data-cambiar-precios]");
-        const campos = x.productoId ? NIVELES : NIVELES.slice(0, 2);
+        const campos = unico(elegido) ? [["publico", "Precio"]] : x.productoId ? NIVELES : NIVELES.slice(0, 2);
         hueco.outerHTML = `<form class="cx-editar">${campos.map(([v, t]) => `<label>${t}<input name="${v}" type="number" step="0.01" min="0" inputmode="decimal" value="${x.precios?.[v] || ""}"></label>`).join("")}
             <button type="submit" class="cx-principal">Guardar precios</button><p class="cx-nota" data-error></p></form>`;
         const forma = zona("ctPanel").querySelector(".cx-editar");
@@ -323,15 +329,18 @@
             e.preventDefault();
             const valor = n => forma.elements[n].value.trim();
             if (!x.productoId) {
-                const r = await pedir("/catalogos-tienda/precios/producto", { method: "PUT", body: JSON.stringify({ marca: elegido.marca, codigo: elegido.codigo, publico: valor("publico"), medio: valor("medio") }) });
+                const r = await pedir("/catalogos-tienda/precios/producto", { method: "PUT", body: JSON.stringify({ marca: elegido.marca, codigo: elegido.codigo, publico: valor("publico"), medio: unico(elegido) ? "" : valor("medio") }) });
                 if (!r.ok) { forma.querySelector("[data-error]").textContent = r.error; return; }
                 return refrescar();
             }
             if (!(Number(valor("publico")) > 0)) { forma.querySelector("[data-error]").textContent = "El precio público no puede quedar vacío."; return; }
-            const nuevos = { precioPublico: Number(valor("publico")), precioMayoreo: valor("medio"), precioDistribuidor: valor("distribuidor") };
+            // En pintura solo se manda el precio de venta: los demas del inventario no se tocan.
+            const nuevos = unico(elegido) ? { precioPublico: Number(valor("publico")) }
+                : { precioPublico: Number(valor("publico")), precioMayoreo: valor("medio"), precioDistribuidor: valor("distribuidor") };
             const r = await pedir(`/productos/${x.productoId}/edicion-rapida`, { method: "PATCH", body: JSON.stringify(nuevos) });
             if (!r.ok) { forma.querySelector("[data-error]").textContent = r.error; return; }
-            x.precios = { publico: nuevos.precioPublico, medio: Number(nuevos.precioMayoreo) || null, distribuidor: Number(nuevos.precioDistribuidor) || null };
+            x.precios = unico(elegido) ? { ...x.precios, publico: nuevos.precioPublico }
+                : { publico: nuevos.precioPublico, medio: Number(nuevos.precioMayoreo) || null, distribuidor: Number(nuevos.precioDistribuidor) || null };
             x.precio = nuevos.precioPublico;
             repintarPrecios();
         };
@@ -344,7 +353,7 @@
     function formaRegla(regla) {
         const campo = (llave, titulo) => `<label>${titulo} <input name="${llave}v" type="number" step="0.01" min="0" inputmode="decimal" value="${regla?.[llave]?.valor ?? ""}">
             <select name="${llave}t"><option value="porcentaje">%</option><option value="monto" ${regla?.[llave]?.tipo === "monto" ? "selected" : ""}>pesos</option></select></label>`;
-        return `<form class="cx-regla" id="ctRegla"><span>Ganancia sobre distribuidor:</span>${campo("publico", "Público +")}${campo("medio", "Medio mayoreo +")}
+        return `<form class="cx-regla" id="ctRegla"><span>Ganancia sobre distribuidor:</span>${campo("publico", "Precio de venta +")}
             <button type="submit">Guardar</button><em data-error></em></form>`;
     }
     function activarRegla() {
@@ -353,7 +362,7 @@
         forma.onsubmit = async e => {
             e.preventDefault();
             const una = llave => ({ tipo: forma.elements[llave + "t"].value, valor: forma.elements[llave + "v"].value });
-            const r = await pedir("/catalogos-tienda/precios/regla", { method: "PUT", body: JSON.stringify({ marca: PINTURA, publico: una("publico"), medio: una("medio") }) });
+            const r = await pedir("/catalogos-tienda/precios/regla", { method: "PUT", body: JSON.stringify({ marca: PINTURA, publico: una("publico") }) });
             if (!r.ok) { forma.querySelector("[data-error]").textContent = r.error; return; }
             verPintura();
         };
@@ -377,6 +386,7 @@
         if (mio !== turno || !raiz()) return;
         if (!r.ok) { zona("ctContenido").innerHTML = `<div class="cx-aviso">${esc(r.error)}</div>`; return; }
         pintura.lineas = r.lineas;
+        r.lineas.forEach(l => l.colores.forEach(c => c.medidas.forEach(m => m.marca = PINTURA)));
         zona("ctContenido").innerHTML = `
             <input id="ctBuscar" class="cx-busca" placeholder="Buscar por número o nombre del color…" autocomplete="off" spellcheck="false" value="${esc(pintura.q)}">
             ${r.conLista ? formaRegla(r.regla) : ""}
@@ -461,7 +471,7 @@
         const hueco = e.target.closest("[data-precio]");
         if (hueco && (d.producto !== undefined || d.color)) {
             const x = d.producto !== undefined ? lista.items[Number(d.producto)] : medidaMuestra(pintura.lineas[d.color.split(":")[0]].colores[d.color.split(":")[1]]);
-            if (x?.precios) { siguienteNivel(x); return repintarPrecios(); }
+            if (x?.precios && !unico(x)) { siguienteNivel(x); return repintarPrecios(); }
         }
         if (d.nivel) return cambiarNivel(d.nivel);
         if (d.este) { aparte.set(llaveDe(elegido.dato), d.este); return repintarPrecios(); }
