@@ -78,8 +78,7 @@ async function planPermiteBancoImagenes(pool, negocioId) {
 const SECRETO_TOKEN_BANCO_IMAGENES = crypto.randomBytes(32);
 const DURACION_TOKEN_BANCO_IMAGENES_MS = 15 * 60 * 1000;
 
-function firmarTokenBancoImagen(codigo) {
-    const expiraEn = Date.now() + DURACION_TOKEN_BANCO_IMAGENES_MS;
+function firmarTokenBancoImagen(codigo, expiraEn = Date.now() + DURACION_TOKEN_BANCO_IMAGENES_MS) {
     const payload = `${codigo}:${expiraEn}`;
     const firma = crypto.createHmac("sha256", SECRETO_TOKEN_BANCO_IMAGENES).update(payload).digest("hex");
     return `${expiraEn}.${firma}`;

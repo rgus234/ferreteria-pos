@@ -9,11 +9,43 @@ const { normalizarCodigoFoto } = require("./llave-foto");
 const { agregarFotos } = require("./fotos-lugar");
 const { asegurarTabla, plano } = require("./proveedores-marca");
 const pintura = require("./catalogo-pintura-pintolux.json");
+const { construirIndice, buscar } = require("./buscador-catalogo");
 
 const POR_PAGINA = 60;
 const CATALOGO = "m.giro = 'ferreteria' AND m.necesita_revision IS NOT TRUE AND COALESCE(m.marca, '') <> ''";
 
+const BLOQUE_FOTOS = 6 * 3600 * 1000;
+
 module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
+    let catalogo = null, leyendo = null;
+    function leerCatalogo() {
+        if (!leyendo) leyendo = Promise.all([
+            pool.query(`SELECT m.id, m.codigo, m.ean, m.clave, m.nombre, m.marca, cn.departamento FROM public.catalogo_maestro_productos m
+                          LEFT JOIN public.categorias_nexo cn ON cn.id = m.categoria_nexo_id WHERE ${CATALOGO} ORDER BY m.marca, m.codigo`),
+            pool.query(`SELECT codigo, actualizado_at FROM public.banco_imagenes_producto`)
+        ]).then(([p, f]) => {
+            catalogo = { cuando: Date.now(), indice: construirIndice(p.rows), fotos: new Map(f.rows.map(x => [x.codigo, new Date(x.actualizado_at).getTime()])) };
+            return catalogo;
+        }).finally(() => { leyendo = null; });
+        return leyendo;
+    }
+    async function elCatalogo() {
+        if (!catalogo) return leerCatalogo();
+        if (Date.now() - catalogo.cuando > 1800000) leerCatalogo().catch(e => console.error("catalogos: no se pudo renovar", e.message));
+        return catalogo;
+    }
+
+    // Inventario y permiso de fotos se recuerdan unos segundos: al teclear no se vuelven a leer en cada letra.
+    const recientes = new Map();
+    function recordar(llave, ms, leer) {
+        const ya = recientes.get(llave);
+        if (ya && ya.hasta > Date.now()) return ya.valor;
+        const valor = leer().catch(error => { recientes.delete(llave); throw error; });
+        recientes.set(llave, { hasta: Date.now() + ms, valor });
+        if (recientes.size > 500) recientes.delete(recientes.keys().next().value);
+        return valor;
+    }
+
     function negocioDe(req) {
         const id = req.negocioDispositivo?.negocio_id ?? req.negocioAutenticado?.negocio_id;
         if (!id) { const e = new Error("Este equipo no esta vinculado a ningun negocio"); e.httpStatus = 401; throw e; }
@@ -21,12 +53,15 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
     }
 
     // Todo el inventario del negocio indexado por codigo (principal y alternos) y por producto del catalogo.
-    async function inventario(negocioId) {
+    const inventario = negocioId => recordar("inv:" + negocioId, 8000, () => leerInventario(negocioId));
+
+    async function leerInventario(negocioId) {
         const filas = (await pool.query(`
             SELECT p.id, p.nombre, p.codigo, p.stock, COALESCE(NULLIF(p.precio_publico, 0), p.precio) AS precio, p.unidad_venta,
                    p.catalogo_maestro_id, p.proveedor, p.proveedor_id, p.marca,
-                   ARRAY(SELECT pc.codigo FROM public.producto_codigos pc WHERE pc.producto_id = p.id AND pc.negocio_id = p.negocio_id) AS alternos
+                   COALESCE(a.alternos, '{}') AS alternos
               FROM public.productos p
+              LEFT JOIN (SELECT producto_id, array_agg(codigo) AS alternos FROM public.producto_codigos WHERE negocio_id = $1 GROUP BY producto_id) a ON a.producto_id = p.id
              WHERE p.negocio_id = $1 AND p.visible_pos IS DISTINCT FROM false`, [negocioId])).rows;
         const porCodigo = new Map(), porMaestro = new Map(), codigos = new Set();
         const meter = (mapa, llave, p) => { if (!llave) return; if (!mapa.has(llave)) mapa.set(llave, new Set()); mapa.get(llave).add(p); };
@@ -49,12 +84,14 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
         return { filas, de, codigos: [...codigos], maestros: [...porMaestro.keys()] };
     }
 
-    async function fotosDeBanco(negocioId, codigos) {
+    async function fotosDeBanco(negocioId, indice) {
         const banco = require("./banco-imagenes-server");
-        if (!(await banco.planPermiteBancoImagenes(pool, negocioId))) return new Map();
-        const llaves = codigos.map(normalizarCodigoFoto).filter(Boolean);
-        const r = await pool.query(`SELECT codigo, actualizado_at FROM public.banco_imagenes_producto WHERE codigo = ANY($1)`, [llaves]);
-        return new Map(r.rows.map(f => [f.codigo, `/banco-imagenes/${f.codigo}/principal?mini=1&v=${new Date(f.actualizado_at).getTime()}&token=${banco.firmarTokenBancoImagen(f.codigo)}`]));
+        if (!(await recordar("plan:" + negocioId, 300000, () => banco.planPermiteBancoImagenes(pool, negocioId)))) return () => null;
+        const vence = (Math.floor(Date.now() / BLOQUE_FOTOS) + 2) * BLOQUE_FOTOS;
+        return codigo => {
+            const llave = normalizarCodigoFoto(codigo), version = indice.fotos.get(llave);
+            return version ? `/banco-imagenes/${llave}/principal?v=${version}&token=${banco.firmarTokenBancoImagen(llave, vence)}` : null;
+        };
     }
 
     async function marcasPorProveedor(negocioId) {
@@ -99,6 +136,7 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
                 pool.query(`SELECT proveedor, proveedor_id FROM public.productos WHERE negocio_id = $1 AND visible_pos IS DISTINCT FROM false`, [negocioId]).then(r => r.rows)
             ]);
             const inv = { filas };
+            elCatalogo().catch(e => console.error("catalogos: no se pudo leer", e.message));
             const lista = (await proveedores(negocioId, inv))
                 .map(p => ({ id: p.id, nombre: p.nombre, marcas: p.marcas, propios: p.propios.length }))
                 .filter(p => p.marcas.length || p.propios)
@@ -144,65 +182,63 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
     app.get("/catalogos-tienda/productos", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocioId = negocioDe(req);
-            const inv = await inventario(negocioId);
             const pagina = Math.max(1, parseInt(req.query.pagina, 10) || 1);
             const q = String(req.query.q || "").trim().slice(0, 80);
             const proveedorId = parseInt(req.query.proveedor, 10) || 0;
+            const inv = await inventario(negocioId);
 
             if (req.query.propios && proveedorId) {
                 res.json({ ok: true, departamentos: [], ...(await propiosDe(negocioId, inv, proveedorId, q, pagina)) });
                 return;
             }
 
-            const valores = [], condiciones = [CATALOGO];
-            const valor = v => "$" + valores.push(v);
             const marca = String(req.query.marca || "").trim();
+            const cat = await elCatalogo();
+            const filas = cat.indice.filas;
+            const grupo = !marca && proveedorId ? (await recordar("prov:" + negocioId + ":" + proveedorId, 5000, () => proveedores(negocioId, inv))).find(p => p.ids.includes(proveedorId)) : null;
+            const marcas = marca ? new Set([marca]) : proveedorId ? new Set(grupo?.marcas || []) : null;
 
-            if (marca) condiciones.push(`m.marca = ${valor(marca)}`);
-            else if (proveedorId) {
-                const grupo = (await proveedores(negocioId, inv)).find(p => p.ids.includes(proveedorId));
-                condiciones.push(`m.marca = ANY(${valor(grupo?.marcas || [])}::text[])`);
-            }
-            for (const palabra of plano(q).split(" ").filter(Boolean).slice(0, 6)) {
-                const patron = valor("%" + palabra.replace(/[%_\\]/g, "") + "%");
-                condiciones.push(`(translate(lower(m.nombre), 'áéíóúüñ', 'aeiouun') LIKE ${patron} OR lower(m.codigo) LIKE ${patron} OR lower(COALESCE(m.clave, '')) LIKE ${patron} OR COALESCE(m.ean, '') LIKE ${patron})`);
+            // Con busqueda: en orden de parecido. Sin busqueda: el orden del catalogo.
+            const hallados = q ? buscar(cat.indice, q) : filas.map((_, i) => ({ i, puntos: 0, completo: true }));
+            const lista = [];
+            for (const h of hallados) {
+                const f = filas[h.i];
+                if (marcas && !marcas.has(f.marca)) continue;
+                lista.push({ f, puntos: h.puntos, completo: h.completo, productos: inv.de(f) });
             }
 
-            const desde = `FROM public.catalogo_maestro_productos m LEFT JOIN public.categorias_nexo cn ON cn.id = m.categoria_nexo_id`;
-            const departamentos = (await pool.query(
-                `SELECT cn.departamento AS nombre, COUNT(*)::int AS total ${desde} WHERE ${condiciones.join(" AND ")} AND cn.departamento IS NOT NULL GROUP BY 1 ORDER BY total DESC`, valores)).rows;
+            // Lo que la tienda tiene y no viene en ningun catalogo (cemento, mallas...) tambien se encuentra.
+            if (q && !marca) {
+                const enCatalogo = new Set(lista.flatMap(x => x.productos.map(p => p.id)));
+                const mios = (grupo ? grupo.propios : inv.filas).filter(p => !enCatalogo.has(p.id));
+                const propio = construirIndice(mios.map(p => ({ nombre: p.nombre, marca: p.marca, codigo: p.codigo })));
+                for (const h of buscar(propio, q)) lista.push({ mio: mios[h.i], puntos: h.puntos, completo: h.completo, productos: [mios[h.i]] });
+            }
+
+            const hay = x => Number(x.productos[0]?.stock || 0) > 0 ? 1 : 0;
+            const manejo = x => x.productos.length ? 1 : 0;
+            // Primero lo que trae todo lo pedido; dentro de eso lo disponible, luego lo que mas se parece.
+            lista.sort((x, y) => y.completo - x.completo || hay(y) - hay(x) || y.puntos - x.puntos || manejo(y) - manejo(x));
+
+            const cuenta = new Map();
+            for (const x of lista) if (x.f?.departamento) cuenta.set(x.f.departamento, (cuenta.get(x.f.departamento) || 0) + 1);
+            const departamentos = [...cuenta].map(([nombre, total]) => ({ nombre, total })).sort((x, y) => y.total - x.total);
 
             const depto = String(req.query.depto || "").trim();
-            if (depto) condiciones.push(`cn.departamento = ${valor(depto)}`);
-
-            // Primero lo que el negocio maneja (lo disponible arriba); despues el resto del catalogo, por paginas.
-            const base = valores.length;
-            const mio = `(m.codigo = ANY($${base + 1}::text[]) OR m.ean = ANY($${base + 1}::text[]) OR m.id = ANY($${base + 2}::int[]))`;
-            const propios = [inv.codigos, inv.maestros];
-            const columnas = `SELECT m.id, m.codigo, m.ean, m.nombre, m.marca`;
-            const conocidos = (await pool.query(`${columnas} ${desde} WHERE ${condiciones.join(" AND ")} AND ${mio} ORDER BY m.codigo`, [...valores, ...propios])).rows
-                .map(f => ({ ...f, productos: inv.de(f) }))
-                .sort((a, b) => (Number(b.productos[0]?.stock || 0) > 0) - (Number(a.productos[0]?.stock || 0) > 0));
-            const resto = `${desde} WHERE ${condiciones.join(" AND ")} AND (${mio}) IS NOT TRUE`;
-            const totalResto = (await pool.query(`SELECT COUNT(*)::int AS n ${resto}`, [...valores, ...propios])).rows[0].n;
-
-            const inicio = (pagina - 1) * POR_PAGINA;
-            const deMios = conocidos.slice(inicio, inicio + POR_PAGINA);
-            const faltan = POR_PAGINA - deMios.length;
-            const otros = faltan ? (await pool.query(
-                `${columnas} ${resto} ORDER BY m.marca, m.codigo LIMIT ${faltan} OFFSET ${Math.max(0, inicio - conocidos.length)}`, [...valores, ...propios])).rows : [];
-            const filas = [...deMios, ...otros.map(f => ({ ...f, productos: [] }))];
-            const fotos = await fotosDeBanco(negocioId, filas.map(f => f.codigo));
+            const visibles = depto ? lista.filter(x => x.f?.departamento === depto) : lista;
+            const pedazo = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+            const foto = await fotosDeBanco(negocioId, cat);
+            const sueltos = new Map((await agregarFotos(pool, negocioId, pedazo.filter(x => x.mio).map(x => x.mio), firmarTokenImagen)).map(p => [p.id, p.imagenUrl]));
 
             res.json({
                 ok: true,
                 departamentos,
-                total: conocidos.length + totalResto,
-                items: filas.map(f => {
-                    const p = f.productos[0];
+                total: visibles.length,
+                items: pedazo.map(x => {
+                    const p = x.productos[0], de = x.f || x.mio;
                     return {
-                        codigo: f.codigo, nombre: f.nombre, marca: f.marca,
-                        foto: fotos.get(normalizarCodigoFoto(f.codigo)) || null,
+                        codigo: de.codigo, nombre: de.nombre, marca: de.marca || "",
+                        foto: x.f ? foto(x.f.codigo) : sueltos.get(x.mio.id) || null,
                         productoId: p?.id || null,
                         stock: Number(p?.stock || 0),
                         precio: p ? Number(p.precio || 0) : null,

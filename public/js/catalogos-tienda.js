@@ -130,7 +130,7 @@
         const ligadas = new Set(datos.proveedores.flatMap(p => p.marcas));
         const otras = datos.marcas.filter(m => !ligadas.has(m.marca));
         zona("ctContenido").innerHTML = `
-            <input id="ctBuscarTodo" class="cx-busca" placeholder="Buscar en todos los catálogos: nombre o código…" autocomplete="off">
+            <input id="ctBuscarTodo" class="cx-busca" placeholder="Buscar en todos los catálogos: nombre o código…" autocomplete="off" spellcheck="false">
             <h4>Elige un proveedor</h4>
             <div class="cx-mosaicos">${datos.proveedores.map(p => mosaico("proveedor", p.id, p.nombre,
                 p.marcas.length ? p.marcas.join(", ") : `${p.propios} productos tuyos`, true)).join("") || `<div class="cx-aviso">Todavía no hay proveedores.</div>`}</div>
@@ -139,7 +139,7 @@
             clearTimeout(espera);
             const q = limpiarBusqueda(e.target.value);
             if (q.length < 2) return;
-            espera = setTimeout(() => abrirLista({ titulo: "Búsqueda", q }), 600);
+            espera = setTimeout(() => abrirLista({ titulo: "Búsqueda", q }), 280);
         };
         zona("ctBuscarTodo").focus();
     }
@@ -183,15 +183,15 @@
 
     function verLista() {
         zona("ctContenido").innerHTML = `
-            <input id="ctBuscar" class="cx-busca" placeholder="Buscar por nombre o código…" autocomplete="off" value="${esc(lista.q)}">
+            <input id="ctBuscar" class="cx-busca" placeholder="Buscar por nombre o código…" autocomplete="off" spellcheck="false" value="${esc(lista.q)}">
             <div class="cx-chips" id="ctDeptos"></div>
-            <div class="cx-cuantos" id="ctCuantos"></div>
+            <div class="cx-cuantos"><span id="ctCuantos"></span><button type="button" class="cx-enlace" data-todas hidden></button></div>
             <div class="cx-rejilla" id="ctRejilla">${cargando()}</div>
             <button type="button" class="cx-mas" id="ctMas" hidden>Ver más</button>`;
         const campo = zona("ctBuscar");
         campo.oninput = () => {
             clearTimeout(espera);
-            espera = setTimeout(() => { lista.q = limpiarBusqueda(campo.value); lista.pagina = 1; cargarLista(); }, 350);
+            espera = setTimeout(() => { lista.q = limpiarBusqueda(campo.value); lista.pagina = 1; lista.depto = ""; cargarLista(); }, 120);
         };
         zona("ctMas").onclick = () => { lista.pagina++; cargarLista(); };
         campo.focus();
@@ -211,6 +211,16 @@
         if (mio !== turno || !raiz()) return;
         if (!r.ok) { zona("ctRejilla").innerHTML = `<div class="cx-aviso">${esc(r.error)}</div>`; return; }
 
+        const acotada = (lista.marca || lista.proveedor) && !lista.propios;
+        let aviso = "";
+        if (acotada && lista.q && !r.total) {
+            const todo = await pedir("/catalogos-tienda/productos?" + new URLSearchParams({ q: lista.q, pagina: 1 }));
+            if (mio !== turno || !raiz()) return;
+            if (todo.ok && todo.total) { aviso = `No está en ${lista.marca || "este proveedor"}; esto hay en todos los catálogos: `; r.items = todo.items; r.total = todo.total; r.departamentos = []; }
+        }
+        const enlace = raiz().querySelector("[data-todas]");
+        enlace.hidden = !(acotada && lista.q && !aviso);
+        enlace.textContent = "Buscar en todos los catálogos";
         lista.items = lista.pagina === 1 ? r.items : [...lista.items, ...r.items];
         lista.total = r.total;
         lista.departamentos = r.departamentos;
@@ -219,10 +229,10 @@
         zona("ctDeptos").innerHTML = r.departamentos.length || lista.depto
             ? [{ nombre: "" }, ...r.departamentos].map(d => `<button type="button" class="${d.nombre === lista.depto ? "on" : ""}" data-depto="${esc(d.nombre)}">${esc(d.nombre || "Mostrar todo")}</button>`).join("")
             : "";
-        zona("ctCuantos").textContent = `${r.total.toLocaleString("es-MX")} productos`;
+        zona("ctCuantos").textContent = `${aviso}${r.total.toLocaleString("es-MX")} productos`;
         zona("ctRejilla").innerHTML = lista.items.map((x, i) => `<button type="button" class="cx-tarjeta" data-producto="${i}">
             <span class="cx-foto">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : `<i>Sin foto</i>`}</span>
-            <span class="cx-texto"><span class="cx-nombre">${esc(x.nombre)}</span><small>Código ${esc(x.codigo || "—")}</small>${insignia(x.stock)}</span></button>`).join("")
+            <span class="cx-texto"><span class="cx-nombre">${esc(x.nombre)}</span><small>${lista.marca && !aviso ? "" : esc(x.marca) + " · "}Código ${esc(x.codigo || "—")}</small>${insignia(x.stock)}</span></button>`).join("")
             || `<div class="cx-aviso">No hay productos con esa búsqueda.</div>`;
         zona("ctMas").hidden = lista.items.length >= lista.total;
     }
@@ -260,7 +270,7 @@
         if (!r.ok) { zona("ctContenido").innerHTML = `<div class="cx-aviso">${esc(r.error)}</div>`; return; }
         pintura.lineas = r.lineas;
         zona("ctContenido").innerHTML = `
-            <input id="ctBuscar" class="cx-busca" placeholder="Buscar por número o nombre del color…" autocomplete="off" value="${esc(pintura.q)}">
+            <input id="ctBuscar" class="cx-busca" placeholder="Buscar por número o nombre del color…" autocomplete="off" spellcheck="false" value="${esc(pintura.q)}">
             <div class="cx-chips cx-lineas" id="ctLineas"></div><div class="cx-chips" id="ctSolo"></div>
             <div class="cx-rejilla" id="ctRejilla"></div>`;
         zona("ctBuscar").oninput = e => { pintura.q = limpiarBusqueda(e.target.value); pintarColores(); };
@@ -272,10 +282,11 @@
 
     function coloresVisibles() {
         // Al buscar se revisan todas las lineas; sin busqueda, solo la elegida.
-        const q = plano(pintura.q);
+        const suena = t => plano(t).replace(/v/g, "b").replace(/z/g, "s").replace(/ll/g, "y").replace(/([a-z])\1+/g, "$1");
+        const q = suena(pintura.q);
         const fuente = pintura.lineas.flatMap((l, li) => q || li === pintura.linea ? l.colores.map((c, ci) => ({ c, l, li, ci })) : []);
         return fuente
-            .filter(x => !q || plano(`${x.c.clave} ${x.c.nombre}`).includes(q) || x.c.medidas.some(m => plano(m.codigo) === q))
+            .filter(x => !q || q.split(/\s+/).every(w => suena(`${x.c.clave} ${x.c.nombre} ${x.l.linea}`).includes(w)) || x.c.medidas.some(m => suena(m.codigo) === q))
             .filter(x => !pintura.solo || existencia(x.c) > 0)
             .sort((a, b) => (existencia(b.c) > 0) - (existencia(a.c) > 0));
     }
@@ -335,6 +346,7 @@
         const proveedor = id => datos.proveedores.find(p => p.id === Number(id));
 
         if (d.miga !== undefined) return volver(Number(d.miga));
+        if (d.todas !== undefined) return abrirLista({ titulo: "Búsqueda", q: lista.q });
         if (d.proveedor) {
             const p = proveedor(d.proveedor);
             return ir({ titulo: p.nombre, ver: () => verProveedor(p.id) });

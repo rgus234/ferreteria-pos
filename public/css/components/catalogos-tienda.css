@@ -45,7 +45,7 @@ body.perfil-simple .solo-catalogos { display: none !important; }
 #catalogosTienda .cx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 #catalogosTienda .cx-chips button { background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 999px; padding: 8px 15px; font-size: 15px; }
 #catalogosTienda .cx-chips button.on { background: #1f62c4; border-color: #1f62c4; color: #fff; }
-#catalogosTienda .cx-cuantos { font-size: 14px; color: #6b7280; margin-bottom: 10px; }
+#catalogosTienda .cx-cuantos { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: #6b7280; margin-bottom: 10px; }
 
 #catalogosTienda .cx-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-items: stretch; }
 #catalogosTienda .cx-tarjeta { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 0; text-align: left; background: #fff; color: #111827; border: 2px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
