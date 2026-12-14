@@ -7,6 +7,11 @@
     let lista = null;      // estado de la lista de productos
     let pintura = null;    // { lineas, linea, q, solo }
     let elegido = null;    // lo que se muestra en el panel derecho
+    // Que precio se esta mostrando: el de arriba manda en todos; cada producto se puede cambiar aparte.
+    const NIVELES = [["publico", "Público"], ["medio", "Medio mayoreo"], ["distribuidor", "Distribuidor"]];
+    const LLAVE_NIVEL = "nexoCatalogosPrecio";
+    let nivel = NIVELES.some(n => n[0] === localStorage.getItem(LLAVE_NIVEL)) ? localStorage.getItem(LLAVE_NIVEL) : "publico";
+    let aparte = new Map();   // codigo o producto -> nivel
     let turno = 0;
     let espera = null;
 
@@ -28,6 +33,26 @@
         }
     }
 
+    const nombreNivel = n => NIVELES.find(x => x[0] === n)[1];
+    const llaveDe = x => x.productoId ? "p" + x.productoId : "c" + x.codigo;
+    // Si el producto no tiene ese precio se muestra el publico, diciendolo.
+    function precioDe(x) {
+        const pedido = aparte.get(llaveDe(x)) || nivel;
+        const usado = x.precios?.[pedido] ? pedido : "publico";
+        return { valor: x.precios?.[usado] || null, nivel: usado, pedido };
+    }
+    function etiquetaPrecio(x, detalle) {
+        const p = precioDe(x);
+        if (!p.valor) return `<span class="cx-precio cx-sin" data-precio>Sin precio</span>`;
+        const notas = [detalle, p.nivel !== nivel || p.pedido !== p.nivel ? nombreNivel(p.nivel) : "", x.deLista ? "de lista" : ""].filter(Boolean).join(" · ");
+        return `<span class="cx-precio" data-precio title="Toca para cambiar de precio"><strong>${dinero(p.valor)}</strong>${notas ? `<small>${esc(notas)}</small>` : ""}</span>`;
+    }
+    const siguienteNivel = x => {
+        const con = NIVELES.map(n => n[0]).filter(n => x.precios?.[n]);
+        if (con.length < 2) return;
+        aparte.set(llaveDe(x), con[(con.indexOf(precioDe(x).nivel) + 1) % con.length]);
+    };
+
     function insignia(stock) {
         return Number(stock) > 0
             ? `<em class="cx-si">Disponible: ${Number(stock).toLocaleString("es-MX")}</em>`
@@ -40,7 +65,7 @@
         cerrar();
         const div = document.createElement("div");
         div.id = "catalogosTienda";
-        div.innerHTML = `<header class="cx-barra"><nav id="ctMigas"><b>Catálogos</b></nav><button type="button" id="ctCerrar">Cerrar ✕</button></header>
+        div.innerHTML = `<header class="cx-barra"><nav id="ctMigas"><b>Catálogos</b></nav><div class="cx-precios" id="ctNiveles">${botonesNivel()}</div><button type="button" id="ctCerrar">Cerrar ✕</button></header>
             <div class="cx-cuerpo"><section id="ctContenido">${cargando()}</section><aside id="ctPanel" hidden></aside></div>`;
         document.body.appendChild(div);
         div.querySelector("#ctCerrar").onclick = cerrar;
@@ -55,6 +80,33 @@
         if (!r.ok) { if (!guardado) zona("ctContenido").innerHTML = `<div class="cx-aviso">${esc(r.error)}</div>`; return; }
         if (!guardado) ir({ titulo: "Catálogos", ver: verInicio }, true);
         else if (pasos.length === 1 && !zona("ctBuscarTodo")?.value && JSON.stringify(r) !== JSON.stringify(guardado)) verInicio();
+    }
+
+    const botonesNivel = () => `<span>Precio:</span>` + NIVELES.map(([v, t]) => `<button type="button" class="${v === nivel ? "on" : ""}" data-nivel="${v}">${t}</button>`).join("");
+
+    function cambiarNivel(nuevo) {
+        nivel = nuevo;
+        aparte = new Map();
+        localStorage.setItem(LLAVE_NIVEL, nivel);
+        zona("ctNiveles").innerHTML = botonesNivel();
+        repintarPrecios();
+    }
+
+    // Cambia los precios en pantalla sin volver a pedir nada ni mover la lista.
+    function repintarPrecios() {
+        const rejilla = raiz().querySelector("#ctRejilla");
+        rejilla?.querySelectorAll("[data-producto]").forEach(t => {
+            const x = lista?.items[Number(t.dataset.producto)];
+            const hueco = t.querySelector("[data-precio]");
+            if (x && hueco) hueco.outerHTML = etiquetaPrecio(x);
+        });
+        rejilla?.querySelectorAll("[data-color]").forEach(t => {
+            const [li, ci] = t.dataset.color.split(":").map(Number);
+            const m = medidaMuestra(pintura.lineas[li].colores[ci]);
+            const hueco = t.querySelector("[data-precio]");
+            if (m && hueco) hueco.outerHTML = etiquetaPrecio(m, m.medida);
+        });
+        if (!zona("ctPanel").hidden && elegido?.otraVez) elegido.otraVez();
     }
 
     const cargando = () => `<div class="cx-cargando"><span></span></div>`;
@@ -232,7 +284,7 @@
         zona("ctCuantos").textContent = `${aviso}${r.total.toLocaleString("es-MX")} productos`;
         zona("ctRejilla").innerHTML = lista.items.map((x, i) => `<button type="button" class="cx-tarjeta" data-producto="${i}">
             <span class="cx-foto">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : `<i>Sin foto</i>`}</span>
-            <span class="cx-texto"><span class="cx-nombre">${esc(x.nombre)}</span><small>${lista.marca && !aviso ? "" : esc(x.marca) + " · "}Código ${esc(x.codigo || "—")}</small>${insignia(x.stock)}</span></button>`).join("")
+            <span class="cx-texto"><span class="cx-nombre">${esc(x.nombre)}</span><small>${lista.marca && !aviso ? "" : esc(x.marca) + " · "}Código ${esc(x.codigo || "—")}</small>${etiquetaPrecio(x)}${insignia(x.stock)}</span></button>`).join("")
             || `<div class="cx-aviso">No hay productos con esa búsqueda.</div>`;
         zona("ctMas").hidden = lista.items.length >= lista.total;
     }
@@ -240,15 +292,43 @@
     function verProducto(indice) {
         const x = lista.items[indice];
         if (!x) return;
-        elegido = { productoId: x.productoId, codigo: x.codigo, nombre: x.nombre, marca: x.marca, stock: x.stock, precio: x.precio };
+        elegido = { productoId: x.productoId, codigo: x.codigo, nombre: x.nombre, marca: x.marca, stock: x.stock, precio: precioDe(x).valor, dato: x, otraVez: () => verProducto(indice) };
         const panel = zona("ctPanel");
         panel.hidden = false;
         panel.innerHTML = `<button type="button" class="cx-x" data-cerrar-panel>✕</button>
             <div class="cx-grande">${x.foto ? `<img src="${esc(x.foto.replace("mini=1&", ""))}" alt="">` : `<i>Sin foto</i>`}</div>
             <h2>${esc(x.nombre)}</h2>
             <p>${esc(x.marca)} · Código ${esc(x.codigo || "—")}</p>
-            <div class="cx-estado">${insignia(x.stock)}<strong>${x.precio ? dinero(x.precio) : ""}</strong></div>
+            <div class="cx-estado">${insignia(x.stock)}</div>
+            ${tresPrecios(x)}
             ${botones()}`;
+    }
+
+    function tresPrecios(x) {
+        const actual = precioDe(x).nivel;
+        return `<div class="cx-tres">${NIVELES.map(([v, t]) => `<button type="button" class="${x.precios?.[v] && v === actual ? "on" : ""}" data-este="${v}" ${x.precios?.[v] ? "" : "disabled"}><span>${t}</span><strong>${x.precios?.[v] ? dinero(x.precios[v]) : "—"}</strong></button>`).join("")}</div>
+            ${x.deLista ? `<p class="cx-nota">Precios de la lista del proveedor. Para cambiarlos, primero dalo de alta en tu inventario.</p>` : ""}
+            ${x.productoId ? `<button type="button" class="cx-enlace" data-cambiar-precios>Cambiar precios de este producto</button>` : ""}`;
+    }
+
+    function formularioPrecios() {
+        const x = elegido.dato;
+        const hueco = zona("ctPanel").querySelector("[data-cambiar-precios]");
+        hueco.outerHTML = `<form class="cx-editar">${NIVELES.map(([v, t]) => `<label>${t}<input name="${v}" type="number" step="0.01" min="0" inputmode="decimal" value="${x.precios?.[v] || ""}"></label>`).join("")}
+            <button type="submit" class="cx-principal">Guardar precios</button><p class="cx-nota" data-error></p></form>`;
+        const forma = zona("ctPanel").querySelector(".cx-editar");
+        forma.onsubmit = async e => {
+            e.preventDefault();
+            const valor = n => forma.elements[n].value.trim();
+            if (!(Number(valor("publico")) > 0)) { forma.querySelector("[data-error]").textContent = "El precio público no puede quedar vacío."; return; }
+            const nuevos = { precioPublico: Number(valor("publico")), precioMayoreo: valor("medio"), precioDistribuidor: valor("distribuidor") };
+            const r = await pedir(`/productos/${x.productoId}/edicion-rapida`, { method: "PATCH", body: JSON.stringify(nuevos) });
+            if (!r.ok) { forma.querySelector("[data-error]").textContent = r.error; return; }
+            x.precios = { publico: nuevos.precioPublico, medio: Number(nuevos.precioMayoreo) || null, distribuidor: Number(nuevos.precioDistribuidor) || null };
+            x.precio = nuevos.precioPublico;
+            repintarPrecios();
+        };
+        forma.elements[0].select();
     }
 
     const botones = () => `<div class="cx-botones">
@@ -280,6 +360,8 @@
 
     const existencia = c => c.medidas.reduce((t, m) => t + Math.max(0, m.stock), 0);
 
+    const medidaMuestra = c => c.medidas.find(m => m.stock > 0 && m.precios) || c.medidas.find(m => m.precios && /^1\s*l/i.test(m.medida)) || c.medidas.find(m => m.precios);
+
     function coloresVisibles() {
         // Al buscar se revisan todas las lineas; sin busqueda, solo la elegida.
         const suena = t => plano(t).replace(/v/g, "b").replace(/z/g, "s").replace(/ll/g, "y").replace(/([a-z])\1+/g, "$1");
@@ -298,6 +380,7 @@
         zona("ctRejilla").innerHTML = coloresVisibles().map(({ c, l, li, ci }) => `<button type="button" class="cx-tarjeta cx-pintura" data-color="${li}:${ci}">
             <span class="cx-bote"><img src="${esc(l.foto)}" alt="" loading="lazy"><span style="background:${esc(c.hex)}"></span></span>
             <span class="cx-texto"><b>${esc(c.clave)}</b><span class="cx-nombre">${esc(c.nombre)}${c.acabado ? " · " + esc(c.acabado) : ""}</span>${pintura.q ? `<small>${esc(l.linea)}</small>` : ""}
+            ${medidaMuestra(c) ? etiquetaPrecio(medidaMuestra(c), medidaMuestra(c).medida) : ""}
             ${existencia(c) > 0 ? `<em class="cx-si">Disponible</em>` : `<em class="cx-no">Por encargo</em>`}</span></button>`).join("")
             || `<div class="cx-aviso">${pintura.solo ? "Ningún color disponible. Registra tus botes con su existencia para que aparezcan aquí." : "No hay colores con esa búsqueda."}</div>`;
     }
@@ -307,7 +390,7 @@
         const elegida = mi ?? Math.max(0, c.medidas.findIndex(m => m.stock > 0));
         const m = c.medidas[elegida];
         elegido = {
-            productoId: m.productoId, codigo: m.codigo, marca: PINTURA, stock: m.stock, precio: m.precio,
+            productoId: m.productoId, codigo: m.codigo, marca: PINTURA, stock: m.stock, precio: precioDe(m).valor, dato: m, otraVez: () => verColor(li, ci, elegida),
             nombre: `Pintura ${l.linea} ${c.nombre} ${c.clave}${c.acabado ? " " + c.acabado : ""}, ${m.medida}`
         };
         const panel = zona("ctPanel");
@@ -316,7 +399,8 @@
             <div class="cx-bote cx-bote-grande"><img src="${esc(l.foto)}" alt=""><span style="background:${esc(c.hex)}"></span></div>
             <h2>${esc(c.clave)}</h2><p>${esc(c.nombre)} · ${esc(l.linea)}${c.acabado ? " · " + esc(c.acabado) : ""}</p>
             <div class="cx-medidas">${c.medidas.map((x, i) => `<button type="button" class="${i === elegida ? "on" : ""}" data-medida="${li}:${ci}:${i}">
-                <b>${esc(x.medida)}</b>${x.stock > 0 ? `<em class="cx-si">Hay ${x.stock}</em>` : `<em class="cx-no">Por encargo</em>`}<strong>${x.precio ? dinero(x.precio) : ""}</strong></button>`).join("")}</div>
+                <b>${esc(x.medida)}</b>${x.stock > 0 ? `<em class="cx-si">Hay ${x.stock}</em>` : `<em class="cx-no">Por encargo</em>`}<strong>${precioDe(x).valor ? dinero(precioDe(x).valor) : ""}</strong></button>`).join("")}</div>
+            ${tresPrecios(m)}
             ${botones()}`;
     }
 
@@ -343,6 +427,15 @@
         const b = e.target.closest("button");
         if (!b) return;
         const d = b.dataset;
+        // Tocar el precio de una tarjeta lo cambia solo en ese producto.
+        const hueco = e.target.closest("[data-precio]");
+        if (hueco && (d.producto !== undefined || d.color)) {
+            const x = d.producto !== undefined ? lista.items[Number(d.producto)] : medidaMuestra(pintura.lineas[d.color.split(":")[0]].colores[d.color.split(":")[1]]);
+            if (x?.precios) { siguienteNivel(x); return repintarPrecios(); }
+        }
+        if (d.nivel) return cambiarNivel(d.nivel);
+        if (d.este) { aparte.set(llaveDe(elegido.dato), d.este); return repintarPrecios(); }
+        if (d.cambiarPrecios !== undefined) return formularioPrecios();
         const proveedor = id => datos.proveedores.find(p => p.id === Number(id));
 
         if (d.miga !== undefined) return volver(Number(d.miga));

@@ -57,7 +57,7 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
 
     async function leerInventario(negocioId) {
         const filas = (await pool.query(`
-            SELECT p.id, p.nombre, p.codigo, p.stock, COALESCE(NULLIF(p.precio_publico, 0), p.precio) AS precio, p.unidad_venta,
+            SELECT p.id, p.nombre, p.codigo, p.stock, COALESCE(NULLIF(p.precio_publico, 0), p.precio) AS precio, p.precio_mayoreo, p.precio_distribuidor, p.unidad_venta,
                    p.catalogo_maestro_id, p.proveedor, p.proveedor_id, p.marca,
                    COALESCE(a.alternos, '{}') AS alternos
               FROM public.productos p
@@ -82,6 +82,31 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
         ])].sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0));
 
         return { filas, de, codigos: [...codigos], maestros: [...porMaestro.keys()] };
+    }
+
+    const numero = v => Number(v) > 0 ? Number(v) : null;
+    const preciosDe = p => ({ publico: numero(p.precio), medio: numero(p.precio_mayoreo), distribuidor: numero(p.precio_distribuidor) });
+
+    // Lo que no esta en el inventario toma el precio de la lista del proveedor que surte esa marca (la que el negocio
+    // importo). Solo de ese proveedor: los codigos de otra lista pueden ser de otra cosa.
+    const preciosDeLista = negocioId => recordar("lista:" + negocioId, 600000, () => leerListas(negocioId));
+    async function leerListas(negocioId) {
+        try {
+            const proveedorDe = new Map((await pool.query(
+                `SELECT pm.marca_id, p.nombre FROM public.proveedor_marcas pm JOIN public.proveedores p ON p.id = pm.proveedor_id AND p.negocio_id = pm.negocio_id
+                  WHERE pm.negocio_id = $1 AND pm.marca_id LIKE 'cat:%'`, [negocioId])).rows.map(f => [f.marca_id.slice(4), plano(f.nombre)]));
+            if (!proveedorDe.size) return () => null;
+            const filas = (await pool.query(
+                `SELECT x.proveedor, c.codigo_proveedor, c.precio_publico, c.precio_medio_mayoreo, c.precio_distribuidor
+                   FROM public.catalogo_productos c JOIN public.catalogos_proveedor x ON x.id = c.catalogo_id AND x.negocio_id = c.negocio_id
+                  WHERE c.negocio_id = $1 AND c.precio_publico > 0 ORDER BY c.updated_at`, [negocioId])).rows;
+            const listas = new Map(filas.map(f => [plano(f.proveedor) + "|" + normalizarCodigoFoto(f.codigo_proveedor),
+                { publico: numero(f.precio_publico), medio: numero(f.precio_medio_mayoreo), distribuidor: numero(f.precio_distribuidor) }]));
+            return fila => listas.get(proveedorDe.get(fila.marca) + "|" + normalizarCodigoFoto(fila.codigo)) || null;
+        } catch (error) {
+            console.error("catalogos: sin precios de lista", error.message);
+            return () => null;
+        }
     }
 
     async function fotosDeBanco(negocioId, indice) {
@@ -175,7 +200,7 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
         const conFoto = await agregarFotos(pool, negocioId, filas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA), firmarTokenImagen);
         return {
             total: filas.length,
-            items: conFoto.map(p => ({ codigo: p.codigo, nombre: p.nombre, marca: p.marca || "", foto: p.imagenUrl, productoId: p.id, stock: Number(p.stock || 0), precio: Number(p.precio || 0), unidad: p.unidad_venta }))
+            items: conFoto.map(p => ({ codigo: p.codigo, nombre: p.nombre, marca: p.marca || "", foto: p.imagenUrl, productoId: p.id, stock: Number(p.stock || 0), precio: Number(p.precio || 0), precios: preciosDe(p), unidad: p.unidad_venta }))
         };
     }
 
@@ -227,7 +252,7 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
             const depto = String(req.query.depto || "").trim();
             const visibles = depto ? lista.filter(x => x.f?.departamento === depto) : lista;
             const pedazo = visibles.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
-            const foto = await fotosDeBanco(negocioId, cat);
+            const [foto, deLista] = await Promise.all([fotosDeBanco(negocioId, cat), preciosDeLista(negocioId)]);
             const sueltos = new Map((await agregarFotos(pool, negocioId, pedazo.filter(x => x.mio).map(x => x.mio), firmarTokenImagen)).map(p => [p.id, p.imagenUrl]));
 
             res.json({
@@ -236,7 +261,10 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
                 total: visibles.length,
                 items: pedazo.map(x => {
                     const p = x.productos[0], de = x.f || x.mio;
+                    const lista = !p && x.f ? deLista(x.f) : null;
                     return {
+                        precios: p ? preciosDe(p) : lista,
+                        deLista: Boolean(lista),
                         codigo: de.codigo, nombre: de.nombre, marca: de.marca || "",
                         foto: x.f ? foto(x.f.codigo) : sueltos.get(x.mio.id) || null,
                         productoId: p?.id || null,
@@ -251,7 +279,8 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
 
     app.get("/catalogos-tienda/pintura", requerirAccesoNegocio, async (req, res) => {
         try {
-            const inv = await inventario(negocioDe(req));
+            const negocioId = negocioDe(req);
+            const [inv, deLista] = await Promise.all([inventario(negocioId), preciosDeLista(negocioId)]);
             res.json({
                 ok: true,
                 lineas: pintura.lineas.map(l => ({
@@ -260,7 +289,8 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
                         ...c,
                         medidas: c.medidas.map(m => {
                             const p = inv.de({ codigo: m.codigo })[0];
-                            return { ...m, productoId: p?.id || null, stock: Number(p?.stock || 0), precio: p ? Number(p.precio || 0) : null };
+                            const lista = p ? null : deLista({ marca: "PintoLux", codigo: m.codigo });
+                            return { ...m, productoId: p?.id || null, stock: Number(p?.stock || 0), precio: p ? Number(p.precio || 0) : null, precios: p ? preciosDe(p) : lista, deLista: Boolean(lista) };
                         })
                     }))
                 }))
