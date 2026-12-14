@@ -369,13 +369,17 @@
         return `<span class="rc-demo" title="No se recarga ni se cobra nada de verdad">● Modo demostración</span>`;
     }
 
+    // Arriba de la pantalla: quien todavía no tiene cuenta la ve sin tener que llegar al final de una recarga.
+    function avisoActivar() {
+        if (modoPantalla !== "demostracion" || !puedeActivar) return "";
+
+        return `<div class="rc-activar"><span>¿Quieres vender recargas de verdad? Crea tu cuenta en un minuto, sin salir de aquí.</span><button type="button" data-rc="activar">Activar mis recargas</button></div>`;
+    }
+
     function notaModo() {
         if (modoPantalla === "produccion") return "";
         if (modoPantalla === "pruebas") return `<small class="rc-nota">Ambiente de pruebas de Taecel: no se cobra dinero real.</small>`;
-        const demo = `<small class="rc-nota">Modo demostración: no se recarga ni se cobra nada de verdad.</small>`;
-        if (!puedeActivar) return demo;
-
-        return `${demo}<div class="rc-activar"><span>¿Quieres vender recargas de verdad? Crea tu cuenta en un minuto, sin salir de aquí.</span><button type="button" data-rc="activar">Activar mis recargas</button></div>`;
+        return `<small class="rc-nota">Modo demostración: no se recarga ni se cobra nada de verdad.</small>`;
     }
     // Recargas y servicios tienen cada uno su saldo en Taecel: la tarjeta muestra el de la pestaña en la que estás.
     function tarjetaSaldo() {
@@ -1031,6 +1035,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                 <div><h2>Recargas</h2><p>Tiempo aire en segundos: elige, escribe el número y listo.</p></div>
                 ${etiquetaModo()}
             </header>
+            ${avisoActivar()}
             <nav class="rc-tabs" role="tablist">
                 ${[["recargas", "Recargas"], ["servicios", "Servicios y tarjetas"], ["historial", "Historial"]].map(([id, nombre]) => `<button type="button" role="tab" aria-selected="${pestana === id}" class="${pestana === id ? "rc-tab-activa" : ""}" data-rc="tab" data-id="${id}">${nombre}</button>`).join("")}
             </nav>
