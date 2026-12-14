@@ -80,6 +80,7 @@
   <link rel="stylesheet" href="css/components/ticket-lookup-view.css?v=cambios-20261207-02">
   <link rel="stylesheet" href="css/components/encargos-clientes.css?v=encargos-rediseno-20260828-01">
   <link rel="stylesheet" href="css/components/exhibidores.css?v=exhibidores-20261105-17">
+  <link rel="stylesheet" href="css/components/catalogos-tienda.css?v=catalogos-20261213-01">
   <link rel="stylesheet" href="css/components/mapa-tienda.css?v=mapa-tienda-20261118-04">
   <link rel="stylesheet" href="css/components/frutas-verduras.css?v=frutas-20261102-04">
   <link rel="stylesheet" href="css/components/paquetes-granel.css?v=granel-20261115-01">
@@ -585,6 +586,9 @@
  <button data-shell-module="exhibidores" onclick="mostrarExhibidores()">
  Exhibidores
  </button>
+ <button class="solo-catalogos" data-shell-module="catalogos-tienda" onclick="abrirCatalogosTienda()">
+ Catálogos
+ </button>
  <button data-shell-module="gafi-captura" data-beta="gafi_captura" hidden onclick="mostrarGafiCaptura()">
  Gafi: códigos y fotos
  </button>
@@ -1042,6 +1046,7 @@
  <div class="pos-cart-hero-acciones">
  <button type="button" class="btn-agregar-lista-pos" onclick="abrirSelectorListaProductosPOS()">Agregar lista</button>
  <button type="button" class="btn-agregar-lista-pos btn-exhibidor-pos" onclick="abrirExhibidorPOS()">Exhibidores</button>
+ <button type="button" class="btn-agregar-lista-pos solo-catalogos" onclick="abrirCatalogosTienda()">Catálogos</button>
  <button type="button" onclick="limpiarCarrito()">Vaciar carrito</button>
  </div>
  </div>
@@ -1952,7 +1957,7 @@
   <script src="js/pricing-apply-view.js?v=reglas-precio-20260709-02"></script>
   <script src="js/app-bootstrap.js?v=pago-20261105-03"></script>
   <script src="js/reports.js?v=venta-detalle-reportes-20260720-01"></script>
-  <script src="js/shell-topbar.js?v=menu-fijo-20261209-04"></script>
+  <script src="js/shell-topbar.js?v=catalogos-20261213-01"></script>
   <script src="js/account-view.js?v=prueba-20261025-04"></script>
   <script src="js/pedidos-market-view.js?v=wa-20261120-01"></script>
   <script src="js/ticket-lookup-view.js?v=cambios-20261207-01"></script>
@@ -1960,6 +1965,7 @@
  <script src="js/facturacion-view.js?v=cancelar-20261211-01"></script>
  <script src="js/product-lists.js?v=asistente-20261111-02"></script>
  <script src="js/exhibidores.js?v=exhibidores-20261105-15"></script>
+ <script src="js/catalogos-tienda.js?v=catalogos-20261213-01"></script>
  <script src="js/funciones-beta.js?v=plano-20261209-01"></script>
  <script src="js/menu-simple.js?v=recibir-20261213-01"></script>
  <script src="js/mi-equipo-view.js?v=equipo-20261103-02"></script>

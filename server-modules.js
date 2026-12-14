@@ -177,6 +177,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./agenda-pagos-avisos")(app, pool);
     });
 
+    cargarModuloPOS("catalogos en la tienda", () => {
+        require("./catalogos-tienda-server")(app, pool, requerirAccesoNegocio, firmarTokenImagen);
+    });
+
     cargarModuloPOS("exhibidores -- importar el surtido de Truper desde su ficha", () => {
         require("./exhibidores-truper-server")(app, pool, requerirAccesoNegocio);
     });

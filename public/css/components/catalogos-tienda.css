@@ -1,0 +1,80 @@
+/* Catalogos en pantalla completa. Colores planos: barra negra y azul #1f62c4. */
+body.perfil-simple .solo-catalogos { display: none !important; }
+
+#catalogosTienda { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: #f3f4f6; color: #111827; text-align: left; }
+#catalogosTienda * { box-sizing: border-box; }
+#catalogosTienda button { font: inherit; margin: 0; width: auto; min-height: 0; box-shadow: none; transform: none; text-transform: none; letter-spacing: normal; cursor: pointer; }
+#catalogosTienda [hidden] { display: none !important; }
+
+#catalogosTienda .ct-barra { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; flex: 0 0 auto; padding: 0 20px; background: #111; color: #fff; }
+#catalogosTienda #ctMigas { display: flex; align-items: center; gap: 10px; font-size: 19px; white-space: nowrap; overflow: hidden; }
+#catalogosTienda #ctMigas button { background: none; border: 0; padding: 0; color: #9ca3af; }
+#catalogosTienda #ctMigas span { color: #6b7280; }
+#catalogosTienda #ctCerrar { background: none; border: 1px solid #555; border-radius: 8px; color: #fff; padding: 8px 16px; }
+
+#catalogosTienda .ct-cuerpo { display: flex; flex: 1; min-height: 0; }
+#catalogosTienda #ctContenido { flex: 1; min-width: 0; overflow: auto; padding: 20px 24px; }
+#catalogosTienda .ct-busca { display: block; width: 100%; margin: 0 0 14px; padding: 13px 16px; font-size: 17px; background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 10px; }
+#catalogosTienda h4 { margin: 8px 0 12px; font-size: 18px; color: #111827; }
+#catalogosTienda .ct-acciones { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#catalogosTienda .ct-enlace { background: none; border: 0; color: #1f62c4; font-weight: 600; }
+#catalogosTienda .ct-aviso { grid-column: 1 / -1; padding: 36px 12px; text-align: center; color: #6b7280; }
+
+#catalogosTienda .ct-mosaicos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 24px; }
+#catalogosTienda .ct-mosaico { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 160px; padding: 16px; text-align: center; background: #fff; color: #111827; border: 2px solid #e5e7eb; border-radius: 14px; }
+#catalogosTienda .ct-mosaico:hover { border-color: #1f62c4; }
+#catalogosTienda .ct-mosaico b { font-size: 28px; overflow-wrap: anywhere; }
+#catalogosTienda .ct-mosaico span { font-size: 14px; color: #6b7280; }
+#catalogosTienda .ct-chicos .ct-mosaico { min-height: 100px; }
+#catalogosTienda .ct-chicos .ct-mosaico b { font-size: 20px; }
+
+#catalogosTienda .ct-marcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-bottom: 18px; }
+#catalogosTienda .ct-marcas label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; font-size: 16px; cursor: pointer; }
+#catalogosTienda .ct-marcas input { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; }
+#catalogosTienda .ct-marcas small { display: block; font-size: 12px; color: #9ca3af; }
+
+#catalogosTienda .ct-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+#catalogosTienda .ct-chips button { background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 999px; padding: 8px 15px; font-size: 15px; }
+#catalogosTienda .ct-chips button.on { background: #1f62c4; border-color: #1f62c4; color: #fff; }
+#catalogosTienda .ct-cuantos { font-size: 14px; color: #6b7280; margin-bottom: 10px; }
+
+#catalogosTienda .ct-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-items: stretch; }
+#catalogosTienda .ct-tarjeta { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 0; text-align: left; background: #fff; color: #111827; border: 2px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+#catalogosTienda .ct-tarjeta.ct-sel { border-color: #1f62c4; box-shadow: 0 0 0 3px rgba(31, 98, 196, .2); }
+#catalogosTienda .ct-foto { display: flex; align-items: center; justify-content: center; height: 190px; background: #fff; }
+#catalogosTienda .ct-foto img { max-width: 92%; max-height: 180px; }
+#catalogosTienda i { font-style: normal; color: #9ca3af; font-size: 14px; }
+#catalogosTienda .ct-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 14px 14px; border-top: 1px solid #eef0f3; }
+#catalogosTienda .ct-texto b { font-size: 27px; line-height: 1.1; }
+#catalogosTienda .ct-nombre { font-size: 15px; line-height: 1.3; }
+#catalogosTienda .ct-texto small { font-size: 13px; color: #6b7280; }
+#catalogosTienda em { font-style: normal; font-size: 13px; font-weight: 600; border-radius: 6px; padding: 3px 9px; white-space: nowrap; }
+#catalogosTienda .ct-si { background: #dcfce7; color: #166534; }
+#catalogosTienda .ct-no { background: #eef0f3; color: #6b7280; }
+#catalogosTienda .ct-mas { display: block; margin: 18px auto 6px !important; background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 10px; padding: 12px 28px; }
+
+#catalogosTienda .ct-bote { display: flex; gap: 10px; padding: 12px; height: 210px; }
+#catalogosTienda .ct-bote img { width: 48%; height: 100%; object-fit: contain; }
+#catalogosTienda .ct-bote > span { flex: 1; border-radius: 10px; border: 1px solid #e5e7eb; }
+
+#catalogosTienda #ctPanel { position: relative; width: 420px; flex: 0 0 auto; display: flex; flex-direction: column; overflow: auto; padding: 20px 22px; background: #fff; border-left: 1px solid #e5e7eb; }
+#catalogosTienda .ct-x { position: absolute; top: 10px; right: 12px; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; color: #111827; padding: 4px 10px; z-index: 1; }
+#catalogosTienda .ct-grande { display: flex; align-items: center; justify-content: center; min-height: 280px; }
+#catalogosTienda .ct-grande img { max-width: 100%; max-height: 320px; }
+#catalogosTienda .ct-bote-grande { padding: 24px 0 0; height: 260px; flex: 0 0 auto; }
+#catalogosTienda #ctPanel h2 { margin: 14px 0 4px; font-size: 26px; line-height: 1.2; color: #111827; }
+#catalogosTienda #ctPanel p { margin: 0 0 12px; color: #4b5563; }
+#catalogosTienda .ct-estado { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+#catalogosTienda .ct-estado strong { font-size: 26px; }
+#catalogosTienda .ct-medidas { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+#catalogosTienda .ct-medidas button { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: #fff; color: #111827; border: 2px solid #e5e7eb; border-radius: 10px; }
+#catalogosTienda .ct-medidas button.on { border-color: #1f62c4; }
+#catalogosTienda .ct-medidas b { width: 70px; text-align: left; }
+#catalogosTienda .ct-medidas strong { margin-left: auto; }
+#catalogosTienda .ct-botones { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+#catalogosTienda .ct-principal { background: #1f62c4; color: #fff; border: 1px solid #1f62c4; border-radius: 10px; padding: 14px 22px; font-size: 17px; font-weight: 600; }
+#catalogosTienda .ct-secundario { background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 10px; padding: 12px; }
+
+@media (max-width: 900px) {
+    #catalogosTienda #ctPanel { position: absolute; top: 60px; right: 0; bottom: 0; width: min(420px, 100%); }
+}
