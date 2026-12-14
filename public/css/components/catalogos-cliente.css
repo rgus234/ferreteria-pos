@@ -59,3 +59,6 @@
   #catalogoCliente .cc-grande { height: 34vh; flex: 0 0 auto; }
   #catalogoCliente header span { display: none; }
 }
+#catalogoCliente .cc-interesa { background: #1f62c4; color: #fff; border: 0; border-radius: 16px; padding: 18px 44px; font-size: 22px; font-weight: 700; margin-top: 6px; }
+#catalogoCliente .cc-interesa:disabled { background: #166534; opacity: 1; }
+#catalogoCliente .cc-datos li.on { border-color: #1f62c4; background: #eef4ff; }

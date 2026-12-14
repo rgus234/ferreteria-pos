@@ -14,6 +14,8 @@ let pantallaClienteIntervalo = null;
 let pantallaClienteUltimaFirma = null;
 let pantallaClienteVentanaProyeccion = null;
 let pantallaClienteSinTactil = false;   // se salio a proposito del catalogo tactil
+let pantallaClienteControlada = false;   // la caja la esta manejando
+let pantallaClienteForzado = null;       // ultimo "mostrar al cliente" atendido
 function pantallaClienteAlSalir() { pantallaClienteSinTactil = true; }
 
 // Estado del carrusel local -- el cliente puede deslizarse entre las
@@ -101,7 +103,7 @@ async function mostrarPantallaCliente() {
 		if (event.target.closest(".pcli-flecha-der")) { pantallaClienteFotoSiguiente(); return; }
 
 		// Tocar lo que se esta mostrando deja al cliente seguir viendo por su cuenta.
-		if (event.target.closest(".pcli-cat, .pcli-vacio")) { pantallaClienteSinTactil = false; window.catalogoCliente?.abrir(pantallaClienteAlSalir); }
+		if (!pantallaClienteControlada && event.target.closest(".pcli-cat, .pcli-vacio")) { pantallaClienteSinTactil = false; window.catalogoCliente?.abrir(pantallaClienteAlSalir); }
 	});
 
 	await pantallaClienteActualizar();
@@ -124,6 +126,12 @@ async function pantallaClienteActualizar() {
 		if (!datos.ok) return;
 
 		const producto = datos.producto;
+		pantallaClienteControlada = producto?.control === true;
+		const forzado = producto?.forzado || 0;
+		const tapar = pantallaClienteControlada || (pantallaClienteForzado !== null && forzado > pantallaClienteForzado);
+		pantallaClienteForzado = forzado;
+		if (tapar) window.catalogoCliente?.cerrar();
+
 		const firma = producto?.catalogo ? JSON.stringify(producto.catalogo) : producto ? `${producto.nombre}|${(producto.fotos || []).join(",")}|${producto.precio}|${producto.actualizadoEn}` : null;
 		// El catalogo tactil: cuando no le estan mostrando nada, el cliente puede verlo solo. Lo que le muestran desde la
 		// caja lo tapa solo si lleva un rato sin tocar la pantalla.

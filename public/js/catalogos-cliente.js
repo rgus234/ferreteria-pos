@@ -7,6 +7,11 @@
     const plano = v => String(v || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const slug = v => plano(v).replace(/[^a-z0-9]+/g, "-").replace(/-+$/g, "");
 
+    let viendo = null;
+    function avisar(interes) {
+        fetch("/pantalla-cliente/viendo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ articulo: viendo, interes: interes === true }) }).catch(() => {});
+    }
+    const meInteresa = `<button type="button" class="cc-interesa" data-interesa>Me interesa</button>`;
     let inicio = null, lista = null, pintura = null, turno = 0, espera = null, ultimo = 0, sostener = null;
     const raiz = () => document.getElementById("catalogoCliente");
     const zona = id => raiz().querySelector("#" + id);
@@ -47,9 +52,12 @@
         return true;
     }
 
-    function cerrar() { clearTimeout(espera); turno++; raiz()?.remove(); lista = null; }
+    function cerrar() { clearTimeout(espera); turno++; raiz()?.remove(); lista = null; if (viendo) { viendo = null; avisar(); } }
 
-    function cerrarFicha() { const f = zona("ccFicha"); f.hidden = true; f.innerHTML = ""; }
+    function cerrarFicha() {
+        const f = zona("ccFicha");
+        f.hidden = true; f.innerHTML = "";
+    }
 
     function verInicio() {
         turno++; lista = null; cerrarFicha();
@@ -101,7 +109,9 @@
     function verProducto(i) {
         const x = lista.items[i];
         ficha(`<div class="cc-grande">${x.foto ? `<img src="${esc(x.foto.replace("mini=1&", ""))}" alt="">` : "<i>📦</i>"}</div>
-            <div class="cc-datos"><h1>${esc(x.nombre)}</h1><span>${esc(x.marca)}${x.codigo ? " · Código " + esc(x.codigo) : ""}</span>${precio(x.precio)}${hay(x.disponible)}</div>`);
+            <div class="cc-datos"><h1>${esc(x.nombre)}</h1><span>${esc(x.marca)}${x.codigo ? " · Código " + esc(x.codigo) : ""}</span>${precio(x.precio)}${hay(x.disponible)}${meInteresa}</div>`);
+        viendo = { codigo: x.codigo, nombre: x.nombre, marca: x.marca, foto: x.foto, precio: x.precio, disponible: x.disponible };
+        avisar();
     }
 
     async function abrirPintura() {
@@ -124,19 +134,37 @@
                 <b>${esc(c.clave)}</b><span class="cc-nombre">${esc(c.nombre)}${c.acabado ? " · " + esc(c.acabado) : ""}</span>${hay(c.medidas.some(m => m.disponible))}</button>`).join("")}</div>`;
     }
 
+    function medidaElegida(l, c, m) {
+        viendo = { codigo: m.codigo, nombre: `Pintura ${l.linea} ${c.nombre} ${c.clave}`, marca: "PintoLux", foto: l.foto, color: c.hex, clave: c.clave,
+            medida: m.medida, precio: m.precio, disponible: m.disponible };
+        avisar();
+    }
+
     function verColor(i) {
         const l = pintura.lineas[pintura.linea], c = l.colores[i];
+        const primera = Math.max(0, c.medidas.findIndex(m => m.disponible));
         ficha(`<div class="cc-grande cc-bote"><img src="${esc(l.foto)}" alt=""><i style="background:${esc(c.hex)}"></i></div>
             <div class="cc-datos"><h1>${esc(c.clave)}</h1><span>${esc(c.nombre)} · ${esc(l.linea)}${c.acabado ? " · " + esc(c.acabado) : ""}</span>
-            <ul>${c.medidas.map(m => `<li><b>${esc(m.medida)}</b>${hay(m.disponible)}${precio(m.precio)}</li>`).join("")}</ul></div>`);
+            <ul>${c.medidas.map((m, j) => `<li class="${j === primera ? "on" : ""}" data-medida="${i}:${j}"><b>${esc(m.medida)}</b>${hay(m.disponible)}${precio(m.precio)}</li>`).join("")}</ul>${meInteresa}</div>`);
+        medidaElegida(l, c, c.medidas[primera]);
     }
 
     function alTocar(e) {
         ultimo = Date.now();
         if (e.target.id === "ccFicha") return cerrarFicha();
+        const renglon = e.target.closest("[data-medida]");
+        if (renglon) {
+            const [i, j] = renglon.dataset.medida.split(":").map(Number);
+            renglon.parentElement.querySelectorAll("li").forEach(x => x.classList.toggle("on", x === renglon));
+            const boton = raiz().querySelector("[data-interesa]");
+            boton.disabled = false; boton.textContent = "Me interesa";
+            const l = pintura.lineas[pintura.linea];
+            return medidaElegida(l, l.colores[i], l.colores[i].medidas[j]);
+        }
         const b = e.target.closest("button");
         if (!b) return;
         const d = b.dataset;
+        if (d.interesa !== undefined) { avisar(true); b.disabled = true; b.textContent = "✓ Ya avisamos en el mostrador"; return; }
         if (d.inicio !== undefined) return verInicio();
         if (d.cerrarFicha !== undefined) return cerrarFicha();
         if (d.marca) return d.marca === "PintoLux" ? abrirPintura() : abrirMarca(d.marca);

@@ -36,12 +36,22 @@ function negocioIdDeRequest(req) {
 }
 
 // Lo que manda Catalogos: solo estos campos, para que al cliente nunca le llegue costo, proveedor ni existencias.
+// De regreso: lo que el cliente esta viendo en la pantalla tactil y lo que marco con "Me interesa".
+const DEL_CLIENTE = new Map();
+const VIENDO_MS = 2 * 60 * 1000, INTERES_MS = 60 * 60 * 1000;
+function delCliente(negocioId) {
+    if (!DEL_CLIENTE.has(negocioId)) DEL_CLIENTE.set(negocioId, { viendo: null, intereses: [], pantalla: 0, siguiente: 1 });
+    const d = DEL_CLIENTE.get(negocioId);
+    if (d.viendo && Date.now() - d.viendo.en > VIENDO_MS) d.viendo = null;
+    d.intereses = d.intereses.filter(x => Date.now() - x.en < INTERES_MS);
+    return d;
+}
 const texto = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
 const precioDe = v => Number(v) > 0 && Number.isFinite(Number(v)) ? Number(v) : null;
 function limpiarArticulo(x) {
     return {
         nombre: texto(x?.nombre, 200), marca: texto(x?.marca, 60), foto: texto(x?.foto, 500) || null,
-        clave: texto(x?.clave, 20), color: /^#[0-9a-f]{3,8}$/i.test(x?.color || "") ? x.color : null,
+        codigo: texto(x?.codigo, 40), clave: texto(x?.clave, 20), color: /^#[0-9a-f]{3,8}$/i.test(x?.color || "") ? x.color : null,
         precio: precioDe(x?.precio), medida: texto(x?.medida, 20), disponible: x?.disponible === true,
         medidas: (Array.isArray(x?.medidas) ? x.medidas : []).slice(0, 8)
             .map(m => ({ medida: texto(m?.medida, 20), precio: precioDe(m?.precio), disponible: m?.disponible === true, elegida: m?.elegida === true }))
@@ -61,7 +71,10 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             if (req.body?.catalogo) {
                 const catalogo = limpiarCatalogo(req.body.catalogo);
                 if (!catalogo) { res.status(400).json({ ok: false, error: "No hay nada que mostrar" }); return; }
-                ESTADO_POR_NEGOCIO.set(negocioId, { nombre: catalogo.articulos[0].nombre, fotos: [], origen: "catalogos", catalogo, actualizadoEn: Date.now() });
+                // control: la caja maneja la pantalla y los toques no la mueven. forzar: "mostrar al cliente" tapa lo que este viendo.
+                const antes = ESTADO_POR_NEGOCIO.get(negocioId);
+                ESTADO_POR_NEGOCIO.set(negocioId, { nombre: catalogo.articulos[0].nombre, fotos: [], origen: "catalogos", catalogo, control: req.body.control === true,
+                    forzado: req.body.forzar === true ? Date.now() : antes?.forzado || 0, actualizadoEn: Date.now() });
                 res.json({ ok: true });
                 return;
             }
@@ -97,9 +110,40 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         }
     });
 
+    const fallo = (res, error, que) => res.status(error.httpStatus || 500).json({ ok: false, error: error.httpStatus ? error.message : que });
+
+    app.post("/pantalla-cliente/viendo", requerirAccesoNegocio, (req, res) => {
+        try {
+            const d = delCliente(negocioIdDeRequest(req));
+            const articulo = req.body?.articulo ? limpiarArticulo(req.body.articulo) : null;
+            d.pantalla = Date.now();
+            d.viendo = articulo?.nombre ? { ...articulo, en: Date.now() } : null;
+            if (req.body?.interes === true && d.viendo && !d.intereses.some(x => x.nombre === d.viendo.nombre && x.medida === d.viendo.medida)) {
+                d.intereses = [...d.intereses, { ...d.viendo, id: d.siguiente++ }].slice(-20);
+            }
+            res.json({ ok: true });
+        } catch (error) { fallo(res, error, "No se pudo avisar"); }
+    });
+
+    app.get("/pantalla-cliente/cliente", requerirAccesoNegocio, (req, res) => {
+        try {
+            const d = delCliente(negocioIdDeRequest(req));
+            res.json({ ok: true, viendo: d.viendo, intereses: d.intereses, hayPantalla: Date.now() - d.pantalla < 15000 });
+        } catch (error) { fallo(res, error, "No se pudo leer la pantalla del cliente"); }
+    });
+
+    app.post("/pantalla-cliente/atendido", requerirAccesoNegocio, (req, res) => {
+        try {
+            const d = delCliente(negocioIdDeRequest(req));
+            d.intereses = req.body?.todos === true ? [] : d.intereses.filter(x => x.id !== Number(req.body?.id));
+            res.json({ ok: true });
+        } catch (error) { fallo(res, error, "No se pudo quitar"); }
+    });
+
     app.get("/pantalla-cliente/actual", requerirAccesoNegocio, (req, res) => {
         try {
             const negocioId = negocioIdDeRequest(req);
+            delCliente(negocioId).pantalla = Date.now();   // hay una pantalla encendida pidiendo
             const estado = ESTADO_POR_NEGOCIO.get(negocioId) || null;
 
             if (estado && Date.now() - estado.actualizadoEn > VIGENCIA_MS) {

@@ -376,7 +376,7 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
                     medidas: c.medidas.map(m => {
                         const p = inv.de({ codigo: m.codigo })[0];
                         const publico = p ? preciosDe(p).publico : deLista({ marca: "PintoLux", codigo: m.codigo })?.publico;
-                        return { medida: m.medida, precio: publico || null, disponible: Number(p?.stock || 0) > 0 };
+                        return { codigo: m.codigo, medida: m.medida, precio: publico || null, disponible: Number(p?.stock || 0) > 0 };
                     })
                 })) })) });
                 return;

@@ -66,7 +66,7 @@
 
     // ---------- Pantalla del cliente ----------
     // Lo que se ve aqui se manda a la pantalla del cliente: solo nombre, foto, el precio que se esta mostrando y si hay.
-    let avisoCliente = null, enviado = "", vigia = null;
+    let avisoCliente = null, enviado = "", vigia = null, controlando = false;
     // Un precio de distribuidor tomado de la lista del proveedor es lo que le cuesta a la tienda: ese no sale.
     function precioCliente(x) {
         const p = precioDe(x);
@@ -81,7 +81,7 @@
         };
     }
     function productoCliente(x) {
-        return { nombre: x.nombre, marca: x.marca, foto: x.foto ? x.foto.replace("mini=1&", "") : null, precio: precioCliente(x), disponible: Number(x.stock) > 0 };
+        return { codigo: x.codigo, nombre: x.nombre, marca: x.marca, foto: x.foto ? x.foto.replace("mini=1&", "") : null, precio: precioCliente(x), disponible: Number(x.stock) > 0 };
     }
     function loQueSeVe() {
         if (elegido?.paraCliente && !zona("ctPanel").hidden) return { tipo: "uno", articulos: [elegido.paraCliente()] };
@@ -101,7 +101,7 @@
         clearTimeout(avisoCliente);
         avisoCliente = setTimeout(() => {
             const catalogo = raiz() ? loQueSeVe() : null;
-            const cuerpo = JSON.stringify(catalogo ? { catalogo } : { origen: "catalogos" });
+            const cuerpo = JSON.stringify(catalogo ? { catalogo, control: controlando } : { origen: "catalogos" });
             if (cuerpo === enviado) return;
             enviado = cuerpo;
             fetch("/pantalla-cliente/" + (catalogo ? "mostrar" : "limpiar"), { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo }).catch(() => { enviado = ""; });
@@ -110,13 +110,23 @@
 
     async function abrir() {
         cerrar();
-        enviado = "";
+        enviado = ""; controlando = false;
         const div = document.createElement("div");
         div.id = "catalogosTienda";
-        div.innerHTML = `<header class="cx-barra"><nav id="ctMigas"><b>Catálogos</b></nav><div class="cx-precios" id="ctNiveles">${botonesNivel()}</div><button type="button" id="ctCliente">Pantalla del cliente</button><button type="button" id="ctCerrar">Cerrar ✕</button></header>
+        div.innerHTML = `<header class="cx-barra"><nav id="ctMigas"><b>Catálogos</b></nav><div class="cx-precios" id="ctNiveles">${botonesNivel()}</div><button type="button" id="ctControl" aria-pressed="false" title="Mientras está prendido, el cliente ve lo que tú ves y sus toques no mueven nada">Controlar su pantalla</button><button type="button" id="ctCliente">Pantalla del cliente</button><button type="button" id="ctCerrar">Cerrar ✕</button></header>
             <div class="cx-cuerpo"><section id="ctContenido">${cargando()}</section><aside id="ctPanel" hidden></aside></div>`;
         document.body.appendChild(div);
         div.querySelector("#ctCerrar").onclick = cerrar;
+        div.querySelector("#ctControl").onclick = e => {
+            controlando = !controlando;
+            e.currentTarget.classList.toggle("on", controlando);
+            e.currentTarget.setAttribute("aria-pressed", String(controlando));
+            e.currentTarget.textContent = controlando ? "Devolver al cliente" : "Controlar su pantalla";
+            enviado = "";
+            // Al devolver se quita lo que se le mostraba y vuelve a su catalogo.
+            if (!controlando) fetch("/pantalla-cliente/limpiar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ origen: "catalogos" }) }).catch(() => {});
+            else avisarCliente();
+        };
         div.querySelector("#ctCliente").onclick = () => {
             enviado = ""; avisarCliente();
             if (typeof pantallaClienteAbrirProyeccion === "function") pantallaClienteAbrirProyeccion();
@@ -424,7 +434,24 @@
         };
     }
 
-    const botones = () => `<div class="cx-botones">
+    async function mostrarAlCliente(boton) {
+        const catalogo = { tipo: "uno", articulos: [elegido.paraCliente()] };
+        const cuerpo = JSON.stringify({ catalogo, control: controlando, forzar: true });
+        const r = await pedir("/pantalla-cliente/mostrar", { method: "POST", body: cuerpo });
+        boton.textContent = r.ok ? "✓ Ya lo está viendo" : r.error;
+    }
+
+    // Desde la tarjeta "el cliente esta viendo": abrir ese mismo producto aqui.
+    async function abrirProducto(codigo, nombre) {
+        await abrir();
+        if (!raiz()) return;
+        abrirLista({ titulo: "Búsqueda", q: codigo || nombre });
+        for (let i = 0; i < 40 && raiz() && !raiz().querySelector("[data-producto]"); i++) await new Promise(r => setTimeout(r, 100));
+        raiz()?.querySelector("[data-producto]")?.click();
+    }
+    window.abrirProductoEnCatalogos = abrirProducto;
+
+    const botones = () => `<div class="cx-botones">${elegido.paraCliente ? `<button type="button" class="cx-secundario" data-al-cliente>Mostrar al cliente</button>` : ""}
         ${elegido.productoId && elegido.stock > 0 ? `<button type="button" class="cx-principal" data-vender>Agregar a la venta</button>` : ""}
         <button type="button" class="${elegido.stock > 0 ? "cx-secundario" : "cx-principal"}" data-encargo>Hacer encargo</button></div>`;
 
@@ -563,6 +590,7 @@
         }
         if (d.medida) return verColor(...d.medida.split(":").map(Number));
         if (d.cerrarPanel !== undefined) return cerrarPanel();
+        if (d.alCliente !== undefined) return mostrarAlCliente(b);
         if (d.vender !== undefined) return vender();
         if (d.encargo !== undefined) return encargo();
     }
