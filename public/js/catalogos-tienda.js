@@ -107,10 +107,22 @@
         raiz().querySelectorAll(".cx-sel").forEach(x => x.classList.remove("cx-sel"));
     }
 
-    const mosaico = (accion, valor, titulo, detalle) =>
-        `<button type="button" class="cx-mosaico" data-${accion}="${esc(valor)}"><b>${esc(titulo)}</b><span>${esc(detalle)}</span></button>`;
+    // Logos en /img/catalogos/logos. Quien no tiene, sale con su inicial de color.
+    const LOGOS = ["truper", "pretul", "foset", "volteck", "fiero", "hermex", "klintek", "pintolux", "diprofer", "gafi"];
+    const logoDe = nombre => LOGOS.find(l => plano(nombre) === l || plano(nombre).startsWith(l + " "));
+    const imagenLogo = (nombre, archivo) => `<img class="cx-logo" src="/img/catalogos/logos/${archivo}.png?v=1" alt="${esc(nombre)}">`;
+    function cabeza(nombre) {
+        const logo = logoDe(nombre);
+        if (logo) return imagenLogo(nombre, logo);
+        const tono = [...nombre].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 360, 7);
+        return `<i class="cx-inicial" style="background:hsl(${tono},55%,42%)">${esc(nombre.trim().charAt(0).toUpperCase())}</i><b>${esc(nombre)}</b>`;
+    }
+    const slugLinea = nombre => nombre.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/-+$/g, "");
+
+    const mosaico = (accion, valor, titulo, detalle, conLogo) =>
+        `<button type="button" class="cx-mosaico" data-${accion}="${esc(valor)}">${conLogo ? cabeza(titulo) : `<b>${esc(titulo)}</b>`}<span>${esc(detalle)}</span></button>`;
     const totalDe = marca => datos.marcas.find(m => m.marca === marca)?.total || 0;
-    const mosaicoMarca = marca => mosaico("marca", marca, marca, `${totalDe(marca).toLocaleString("es-MX")} ${marca === PINTURA ? "productos · por color" : "productos"}`);
+    const mosaicoMarca = marca => mosaico("marca", marca, marca, `${totalDe(marca).toLocaleString("es-MX")} ${marca === PINTURA ? "productos · por color" : "productos"}`, true);
 
     // ---------- Inicio y proveedor ----------
 
@@ -121,7 +133,7 @@
             <input id="ctBuscarTodo" class="cx-busca" placeholder="Buscar en todos los catálogos: nombre o código…" autocomplete="off">
             <h4>Elige un proveedor</h4>
             <div class="cx-mosaicos">${datos.proveedores.map(p => mosaico("proveedor", p.id, p.nombre,
-                p.marcas.length ? p.marcas.join(", ") : `${p.propios} productos tuyos`)).join("") || `<div class="cx-aviso">Todavía no hay proveedores.</div>`}</div>
+                p.marcas.length ? p.marcas.join(", ") : `${p.propios} productos tuyos`, true)).join("") || `<div class="cx-aviso">Todavía no hay proveedores.</div>`}</div>
             ${otras.length ? `<h4>Marcas sin proveedor asignado</h4><div class="cx-mosaicos cx-chicos">${otras.map(m => mosaicoMarca(m.marca)).join("")}</div>` : ""}`;
         zona("ctBuscarTodo").oninput = e => {
             clearTimeout(espera);
@@ -249,7 +261,7 @@
         pintura.lineas = r.lineas;
         zona("ctContenido").innerHTML = `
             <input id="ctBuscar" class="cx-busca" placeholder="Buscar por número o nombre del color…" autocomplete="off" value="${esc(pintura.q)}">
-            <div class="cx-chips" id="ctLineas"></div><div class="cx-chips" id="ctSolo"></div>
+            <div class="cx-chips cx-lineas" id="ctLineas"></div><div class="cx-chips" id="ctSolo"></div>
             <div class="cx-rejilla" id="ctRejilla"></div>`;
         zona("ctBuscar").oninput = e => { pintura.q = limpiarBusqueda(e.target.value); pintarColores(); };
         zona("ctBuscar").focus();
@@ -270,7 +282,7 @@
 
     function pintarColores() {
         cerrarPanel();
-        zona("ctLineas").innerHTML = pintura.lineas.map((l, i) => `<button type="button" class="${!pintura.q && i === pintura.linea ? "on" : ""}" data-linea="${i}">${esc(l.linea)}</button>`).join("");
+        zona("ctLineas").innerHTML = pintura.lineas.map((l, i) => `<button type="button" class="${!pintura.q && i === pintura.linea ? "on" : ""}" data-linea="${i}">${imagenLogo(l.linea, "linea-" + slugLinea(l.linea))}</button>`).join("");
         zona("ctSolo").innerHTML = [["", "Todos los colores"], ["1", "Solo disponibles"]].map(([v, t]) => `<button type="button" class="${Boolean(v) === pintura.solo ? "on" : ""}" data-solo="${v}">${t}</button>`).join("");
         zona("ctRejilla").innerHTML = coloresVisibles().map(({ c, l, li, ci }) => `<button type="button" class="cx-tarjeta cx-pintura" data-color="${li}:${ci}">
             <span class="cx-bote"><img src="${esc(l.foto)}" alt="" loading="lazy"><span style="background:${esc(c.hex)}"></span></span>
