@@ -80,11 +80,25 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
         }));
     }
 
+    // El conteo por marca cambia muy poco: se guarda diez minutos.
+    let marcasGuardadas = null;
+    async function marcasDelCatalogo() {
+        if (marcasGuardadas && Date.now() - marcasGuardadas.cuando < 600000) return marcasGuardadas.filas;
+        // Las de pocos productos no salen como mosaico; se encuentran al buscar.
+        const filas = (await pool.query(`SELECT m.marca, COUNT(*)::int AS total FROM public.catalogo_maestro_productos m WHERE ${CATALOGO} GROUP BY m.marca HAVING COUNT(*) >= 50 ORDER BY total DESC`)).rows;
+        marcasGuardadas = { cuando: Date.now(), filas };
+        return filas;
+    }
+
     app.get("/catalogos-tienda/inicio", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocioId = negocioDe(req);
-            const inv = await inventario(negocioId);
-            const marcas = (await pool.query(`SELECT m.marca, COUNT(*)::int AS total FROM public.catalogo_maestro_productos m WHERE ${CATALOGO} GROUP BY m.marca HAVING COUNT(*) >= 50 ORDER BY total DESC`)).rows;   // las de pocos productos salen al buscar
+            // Aqui solo se cuenta lo propio de cada proveedor; no hace falta leer codigos ni existencias.
+            const [marcas, filas] = await Promise.all([
+                marcasDelCatalogo(),
+                pool.query(`SELECT proveedor, proveedor_id FROM public.productos WHERE negocio_id = $1 AND visible_pos IS DISTINCT FROM false`, [negocioId]).then(r => r.rows)
+            ]);
+            const inv = { filas };
             const lista = (await proveedores(negocioId, inv))
                 .map(p => ({ id: p.id, nombre: p.nombre, marcas: p.marcas, propios: p.propios.length }))
                 .filter(p => p.marcas.length || p.propios)

@@ -30,8 +30,8 @@
 
     function insignia(stock) {
         return Number(stock) > 0
-            ? `<em class="ct-si">Disponible: ${Number(stock).toLocaleString("es-MX")}</em>`
-            : `<em class="ct-no">Por encargo</em>`;
+            ? `<em class="cx-si">Disponible: ${Number(stock).toLocaleString("es-MX")}</em>`
+            : `<em class="cx-no">Por encargo</em>`;
     }
 
     // ---------- Estructura ----------
@@ -40,18 +40,29 @@
         cerrar();
         const div = document.createElement("div");
         div.id = "catalogosTienda";
-        div.innerHTML = `<header class="ct-barra"><nav id="ctMigas"></nav><button type="button" id="ctCerrar">Cerrar ✕</button></header>
-            <div class="ct-cuerpo"><section id="ctContenido"><div class="ct-aviso">Cargando catálogos…</div></section><aside id="ctPanel" hidden></aside></div>`;
+        div.innerHTML = `<header class="cx-barra"><nav id="ctMigas"><b>Catálogos</b></nav><button type="button" id="ctCerrar">Cerrar ✕</button></header>
+            <div class="cx-cuerpo"><section id="ctContenido">${cargando()}</section><aside id="ctPanel" hidden></aside></div>`;
         document.body.appendChild(div);
         div.querySelector("#ctCerrar").onclick = cerrar;
         div.addEventListener("click", alHacerClic);
         document.addEventListener("keydown", alTeclear);
 
-        const r = await pedir("/catalogos-tienda/inicio");
+        // Si ya se cargo antes, abre al instante y se pone al dia por detras.
+        const guardado = datos;
+        if (guardado) ir({ titulo: "Catálogos", ver: verInicio }, true);
+        const r = await traerInicio();
         if (!raiz()) return;
-        if (!r.ok) { zona("ctContenido").innerHTML = `<div class="ct-aviso">${esc(r.error)}</div>`; return; }
-        datos = r;
-        ir({ titulo: "Catálogos", ver: verInicio }, true);
+        if (!r.ok) { if (!guardado) zona("ctContenido").innerHTML = `<div class="cx-aviso">${esc(r.error)}</div>`; return; }
+        if (!guardado) ir({ titulo: "Catálogos", ver: verInicio }, true);
+        else if (pasos.length === 1 && !zona("ctBuscarTodo")?.value && JSON.stringify(r) !== JSON.stringify(guardado)) verInicio();
+    }
+
+    const cargando = () => `<div class="cx-cargando"><span></span></div>`;
+
+    let pidiendo = null;
+    function traerInicio() {
+        if (!pidiendo) pidiendo = pedir("/catalogos-tienda/inicio").then(r => { if (r.ok) datos = r; pidiendo = null; return r; });
+        return pidiendo;
     }
 
     function cerrar() {
@@ -93,11 +104,11 @@
         const panel = raiz() && zona("ctPanel");
         if (!panel) return;
         panel.hidden = true; panel.innerHTML = ""; elegido = null;
-        raiz().querySelectorAll(".ct-sel").forEach(x => x.classList.remove("ct-sel"));
+        raiz().querySelectorAll(".cx-sel").forEach(x => x.classList.remove("cx-sel"));
     }
 
     const mosaico = (accion, valor, titulo, detalle) =>
-        `<button type="button" class="ct-mosaico" data-${accion}="${esc(valor)}"><b>${esc(titulo)}</b><span>${esc(detalle)}</span></button>`;
+        `<button type="button" class="cx-mosaico" data-${accion}="${esc(valor)}"><b>${esc(titulo)}</b><span>${esc(detalle)}</span></button>`;
     const totalDe = marca => datos.marcas.find(m => m.marca === marca)?.total || 0;
     const mosaicoMarca = marca => mosaico("marca", marca, marca, `${totalDe(marca).toLocaleString("es-MX")} ${marca === PINTURA ? "productos · por color" : "productos"}`);
 
@@ -107,11 +118,11 @@
         const ligadas = new Set(datos.proveedores.flatMap(p => p.marcas));
         const otras = datos.marcas.filter(m => !ligadas.has(m.marca));
         zona("ctContenido").innerHTML = `
-            <input id="ctBuscarTodo" class="ct-busca" placeholder="Buscar en todos los catálogos: nombre o código…" autocomplete="off">
+            <input id="ctBuscarTodo" class="cx-busca" placeholder="Buscar en todos los catálogos: nombre o código…" autocomplete="off">
             <h4>Elige un proveedor</h4>
-            <div class="ct-mosaicos">${datos.proveedores.map(p => mosaico("proveedor", p.id, p.nombre,
-                p.marcas.length ? p.marcas.join(", ") : `${p.propios} productos tuyos`)).join("") || `<div class="ct-aviso">Todavía no hay proveedores.</div>`}</div>
-            ${otras.length ? `<h4>Marcas sin proveedor asignado</h4><div class="ct-mosaicos ct-chicos">${otras.map(m => mosaicoMarca(m.marca)).join("")}</div>` : ""}`;
+            <div class="cx-mosaicos">${datos.proveedores.map(p => mosaico("proveedor", p.id, p.nombre,
+                p.marcas.length ? p.marcas.join(", ") : `${p.propios} productos tuyos`)).join("") || `<div class="cx-aviso">Todavía no hay proveedores.</div>`}</div>
+            ${otras.length ? `<h4>Marcas sin proveedor asignado</h4><div class="cx-mosaicos cx-chicos">${otras.map(m => mosaicoMarca(m.marca)).join("")}</div>` : ""}`;
         zona("ctBuscarTodo").oninput = e => {
             clearTimeout(espera);
             const q = limpiarBusqueda(e.target.value);
@@ -125,8 +136,8 @@
         const p = datos.proveedores.find(x => x.id === id);
         if (!p) return volver(0);
         zona("ctContenido").innerHTML = `
-            <div class="ct-acciones"><h4>Marcas que te surte ${esc(p.nombre)}</h4><button type="button" class="ct-enlace" data-editar="${p.id}">Cambiar sus marcas</button></div>
-            <div class="ct-mosaicos">${p.marcas.map(mosaicoMarca).join("")}
+            <div class="cx-acciones"><h4>Marcas que te surte ${esc(p.nombre)}</h4><button type="button" class="cx-enlace" data-editar="${p.id}">Cambiar sus marcas</button></div>
+            <div class="cx-mosaicos">${p.marcas.map(mosaicoMarca).join("")}
                 ${p.marcas.length > 1 ? mosaico("todo", p.id, "Mostrar todo", "Todas sus marcas juntas") : ""}
                 ${p.propios ? mosaico("propios", p.id, "Lo que ya tienes", `${p.propios} productos registrados`) : ""}</div>`;
     }
@@ -136,15 +147,15 @@
         const marcadas = new Set(p.marcas);
         const duenos = new Map(datos.proveedores.filter(x => x.id !== id).flatMap(x => x.marcas.map(m => [m, x.nombre])));
         zona("ctContenido").innerHTML = `<h4>Marca lo que te surte ${esc(p.nombre)}</h4>
-            <div class="ct-marcas">${datos.marcas.map(m => `<label><input type="checkbox" value="${esc(m.marca)}" ${marcadas.has(m.marca) ? "checked" : ""}>
+            <div class="cx-marcas">${datos.marcas.map(m => `<label><input type="checkbox" value="${esc(m.marca)}" ${marcadas.has(m.marca) ? "checked" : ""}>
                 <span>${esc(m.marca)}${duenos.has(m.marca) ? `<small>ahora con ${esc(duenos.get(m.marca))}</small>` : ""}</span></label>`).join("")}</div>
-            <button type="button" class="ct-principal" data-guardar="${p.id}">Guardar</button>`;
+            <button type="button" class="cx-principal" data-guardar="${p.id}">Guardar</button>`;
     }
 
     async function guardarMarcas(id) {
         const marcas = [...zona("ctContenido").querySelectorAll("input:checked")].map(x => x.value);
         const r = await pedir(`/catalogos-tienda/proveedor/${id}/marcas`, { method: "PUT", body: JSON.stringify({ marcas }) });
-        if (!r.ok) { zona("ctContenido").insertAdjacentHTML("beforeend", `<div class="ct-aviso">${esc(r.error)}</div>`); return; }
+        if (!r.ok) { zona("ctContenido").insertAdjacentHTML("beforeend", `<div class="cx-aviso">${esc(r.error)}</div>`); return; }
         const nuevo = await pedir("/catalogos-tienda/inicio");
         if (nuevo.ok) datos = nuevo;
         volver(pasos.length - 2);
@@ -160,11 +171,11 @@
 
     function verLista() {
         zona("ctContenido").innerHTML = `
-            <input id="ctBuscar" class="ct-busca" placeholder="Buscar por nombre o código…" autocomplete="off" value="${esc(lista.q)}">
-            <div class="ct-chips" id="ctDeptos"></div>
-            <div class="ct-cuantos" id="ctCuantos"></div>
-            <div class="ct-rejilla" id="ctRejilla"><div class="ct-aviso">Cargando…</div></div>
-            <button type="button" class="ct-mas" id="ctMas" hidden>Ver más</button>`;
+            <input id="ctBuscar" class="cx-busca" placeholder="Buscar por nombre o código…" autocomplete="off" value="${esc(lista.q)}">
+            <div class="cx-chips" id="ctDeptos"></div>
+            <div class="cx-cuantos" id="ctCuantos"></div>
+            <div class="cx-rejilla" id="ctRejilla">${cargando()}</div>
+            <button type="button" class="cx-mas" id="ctMas" hidden>Ver más</button>`;
         const campo = zona("ctBuscar");
         campo.oninput = () => {
             clearTimeout(espera);
@@ -186,7 +197,7 @@
         if (lista.depto) p.set("depto", lista.depto);
         const r = await pedir("/catalogos-tienda/productos?" + p);
         if (mio !== turno || !raiz()) return;
-        if (!r.ok) { zona("ctRejilla").innerHTML = `<div class="ct-aviso">${esc(r.error)}</div>`; return; }
+        if (!r.ok) { zona("ctRejilla").innerHTML = `<div class="cx-aviso">${esc(r.error)}</div>`; return; }
 
         lista.items = lista.pagina === 1 ? r.items : [...lista.items, ...r.items];
         lista.total = r.total;
@@ -197,10 +208,10 @@
             ? [{ nombre: "" }, ...r.departamentos].map(d => `<button type="button" class="${d.nombre === lista.depto ? "on" : ""}" data-depto="${esc(d.nombre)}">${esc(d.nombre || "Mostrar todo")}</button>`).join("")
             : "";
         zona("ctCuantos").textContent = `${r.total.toLocaleString("es-MX")} productos`;
-        zona("ctRejilla").innerHTML = lista.items.map((x, i) => `<button type="button" class="ct-tarjeta" data-producto="${i}">
-            <span class="ct-foto">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : `<i>Sin foto</i>`}</span>
-            <span class="ct-texto"><span class="ct-nombre">${esc(x.nombre)}</span><small>Código ${esc(x.codigo || "—")}</small>${insignia(x.stock)}</span></button>`).join("")
-            || `<div class="ct-aviso">No hay productos con esa búsqueda.</div>`;
+        zona("ctRejilla").innerHTML = lista.items.map((x, i) => `<button type="button" class="cx-tarjeta" data-producto="${i}">
+            <span class="cx-foto">${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : `<i>Sin foto</i>`}</span>
+            <span class="cx-texto"><span class="cx-nombre">${esc(x.nombre)}</span><small>Código ${esc(x.codigo || "—")}</small>${insignia(x.stock)}</span></button>`).join("")
+            || `<div class="cx-aviso">No hay productos con esa búsqueda.</div>`;
         zona("ctMas").hidden = lista.items.length >= lista.total;
     }
 
@@ -210,17 +221,17 @@
         elegido = { productoId: x.productoId, codigo: x.codigo, nombre: x.nombre, marca: x.marca, stock: x.stock, precio: x.precio };
         const panel = zona("ctPanel");
         panel.hidden = false;
-        panel.innerHTML = `<button type="button" class="ct-x" data-cerrar-panel>✕</button>
-            <div class="ct-grande">${x.foto ? `<img src="${esc(x.foto.replace("mini=1&", ""))}" alt="">` : `<i>Sin foto</i>`}</div>
+        panel.innerHTML = `<button type="button" class="cx-x" data-cerrar-panel>✕</button>
+            <div class="cx-grande">${x.foto ? `<img src="${esc(x.foto.replace("mini=1&", ""))}" alt="">` : `<i>Sin foto</i>`}</div>
             <h2>${esc(x.nombre)}</h2>
             <p>${esc(x.marca)} · Código ${esc(x.codigo || "—")}</p>
-            <div class="ct-estado">${insignia(x.stock)}<strong>${x.precio ? dinero(x.precio) : ""}</strong></div>
+            <div class="cx-estado">${insignia(x.stock)}<strong>${x.precio ? dinero(x.precio) : ""}</strong></div>
             ${botones()}`;
     }
 
-    const botones = () => `<div class="ct-botones">
-        ${elegido.productoId && elegido.stock > 0 ? `<button type="button" class="ct-principal" data-vender>Agregar a la venta</button>` : ""}
-        <button type="button" class="${elegido.stock > 0 ? "ct-secundario" : "ct-principal"}" data-encargo>Hacer encargo</button></div>`;
+    const botones = () => `<div class="cx-botones">
+        ${elegido.productoId && elegido.stock > 0 ? `<button type="button" class="cx-principal" data-vender>Agregar a la venta</button>` : ""}
+        <button type="button" class="${elegido.stock > 0 ? "cx-secundario" : "cx-principal"}" data-encargo>Hacer encargo</button></div>`;
 
     // ---------- Pintura ----------
 
@@ -231,15 +242,15 @@
     async function verPintura() {
         const mio = turno;
         if (!pintura) pintura = { lineas: null, linea: 0, q: "", solo: false };
-        zona("ctContenido").innerHTML = `<div class="ct-aviso">Cargando colores…</div>`;
+        zona("ctContenido").innerHTML = cargando();
         const r = await pedir("/catalogos-tienda/pintura");
         if (mio !== turno || !raiz()) return;
-        if (!r.ok) { zona("ctContenido").innerHTML = `<div class="ct-aviso">${esc(r.error)}</div>`; return; }
+        if (!r.ok) { zona("ctContenido").innerHTML = `<div class="cx-aviso">${esc(r.error)}</div>`; return; }
         pintura.lineas = r.lineas;
         zona("ctContenido").innerHTML = `
-            <input id="ctBuscar" class="ct-busca" placeholder="Buscar por número o nombre del color…" autocomplete="off" value="${esc(pintura.q)}">
-            <div class="ct-chips" id="ctLineas"></div><div class="ct-chips" id="ctSolo"></div>
-            <div class="ct-rejilla" id="ctRejilla"></div>`;
+            <input id="ctBuscar" class="cx-busca" placeholder="Buscar por número o nombre del color…" autocomplete="off" value="${esc(pintura.q)}">
+            <div class="cx-chips" id="ctLineas"></div><div class="cx-chips" id="ctSolo"></div>
+            <div class="cx-rejilla" id="ctRejilla"></div>`;
         zona("ctBuscar").oninput = e => { pintura.q = limpiarBusqueda(e.target.value); pintarColores(); };
         zona("ctBuscar").focus();
         pintarColores();
@@ -261,11 +272,11 @@
         cerrarPanel();
         zona("ctLineas").innerHTML = pintura.lineas.map((l, i) => `<button type="button" class="${!pintura.q && i === pintura.linea ? "on" : ""}" data-linea="${i}">${esc(l.linea)}</button>`).join("");
         zona("ctSolo").innerHTML = [["", "Todos los colores"], ["1", "Solo disponibles"]].map(([v, t]) => `<button type="button" class="${Boolean(v) === pintura.solo ? "on" : ""}" data-solo="${v}">${t}</button>`).join("");
-        zona("ctRejilla").innerHTML = coloresVisibles().map(({ c, l, li, ci }) => `<button type="button" class="ct-tarjeta ct-pintura" data-color="${li}:${ci}">
-            <span class="ct-bote"><img src="${esc(l.foto)}" alt="" loading="lazy"><span style="background:${esc(c.hex)}"></span></span>
-            <span class="ct-texto"><b>${esc(c.clave)}</b><span class="ct-nombre">${esc(c.nombre)}${c.acabado ? " · " + esc(c.acabado) : ""}</span>${pintura.q ? `<small>${esc(l.linea)}</small>` : ""}
-            ${existencia(c) > 0 ? `<em class="ct-si">Disponible</em>` : `<em class="ct-no">Por encargo</em>`}</span></button>`).join("")
-            || `<div class="ct-aviso">${pintura.solo ? "Ningún color disponible. Registra tus botes con su existencia para que aparezcan aquí." : "No hay colores con esa búsqueda."}</div>`;
+        zona("ctRejilla").innerHTML = coloresVisibles().map(({ c, l, li, ci }) => `<button type="button" class="cx-tarjeta cx-pintura" data-color="${li}:${ci}">
+            <span class="cx-bote"><img src="${esc(l.foto)}" alt="" loading="lazy"><span style="background:${esc(c.hex)}"></span></span>
+            <span class="cx-texto"><b>${esc(c.clave)}</b><span class="cx-nombre">${esc(c.nombre)}${c.acabado ? " · " + esc(c.acabado) : ""}</span>${pintura.q ? `<small>${esc(l.linea)}</small>` : ""}
+            ${existencia(c) > 0 ? `<em class="cx-si">Disponible</em>` : `<em class="cx-no">Por encargo</em>`}</span></button>`).join("")
+            || `<div class="cx-aviso">${pintura.solo ? "Ningún color disponible. Registra tus botes con su existencia para que aparezcan aquí." : "No hay colores con esa búsqueda."}</div>`;
     }
 
     function verColor(li, ci, mi) {
@@ -278,11 +289,11 @@
         };
         const panel = zona("ctPanel");
         panel.hidden = false;
-        panel.innerHTML = `<button type="button" class="ct-x" data-cerrar-panel>✕</button>
-            <div class="ct-bote ct-bote-grande"><img src="${esc(l.foto)}" alt=""><span style="background:${esc(c.hex)}"></span></div>
+        panel.innerHTML = `<button type="button" class="cx-x" data-cerrar-panel>✕</button>
+            <div class="cx-bote cx-bote-grande"><img src="${esc(l.foto)}" alt=""><span style="background:${esc(c.hex)}"></span></div>
             <h2>${esc(c.clave)}</h2><p>${esc(c.nombre)} · ${esc(l.linea)}${c.acabado ? " · " + esc(c.acabado) : ""}</p>
-            <div class="ct-medidas">${c.medidas.map((x, i) => `<button type="button" class="${i === elegida ? "on" : ""}" data-medida="${li}:${ci}:${i}">
-                <b>${esc(x.medida)}</b>${x.stock > 0 ? `<em class="ct-si">Hay ${x.stock}</em>` : `<em class="ct-no">Por encargo</em>`}<strong>${x.precio ? dinero(x.precio) : ""}</strong></button>`).join("")}</div>
+            <div class="cx-medidas">${c.medidas.map((x, i) => `<button type="button" class="${i === elegida ? "on" : ""}" data-medida="${li}:${ci}:${i}">
+                <b>${esc(x.medida)}</b>${x.stock > 0 ? `<em class="cx-si">Hay ${x.stock}</em>` : `<em class="cx-no">Por encargo</em>`}<strong>${x.precio ? dinero(x.precio) : ""}</strong></button>`).join("")}</div>
             ${botones()}`;
     }
 
@@ -323,8 +334,8 @@
         if (d.propios) return abrirLista({ titulo: "Lo que ya tienes", proveedor: Number(d.propios), propios: true });
         if (d.depto !== undefined) { lista.depto = d.depto; lista.pagina = 1; return cargarLista(); }
         if (d.producto !== undefined) {
-            raiz().querySelectorAll(".ct-sel").forEach(x => x.classList.remove("ct-sel"));
-            b.classList.add("ct-sel");
+            raiz().querySelectorAll(".cx-sel").forEach(x => x.classList.remove("cx-sel"));
+            b.classList.add("cx-sel");
             return verProducto(Number(d.producto));
         }
         if (d.linea !== undefined) {
@@ -333,8 +344,8 @@
         }
         if (d.solo !== undefined) { pintura.solo = Boolean(d.solo); return pintarColores(); }
         if (d.color) {
-            raiz().querySelectorAll(".ct-sel").forEach(x => x.classList.remove("ct-sel"));
-            b.classList.add("ct-sel");
+            raiz().querySelectorAll(".cx-sel").forEach(x => x.classList.remove("cx-sel"));
+            b.classList.add("cx-sel");
             return verColor(...d.color.split(":").map(Number));
         }
         if (d.medida) return verColor(...d.medida.split(":").map(Number));
@@ -342,6 +353,9 @@
         if (d.vender !== undefined) return vender();
         if (d.encargo !== undefined) return encargo();
     }
+
+    // Se adelanta la carga poco despues de abrir el programa, para que Catalogos ya este listo al tocarlo.
+    setTimeout(() => { if (localStorage.getItem("nexoDispositivoToken") && !document.body.classList.contains("perfil-simple")) traerInicio(); }, 9000);
 
     window.abrirCatalogosTienda = abrir;
     window.cerrarCatalogosTienda = cerrar;
