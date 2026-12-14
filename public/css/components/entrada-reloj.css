@@ -1,0 +1,267 @@
+/* Pantalla de entrada tipo "pantalla de bloqueo": reloj grande a la izquierda sobre un fondo que se mueve, y el acceso (perfil / PIN) en una tarjeta.
+   Solo cambia como se ve: la logica de entrada sigue en config-auth.js. El reloj y el fondo los maneja js/entrada-reloj.js. */
+
+#login {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, #070d1c 0%, #0a1730 30%, #14366f 46%, #4f7fc9 55%, #b7cdee 63%, #e6eefb 72%, #f4f7fc 100%);
+}
+
+/* ---- fondo que se mueve ---- */
+#login .ent-fondo {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 68%);
+    mask-image: linear-gradient(90deg, #000 45%, transparent 68%);
+}
+
+/* Degradado radial en lugar de filter:blur: se ve igual y no pesa en computadoras lentas. */
+#login .ent-fondo i {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+}
+
+#login .ent-fondo i:nth-child(1) { width: 62vw; height: 62vw; left: -18vw; top: -24vw; background: radial-gradient(closest-side, rgba(31, 98, 196, .95), rgba(31, 98, 196, 0)); animation: ent-a 16s ease-in-out infinite alternate; }
+#login .ent-fondo i:nth-child(2) { width: 52vw; height: 52vw; left: 20vw; top: 34vh; background: radial-gradient(closest-side, rgba(0, 180, 230, .6), rgba(0, 180, 230, 0)); animation: ent-b 19s ease-in-out infinite alternate; }
+#login .ent-fondo i:nth-child(3) { width: 56vw; height: 56vw; left: -16vw; top: 55vh; background: radial-gradient(closest-side, rgba(107, 77, 230, .65), rgba(107, 77, 230, 0)); animation: ent-c 22s ease-in-out infinite alternate; }
+
+@keyframes ent-a { to { transform: translate(18vw, 24vh) scale(1.2); } }
+@keyframes ent-b { to { transform: translate(-20vw, -30vh) scale(.85); } }
+@keyframes ent-c { to { transform: translate(17vw, -28vh) scale(1.15); } }
+
+#login .ent-olas { position: absolute; left: 0; bottom: 0; width: 70vw; height: 40vh; display: none; }
+#login .ent-olas path { animation: ent-ola 14s linear infinite; }
+#login .ent-olas path:nth-child(2) { animation-duration: 21s; animation-direction: reverse; }
+#login .ent-olas path:nth-child(3) { animation-duration: 30s; }
+@keyframes ent-ola { to { transform: translateX(-1100px); } }
+
+#login[data-fondo="olas"] .ent-fondo i { opacity: .45; }
+#login[data-fondo="olas"] .ent-olas { display: block; }
+#login[data-fondo="quieto"] .ent-fondo i,
+#login[data-fondo="quieto"] .login-personaje { animation: none; }
+
+/* ---- columnas ---- */
+#login .login-box { position: relative; background: transparent !important; flex-direction: row; width: 100%; }
+
+#login .login-panel-marca {
+    flex: 0 0 54%;
+    padding: 0;
+    border: 0;
+    display: block;
+    position: relative;
+    min-height: 100%;
+    color: #fff;
+}
+
+#login .login-brand:not(:empty) { position: absolute; left: 34px; top: 28px; display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; z-index: 2; }
+#login .login-brand-logo { grid-row: span 2; }
+#login .login-brand strong { color: #fff; font-size: 21px; line-height: 1.15; align-self: end; }
+#login .login-brand span { color: #a9b9d8; align-self: start; }
+#login .login-brand .brand-logo-fallback { background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .25); color: #fff; }
+
+#login .login-cambiar-negocio-link { position: absolute; left: 34px; bottom: 44px; z-index: 2; color: #a9b9d8 !important; margin: 0 !important; }
+#login .login-cambiar-negocio-link:hover { color: #fff !important; }
+#login .ent-firma { position: absolute; left: 34px; bottom: 20px; font-size: 12px; color: #8fa0c4; z-index: 2; }
+
+#login .ent-personalizar {
+    position: absolute;
+    right: 24px;
+    top: 34px;
+    z-index: 3;
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 9px 18px !important;
+    border-radius: 30px !important;
+    background: rgba(255, 255, 255, .14) !important;
+    border: 1px solid rgba(255, 255, 255, .24) !important;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ---- fecha y reloj, centrados ---- */
+#login .ent-centro { position: absolute; left: 0; right: 0; top: 13vh; text-align: center; z-index: 1; }
+#login .ent-fecha { font-size: clamp(16px, 2.8vh, 28px); font-weight: 600; opacity: .92; }
+#login .ent-reloj {
+    display: grid;
+    place-items: center;
+    width: max-content !important;
+    min-width: 0 !important;
+    height: 37vh;
+    margin: 0 auto !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ent-tinta, #fff) !important;
+    font-family: "Segoe UI", -apple-system, Arial, sans-serif;
+    cursor: pointer;
+}
+
+#login .ent-reloj span { color: inherit !important; }
+#login .login-brand { border: 0 !important; padding: 0 !important; margin: 0 !important; }
+#login .login-panel-form > .login-pie { margin-top: 14px; justify-content: center; }
+
+#login .ent-digital { font-size: min(21vh, 13vw); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-shadow: 0 10px 50px rgba(0, 0, 0, .25); }
+#login .ent-fina { font-weight: 200; }
+#login .ent-gruesa { font-weight: 800; }
+#login .ent-apilada { font-size: min(19vh, 12vw); font-weight: 700; line-height: .88; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#login .ent-apilada span { display: block; }
+#login .ent-apilada span + span { opacity: .62; }
+#login .ent-analogico { width: min(34vh, 24vw); height: min(34vh, 24vw); overflow: visible; }
+
+#login .login-personaje {
+    position: absolute;
+    left: 50%;
+    bottom: 5vh;
+    width: min(23vh, 16vw);
+    margin: 0 0 0 calc(min(23vh, 16vw) / -2);
+    animation: ent-flota 5s ease-in-out infinite;
+    z-index: 1;
+}
+
+@keyframes ent-flota { 50% { transform: translateY(-12px); } }
+
+/* ---- hoja para personalizar ---- */
+#login .ent-hoja {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 20px;
+    z-index: 5;
+    padding: 18px 22px;
+    border-radius: 26px;
+    background: #0f1a36;
+    border: 1px solid rgba(255, 255, 255, .16);
+    transform: translateY(130%);
+    visibility: hidden;
+    transition: transform .3s, visibility .3s;
+}
+
+#login .ent-hoja.abierta { transform: none; visibility: visible; }
+#login .ent-hoja h3 { margin: 4px 0 8px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #8fa6d6 !important; }
+#login .ent-ops { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+#login .ent-hoja button {
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 9px 14px !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, .1) !important;
+    border: 2px solid transparent !important;
+    color: #fff !important;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+#login .ent-hoja button.si { border-color: #5ab0ff !important; background: rgba(90, 176, 255, .22) !important; }
+#login .ent-hoja .ent-color { width: 36px !important; height: 36px; padding: 0 !important; border-radius: 50% !important; background: var(--c) !important; }
+#login .ent-hoja .ent-color.si { border-color: #fff !important; background: var(--c) !important; box-shadow: 0 0 0 3px #5ab0ff; }
+#login .ent-hoja .ent-listo { float: right; background: #1f62c4 !important; font-weight: 800; }
+
+/* ---- lado derecho: cada paso es una tarjeta ---- */
+#login .login-panel-form {
+    background: transparent;
+    box-shadow: none;
+    padding: 20px 28px;
+    align-items: center;
+    justify-content: safe center;
+    overflow-y: auto;
+}
+
+#login .login-panel-form > :is(#loginVincularEquipo, #loginSeleccionPerfil, #loginPinPerfil, #loginFormularioClasico, #loginCrearPerfilInicial) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 470px;
+    flex: none;
+    margin: 0 auto;
+    padding: clamp(18px, 3.2vh, 34px) 38px;
+    border-radius: 32px;
+    background: rgba(255, 255, 255, .92);
+    border: 1px solid #fff;
+    box-shadow: 0 30px 70px -30px rgba(10, 30, 80, .45);
+    text-align: center;
+}
+
+#login .login-panel-form > #loginSeleccionPerfil { max-width: 560px; }
+#login .login-panel-form > #loginCrearPerfilInicial { max-width: 560px; }
+#login .login-panel-form > #loginFormularioClasico,
+#login .login-panel-form > #loginCrearPerfilInicial { text-align: left; }
+#login .login-panel-form h1 { text-align: center; }
+#login .perfiles-grid { text-align: center; }
+
+/* ---- PIN ---- */
+#login .pin-perfil-volver { display: block; margin: 0 auto 8px !important; color: #1f62c4 !important; }
+#login .pin-perfil-cabecera { flex-direction: column; align-items: center; gap: 8px; text-align: center; margin: 0; }
+#login .pin-perfil-avatar { width: clamp(60px, 9vh, 86px); height: clamp(60px, 9vh, 86px); flex: none; font-size: 26px; }
+#login .ent-saludo { display: block; font-size: clamp(18px, 2.8vh, 26px); font-weight: 700; color: #0f172a; }
+#login .pin-perfil-cabecera strong { display: inline; }
+#login .pin-perfil-saludo { display: none; }
+
+#login .pin-perfil-puntos { gap: 16px; margin: clamp(10px, 2.2vh, 22px) 0; }
+#login .pin-perfil-casilla { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #b9c8e0; background: transparent; font-size: 0; transition: background .12s, transform .12s; }
+#login .pin-perfil-casilla.llena { background: #1f62c4; border-color: #1f62c4; transform: scale(1.12); }
+
+#login .pin-perfil-teclado { grid-template-columns: repeat(3, 1fr); gap: clamp(7px, 1.4vh, 14px) 12px; max-width: 300px; }
+
+#login .pin-perfil-teclado button {
+    justify-self: center;
+    width: clamp(54px, 8.6vh, 80px) !important;
+    height: clamp(54px, 8.6vh, 80px) !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: rgba(31, 98, 196, .09) !important;
+    color: #0f172a !important;
+    font-size: clamp(21px, 3.2vh, 30px);
+    font-weight: 600;
+    transition: transform .08s, background .15s;
+}
+
+#login .pin-perfil-teclado button:hover { background: rgba(31, 98, 196, .17) !important; }
+#login .pin-perfil-teclado button:active { transform: scale(.92); background: rgba(31, 98, 196, .28) !important; }
+#login .pin-perfil-teclado .pin-perfil-tecla-borrar { background: transparent !important; color: #64748b !important; }
+#login .pin-perfil-teclado .pin-perfil-tecla-confirmar { background: linear-gradient(135deg, #2b78e0, #1853b3) !important; color: #fff !important; }
+
+/* ---- modo oscuro ---- */
+body.oscuro #login { background: linear-gradient(90deg, #050a16 0%, #08122a 36%, #0f2249 52%, #111c33 66%, #0b1220 100%); }
+body.oscuro #login .login-panel-form { background: transparent; box-shadow: none; }
+body.oscuro #login .login-panel-form > :is(#loginVincularEquipo, #loginSeleccionPerfil, #loginPinPerfil, #loginFormularioClasico, #loginCrearPerfilInicial) { background: rgba(21, 31, 52, .94); border-color: rgba(255, 255, 255, .1); }
+body.oscuro #login .ent-saludo,
+body.oscuro #login .login-panel-form h1 { color: #f1f5f9 !important; }
+body.oscuro #login .pin-perfil-volver { color: #7fb4ff !important; }
+body.oscuro #login .pin-perfil-teclado button { background: rgba(255, 255, 255, .08) !important; color: #f1f5f9 !important; }
+body.oscuro #login .pin-perfil-teclado .pin-perfil-tecla-borrar { background: transparent !important; }
+body.oscuro #login .pin-perfil-teclado .pin-perfil-tecla-confirmar { background: linear-gradient(135deg, #2b78e0, #1853b3) !important; }
+
+/* ---- celular o ventana angosta: el reloj va arriba, chico, y sin hoja ni monito ---- */
+@media (max-width: 860px) {
+    #login { background: #f4f7fc; overflow: auto; }
+    #login .ent-fondo, #login .login-personaje, #login .ent-personalizar, #login .ent-hoja, #login .ent-firma { display: none; }
+    #login .login-box { flex-direction: column; width: 100%; }
+    #login .login-panel-marca { flex: none; min-height: 0; padding: 18px 20px 14px; background: linear-gradient(160deg, #0a1730, #1853b3); }
+    #login .login-brand:not(:empty) { position: static; }
+    #login .ent-centro { position: static; margin-top: 8px; }
+    #login .ent-reloj { height: auto; }
+    #login .ent-reloj span { color: inherit !important; }
+#login .login-brand { border: 0 !important; padding: 0 !important; margin: 0 !important; }
+#login .login-panel-form > .login-pie { margin-top: 14px; justify-content: center; }
+
+#login .ent-digital { font-size: 56px; }
+    #login .ent-apilada { font-size: 44px; }
+    #login .ent-analogico { width: 130px; height: 130px; margin: 8px 0; }
+    #login .login-cambiar-negocio-link { position: static; display: block !important; margin: 4px auto 0 !important; }
+    #login .login-panel-form { padding: 16px 12px 28px; overflow: visible; }
+    #login .login-panel-form > :is(#loginVincularEquipo, #loginSeleccionPerfil, #loginPinPerfil, #loginFormularioClasico, #loginCrearPerfilInicial) { padding: 22px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #login .ent-fondo i, #login .ent-olas path, #login .login-personaje { animation: none !important; }
+}

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/layers/theme-runtime.css?v=refactor-theme-runtime-20260701-01">
   <link rel="stylesheet" href="css/layers/pos-restoration.css?v=vidrio-opaco-20260818-01">
   <link rel="stylesheet" href="css/components/auth-login.css?v=login-fullscreen-20260724-02">
+  <link rel="stylesheet" href="css/components/entrada-reloj.css?v=reloj-20261214">
   <link rel="stylesheet" href="css/components/app-shell.css?v=angosto-20261108-04">
   <link rel="stylesheet" href="css/components/setup-wizard.css?v=login-correo-20260714-01">
   <link rel="stylesheet" href="css/components/nexo-ia.css?v=nexo-ai-v2-20260722-01">
@@ -276,7 +277,15 @@
 
  <div id="login">
 
- <div class="login-box">
+ <div class="ent-fondo" aria-hidden="true"><i></i><i></i><i></i>
+      <svg class="ent-olas" viewBox="0 0 1100 420" preserveAspectRatio="none">
+        <path fill="rgba(70,150,255,.20)" d="M0 180 Q275 90 550 180 T1100 180 T1650 180 T2200 180 V420 H0Z"/>
+        <path fill="rgba(0,190,230,.18)" d="M0 250 Q275 170 550 250 T1100 250 T1650 250 T2200 250 V420 H0Z"/>
+        <path fill="rgba(110,90,230,.20)" d="M0 310 Q275 245 550 310 T1100 310 T1650 310 T2200 310 V420 H0Z"/>
+      </svg>
+    </div>
+
+    <div class="login-box">
 
  <div class="login-panel-marca">
 
@@ -286,35 +295,46 @@
  ¿No es tu negocio? Cambiar
  </button>
 
- <h2 class="login-eslogan-principal">Tu negocio, <span class="login-eslogan-acento">bajo control.</span></h2>
 
- <p class="login-eslogan-sub">El sistema POS inteligente que te ayuda a vender mas, administrar mejor y crecer cada dia.</p>
+        <button type="button" class="ent-personalizar" id="entPersonalizar">Personalizar</button>
 
- <ul class="login-features" id="loginFeaturesLista">
- <li>
- <span class="login-feature-icono azul" data-kpi-icon="cart"></span>
- <div><strong>Ventas simplificadas</strong><span>Cobra rapido con carrito, credito y ticket.</span></div>
- </li>
- <li>
- <span class="login-feature-icono verde" data-kpi-icon="inventory"></span>
- <div><strong>Inventario en tiempo real</strong><span>Controla existencias y evita quedarte sin stock.</span></div>
- </li>
- <li>
- <span class="login-feature-icono morado" data-kpi-icon="chart"></span>
- <div><strong>Creditos y reportes claros</strong><span>Da seguimiento a clientes y ventas del dia.</span></div>
- </li>
- </ul>
+        <div class="ent-centro">
+          <div class="ent-fecha" id="entFecha"></div>
+          <button type="button" class="ent-reloj" id="entReloj" aria-label="Cambiar reloj"></button>
+        </div>
 
- <div class="login-powered-by">
- <span>Con la tecnologia de</span>
- <img src="nexo-pos-logo-transparente.png" alt="Nexo">
- </div>
+        <img class="login-personaje" src="img/nexo-ia/feliz-retocado.webp" alt="Nexo">
+        <div class="ent-firma">Con la tecnología de Nexo POS</div>
 
- <img class="login-personaje" src="img/nexo-ia/feliz-hd.webp" alt="Nexo">
+        <div class="ent-hoja" id="entHoja">
+          <button type="button" class="ent-listo" id="entListo">Listo</button>
+          <h3>Reloj</h3>
+          <div class="ent-ops" data-grupo="reloj">
+            <button type="button" data-v="fina">Fino</button>
+            <button type="button" data-v="gruesa">Grueso</button>
+            <button type="button" data-v="apilada">Apilado</button>
+            <button type="button" data-v="clasico">De manecillas</button>
+            <button type="button" data-v="simple">Manecillas simple</button>
+          </div>
+          <h3>Color</h3>
+          <div class="ent-ops" data-grupo="color">
+            <button type="button" class="ent-color" style="--c:#ffffff" data-v="#ffffff" aria-label="Color blanco"></button>
+            <button type="button" class="ent-color" style="--c:#8fd0ff" data-v="#8fd0ff" aria-label="Color azul"></button>
+            <button type="button" class="ent-color" style="--c:#8ff0c6" data-v="#8ff0c6" aria-label="Color verde"></button>
+            <button type="button" class="ent-color" style="--c:#ffd98a" data-v="#ffd98a" aria-label="Color amarillo"></button>
+            <button type="button" class="ent-color" style="--c:#ffaecb" data-v="#ffaecb" aria-label="Color rosa"></button>
+          </div>
+          <h3>Fondo</h3>
+          <div class="ent-ops" data-grupo="fondo">
+            <button type="button" data-v="luces">Luces que flotan</button>
+            <button type="button" data-v="olas">Olas</button>
+            <button type="button" data-v="quieto">Quieto</button>
+          </div>
+        </div>
 
- </div>
+      </div>
 
- <div class="login-panel-form">
+      <div class="login-panel-form">
 
  <div id="loginVincularEquipo" style="display:none;">
  <h1>Vincula este equipo</h1>
@@ -337,7 +357,8 @@
  <div class="pin-perfil-cabecera">
  <div class="pin-perfil-avatar" id="pinPerfilAvatar"></div>
  <div>
- <strong id="pinPerfilNombre"></strong>
+ <b class="ent-saludo" id="entSaludo">Hola</b>
+              <strong id="pinPerfilNombre"></strong>
  <span id="pinPerfilRol"></span>
  </div>
  </div>
@@ -1920,6 +1941,7 @@
   <script src="js/recorrido-nexo.js?v=recorrido-20261209-01"></script>
   <script src="js/perfil-negocio.js?v=perfil-20261111-13"></script>
   <script src="js/config-auth.js?v=computadoras-20261211-03"></script>
+  <script src="js/entrada-reloj.js?v=reloj-20261214"></script>
   <script src="js/ticket-template.js?v=autofactura-20261119-01"></script>
   <script src="js/catalog-provider-picker.js?v=catalog-adapters-20260708-01"></script>
   <script src="js/supplier-catalog.js?v=plantillas-servidor-ia-20260723-01"></script>
