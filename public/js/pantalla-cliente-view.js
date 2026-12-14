@@ -13,6 +13,8 @@
 let pantallaClienteIntervalo = null;
 let pantallaClienteUltimaFirma = null;
 let pantallaClienteVentanaProyeccion = null;
+let pantallaClienteSinTactil = false;   // se salio a proposito del catalogo tactil
+function pantallaClienteAlSalir() { pantallaClienteSinTactil = true; }
 
 // Estado del carrusel local -- el cliente puede deslizarse entre las
 // fotos de ESTE producto por su cuenta (tablet touch), sin depender de
@@ -75,6 +77,7 @@ async function mostrarPantallaCliente() {
 	}
 
 	pantallaClienteUltimaFirma = null;
+	pantallaClienteSinTactil = false;
 
 	pantalla.innerHTML = `
 		<div class="pcli-shell" id="pcliShell">
@@ -96,6 +99,9 @@ async function mostrarPantallaCliente() {
 
 		if (event.target.closest(".pcli-flecha-izq")) { pantallaClienteFotoAnterior(); return; }
 		if (event.target.closest(".pcli-flecha-der")) { pantallaClienteFotoSiguiente(); return; }
+
+		// Tocar lo que se esta mostrando deja al cliente seguir viendo por su cuenta.
+		if (event.target.closest(".pcli-cat, .pcli-vacio")) { pantallaClienteSinTactil = false; window.catalogoCliente?.abrir(pantallaClienteAlSalir); }
 	});
 
 	await pantallaClienteActualizar();
@@ -119,7 +125,19 @@ async function pantallaClienteActualizar() {
 
 		const producto = datos.producto;
 		const firma = producto?.catalogo ? JSON.stringify(producto.catalogo) : producto ? `${producto.nombre}|${(producto.fotos || []).join(",")}|${producto.precio}|${producto.actualizadoEn}` : null;
-		if (firma === pantallaClienteUltimaFirma) return;
+		// El catalogo tactil: cuando no le estan mostrando nada, el cliente puede verlo solo. Lo que le muestran desde la
+		// caja lo tapa solo si lleva un rato sin tocar la pantalla.
+		const tactil = window.catalogoCliente;
+		const aLaVista = document.getElementById("pantallaClienteDisplay")?.offsetParent !== null;
+		const nuevo = firma !== pantallaClienteUltimaFirma;
+		if (tactil) {
+			if (!aLaVista) tactil.cerrar();
+			else if (producto && tactil.abierto() && tactil.quieto(nuevo ? 20000 : 90000)) tactil.cerrar();
+			else if (!producto && tactil.abierto() && tactil.quieto(90000)) tactil.regresar();
+			else if (!producto && !tactil.abierto() && !pantallaClienteSinTactil) tactil.abrir(pantallaClienteAlSalir);
+		}
+
+		if (!nuevo) return;
 		pantallaClienteUltimaFirma = firma;
 
 		if (!producto) {

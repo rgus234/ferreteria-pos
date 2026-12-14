@@ -6,6 +6,8 @@
 //   PUT /catalogos-tienda/proveedor/:id/marcas         { marcas: [] }
 //   PUT /catalogos-tienda/precios/regla                { marca, publico: { tipo, valor }, medio: { tipo, valor } }
 //   PUT /catalogos-tienda/precios/producto             { marca, codigo, publico, medio }
+// Con ?cliente=1 (pantalla tactil del cliente) las tres lecturas devuelven solo lo que el cliente puede ver: precio al
+// publico y si hay; ni costos, ni proveedores, ni existencias.
 // Precios propios (tabla catalogo_precios_propios, por negocio): "lista:<Marca>" = lo que cuesta como distribuidor
 // {codigo: precio}; "regla:<Marca>" = lo que se le gana (% o pesos); "cod:<Marca>|<llave>" = precio puesto a mano.
 const { responderError } = require("./error-utils");
@@ -201,6 +203,16 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
     app.get("/catalogos-tienda/inicio", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocioId = negocioDe(req);
+            if (req.query.cliente === "1") {
+                const [marcas, ligadas, negocio] = await Promise.all([
+                    marcasDelCatalogo(), marcasPorProveedor(negocioId),
+                    pool.query(`SELECT nombre FROM public.negocios WHERE id = $1`, [negocioId]).then(r => r.rows[0]?.nombre || "").catch(() => "")
+                ]);
+                const suyas = new Set(ligadas.map(l => l.marca));
+                elCatalogo().catch(e => console.error("catalogos: no se pudo leer", e.message));
+                res.json({ ok: true, negocio, marcas: marcas.filter(m => suyas.has(m.marca)).map(m => ({ marca: m.marca })) });
+                return;
+            }
             // Aqui solo se cuenta lo propio de cada proveedor; no hace falta leer codigos ni existencias.
             const [marcas, filas] = await Promise.all([
                 marcasDelCatalogo(),
@@ -253,9 +265,10 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
     app.get("/catalogos-tienda/productos", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocioId = negocioDe(req);
+            const cliente = req.query.cliente === "1";
             const pagina = Math.max(1, parseInt(req.query.pagina, 10) || 1);
             const q = String(req.query.q || "").trim().slice(0, 80);
-            const proveedorId = parseInt(req.query.proveedor, 10) || 0;
+            const proveedorId = cliente ? 0 : parseInt(req.query.proveedor, 10) || 0;
             const inv = await inventario(negocioId);
 
             if (req.query.propios && proveedorId) {
@@ -271,10 +284,13 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
 
             // Con busqueda: en orden de parecido. Sin busqueda: el orden del catalogo.
             const hallados = q ? buscar(cat.indice, q) : filas.map((_, i) => ({ i, puntos: 0, completo: true }));
+            // Al cliente se le ensena lo que la tienda tiene o puede pedir.
+            const surte = cliente && !marca ? new Set((await recordar("ligadas:" + negocioId, 60000, () => marcasPorProveedor(negocioId))).map(l => l.marca)) : null;
             const lista = [];
             for (const h of hallados) {
                 const f = filas[h.i];
                 if (marcas && !marcas.has(f.marca)) continue;
+                if (surte && !surte.has(f.marca) && !inv.de(f).length) continue;
                 lista.push({ f, puntos: h.puntos, completo: h.completo, productos: inv.de(f) });
             }
 
@@ -301,7 +317,7 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
             const [foto, deLista] = await Promise.all([fotosDeBanco(negocioId, cat), preciosDeLista(negocioId)]);
             const sueltos = new Map((await agregarFotos(pool, negocioId, pedazo.filter(x => x.mio).map(x => x.mio), firmarTokenImagen)).map(p => [p.id, p.imagenUrl]));
 
-            res.json({
+            const respuesta = {
                 ok: true,
                 departamentos,
                 total: visibles.length,
@@ -319,7 +335,9 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
                         unidad: p?.unidad_venta || null
                     };
                 })
-            });
+            };
+            if (cliente) respuesta.items = respuesta.items.map(x => ({ codigo: x.codigo, nombre: x.nombre, marca: x.marca, foto: x.foto, precio: x.precios?.publico || null, disponible: x.stock > 0 }));
+            res.json(respuesta);
         } catch (error) { responderError(res, error); }
     });
 
@@ -352,6 +370,17 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
         try {
             const negocioId = negocioDe(req);
             const [inv, deLista] = await Promise.all([inventario(negocioId), preciosDeLista(negocioId)]);
+            if (req.query.cliente === "1") {
+                res.json({ ok: true, lineas: pintura.lineas.map(l => ({ linea: l.linea, foto: l.foto, colores: l.colores.map(c => ({
+                    clave: c.clave, nombre: c.nombre, hex: c.hex, acabado: c.acabado,
+                    medidas: c.medidas.map(m => {
+                        const p = inv.de({ codigo: m.codigo })[0];
+                        const publico = p ? preciosDe(p).publico : deLista({ marca: "PintoLux", codigo: m.codigo })?.publico;
+                        return { medida: m.medida, precio: publico || null, disponible: Number(p?.stock || 0) > 0 };
+                    })
+                })) })) });
+                return;
+            }
             res.json({
                 ok: true,
                 conLista: deLista.conLista("PintoLux"),
