@@ -3413,6 +3413,10 @@ if (codigoFinal && !normalizarCodigo(codigo)) {
  await guardarAlcoholProductoPOS(productoGuardado?.id);
  }
 
+ if (!productoOffline && typeof guardarPreciosCantidadProductoPOS === "function") {
+ await guardarPreciosCantidadProductoPOS(productoGuardado?.id);
+ }
+
  const continuarCaptura =
  Boolean(opciones?.continuar) && !esEdicion;
 
@@ -3473,6 +3477,7 @@ if (codigoFinal && !normalizarCodigo(codigo)) {
 function limpiarFormularioProductoParaSiguientePOS(contexto = {}) {
  productoEditandoId = null;
  if (typeof alcoholPonerCasillaProducto === "function") alcoholPonerCasillaProducto(null);
+ if (typeof preciosCantidadPonerProducto === "function") preciosCantidadPonerProducto(null);
  codigoDuplicadoConfirmado = null;
  reiniciarProveedorCatalogoProducto();
  marcarImagenProductoEncontrada(false);
@@ -3659,6 +3664,7 @@ function editarProducto(
  const campoEnvase = document.getElementById("nuevoEnvaseImporte");
  if (campoEnvase) campoEnvase.value = (typeof envaseImporteDe === "function" && producto?.id && envaseImporteDe(producto.id)) || "";
  if (typeof alcoholPonerCasillaProducto === "function") alcoholPonerCasillaProducto(producto?.id);
+ if (typeof preciosCantidadPonerProducto === "function") preciosCantidadPonerProducto(producto);
 
  document.getElementById("nuevaCategoria").value =
  producto?.categoria || "";
@@ -4958,6 +4964,7 @@ function cerrarFormularioAgregar() {
  if (document.getElementById("nuevaVidaUtilDias")) document.getElementById("nuevaVidaUtilDias").value = "";
  if (document.getElementById("nuevoEnvaseImporte")) document.getElementById("nuevoEnvaseImporte").value = "";
  if (typeof alcoholPonerCasillaProducto === "function") alcoholPonerCasillaProducto(null);
+ if (typeof preciosCantidadPonerProducto === "function") preciosCantidadPonerProducto(null);
  document.getElementById("altaRotacion").value = "";
  document.getElementById("nuevoCodigoInterno").value = "";
  document.getElementById("codigosRelacionados").value = "";

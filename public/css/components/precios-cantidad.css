@@ -1,0 +1,5 @@
+/* Precio por cantidad: renglones en el formulario de producto y etiqueta en el carrito. */
+.campo-precios-cantidad { display: grid; gap: 6px; grid-column: 1 / -1; }
+.campo-precios-cantidad > small { opacity: .7; }
+.precios-cantidad-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pos-cart-escalon { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: rgba(22, 163, 74, .14); color: #166534; font-size: 12px; font-weight: 800; }

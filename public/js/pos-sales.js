@@ -426,6 +426,8 @@ function agregar(
  precioPiezaPublico: Number(producto.precio_pieza_publico || 0),
  precioPiezaMayoreo: Number(producto.precio_pieza_mayoreo || 0),
  precioPiezaDistribuidor: Number(producto.precio_pieza_distribuidor || 0),
+ // Precio por cantidad (precios-cantidad.js): vacio si el producto no lo tiene o se vende suelto.
+ escalones: modoVenta !== "pieza" && Array.isArray(producto.precios_por_cantidad) ? producto.precios_por_cantidad : [],
  // Costo real (Fase "Finanzas avanzadas real", ver plan) -- vive por
  // BOLSA en el producto. Si esta linea se vende suelta (modoVenta
  // "pieza"), hay que dividir entre las piezas que trae la bolsa antes
@@ -623,6 +625,10 @@ function quitarDescuentoCarrito() {
 
 function aplicarNivelPrecioAItem(item, nivel) {
  if (!item) return;
+
+ // Un cambio de nivel arranca de cero: el precio por cantidad se vuelve a aplicar en actualizarCarrito().
+ delete item.precioAntesEscalon;
+ delete item.enEscalon;
 
  // Lo que se vende SUELTO tiene sus propios tres precios.
  //
@@ -1228,6 +1234,7 @@ async function enfocarHistorialVentasPOS() {
 }
 
 function actualizarCarrito() {
+ if (typeof aplicarPreciosPorCantidadPOS === "function") aplicarPreciosPorCantidadPOS();
  renderCarritoReferenciaPOS();
  if (typeof sincronizarHojaActivaVentaPOS === "function") sincronizarHojaActivaVentaPOS();
 }
@@ -1306,6 +1313,7 @@ function renderCarritoTablaPOS() {
  <span class="pos-cart-thumb item-icono">${miniaturaProducto(p, "pos-cart-thumb-img", { ampliable: true })}</span>
  <div>
  <strong>${escaparPOS(p.nombre)}</strong>
+ ${p.enEscalon ? `<span class="pos-cart-escalon">Precio por ${p.enEscalon}+ pzas</span>` : ""}
  ${etiquetas ? `<div class="pos-cart-meta">${etiquetas}</div>` : ""}
  ${Number(p.envaseImporte) > 0 ? `<button type="button" class="pos-envase-boton${p.envaseDevuelto ? " activo" : ""}" onclick="alternarEnvaseDevueltoPOS(${index})">${p.envaseDevuelto ? `Envase devuelto &minus;$${+Number(p.envaseImporte).toFixed(2)} &middot; quitar` : `Trae envase (&minus;$${+Number(p.envaseImporte).toFixed(2)})`}</button>` : ""}
  </div>

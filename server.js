@@ -8421,7 +8421,8 @@ app.post("/ventas", requerirAccesoNegocio, requerirPermiso(PERMISOS.HACER_VENTAS
         if (ids.length) {
             const base = await pool.query(
                 `SELECT id, NULLIF(LEAST(
-                        COALESCE(NULLIF(precio, 0), 1e12), COALESCE(NULLIF(precio_publico, 0), 1e12), COALESCE(NULLIF(precio_distribuidor, 0), 1e12)
+                        COALESCE(NULLIF(precio, 0), 1e12), COALESCE(NULLIF(precio_publico, 0), 1e12), COALESCE(NULLIF(precio_distribuidor, 0), 1e12),
+                        COALESCE((SELECT MIN(NULLIF((e->>'precio')::numeric, 0)) FROM jsonb_array_elements(COALESCE(precios_por_cantidad, '[]'::jsonb)) e), 1e12)
                     ), 1e12) AS minimo
                  FROM public.productos WHERE negocio_id = $1 AND id = ANY($2)`,
                 [negocioVenta.id, ids]
