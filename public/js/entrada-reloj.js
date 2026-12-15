@@ -82,6 +82,18 @@
     reloj.addEventListener("click", () => abrirHoja(true));
     document.getElementById("entListo").addEventListener("click", () => abrirHoja(false));
 
+    // Se llama justo antes de entrar (PIN correcto); no al reabrir el programa con la sesion guardada.
+    window.animarEntradaNexo = () => {
+        const sistema = document.getElementById("sistema");
+        abrirHoja(false);
+        login.classList.add("ent-saliendo");
+        sistema?.classList.add("ent-llegando");
+        setTimeout(() => {
+            login.classList.remove("ent-saliendo");
+            sistema?.classList.remove("ent-llegando");
+        }, 950);
+    };
+
     aplicar();
     // Solo se repinta mientras la pantalla de entrada se ve.
     setInterval(() => { if (login.offsetParent !== null || login.getClientRects().length) pintar(); }, 1000);

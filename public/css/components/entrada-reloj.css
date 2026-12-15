@@ -265,3 +265,31 @@ body.oscuro #login .pin-perfil-teclado .pin-perfil-tecla-confirmar { background:
 @media (prefers-reduced-motion: reduce) {
     #login .ent-fondo i, #login .ent-olas path, #login .login-personaje { animation: none !important; }
 }
+
+/* ---- al entrar: la pantalla se va hacia arriba y el sistema sube detras (como desbloquear un celular) ---- */
+#login.ent-saliendo {
+    display: flex !important;
+    position: fixed !important;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+    box-shadow: 0 30px 60px rgba(5, 12, 32, .45);
+    animation: ent-subir .75s cubic-bezier(.7, 0, .25, 1) forwards;
+}
+
+#sistema.ent-llegando { animation: ent-llegar .6s .25s cubic-bezier(.2, .8, .2, 1) backwards; }
+
+@keyframes ent-subir {
+    0% { transform: translateY(0); }
+    18% { transform: translateY(14px); }
+    100% { transform: translateY(-105%); border-radius: 0 0 48px 48px; }
+}
+
+@keyframes ent-llegar { from { opacity: 0; transform: translateY(70px) scale(.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+    #login.ent-saliendo { animation: ent-desvanecer .25s forwards; }
+    #sistema.ent-llegando { animation: none; }
+}
+
+@keyframes ent-desvanecer { to { opacity: 0; } }

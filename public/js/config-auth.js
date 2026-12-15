@@ -1243,6 +1243,7 @@ async function crearPerfilAdministradorInicial() {
 
  guardarSesionPersistente(usuarioCreado);
 
+ window.animarEntradaNexo?.();
  await entrarAlSistemaConUsuario(usuarioCreado);
 
  // Negocio recien registrado: primero el asistente de inicio. Si no hace
@@ -3229,6 +3230,7 @@ async function confirmarPinPerfilPOS() {
 
  guardarSesionPersistente(resultado.empleado);
 
+ window.animarEntradaNexo?.();
  await entrarAlSistemaConUsuario(resultado.empleado);
 }
 

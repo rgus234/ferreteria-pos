@@ -42,6 +42,7 @@ async function iniciarSesion() {
  guardarSesionPersistente(usuario);
  }
 
+ window.animarEntradaNexo?.();
  await entrarAlSistemaConUsuario(usuario);
 }
 
