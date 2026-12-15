@@ -1578,6 +1578,8 @@ function renderClientes() {
  document.getElementById("clientesCreditoTotal").textContent =
  dinero(total);
 
+ window.actualizarPanelMonederoPOS?.();
+
  if (clientes.length === 0) {
  tabla.innerHTML = `
  <tr>

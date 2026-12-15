@@ -1889,17 +1889,36 @@ async function cobrarInternoPOS(total) {
  document.getElementById("dinero")?.value || 0
  );
 
- const pago =
- await pedirMetodoPagoPOS(total, {
+ // Monedero electronico (apagado por defecto): si el cliente elegido tiene saldo, se ofrece usarlo antes de cobrar el resto.
+ const usoMonedero = typeof monederoPOS !== "undefined" ? await monederoPOS.preguntarUso(total) : 0;
+ const totalACobrar = Math.round((total - usoMonedero) * 100) / 100;
+
+ let pago =
+ usoMonedero > 0 && totalACobrar <= 0.004
+ ? { metodoPago: "mixto", pagos: { efectivo: 0, tarjeta: 0, transferencia: 0, credito: 0 }, recibido: total, cambio: 0 }
+ : await pedirMetodoPagoPOS(totalACobrar, {
  metodoInicial: metodoPagoSeleccionado,
- recibidoInicial: dineroInicial > 0 ? dineroInicial : total
+ recibidoInicial: dineroInicial > 0 && usoMonedero === 0 ? dineroInicial : totalACobrar
  });
 
  if (!pago) return;
 
  if (pago.accion === "credito") {
+ if (usoMonedero > 0) {
+ await alertaPOS("El monedero no se combina con fiado. Cobra el resto en efectivo, tarjeta o transferencia.", "Monedero", "alerta");
+ return;
+ }
  await cobrarCredito(total);
  return;
+ }
+
+ if (usoMonedero > 0) {
+ pago = {
+ ...pago,
+ metodoPago: "mixto",
+ pagos: { ...pago.pagos, monedero: usoMonedero },
+ recibido: Number(pago.recibido || 0) + (totalACobrar <= 0.004 ? 0 : usoMonedero)
+ };
  }
 
  let adminPin = null;
@@ -2003,6 +2022,11 @@ try {
  }
  );
  } catch (error) {
+ if (usoMonedero > 0) {
+ await alertaPOS("No se pudo registrar la venta y el monedero necesita internet. Intenta de nuevo o cobra sin usar el monedero.", "Venta no registrada", "peligro");
+ return;
+ }
+
  const offline =
  await registrarVentaOfflineDesktopPOS({
  total,
@@ -2083,6 +2107,11 @@ try {
  return;
  }
 
+ if (usoMonedero > 0) {
+ await alertaPOS("No se pudo registrar la venta y el monedero necesita internet. Intenta de nuevo o cobra sin usar el monedero.", "Venta no registrada", "peligro");
+ return;
+ }
+
  const offline =
  await registrarVentaOfflineDesktopPOS({
  total,
@@ -2128,6 +2157,10 @@ try {
  await respuesta.json().catch(() => ({
  success: true
  }));
+ }
+
+ if (!ventaOffline && ventaRegistrada?.monedero) {
+ monederoPOS.avisarResultado(ventaRegistrada.monedero, clienteVentaActual?.nombre);
  }
 
  if (!ventaOffline) {
@@ -2192,7 +2225,8 @@ const ticket = construirTicketVentaHTML({
  recibido: montoRecibido,
  cambio,
  ventaOffline,
- codigoPublico
+ codigoPublico,
+ monedero: ventaRegistrada?.monedero || null
 }, negocio, { tipo: "venta" });
 
 // Sin impresora (ticket apagado en Configuracion): se ensena un QR grande para que el cliente vea su ticket en su celular.

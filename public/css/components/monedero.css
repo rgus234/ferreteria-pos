@@ -1,0 +1,20 @@
+/* Monedero electronico: panel en Clientes y ventana para usar el saldo al cobrar. */
+.monedero-panel { margin: 0 0 14px; padding: 14px 16px; border: 1px solid rgba(100,116,139,.25); border-radius: 14px; background: rgba(31,98,196,.05); display: grid; gap: 10px; }
+.monedero-panel-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.monedero-panel-cabeza small { display: block; margin-top: 2px; opacity: .75; }
+.monedero-panel-interruptor { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+.monedero-panel-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.monedero-panel-fila input { width: 72px; margin: 0 4px; }
+.monedero-panel-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.monedero-panel-cifras div { padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.6); }
+.monedero-panel-cifras span { display: block; font-size: 12px; opacity: .7; }
+.monedero-panel-lista { display: grid; gap: 4px; font-size: 14px; }
+.monedero-panel-lista > span { font-size: 12px; opacity: .7; }
+.monedero-panel-lista > div { display: flex; justify-content: space-between; }
+.monedero-panel-lista em { font-style: normal; }
+.monedero-panel-nota { opacity: .65; }
+.metodo-pago-card.monedero-modal { width: min(420px, 94vw); padding: 22px; display: grid; gap: 10px; }
+.monedero-modal-etiqueta { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+.monedero-modal h3 { margin: 0; }
+.monedero-modal p { margin: 0; opacity: .8; }
+.monedero-modal label { display: grid; gap: 4px; font-weight: 700; }

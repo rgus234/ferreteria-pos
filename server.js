@@ -54,6 +54,7 @@ const { responderError } = require("./error-utils");
 const { requerirFuncionPlan, funcionDelPlan, negocioIdDeRequest } = require("./plan-enforcement");
 const { resolverOcrearProveedorId } = require("./proveedor-resolver");
 const { resolverIdentidadNexo, PERMISOS, requerirPermiso } = require("./rbac");
+const monedero = require("./monedero");
 const { calcularAntiguedadCredito } = require("./credit-aging");
 const { calcularHistorialComercial } = require("./credit-historial-comercial");
 const { enviarPushADuenoDelNegocio, enviarPushAPersona } = require("./push-server");
@@ -8360,6 +8361,7 @@ app.post("/ventas", requerirAccesoNegocio, requerirPermiso(PERMISOS.HACER_VENTAS
     const pagoTarjeta = Number(pagosVenta.tarjeta || 0);
     const pagoTransferencia = Number(pagosVenta.transferencia || 0);
     const pagoCredito = Number(pagosVenta.credito || 0);
+    const pagoMonedero = Math.max(0, Number(pagosVenta.monedero || 0)) || 0;
 
     if (!Array.isArray(productos) || productos.length === 0) {
         res.status(400).json({ ok: false, error: "La venta no tiene productos." });
@@ -8388,7 +8390,7 @@ app.post("/ventas", requerirAccesoNegocio, requerirPermiso(PERMISOS.HACER_VENTAS
         return;
     }
 
-    const sumaPagos = pagoEfectivo + pagoTarjeta + pagoTransferencia + pagoCredito;
+    const sumaPagos = pagoEfectivo + pagoTarjeta + pagoTransferencia + pagoCredito + pagoMonedero;
 
     if (sumaPagos > 0 && sumaPagos + 0.01 < total) {
         res.status(400).json({ ok: false, error: "Los pagos no cubren el total de la venta." });
@@ -8599,6 +8601,26 @@ app.post("/ventas", requerirAccesoNegocio, requerirPermiso(PERMISOS.HACER_VENTAS
             await descontarStockVentaProducto(client, negocio.id, producto);
         }
 
+        // Monedero electronico (apagado por defecto): gasta y/o gana saldo del cliente dentro de la misma transaccion.
+        let monederoVenta = null;
+        if ((clienteId || pagoMonedero > 0) && await monedero.asegurarTabla(pool).then(() => true, () => false)) {
+            try {
+                monederoVenta = await monedero.aplicarEnVenta(client, {
+                    negocioId: negocio.id,
+                    clienteId: clienteId ? Number(clienteId) : null,
+                    historialId: historialCreado.rows[0]?.id || null,
+                    total,
+                    pagoMonedero,
+                    pagoCredito
+                });
+            } catch (errorMonedero) {
+                if (!errorMonedero.esDeMonedero) throw errorMonedero;
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: errorMonedero.message });
+                return;
+            }
+        }
+
         await client.query("COMMIT");
 
         res.json({
@@ -8608,7 +8630,8 @@ app.post("/ventas", requerirAccesoNegocio, requerirPermiso(PERMISOS.HACER_VENTAS
             ventaId: ventaCreada.rows[0]?.id || null,
             historialId: historialCreado.rows[0]?.id || null,
             fecha: historialCreado.rows[0]?.fecha || ventaCreada.rows[0]?.fecha || null,
-            codigoPublico: historialCreado.rows[0]?.codigo_publico || null
+            codigoPublico: historialCreado.rows[0]?.codigo_publico || null,
+            monedero: monederoVenta
         });
 
         // Pedido explicito del dueño: un aviso por CADA venta de
@@ -9371,6 +9394,11 @@ app.post("/ventas/:id/cancelar", requerirAccesoNegocio, async (req, res) => {
                 [historialId]
             );
             await marcarVentasLiquidadasCliente(client, negocio.id, clienteId);
+        }
+
+        // Monedero: lo gastado en esta venta se regresa y lo ganado se quita.
+        if (await monedero.asegurarTabla(pool).then(() => true, () => false)) {
+            await monedero.revertirVenta(client, negocio.id, historialId);
         }
 
         const empleadoId = Number(req.headers["x-empleado-id"]) || null;

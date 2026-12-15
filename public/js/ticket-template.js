@@ -154,6 +154,13 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
    <span>CAMBIO</span>
    <span>${dinero(datos.cambio || 0)}</span>
   </div>
+  ${datos.monedero && (datos.monedero.gastado > 0 || datos.monedero.ganado > 0) ? `
+  <hr>
+  <div style="text-align:center;font-weight:bold;">MONEDERO</div>
+  ${datos.monedero.gastado > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Pagado con monedero</span><span>${dinero(datos.monedero.gastado)}</span></div>` : ""}
+  ${datos.monedero.ganado > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Ganaste</span><span>${dinero(datos.monedero.ganado)}</span></div>` : ""}
+  <div style="display:flex;justify-content:space-between;"><span>Tu saldo</span><span>${dinero(datos.monedero.saldo)}</span></div>
+  ` : ""}
  `;
 
  const firmaHtml =
