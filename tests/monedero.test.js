@@ -126,3 +126,46 @@ test("el resumen cuenta lo regalado, lo gastado y el saldo vivo", async () => {
     const suma = Number((await pool.query(`SELECT COALESCE(SUM(monto), 0) AS t FROM public.monedero_movimientos WHERE negocio_id = $1`, [negocio.negocioId])).rows[0].t);
     assert.equal(r.saldoVivo, Math.round(suma * 100) / 100);
 });
+
+test("porcentaje por cliente: el suyo manda sobre el general, 0 no gana y null vuelve al general", async () => {
+    await llamar("/monedero/config", "PUT", { activo: true, porcentaje: 2 });
+
+    // Propio del 5 %: una venta de $100 le regala $5 (no $2).
+    assert.equal((await llamar(`/monedero/cliente/${cliente.id}/porcentaje`, "PUT", { porcentaje: 5 })).status, 200);
+    const info = await (await llamar(`/monedero/cliente/${cliente.id}`)).json();
+    assert.equal(info.porcentaje, 5);
+    assert.equal(info.personalizado, true);
+    let antes = await saldo();
+    let r = await (await vender({ pagos: { efectivo: 100 } })).json();
+    assert.equal(r.monedero.ganado, 5);
+    assert.equal(Math.round((await saldo() - antes) * 100) / 100, 5);
+
+    // 0 %: ese cliente no gana nada.
+    assert.equal((await llamar(`/monedero/cliente/${cliente.id}/porcentaje`, "PUT", { porcentaje: 0 })).status, 200);
+    antes = await saldo();
+    r = await (await vender({ pagos: { efectivo: 100 } })).json();
+    assert.equal(r.monedero.ganado, 0);
+    assert.equal(await saldo(), antes);
+
+    // null: vuelve al general (2 %).
+    const vuelta = await (await llamar(`/monedero/cliente/${cliente.id}/porcentaje`, "PUT", { porcentaje: null })).json();
+    assert.equal(vuelta.personalizado, false);
+    r = await (await vender({ pagos: { efectivo: 100 } })).json();
+    assert.equal(r.monedero.ganado, 2);
+});
+
+test("porcentaje por cliente: valida el rango y que el cliente sea del negocio", async () => {
+    assert.equal((await llamar(`/monedero/cliente/${cliente.id}/porcentaje`, "PUT", { porcentaje: 11 })).status, 400);
+    assert.equal((await llamar(`/monedero/cliente/${cliente.id}/porcentaje`, "PUT", { porcentaje: -1 })).status, 400);
+    assert.equal((await llamar(`/monedero/cliente/999999999/porcentaje`, "PUT", { porcentaje: 3 })).status, 404);
+});
+
+test("/monedero/saldos da el saldo y el porcentaje propio de cada cliente", async () => {
+    await llamar(`/monedero/cliente/${cliente.id}/porcentaje`, "PUT", { porcentaje: 3 });
+    const j = await (await llamar("/monedero/saldos")).json();
+    assert.equal(j.activo, true);
+    assert.equal(j.porcentajeGeneral, 2);
+    assert.equal(j.porcentajes[cliente.id], 3);
+    assert.equal(j.saldos[cliente.id], await saldo());
+    await llamar(`/monedero/cliente/${cliente.id}/porcentaje`, "PUT", { porcentaje: null });
+});

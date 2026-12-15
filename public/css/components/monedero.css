@@ -18,3 +18,17 @@
 .monedero-modal h3 { margin: 0; }
 .monedero-modal p { margin: 0; opacity: .8; }
 .monedero-modal label { display: grid; gap: 4px; font-weight: 700; }
+
+/* Porcentaje: caja visible y legible (antes se veia diminuta). */
+.monedero-panel-fila input { width: 92px; margin: 0 6px; padding: 6px 8px; text-align: center; font-weight: 800; font-size: 16px; border: 1px solid rgba(100,116,139,.4); border-radius: 10px; background: #fff; color: inherit; }
+.monedero-panel-fila label { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+/* Columna Monedero de la lista de clientes: saldo y porcentaje de cada uno (se oculta si el monedero esta apagado). */
+.tabla-clientes.sin-monedero .col-monedero { display: none; }
+.monedero-saldo { font-weight: 800; margin-right: 6px; }
+.monedero-saldo.cero { opacity: .45; font-weight: 600; }
+.monedero-pct { border: 1px solid rgba(31,98,196,.35); background: rgba(31,98,196,.08); color: #1f62c4; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.monedero-pct.propio { background: #1f62c4; color: #fff; border-color: #1f62c4; }
+.cliente-pos-monedero { font-style: normal; font-weight: 800; color: #1f62c4; }
+/* Aviso en la ventana de cobrar: ya se descontó algo del monedero. */
+.monedero-nota-cobro { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #166534; }
+.monedero-modal-cerrar { background: none; border: 0; opacity: .6; cursor: pointer; padding: 4px; }

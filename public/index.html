@@ -68,7 +68,7 @@
  <link rel="stylesheet" href="css/components/credito-cuenta.css?v=cuenta-20261204-01">
   <link rel="stylesheet" href="css/components/sale-documents.css?v=cancelar-venta-20260901-01">
   <link rel="stylesheet" href="css/components/pos-payment-modal.css?v=transfer-20261207-01">
-  <link rel="stylesheet" href="css/components/monedero.css?v=monedero-20261215">
+  <link rel="stylesheet" href="css/components/monedero.css?v=monedero2-20261215">
   <link rel="stylesheet" href="css/components/precios-cantidad.css?v=provbarato-20261215">
   <link rel="stylesheet" href="css/components/pos-piece-sale-modal.css?v=venta-pieza-20260711-01">
   <link rel="stylesheet" href="css/components/pos-weight-modal.css?v=bascula-20261105-01">
@@ -1600,12 +1600,13 @@
  oninput="buscarClientes()">
  </div>
 
- <table class="tabla-clientes">
+ <table class="tabla-clientes sin-monedero">
  <thead>
  <tr>
  <th>Cliente</th>
  <th>Telefono</th>
  <th>Saldo</th>
+ <th class="col-monedero">Monedero</th>
  <th>Limite</th>
  <th>Estado</th>
  <th>Acciones</th>
@@ -1961,7 +1962,7 @@
   <script src="js/config-auth.js?v=ancho58-20261215"></script>
   <script src="js/ajustes-impresion-equipo.js?v=ancho58-20261215"></script>
   <script src="js/entrada-reloj.js?v=subir-20261214"></script>
-  <script src="js/ticket-template.js?v=monedero-20261215"></script>
+  <script src="js/ticket-template.js?v=monedero2-20261215"></script>
   <script src="js/catalog-provider-picker.js?v=catalog-adapters-20260708-01"></script>
   <script src="js/supplier-catalog.js?v=plantillas-servidor-ia-20260723-01"></script>
   <script src="js/pricing-rules.js?v=gafi-fases-ui-20261127-03"></script>
@@ -1973,8 +1974,8 @@
   <script src="js/frutas-verduras-view.js?v=frutas-20261105-05"></script>
   <script src="js/paquetes-granel-datos.js?v=granel-20261115-01"></script>
   <script src="js/paquetes-granel-view.js?v=granel-20261115-01"></script>
-<script src="js/pos-payment-modal.js?v=transfer-20261207-01"></script>
-<script src="js/monedero.js?v=monedero-20261215"></script>
+<script src="js/pos-payment-modal.js?v=monedero2-20261215"></script>
+<script src="js/monedero.js?v=monedero2-20261215"></script>
 <script src="js/precios-cantidad.js?v=pcant-20261215"></script>
 <script src="js/promociones-producto.js?v=promo-20261215"></script>
 <script src="js/precios-proveedor.js?v=provbarato-20261215"></script>
@@ -1989,12 +1990,12 @@
 <script src="js/precios-sugeridos.js?v=sugeridos-20261213-01"></script>
     <script src="js/lista-bimbo.js?v=lista-20261213-01"></script>
     <script src="js/alta-en-caja.js?v=lista-20261213-01"></script>
-<script src="js/pos-sales.js?v=promo-20261215"></script>
+<script src="js/pos-sales.js?v=monedero2-20261215"></script>
 <script src="js/pos-hojas-venta.js?v=hojas-venta-20260819-01"></script>
 <script src="js/pos-search-flyout.js?v=flyout-20261103-03"></script>
   <script src="js/sales-history-documents.js?v=abono-20261204-01"></script>
   <script src="js/nexo-whatsapp.js?v=wa-20261120-01"></script>
-  <script src="js/credit-customers.js?v=monedero-20261215"></script>
+  <script src="js/credit-customers.js?v=monedero2-20261215"></script>
   <script src="js/seleccionar-cero.js?v=abono-20261204-01"></script>
   <script src="js/abono-credito.js?v=cuenta-20261204-01"></script>
   <script src="js/supplier-catalog-view.js?v=catalogo-20261209-03"></script>

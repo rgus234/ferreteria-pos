@@ -125,6 +125,16 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
   mixto: "Mixto"
  };
 
+ // Mixto con monedero: se dice con que se pago ("Efectivo + Monedero") en vez de solo "Mixto".
+ const textoMetodoPago = (() => {
+  if (datos.metodoPago === "mixto" && datos.pagos && typeof datos.pagos === "object") {
+   const nombres = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia", credito: "Credito", monedero: "Monedero" };
+   const usados = Object.keys(nombres).filter(k => Number(datos.pagos[k] || 0) > 0).map(k => nombres[k]);
+   if (usados.length > 1) return usados.join(" + ");
+  }
+  return etiquetaMetodoPago[datos.metodoPago] || datos.metodoPago || "Efectivo";
+ })();
+
  const pagoHtml =
  tipo === "nota"
  ? ""
@@ -144,7 +154,7 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
  : `
   <div style="display:flex;justify-content:space-between;">
    <span>PAGO</span>
-   <span>${escaparPOS(etiquetaMetodoPago[datos.metodoPago] || datos.metodoPago || "Efectivo")}</span>
+   <span>${escaparPOS(textoMetodoPago)}</span>
   </div>
   <div style="display:flex;justify-content:space-between;">
    <span>MONTO PAGADO</span>

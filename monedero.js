@@ -8,7 +8,9 @@
 //
 //   GET /monedero/config            -> { activo, porcentaje }
 //   PUT /monedero/config            -> { activo, porcentaje }            (solo quien gestiona credito)
-//   GET /monedero/cliente/:id       -> { activo, saldo }
+//   GET /monedero/cliente/:id       -> { activo, saldo, porcentaje, personalizado }
+//   PUT /monedero/cliente/:id/porcentaje -> { porcentaje: numero | null }   porcentaje propio de ese cliente (0 = no gana); null = el general
+//   GET /monedero/saldos            -> { activo, saldos: { clienteId: saldo }, porcentajes: { clienteId: porcentaje propio } }
 //   GET /monedero/resumen           -> regalado, gastado, saldo vivo y los clientes con mas saldo
 
 const { responderError } = require("./error-utils");
@@ -40,6 +42,16 @@ async function asegurarTabla(pool) {
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
     `);
+    // Porcentaje propio de un cliente (si no hay fila, vale el general del negocio). 0 = ese cliente no gana saldo.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS public.monedero_clientes (
+            negocio_id INTEGER NOT NULL REFERENCES public.negocios(id) ON DELETE CASCADE,
+            cliente_id INTEGER NOT NULL REFERENCES public.clientes_credito(id) ON DELETE CASCADE,
+            porcentaje NUMERIC(5,2) NOT NULL CHECK (porcentaje >= 0),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (negocio_id, cliente_id)
+        )
+    `);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_monedero_mov_cliente ON public.monedero_movimientos (negocio_id, cliente_id)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_monedero_mov_venta ON public.monedero_movimientos (historial_id)`);
     tablaLista = true;
@@ -50,6 +62,12 @@ const redondear = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 async function configDelNegocio(db, negocioId) {
     const r = await db.query(`SELECT activo, porcentaje FROM public.monedero_config WHERE negocio_id = $1`, [negocioId]);
     return r.rows[0] ? { activo: Boolean(r.rows[0].activo), porcentaje: Number(r.rows[0].porcentaje) } : { activo: false, porcentaje: 1 };
+}
+
+// Porcentaje que gana ESTE cliente: el suyo si tiene uno, si no el general del negocio.
+async function porcentajeDelCliente(db, negocioId, clienteId, general) {
+    const r = await db.query(`SELECT porcentaje FROM public.monedero_clientes WHERE negocio_id = $1 AND cliente_id = $2`, [negocioId, clienteId]);
+    return r.rows[0] ? { porcentaje: Number(r.rows[0].porcentaje), personalizado: true } : { porcentaje: Number(general), personalizado: false };
 }
 
 async function saldoDelCliente(db, negocioId, clienteId) {
@@ -96,8 +114,10 @@ async function aplicarEnVenta(client, { negocioId, clienteId, historialId, total
     let ganado = 0;
     const base = redondear(Number(total) - usar - Number(pagoCredito || 0));
 
-    if (base > 0 && config.porcentaje > 0) {
-        ganado = redondear(base * config.porcentaje / 100);
+    const { porcentaje } = await porcentajeDelCliente(client, negocioId, clienteId, config.porcentaje);
+
+    if (base > 0 && porcentaje > 0) {
+        ganado = redondear(base * porcentaje / 100);
 
         if (ganado > 0) {
             // Ganar saldo nunca debe tumbar el cobro: si esto falla, se deshace solo esto y la venta sigue.
@@ -188,8 +208,67 @@ function instalar(app, pool, requerirAccesoNegocio) {
             await asegurarTabla(pool);
             const id = negocioId(req);
             const config = await configDelNegocio(pool, id);
-            const saldo = config.activo ? await saldoDelCliente(pool, id, Number(req.params.id)) : 0;
-            res.json({ ok: true, activo: config.activo, saldo });
+            const clienteId = Number(req.params.id);
+            const saldo = config.activo ? await saldoDelCliente(pool, id, clienteId) : 0;
+            const propio = await porcentajeDelCliente(pool, id, clienteId, config.porcentaje);
+            res.json({ ok: true, activo: config.activo, saldo, porcentaje: propio.porcentaje, personalizado: propio.personalizado });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    app.put("/monedero/cliente/:id/porcentaje", requerirAccesoNegocio, requerirPermiso(PERMISOS.GESTIONAR_CREDITO), async (req, res) => {
+        try {
+            await asegurarTabla(pool);
+            const id = negocioId(req);
+            const clienteId = Number(req.params.id);
+            const crudo = req.body?.porcentaje;
+
+            const cliente = Number.isInteger(clienteId) ? (await pool.query(`SELECT id FROM public.clientes_credito WHERE id = $1 AND negocio_id = $2`, [clienteId, id])).rows[0] : null;
+            if (!cliente) { res.status(404).json({ ok: false, error: "Ese cliente no existe." }); return; }
+
+            // null (o vacio) = volver al porcentaje general.
+            if (crudo === null || crudo === undefined || crudo === "") {
+                await pool.query(`DELETE FROM public.monedero_clientes WHERE negocio_id = $1 AND cliente_id = $2`, [id, clienteId]);
+                const general = await configDelNegocio(pool, id);
+                res.json({ ok: true, porcentaje: general.porcentaje, personalizado: false });
+                return;
+            }
+
+            const porcentaje = redondear(Number(crudo));
+            if (!Number.isFinite(porcentaje) || porcentaje < 0 || porcentaje > PORCENTAJE_MAXIMO) {
+                res.status(400).json({ ok: false, error: `El porcentaje debe estar entre 0 y ${PORCENTAJE_MAXIMO}%.` });
+                return;
+            }
+
+            await pool.query(
+                `INSERT INTO public.monedero_clientes (negocio_id, cliente_id, porcentaje, updated_at) VALUES ($1, $2, $3, NOW())
+                 ON CONFLICT (negocio_id, cliente_id) DO UPDATE SET porcentaje = EXCLUDED.porcentaje, updated_at = NOW()`,
+                [id, clienteId, porcentaje]
+            );
+            res.json({ ok: true, porcentaje, personalizado: true });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    // Para pintar el saldo en la lista de clientes y en el selector del cobro, sin una consulta por cliente.
+    app.get("/monedero/saldos", requerirAccesoNegocio, async (req, res) => {
+        try {
+            await asegurarTabla(pool);
+            const id = negocioId(req);
+            const config = await configDelNegocio(pool, id);
+            const saldos = {};
+            const porcentajes = {};
+
+            if (config.activo) {
+                (await pool.query(`SELECT cliente_id, ROUND(SUM(monto), 2) AS saldo FROM public.monedero_movimientos WHERE negocio_id = $1 GROUP BY cliente_id`, [id]))
+                    .rows.forEach(f => { saldos[f.cliente_id] = Number(f.saldo); });
+                (await pool.query(`SELECT cliente_id, porcentaje FROM public.monedero_clientes WHERE negocio_id = $1`, [id]))
+                    .rows.forEach(f => { porcentajes[f.cliente_id] = Number(f.porcentaje); });
+            }
+
+            res.json({ ok: true, activo: config.activo, porcentajeGeneral: config.porcentaje, saldos, porcentajes });
         } catch (error) {
             responderError(res, error);
         }

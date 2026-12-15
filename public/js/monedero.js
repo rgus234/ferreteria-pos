@@ -103,7 +103,113 @@ const monederoPOS = (() => {
   });
  }
 
+ // ---------- Saldo y porcentaje de cada cliente (lista de Clientes y selector del cobro) ----------
+ let datosSaldos = null;
+ let saldosAl = 0;
+
+ async function cargarSaldos(forzar = false) {
+  if (!forzar && datosSaldos && Date.now() - saldosAl < 3000) return datosSaldos;
+
+  try {
+   const r = await fetch("/monedero/saldos");
+   const j = await r.json();
+   if (j && j.ok) { datosSaldos = j; saldosAl = Date.now(); }
+  } catch (error) { /* sin internet: se queda con lo ultimo que se supo */ }
+
+  return datosSaldos;
+ }
+
+ // Llena los huecos marcados con data-monedero-cliente="ID" dentro de "raiz": una celda en la tabla (data-monedero-forma="celda") o una linea corta en el selector ("linea").
+ async function pintarSaldos(raiz = document, forzar = false) {
+  const j = await cargarSaldos(forzar);
+  const tabla = document.querySelector(".tabla-clientes");
+  if (tabla) tabla.classList.toggle("sin-monedero", !(j && j.activo));
+
+  raiz.querySelectorAll("[data-monedero-cliente]").forEach(nodo => {
+   if (!j || !j.activo) { nodo.textContent = ""; return; }
+
+   const id = nodo.dataset.monederoCliente;
+   const saldo = Number(j.saldos[id] || 0);
+   const propio = j.porcentajes[id];
+   const porcentaje = propio !== undefined ? propio : j.porcentajeGeneral;
+
+   if (nodo.dataset.monederoForma === "linea") {
+    nodo.textContent = saldo >= 0.01 ? ` · Monedero ${dinero2(saldo)}` : "";
+    return;
+   }
+
+   nodo.innerHTML = `<span class="monedero-saldo${saldo >= 0.01 ? "" : " cero"}">${dinero2(saldo)}</span>
+    <button type="button" class="monedero-pct${propio !== undefined ? " propio" : ""}" data-monedero-pct="${esc(id)}" title="Porcentaje que gana este cliente: toca para cambiarlo">${porcentaje}%</button>`;
+  });
+ }
+
+ // Ventana para ponerle a un cliente su propio porcentaje (o volver al general).
+ async function editarPorcentaje(clienteId) {
+  const j = await cargarSaldos(true);
+  if (!j || !j.activo) return;
+
+  const lista = typeof clientesCredito !== "undefined" && Array.isArray(clientesCredito) ? clientesCredito : [];
+  const cliente = lista.find(c => Number(c.id) === Number(clienteId));
+  const propio = j.porcentajes[clienteId];
+
+  let modal = document.getElementById("modalMonederoPorcentaje");
+  if (!modal) {
+   modal = document.createElement("div");
+   modal.id = "modalMonederoPorcentaje";
+   modal.className = "modal-personalizado modal-metodo-pago";
+   document.body.appendChild(modal);
+  }
+
+  const cerrar = () => { modal.style.display = "none"; modal.innerHTML = ""; };
+  const guardar = async valor => {
+   try {
+    const r = await fetch(`/monedero/cliente/${encodeURIComponent(clienteId)}/porcentaje`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ porcentaje: valor }) });
+    const respuesta = await r.json().catch(() => ({}));
+    if (!r.ok || !respuesta.ok) {
+     if (typeof alertaPOS === "function") await alertaPOS(respuesta.error || "No se pudo guardar el porcentaje.", "Monedero", "peligro");
+     return;
+    }
+    cerrar();
+    if (typeof mostrarToastPOS === "function") mostrarToastPOS(valor === null ? `${cliente?.nombre || "El cliente"} vuelve al ${j.porcentajeGeneral}% general.` : `${cliente?.nombre || "El cliente"} gana ${valor}% de cada compra.`, { titulo: "Monedero", tipo: "exito" });
+    pintarSaldos(document, true);
+   } catch (error) {
+    if (typeof alertaPOS === "function") await alertaPOS("No se pudo conectar para guardar el porcentaje.", "Monedero", "peligro");
+   }
+  };
+
+  modal.innerHTML = `
+   <div class="modal-card metodo-pago-card monedero-modal">
+    <span class="monedero-modal-etiqueta">Monedero</span>
+    <h3>${esc(cliente?.nombre || "Cliente")}</h3>
+    <p>Ahora gana el <b>${propio !== undefined ? propio : j.porcentajeGeneral}%</b> de lo que paga${propio !== undefined ? " (porcentaje propio)" : " (el general del negocio)"}. Pon 0 si no quieres que gane.</p>
+    <label>Porcentaje de este cliente
+     <input type="number" id="monederoPctCliente" min="0" max="10" step="0.1" placeholder="General: ${j.porcentajeGeneral}" value="${propio !== undefined ? propio : ""}">
+    </label>
+    <div class="modal-actions-row">
+     <button type="button" data-monedero="general">Usar el general (${j.porcentajeGeneral}%)</button>
+     <button type="button" class="btn-principal" data-monedero="guardar">Guardar</button>
+    </div>
+    <button type="button" class="monedero-modal-cerrar" data-monedero="cerrar">Cancelar</button>
+   </div>`;
+  modal.style.display = "flex";
+
+  const campo = modal.querySelector("#monederoPctCliente");
+  const aceptar = () => { const v = campo.value.trim(); guardar(v === "" ? null : Number(v)); };
+  modal.querySelector('[data-monedero="general"]').onclick = () => guardar(null);
+  modal.querySelector('[data-monedero="guardar"]').onclick = aceptar;
+  modal.querySelector('[data-monedero="cerrar"]').onclick = cerrar;
+  campo.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); aceptar(); } else if (e.key === "Escape") { e.preventDefault(); cerrar(); } };
+  campo.focus();
+  campo.select();
+ }
+
+ document.addEventListener("click", evento => {
+  const boton = evento.target.closest && evento.target.closest("[data-monedero-pct]");
+  if (boton) { evento.preventDefault(); editarPorcentaje(boton.dataset.monederoPct); }
+ });
+
  function avisarResultado(datos, nombreCliente) {
+  datosSaldos = null; // el saldo cambio: la proxima vez se vuelve a pedir
   if (!datos || typeof mostrarToastPOS !== "function") return;
   const partes = [];
   if (datos.gastado > 0) partes.push(`usó ${dinero2(datos.gastado)}`);
@@ -143,7 +249,7 @@ const monederoPOS = (() => {
     <div class="monedero-panel-fila">
      <label>Regalar el
       <input type="number" id="monederoPorcentaje" min="0.1" max="10" step="0.1" value="${c.porcentaje}">
-      % de lo que paga el cliente
+      <span>% de lo que paga el cliente</span>
      </label>
      <button type="button" id="monederoGuardar">Guardar</button>
     </div>
@@ -155,8 +261,10 @@ const monederoPOS = (() => {
      </div>
      ${resumen.clientes.length ? `<div class="monedero-panel-lista"><span>Clientes con saldo</span>${resumen.clientes.map(k => `<div><em>${esc(k.nombre)}</em><b>${dinero2(k.saldo)}</b></div>`).join("")}</div>` : ""}
     ` : ""}
-    <small class="monedero-panel-nota">Para ganar o usar saldo, elige al cliente al cobrar. No se combina con fiado y necesita internet.</small>
+    <small class="monedero-panel-nota">Para ganar o usar saldo, elige al cliente al cobrar. No se combina con fiado y necesita internet. A cada cliente le puedes poner su propio porcentaje en la lista de abajo (toca su %).</small>
    </div>`;
+
+  pintarSaldos(document, true);
 
   panel.querySelector("#monederoGuardar").onclick = async () => {
    const activo = panel.querySelector("#monederoActivo").checked;
@@ -178,7 +286,7 @@ const monederoPOS = (() => {
   };
  }
 
- return { cargarConfig, preguntarUso, avisarResultado, pintarPanel };
+ return { cargarConfig, preguntarUso, avisarResultado, pintarPanel, pintarSaldos, editarPorcentaje };
 })();
 
 window.actualizarPanelMonederoPOS = () => monederoPOS.pintarPanel();

@@ -292,6 +292,7 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  <div>
  <span>Confirmar cobro</span>
  <h3>${dinero(total)}</h3>
+ ${opciones.notaMonedero ? `<small class="monedero-nota-cobro">${opciones.notaMonedero}</small>` : ""}
  </div>
  <button type="button" class="metodo-pago-cerrar" data-accion="cancelar">Cerrar</button>
  </div>

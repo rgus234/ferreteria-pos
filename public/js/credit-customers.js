@@ -1583,7 +1583,7 @@ function renderClientes() {
  if (clientes.length === 0) {
  tabla.innerHTML = `
  <tr>
- <td colspan="6" class="clientes-vacio">
+ <td colspan="7" class="clientes-vacio">
  No hay clientes para mostrar.
  </td>
  </tr>
@@ -1609,6 +1609,7 @@ function renderClientes() {
  <td class="${saldo > 0 ? "cliente-saldo-rojo" : "cliente-saldo-ok"}">
  ${dinero(saldo)}
  </td>
+ <td class="col-monedero" data-monedero-cliente="${cliente.id}" data-monedero-forma="celda"></td>
  <td>${dinero(cliente.limite_credito || 0)}</td>
  <td>
  <span class="estado-cliente ${saldo > 0 ? "adeudo" : "ok"}">
@@ -1629,6 +1630,8 @@ function renderClientes() {
  </tr>
  `;
  }).join("");
+
+ if (typeof monederoPOS !== "undefined") monederoPOS.pintarSaldos(tabla);
 }
 
 async function verCreditoDesdeClientes(id) {

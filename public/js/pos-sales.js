@@ -1084,7 +1084,7 @@ async function abrirSelectorClientePOS() {
   return `
   <button type="button" class="${activo ? "activo" : ""}" onclick="seleccionarClientePOS(${cliente.id})">
    <strong>${cliente.nombre}</strong>
-   <span>Saldo ${dinero(datos.saldo)} · Disponible ${dinero(datos.disponible)}</span>
+   <span>Saldo ${dinero(datos.saldo)} · Disponible ${dinero(datos.disponible)}<i class="cliente-pos-monedero" data-monedero-cliente="${cliente.id}" data-monedero-forma="linea"></i></span>
   </button>
   `;
  }).join("");
@@ -1123,6 +1123,7 @@ async function abrirSelectorClientePOS() {
  `;
 
  modal.style.display = "flex";
+ if (typeof monederoPOS !== "undefined") monederoPOS.pintarSaldos(modal);
 }
 
 function calcularCambio(total) {
@@ -1909,7 +1910,8 @@ async function cobrarInternoPOS(total) {
  ? { metodoPago: "mixto", pagos: { efectivo: 0, tarjeta: 0, transferencia: 0, credito: 0 }, recibido: total, cambio: 0 }
  : await pedirMetodoPagoPOS(totalACobrar, {
  metodoInicial: metodoPagoSeleccionado,
- recibidoInicial: dineroInicial > 0 && usoMonedero === 0 ? dineroInicial : totalACobrar
+ recibidoInicial: dineroInicial > 0 && usoMonedero === 0 ? dineroInicial : totalACobrar,
+ notaMonedero: usoMonedero > 0 ? `Ya se descontaron ${dinero(usoMonedero)} del monedero (compra de ${dinero(total)}).` : ""
  });
 
  if (!pago) return;
@@ -2237,6 +2239,7 @@ const ticket = construirTicketVentaHTML({
  cambio,
  ventaOffline,
  codigoPublico,
+ pagos: pago.pagos || null,
  monedero: ventaRegistrada?.monedero || null
 }, negocio, { tipo: "venta" });
 
