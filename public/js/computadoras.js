@@ -193,6 +193,7 @@ const computadorasPOS = (() => {
   const nombre = el("pcImpresora")?.value || "";
   const config = { ...(configuracionNegocio() || {}), impresoraNombre: nombre };
   localStorage.setItem(CONFIG_NEGOCIO_KEY, JSON.stringify(config));
+  if (typeof respaldarAjustesImpresionEquipo === "function") respaldarAjustesImpresionEquipo(config);
   return config;
  }
 

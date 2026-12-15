@@ -523,9 +523,10 @@ function guardarConfiguracionNegocioDesdeServidor(negocio) {
  if (actual[clave] !== undefined) configuracionReconstruida[clave] = actual[clave];
  }
 
+ // Los ajustes de impresion de ESTA computadora (ancho, impresora, copias...) tienen su propia copia y mandan encima.
  localStorage.setItem(
  CONFIG_NEGOCIO_KEY,
- JSON.stringify(configuracionReconstruida)
+ JSON.stringify(typeof aplicarAjustesImpresionEquipo === "function" ? aplicarAjustesImpresionEquipo(configuracionReconstruida) : configuracionReconstruida)
  );
 
  guardarNegocioActivo(negocio.slug);
@@ -1827,7 +1828,7 @@ function mostrarConfiguracion() {
  <div class="config-form-grid">
  <label>
  <span>Ancho</span>
- <select id="configTicketAncho" onchange="renderVistaPreviaTicket()">
+ <select id="configTicketAncho" onchange="cambiarAnchoTicketPOS(this.value)">
  <option value="80" ${config.ticketAncho === "58" ? "" : "selected"}>80 mm</option>
  <option value="58" ${config.ticketAncho === "58" ? "selected" : ""}>58 mm</option>
  </select>
@@ -2171,6 +2172,7 @@ async function imprimirTicketPruebaPOS() {
  };
 
  localStorage.setItem(CONFIG_NEGOCIO_KEY, JSON.stringify(nuevaConfig));
+ if (typeof respaldarAjustesImpresionEquipo === "function") respaldarAjustesImpresionEquipo(nuevaConfig);
  aplicarConfiguracionNegocio(nuevaConfig);
 
  const ok =
@@ -2235,6 +2237,7 @@ function guardarConfiguracionSistema() {
  CONFIG_NEGOCIO_KEY,
  JSON.stringify(nuevaConfig)
  );
+ if (typeof respaldarAjustesImpresionEquipo === "function") respaldarAjustesImpresionEquipo(nuevaConfig);
 
  logoConfiguracionTemporal = null;
  aplicarConfiguracionNegocio(nuevaConfig);
