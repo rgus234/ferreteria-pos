@@ -7,3 +7,7 @@
 .pos-cart-promo .item-cantidad button, .pos-cart-promo .btn-bascula { display: none; }
 .pos-cart-promo .pos-cart-product strong { color: #166534; }
 .campo-precios-cantidad input[type="date"] { min-height: 40px; }
+.proveedor-barato { display: block; color: #166534; font-weight: 800; }
+.proveedor-costo-fila { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 4px 0; }
+.proveedor-costo-fila em { font-style: normal; }
+.proveedor-costo-fila.mas-barato { color: #166534; font-weight: 800; }

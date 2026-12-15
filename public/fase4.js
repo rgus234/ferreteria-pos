@@ -367,9 +367,12 @@
    return;
   }
 
+  // Proveedor mas barato (precios-proveedor.js): trae los costos que falten y vuelve a pintar solo si llego algo nuevo.
+  if (window.preciosProveedorCargar) window.preciosProveedorCargar(estado.items.map(i => i.productoId)).then(llegoNuevo => { if (llegoNuevo) renderPedidoProveedor(); });
+
   const total = estado.items.reduce((suma, i) => suma + num(i.cantidad) * num(i.costo), 0);
   contenedor.innerHTML = `<table class="pedido-tabla"><thead><tr><th>Producto</th><th>Cant.</th><th>Costo</th><th>Subtotal</th><th></th></tr></thead><tbody>${
-   estado.items.map((item, indice) => `<tr><td><strong>${esc(item.nombre)}</strong><small>${esc(item.codigo || "Sin codigo")} - ${esc(item.proveedor || "Sin proveedor")}</small></td><td><input type="number" step="0.001" value="${esc(item.cantidad)}" onchange="editarItemPedidoProveedor(${indice}, 'cantidad', this.value)"></td><td><input type="number" step="0.01" value="${esc(item.costo)}" onchange="editarItemPedidoProveedor(${indice}, 'costo', this.value)"></td><td>${money(num(item.cantidad) * num(item.costo))}</td><td><button type="button" class="pedido-btn-quitar" onclick="quitarItemPedidoProveedor(${indice})">${icono("trash")}</button></td></tr>`).join("")
+   estado.items.map((item, indice) => `<tr><td><strong>${esc(item.nombre)}</strong><small>${esc(item.codigo || "Sin codigo")} - ${esc(item.proveedor || "Sin proveedor")}</small>${window.preciosProveedorAviso ? window.preciosProveedorAviso(item.productoId, item.proveedor, item.costo) : ""}</td><td><input type="number" step="0.001" value="${esc(item.cantidad)}" onchange="editarItemPedidoProveedor(${indice}, 'cantidad', this.value)"></td><td><input type="number" step="0.01" value="${esc(item.costo)}" onchange="editarItemPedidoProveedor(${indice}, 'costo', this.value)"></td><td>${money(num(item.cantidad) * num(item.costo))}</td><td><button type="button" class="pedido-btn-quitar" onclick="quitarItemPedidoProveedor(${indice})">${icono("trash")}</button></td></tr>`).join("")
   }</tbody></table><div class="pedido-total-fila"><span>Total de productos: ${estado.items.length}</span><b>Total: ${money(total)}</b></div>`;
  }
 

@@ -3483,6 +3483,7 @@ function limpiarFormularioProductoParaSiguientePOS(contexto = {}) {
  if (typeof alcoholPonerCasillaProducto === "function") alcoholPonerCasillaProducto(null);
  if (typeof preciosCantidadPonerProducto === "function") preciosCantidadPonerProducto(null);
  if (typeof promocionPonerProducto === "function") promocionPonerProducto(null);
+ if (typeof preciosProveedorPonerProducto === "function") preciosProveedorPonerProducto(null);
  codigoDuplicadoConfirmado = null;
  reiniciarProveedorCatalogoProducto();
  marcarImagenProductoEncontrada(false);
@@ -3671,6 +3672,7 @@ function editarProducto(
  if (typeof alcoholPonerCasillaProducto === "function") alcoholPonerCasillaProducto(producto?.id);
  if (typeof preciosCantidadPonerProducto === "function") preciosCantidadPonerProducto(producto);
  if (typeof promocionPonerProducto === "function") promocionPonerProducto(producto);
+ if (typeof preciosProveedorPonerProducto === "function") preciosProveedorPonerProducto(producto);
 
  document.getElementById("nuevaCategoria").value =
  producto?.categoria || "";
@@ -4972,6 +4974,7 @@ function cerrarFormularioAgregar() {
  if (typeof alcoholPonerCasillaProducto === "function") alcoholPonerCasillaProducto(null);
  if (typeof preciosCantidadPonerProducto === "function") preciosCantidadPonerProducto(null);
  if (typeof promocionPonerProducto === "function") promocionPonerProducto(null);
+ if (typeof preciosProveedorPonerProducto === "function") preciosProveedorPonerProducto(null);
  document.getElementById("altaRotacion").value = "";
  document.getElementById("nuevoCodigoInterno").value = "";
  document.getElementById("codigosRelacionados").value = "";

@@ -103,6 +103,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./extras-server")(app, pool, requerirAccesoNegocio);
     });
 
+    cargarModuloPOS("proveedor mas barato (costos por proveedor)", () => {
+        require("./precios-proveedor-server")(app, pool, requerirAccesoNegocio);
+    });
+
     cargarModuloPOS("promociones por producto (lleva N paga M)", () => {
         require("./promociones-server")(app, pool, requerirAccesoNegocio);
     });

@@ -69,7 +69,7 @@
   <link rel="stylesheet" href="css/components/sale-documents.css?v=cancelar-venta-20260901-01">
   <link rel="stylesheet" href="css/components/pos-payment-modal.css?v=transfer-20261207-01">
   <link rel="stylesheet" href="css/components/monedero.css?v=monedero-20261215">
-  <link rel="stylesheet" href="css/components/precios-cantidad.css?v=promo-20261215">
+  <link rel="stylesheet" href="css/components/precios-cantidad.css?v=provbarato-20261215">
   <link rel="stylesheet" href="css/components/pos-piece-sale-modal.css?v=venta-pieza-20260711-01">
   <link rel="stylesheet" href="css/components/pos-weight-modal.css?v=bascula-20261105-01">
   <link rel="stylesheet" href="css/components/pos-image-zoom.css?v=zoom-carrito-20260809-01">
@@ -1410,6 +1410,7 @@
  <div class="precios-cantidad-fila"><input id="pcDesde2" type="number" min="2" step="any" placeholder="Desde (piezas)"><input id="pcPrecio2" type="number" min="0" step="0.01" placeholder="Precio c/u"></div>
  <div class="precios-cantidad-fila"><input id="pcDesde3" type="number" min="2" step="any" placeholder="Desde (piezas)"><input id="pcPrecio3" type="number" min="0" step="0.01" placeholder="Precio c/u"></div>
  </div>
+ <div class="campo-ficha campo-precios-cantidad" id="preciosProveedorCampo" hidden></div>
  <div class="campo-ficha campo-precios-cantidad" id="promocionCampo">
  <span>Promoción (opcional)</span>
  <small>Ejemplo: lleva 3, paga 2 (3x2). El carrito descuenta solo las piezas gratis. Las fechas son opcionales.</small>
@@ -1946,7 +1947,7 @@
  </div>
 
   <script src="js/placeholder-ajuste.js?v=placeholder-20261029-02"></script>
-  <script src="app.js?v=abono-20261204-01"></script>
+  <script src="app.js?v=provbarato-20261215"></script>
   <script src="js/offline-sync.js?v=sinred-20261210-01"></script>
   <script src="js/toast-pos.js?v=asistente-20261014-01"></script>
   <script src="js/desktop-updates.js?v=desktop-updates-20260826-01"></script>
@@ -1965,7 +1966,7 @@
   <script src="js/pricing-rules.js?v=gafi-fases-ui-20261127-03"></script>
   <script src="js/catalog-parsers.js?v=plantillas-servidor-ia-20260723-01"></script>
   <script src="js/busqueda-productos.js?v=busqueda-20261101-01"></script>
-  <script src="js/product-inventory.js?v=promo-20261215"></script>
+  <script src="js/product-inventory.js?v=provbarato-20261215"></script>
 <script src="js/proveedor-selector.js?v=prov-20261208-01"></script>
   <script src="js/banco-genericas.js?v=genericas-20261031-02"></script>
   <script src="js/frutas-verduras-view.js?v=frutas-20261105-05"></script>
@@ -1975,6 +1976,7 @@
 <script src="js/monedero.js?v=monedero-20261215"></script>
 <script src="js/precios-cantidad.js?v=pcant-20261215"></script>
 <script src="js/promociones-producto.js?v=promo-20261215"></script>
+<script src="js/precios-proveedor.js?v=provbarato-20261215"></script>
 <script src="js/pos-piece-sale-modal.js?v=venta-pieza-20260711-01"></script>
 <script src="js/bascula-pos.js?v=bascula-20261105-01"></script>
 <script src="js/pos-weight-modal.js?v=bascula-20261105-01"></script>
