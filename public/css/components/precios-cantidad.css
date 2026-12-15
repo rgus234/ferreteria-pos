@@ -3,3 +3,7 @@
 .campo-precios-cantidad > small { opacity: .7; }
 .precios-cantidad-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pos-cart-escalon { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: rgba(22, 163, 74, .14); color: #166534; font-size: 12px; font-weight: 800; }
+.pos-cart-promo { background: rgba(22, 163, 74, .08); }
+.pos-cart-promo .item-cantidad button, .pos-cart-promo .btn-bascula { display: none; }
+.pos-cart-promo .pos-cart-product strong { color: #166534; }
+.campo-precios-cantidad input[type="date"] { min-height: 40px; }

@@ -428,6 +428,8 @@ function agregar(
  precioPiezaDistribuidor: Number(producto.precio_pieza_distribuidor || 0),
  // Precio por cantidad (precios-cantidad.js): vacio si el producto no lo tiene o se vende suelto.
  escalones: modoVenta !== "pieza" && Array.isArray(producto.precios_por_cantidad) ? producto.precios_por_cantidad : [],
+ // Promocion "lleva N, paga M" (promociones-producto.js).
+ promocion: modoVenta !== "pieza" && producto.promocion ? producto.promocion : null,
  // Costo real (Fase "Finanzas avanzadas real", ver plan) -- vive por
  // BOLSA en el producto. Si esta linea se vende suelta (modoVenta
  // "pieza"), hay que dividir entre las piezas que trae la bolsa antes
@@ -1235,6 +1237,7 @@ async function enfocarHistorialVentasPOS() {
 
 function actualizarCarrito() {
  if (typeof aplicarPreciosPorCantidadPOS === "function") aplicarPreciosPorCantidadPOS();
+ if (typeof aplicarPromocionesPOS === "function") aplicarPromocionesPOS();
  renderCarritoReferenciaPOS();
  if (typeof sincronizarHojaActivaVentaPOS === "function") sincronizarHojaActivaVentaPOS();
 }
@@ -1306,7 +1309,7 @@ function renderCarritoTablaPOS() {
  ].filter(Boolean).join("");
 
  itemsHtml += `
- <tr class="pos-cart-row" data-id="${p.id}">
+ <tr class="pos-cart-row${p.promocionAuto ? " pos-cart-promo" : ""}" data-id="${p.id}">
  <td class="pos-cart-index">${index + 1}</td>
  <td class="pos-cart-code" title="${escaparPOS(codigo)}">${escaparPOS(codigo)}</td>
  <td class="pos-cart-product">
