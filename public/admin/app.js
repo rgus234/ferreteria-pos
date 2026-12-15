@@ -626,6 +626,8 @@ function nombreNegocioAdmin(id) {
   return n?.nombre || `Negocio ${id}`;
 }
 
+const tieneCuentaPropiaAdmin = id => cuentasTaecelAdmin.some(c => Number(c.negocioId) === Number(id));
+
 function llenarSelectsNegociosAdmin() {
   const ordenados = [...negociosAdmin].sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es"));
 
@@ -633,7 +635,7 @@ function llenarSelectsNegociosAdmin() {
     const select = document.getElementById(id);
     if (!select) return;
     const previo = select.value;
-    select.innerHTML = `<option value="">Elige un negocio...</option>` + ordenados.map(n => `<option value="${Number(n.id)}">${escaparHTMLAdmin(n.nombre || "Sin nombre")} (#${Number(n.id)})</option>`).join("");
+    select.innerHTML = `<option value="">Elige un negocio...</option>` + ordenados.map(n => `<option value="${Number(n.id)}">${escaparHTMLAdmin(n.nombre || "Sin nombre")} (#${Number(n.id)})${id === "cupoNegocioAdmin" && tieneCuentaPropiaAdmin(n.id) ? " · cuenta propia, va en Mi Red" : ""}</option>`).join("");
     if (previo) select.value = previo;
     mejorarSelectNegociosAdmin(select);
   });
@@ -688,6 +690,7 @@ function pintarResumenRecargasAdmin() {
 async function cargarRecargasAdmin() {
   llenarSelectsNegociosAdmin();
   await Promise.all([cargarCupoRecargasAdmin(), cargarCuentasTaecelAdmin()]);
+  llenarSelectsNegociosAdmin();
   pintarResumenRecargasAdmin();
   cargarMiDineroAdmin();
   cargarVentaRecargasAdmin();
@@ -920,6 +923,10 @@ async function abonarCupoRecargasAdmin() {
   if (!monto && descuento === "") { await alertaAdmin("Escribe cuánto te pagó, o un descuento si solo quieres cambiarlo.", "Falta el monto", "alerta"); return; }
 
   const nombre = nombreNegocioAdmin(negocioId);
+  if (!(monto < 0) && tieneCuentaPropiaAdmin(negocioId)) {
+    await alertaAdmin(`${nombre} tiene su propia cuenta de Taecel y vende con ese saldo; anotarle aquí no le sirve. Pásale el saldo en Taecel: Mi Red, botón "Traspasos y Retiros" en su renglón.`, "Va en Mi Red", "alerta");
+    return;
+  }
   const partes = [];
   if (monto > 0) partes.push(`pasarle ${dineroAdmin(monto)} de saldo`);
   if (monto < 0) partes.push(`quitarle ${dineroAdmin(Math.abs(monto))} de saldo`);

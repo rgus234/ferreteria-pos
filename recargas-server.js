@@ -388,6 +388,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             if (!Number.isInteger(idNegocio) || idNegocio < 1) { res.status(400).json({ ok: false, error: "Falta el número del negocio." }); return; }
             const existe = (await pool.query(`SELECT nombre FROM public.negocios WHERE id = $1`, [idNegocio])).rows[0];
             if (!existe) { res.status(404).json({ ok: false, error: "Ese negocio no existe." }); return; }
+            // Con cuenta propia vende con el saldo de SU cuenta y este apunte no le sirve: solo se deja restar, para deshacer lo anotado antes.
+            if (!(Number(req.body?.monto) < 0) && await cuentas.existe(pool, idNegocio)) { res.status(409).json({ ok: false, error: `${existe.nombre} tiene su propia cuenta de Taecel: el saldo se le pasa en Taecel, en Mi Red, con "Traspasos y Retiros".` }); return; }
             const r = await cupo.abonar(pool, { negocioId: idNegocio, monto: req.body?.monto, descuentoPct: req.body?.descuentoPct, nota: String(req.body?.nota || "").slice(0, 120) });
             res.json({ ok: true, nombre: existe.nombre, ...r });
         } catch (error) { if (error.httpStatus === 400) { res.status(400).json({ ok: false, error: error.message }); return; } responderError(res, error); }

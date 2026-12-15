@@ -195,3 +195,14 @@ test("dueño: sin licencia viva no puede activar, y un negocio sin cuenta no ve 
     assert.equal((await api("/recargas/mi-cuenta", { negocioId: b.negocioId })).estado, 404);
     assert.equal(await cuentas.existe(pool, b.negocioId), false);
 });
+
+test("administracion: a un negocio con cuenta propia no se le anota saldo prepagado, solo se deja restar", async () => {
+    const abonar = cuerpo => api("/admin/api/recargas-cupo/abonar", { metodo: "POST", cuerpo: { negocioId: a.negocioId, ...cuerpo }, admin: CLAVE });
+    const antes = Number((await cupo.obtener(pool, a.negocioId))?.saldo || 0);
+
+    const r = await abonar({ monto: 500 });
+    assert.equal(r.estado, 409);
+    assert.match(r.cuerpo.error, /Mi Red/);
+    assert.equal((await abonar({ descuentoPct: 5 })).estado, 409);
+    assert.equal(Number((await cupo.obtener(pool, a.negocioId))?.saldo || 0), antes, "no quedo nada anotado");
+});
