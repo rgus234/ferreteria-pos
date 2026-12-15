@@ -6204,6 +6204,25 @@ app.get("/app", (req, res) => {
     res.redirect(302, "https://app.nexoposoficial.com");
 });
 
+// Lo que leen los buscadores (solo en el dominio comercial): una pagina por tipo de negocio, el mapa del sitio y robots.txt.
+const PAGINAS_POR_GIRO = ["punto-de-venta-para-ferreterias","punto-de-venta-para-abarrotes","punto-de-venta-para-papelerias"];
+const PAGINAS_DEL_SITIO = ["", ...PAGINAS_POR_GIRO, "nexo-ia", "site/equipamiento.html", "site/plan-mensual.html", "site/plan-una-computadora.html", "site/plan-varias-computadoras.html", "terminos", "privacidad", "reembolsos"];
+
+PAGINAS_POR_GIRO.forEach(pagina => app.get(`/${pagina}`, (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "site", `${pagina}.html`));
+}));
+
+app.get("/robots.txt", (req, res, next) => {
+    if (!DOMINIOS_LANDING_COMERCIAL.has((req.hostname || "").toLowerCase())) return next();
+    res.type("text/plain").send("User-agent: *\nAllow: /\n\nSitemap: https://nexoposoficial.com/sitemap.xml\n");
+});
+
+app.get("/sitemap.xml", (req, res, next) => {
+    if (!DOMINIOS_LANDING_COMERCIAL.has((req.hostname || "").toLowerCase())) return next();
+    const direcciones = PAGINAS_DEL_SITIO.map(p => `  <url><loc>https://nexoposoficial.com/${p}</loc></url>`).join("\n");
+    res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${direcciones}\n</urlset>\n`);
+});
+
 app.get("/nexo-ia", (req, res) => {
     res.sendFile(path.join(__dirname, "public", "site", "nexo-ia.html"));
 });
