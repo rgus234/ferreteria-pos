@@ -288,6 +288,46 @@
         </article>
       </div>
 
+      <article class="panel wide" id="traspasosPanelAdmin">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Dinero real en Taecel</p>
+            <h2>Traspasos de saldo</h2>
+          </div>
+          <button type="button" class="secondary" onclick="verSaldosTraspasosAdmin()">Ver saldos</button>
+        </div>
+        <p class="hint">Manda saldo de tu cuenta a la de un negocio de tu red, o recupéralo de vuelta. Sirve para pasarle tu ganancia (el 1.5 %) y venderla. Cada traspaso se revisa antes: el destino es siempre una cuenta de tu red, no se puede escribir otra, y el tope es de $10,000 por vez.</p>
+        <div id="traspasosAvisoAdmin"></div>
+        <div id="traspasosSaldosAdmin"></div>
+        <div class="rc-adm-form rc-adm-form-ancho">
+          <label>¿Qué quieres hacer?
+            <select id="traspasoDireccionAdmin" onchange="pintarFormularioTraspasoAdmin()">
+              <option value="enviar">Enviar saldo mío a una cuenta de mi red</option>
+              <option value="recuperar">Recuperar saldo de una cuenta de mi red a la mía</option>
+            </select>
+          </label>
+          <label>Cuenta de la red
+            <select id="traspasoNegocioAdmin"><option value="">Cargando cuentas...</option></select>
+          </label>
+          <label>Bolsa
+            <select id="traspasoBolsaAdmin">
+              <option value="1">Tiempo aire (recargas)</option>
+              <option value="2">Servicios (pago de servicios y tarjetas)</option>
+            </select>
+          </label>
+          <label>Monto
+            <input type="number" id="traspasoMontoAdmin" step="0.01" min="0" inputmode="decimal" placeholder="Ej. 5000">
+          </label>
+          <label>Nota (opcional)
+            <input type="text" id="traspasoNotaAdmin" maxlength="150" placeholder="Ej. Ganancia del mes">
+          </label>
+          <button type="button" class="rc-adm-principal" onclick="hacerTraspasoAdmin()">Hacer traspaso</button>
+          <small id="traspasoResumenAdmin">Primero elige la cuenta.</small>
+        </div>
+        <h3 class="rc-adm-subtitulo">Últimos traspasos</h3>
+        <div id="traspasosHistorialAdmin"><p class="hint">Cargando...</p></div>
+      </article>
+
       <article class="panel wide">
         <div class="panel-head">
           <div>

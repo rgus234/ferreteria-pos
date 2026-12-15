@@ -689,7 +689,7 @@ function pintarResumenRecargasAdmin() {
 
 async function cargarRecargasAdmin() {
   llenarSelectsNegociosAdmin();
-  await Promise.all([cargarCupoRecargasAdmin(), cargarCuentasTaecelAdmin()]);
+  await Promise.all([cargarCupoRecargasAdmin(), cargarCuentasTaecelAdmin(), cargarTraspasosAdmin()]);
   llenarSelectsNegociosAdmin();
   pintarResumenRecargasAdmin();
   cargarMiDineroAdmin();
@@ -982,6 +982,110 @@ async function activarCuentaTaecelAdmin() {
     cargarRecargasAdmin();
   } catch (error) {
     await alertaAdmin(error.message || "No se pudo crear la cuenta.", "Error", "peligro");
+  }
+}
+
+// ---- Traspasos de saldo de Taecel (recargas-traspasos.js): dinero real entre la cuenta de la distribuidora y las de su red ----
+let tokenTraspasoAdmin = "";
+let saldosTraspasosAdmin = null;
+let traspasoEnCursoAdmin = false;
+const nuevoTokenTraspasoAdmin = () => "tr" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 28) : String(Date.now()) + Math.random().toString(36).slice(2, 12));
+const estadoTraspasoAdmin = { aplicado: "Listo", fallido: "No se hizo", incierto: "Sin confirmar", enviando: "Enviando" };
+
+async function cargarTraspasosAdmin() {
+  const aviso = document.getElementById("traspasosAvisoAdmin");
+  const historial = document.getElementById("traspasosHistorialAdmin");
+  if (!aviso || !historial) return;
+  if (!tokenTraspasoAdmin) tokenTraspasoAdmin = nuevoTokenTraspasoAdmin();
+
+  try {
+    const r = await apiAdmin("/admin/api/traspasos");
+    aviso.innerHTML = r.listo ? "" : `<p class="hint">⚠ ${escaparHTMLAdmin(r.motivo)}</p>`;
+    const select = document.getElementById("traspasoNegocioAdmin");
+    if (select) {
+      const anterior = select.value;
+      select.innerHTML = r.cuentas.length
+        ? r.cuentas.map(c => `<option value="${c.negocioId}">${escaparHTMLAdmin(c.nombre || "Negocio " + c.negocioId)} · cuenta ${escaparHTMLAdmin(c.cuentaId)}</option>`).join("")
+        : '<option value="">Ningún negocio tiene cuenta propia</option>';
+      if (anterior) select.value = anterior;
+    }
+    historial.innerHTML = r.historial.length
+      ? `<div class="rc-adm-lista">${r.historial.map(t => `
+          <div class="rc-adm-fila">
+            <span class="rc-adm-inicial">${t.direccion === "enviar" ? "→" : "←"}</span>
+            <div class="rc-adm-fila-info"><strong>${t.direccion === "enviar" ? "Enviado a" : "Recuperado de"} ${escaparHTMLAdmin(t.nombre || "cuenta " + t.cuentaDestino)}</strong>
+              <small>${new Date(t.fecha).toLocaleString("es-MX")} · ${escaparHTMLAdmin(t.bolsaTexto)}${t.mensaje ? " · " + escaparHTMLAdmin(t.mensaje) : ""}</small></div>
+            <div class="rc-adm-fila-saldo"><strong>${dinero2Admin(t.monto)}</strong><small>${estadoTraspasoAdmin[t.estado] || t.estado}</small></div>
+          </div>`).join("")}</div>`
+      : '<p class="hint">Todavía no has hecho traspasos desde aquí.</p>';
+  } catch (error) {
+    historial.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudo cargar.")}</p>`;
+  }
+  pintarFormularioTraspasoAdmin();
+}
+
+// Consulta a Taecel cuánto hay en la cuenta de la distribuidora y en cada cuenta de la red (tarda unos segundos).
+async function verSaldosTraspasosAdmin() {
+  const caja = document.getElementById("traspasosSaldosAdmin");
+  if (!caja) return;
+  caja.innerHTML = '<p class="hint">Consultando a Taecel...</p>';
+
+  try {
+    saldosTraspasosAdmin = await apiAdmin("/admin/api/traspasos/saldos");
+    const fila = (nombre, cuenta, s) => `<div class="rc-adm-fila"><span class="rc-adm-inicial">${escaparHTMLAdmin(String(nombre).charAt(0).toUpperCase())}</span>
+      <div class="rc-adm-fila-info"><strong>${escaparHTMLAdmin(nombre)}</strong><small>Cuenta ${escaparHTMLAdmin(cuenta)}</small></div>
+      <div class="rc-adm-fila-saldo">${s.error ? `<small>${escaparHTMLAdmin(s.error)}</small>` : `<strong>${s.recargas == null ? "—" : dinero2Admin(s.recargas)}</strong><small>Servicios ${s.servicios == null ? "—" : dinero2Admin(s.servicios)}</small>`}</div></div>`;
+    caja.innerHTML = `<div class="rc-adm-lista">${fila("Mi cuenta (distribuidora)", saldosTraspasosAdmin.distribuidora.cuentaId, saldosTraspasosAdmin.distribuidora)}${saldosTraspasosAdmin.cuentas.map(c => fila(c.nombre || "Negocio " + c.negocioId, c.cuentaId, c)).join("")}</div>`;
+  } catch (error) {
+    caja.innerHTML = `<p class="hint">${escaparHTMLAdmin(error.message || "No se pudieron consultar los saldos.")}</p>`;
+  }
+  pintarFormularioTraspasoAdmin();
+}
+
+function pintarFormularioTraspasoAdmin() {
+  const resumen = document.getElementById("traspasoResumenAdmin");
+  if (!resumen) return;
+  const direccion = document.getElementById("traspasoDireccionAdmin")?.value;
+  const negocioId = Number(document.getElementById("traspasoNegocioAdmin")?.value);
+  const bolsa = Number(document.getElementById("traspasoBolsaAdmin")?.value);
+  const cuenta = saldosTraspasosAdmin?.cuentas?.find(c => Number(c.negocioId) === negocioId);
+  const origen = direccion === "recuperar" ? cuenta : saldosTraspasosAdmin?.distribuidora;
+  const disponible = origen ? (bolsa === 2 ? origen.servicios : origen.recargas) : null;
+  resumen.textContent = disponible != null ? `Puedes mandar hasta ${dinero2Admin(disponible)} de esa bolsa.` : "Toca “Ver saldos” para saber cuánto hay disponible antes de mandar.";
+}
+
+async function hacerTraspasoAdmin() {
+  if (traspasoEnCursoAdmin) return;
+  const direccion = document.getElementById("traspasoDireccionAdmin")?.value;
+  const negocioId = Number(document.getElementById("traspasoNegocioAdmin")?.value);
+  const bolsa = Number(document.getElementById("traspasoBolsaAdmin")?.value);
+  const monto = Number(document.getElementById("traspasoMontoAdmin")?.value);
+  const nota = document.getElementById("traspasoNotaAdmin")?.value?.trim() || "";
+
+  if (!Number.isInteger(negocioId) || negocioId < 1) { await alertaAdmin("Elige la cuenta de la red.", "Falta la cuenta", "alerta"); return; }
+  if (!(monto > 0)) { await alertaAdmin("Escribe cuánto quieres traspasar.", "Falta el monto", "alerta"); return; }
+
+  const nombre = document.getElementById("traspasoNegocioAdmin").selectedOptions[0]?.textContent.split(" · ")[0] || "esa cuenta";
+  const bolsaTexto = bolsa === 2 ? "servicios" : "tiempo aire";
+  const frase = direccion === "enviar" ? `Vas a ENVIAR ${dinero2Admin(monto)} de ${bolsaTexto} de TU cuenta a la cuenta de ${nombre}.` : `Vas a RECUPERAR ${dinero2Admin(monto)} de ${bolsaTexto} de la cuenta de ${nombre} hacia TU cuenta.`;
+  if (!await confirmarAdmin(`${frase}\n\nEs dinero real y no se puede deshacer desde Nexo. ¿Lo hacemos?`, "Hacer traspaso", "alerta")) return;
+
+  traspasoEnCursoAdmin = true;
+  try {
+    const r = await apiAdmin("/admin/api/traspasos", { method: "POST", body: JSON.stringify({ token: tokenTraspasoAdmin, direccion, negocioId, bolsa, monto, nota }) });
+    await alertaAdmin(`Listo: ${dinero2Admin(r.traspaso.monto)} ${direccion === "enviar" ? "enviados a" : "recuperados de"} ${nombre}.`, "Traspaso hecho", "exito");
+    tokenTraspasoAdmin = nuevoTokenTraspasoAdmin();
+    document.getElementById("traspasoMontoAdmin").value = "";
+    document.getElementById("traspasoNotaAdmin").value = "";
+  } catch (error) {
+    // Si Taecel no confirmó, el mismo intento no se repite: se pide uno nuevo solo cuando de verdad no se hizo (el servidor ya avisó cuál fue el caso).
+    if (!/NO lo repitas/i.test(error.message || "")) tokenTraspasoAdmin = nuevoTokenTraspasoAdmin();
+    await alertaAdmin(error.message || "No se pudo hacer el traspaso.", "Traspaso", "peligro");
+  } finally {
+    traspasoEnCursoAdmin = false;
+    saldosTraspasosAdmin = null;
+    document.getElementById("traspasosSaldosAdmin").innerHTML = "";
+    cargarTraspasosAdmin();
   }
 }
 

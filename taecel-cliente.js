@@ -100,7 +100,10 @@ function crearCliente({ url, key, nip, fetchImpl = fetch, tiempoLlamadaMs = null
         getProducts: () => llamar("getProducts"),
         getSales: fecha => llamar("getSales", { fecha }),
         // Da de alta una cuenta nueva en la red del distribuidor dueño de este key/nip. La respuesta trae las claves de la cuenta nueva (data.ws).
-        registrarCuenta: datos => llamar("RegistroCuenta", datos, normalizarBase(urlRegistro))
+        registrarCuenta: datos => llamar("RegistroCuenta", datos, normalizarBase(urlRegistro)),
+        // Mueve saldo de la cuenta dueña de este key/nip hacia la cuenta clienteID (tipo 3 = transaccion). Dinero real: jamas se reintenta a ciegas.
+        // tipoBolsa: 1 = tiempo aire, 2 = servicios. Vive en api.taecel.com, igual que RegistroCuenta.
+        traspasoPago: ({ tipoBolsa, folio, monto, nota, clienteID }) => llamar("traspasoPago", { tipo_bolsa: String(tipoBolsa), tipo: "3", folio: String(folio), monto: String(monto), nota: String(nota), clienteID: String(clienteID) }, normalizarBase(urlRegistro))
     };
 }
 

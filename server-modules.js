@@ -123,6 +123,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./recargas-server")(app, pool, requerirAccesoNegocio);
     });
 
+    cargarModuloPOS("traspasos de saldo de Taecel (admin)", () => {
+        require("./recargas-traspasos")(app, pool);
+    });
+
     cargarModuloPOS("cuenta del administrador de Nexo (correo y contrasena)", () => {
         require("./admin-cuenta").instalar(app, pool);
     });
