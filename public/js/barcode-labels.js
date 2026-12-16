@@ -1800,6 +1800,8 @@ function construirUnaEtiquetaHtml(item, diseno) {
  });
 
  svg.setAttribute("style", "display:block;width:100%;height:100%;");
+ // Barras con bordes nitidos (sin suavizado): en una etiquetadora termica el suavizado las vuelve grises y borrosas.
+ svg.setAttribute("shape-rendering", "crispEdges");
  if (Number(diseno.codigoLargoMm) > 0 || Number(diseno.codigoAltoMm) > 0) svg.setAttribute("preserveAspectRatio", "none");
  barcodeHtml = svg.outerHTML;
  } catch (error) {
