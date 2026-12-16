@@ -210,6 +210,33 @@ function plantillaHtmlEsqueletoWizardEtiquetas() {
  `;
 }
 
+// La barra Atras / Continuar se pega al borde de abajo de la pantalla: la pagina tiene un margen abajo y,
+// sin esto, la barra se quedaba arriba de ese margen y parecia flotar con contenido debajo.
+function ajustarBarraNavEtiquetas() {
+ const nav = document.querySelector("#pantallaCodigosBarras .etiqueta-wizard-nav");
+ if (!nav) return;
+
+ let contenedor = nav.parentElement;
+ while (contenedor && contenedor !== document.body) {
+  if (/(auto|scroll)/.test(getComputedStyle(contenedor).overflowY)) break;
+  contenedor = contenedor.parentElement;
+ }
+ if (!contenedor || contenedor === document.body) { nav.style.bottom = "0"; return; }
+
+ const estilo = getComputedStyle(contenedor);
+ const abajo = parseFloat(estilo.paddingBottom) || 0;
+ const izquierda = parseFloat(estilo.paddingLeft) || 0;
+ const derecha = parseFloat(estilo.paddingRight) || 0;
+
+ nav.style.bottom = "-" + abajo + "px";
+ nav.style.marginLeft = "-" + izquierda + "px";
+ nav.style.marginRight = "-" + derecha + "px";
+ nav.style.paddingLeft = izquierda + "px";
+ nav.style.paddingRight = (derecha + 84) + "px"; // deja libre la mascota de Nexo
+}
+
+window.addEventListener("resize", ajustarBarraNavEtiquetas);
+
 function cambiarEtapaEtiquetas(etapa) {
  const secciones =
  Array.from(document.querySelectorAll('#pantallaCodigosBarras [data-etiqueta-etapa]'));
@@ -222,6 +249,8 @@ function cambiarEtapaEtiquetas(etapa) {
  secciones.forEach(seccion => {
  seccion.hidden = Number(seccion.dataset.etiquetaEtapa) !== etapaActualEtiquetas;
  });
+
+ ajustarBarraNavEtiquetas();
 
  document.querySelectorAll('#pantallaCodigosBarras [data-etiqueta-dot]').forEach(boton => {
  const indice = Number(boton.dataset.etiquetaDot);
