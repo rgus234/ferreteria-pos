@@ -8,6 +8,20 @@ const bwipjs = require("bwip-js");
 // cual (ver public/js/barcode-labels.js) -- este modulo solo cubre las
 // 2 piezas que si son nuevas.
 module.exports = (app, pool, requerirAccesoNegocio) => {
+    // Logo, nombre del negocio y texto propio en la etiqueta: columnas nuevas de las plantillas (se crean solas la primera vez).
+    let columnasMarcaListas = false;
+
+    async function asegurarColumnasMarca() {
+        if (columnasMarcaListas) return;
+        await pool.query(`
+            ALTER TABLE public.etiquetas_plantillas
+                ADD COLUMN IF NOT EXISTS mostrar_logo BOOLEAN NOT NULL DEFAULT FALSE,
+                ADD COLUMN IF NOT EXISTS mostrar_nombre_negocio BOOLEAN NOT NULL DEFAULT FALSE,
+                ADD COLUMN IF NOT EXISTS texto_extra TEXT NOT NULL DEFAULT ''
+        `);
+        columnasMarcaListas = true;
+    }
+
     async function negocioActual(req) {
         const negocioId = req.negocioDispositivo?.negocio_id ?? req.negocioAutenticado?.negocio_id;
 
@@ -124,6 +138,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
     app.get("/etiquetas-plantillas", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocio = await negocioActual(req);
+            await asegurarColumnasMarca();
 
             const plantillas = await pool.query(
                 `SELECT * FROM public.etiquetas_plantillas WHERE negocio_id = $1 ORDER BY created_at DESC`,
@@ -146,6 +161,9 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                     mostrarPrecio: fila.mostrar_precio,
                     mostrarMarca: fila.mostrar_marca,
                     mostrarCategoria: fila.mostrar_categoria,
+                    mostrarLogo: Boolean(fila.mostrar_logo),
+                    mostrarNombreNegocio: Boolean(fila.mostrar_nombre_negocio),
+                    textoExtra: fila.texto_extra || "",
                     papelNombre: fila.papel_nombre,
                     papelAnchoMm: Number(fila.papel_ancho_mm),
                     papelAltoMm: fila.papel_alto_mm !== null ? Number(fila.papel_alto_mm) : null,
@@ -189,13 +207,14 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
 
         try {
             const negocio = await negocioActual(req);
+            await asegurarColumnasMarca();
 
             const resultado = await pool.query(
                 `INSERT INTO public.etiquetas_plantillas
                     (negocio_id, nombre, ancho_mm, alto_mm, columnas, margen_mm, espaciado_mm,
                      mostrar_nombre, mostrar_codigo_barras, mostrar_numero_codigo, mostrar_precio, mostrar_marca, mostrar_categoria,
-                     papel_nombre, papel_ancho_mm, papel_alto_mm)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+                     papel_nombre, papel_ancho_mm, papel_alto_mm, mostrar_logo, mostrar_nombre_negocio, texto_extra)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
                  RETURNING id`,
                 [
                     negocio.id,
@@ -213,7 +232,10 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                     Boolean(diseno.mostrarCategoria),
                     papelNombre,
                     papelAnchoMm,
-                    papelAltoMm
+                    papelAltoMm,
+                    Boolean(diseno.mostrarLogo),
+                    Boolean(diseno.mostrarNombreNegocio),
+                    String(diseno.textoExtra || "").trim().slice(0, 60)
                 ]
             );
 

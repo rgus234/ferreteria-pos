@@ -143,8 +143,10 @@ async function mostrarCodigosBarras(opciones = {}) {
 
  if (!seguir) {
  itemsCodigosBarras = nuevos;
- disenoActualEtiquetas = { ...PLANTILLAS_ETIQUETAS_POR_DEFECTO[1] };
- tamanoPapelActual = { ...TAMANOS_PAPEL_ETIQUETAS[0] };
+ const recordado = leerDisenoEtiquetasEquipo();
+ disenoActualEtiquetas = recordado ? recordado.diseno : { ...PLANTILLAS_ETIQUETAS_POR_DEFECTO[1] };
+ tamanoPapelActual = recordado ? recordado.papel : { ...TAMANOS_PAPEL_ETIQUETAS[0] };
+ prepararLogoEtiqueta();
  }
  vistaCategoriaEtiquetas = null;
  modoCatalogoEtiquetas = "vacio";
@@ -972,8 +974,10 @@ function aplicarPlantillaGuardadaEtiqueta(id) {
  margenMm: plantilla.margenMm, espaciadoMm: plantilla.espaciadoMm,
  mostrarNombre: plantilla.mostrarNombre, mostrarCodigoBarras: plantilla.mostrarCodigoBarras,
  mostrarNumeroCodigo: plantilla.mostrarNumeroCodigo, mostrarPrecio: plantilla.mostrarPrecio,
- mostrarMarca: plantilla.mostrarMarca, mostrarCategoria: plantilla.mostrarCategoria
+ mostrarMarca: plantilla.mostrarMarca, mostrarCategoria: plantilla.mostrarCategoria,
+ mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || ""
  };
+ prepararLogoEtiqueta();
 
  // A diferencia de un preset predisenado, una plantilla guardada por
  // el usuario SI trae su propio tamano de papel -- lo que guardo es lo
@@ -1109,6 +1113,13 @@ function renderPanelInformacionEtiqueta() {
  <label><input type="checkbox" ${d.mostrarMarca ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarMarca', this.checked)"> Marca</label>
  <label><input type="checkbox" ${d.mostrarCategoria ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarCategoria', this.checked)"> Categoría</label>
  </div>
+ <div class="etiqueta-diseno-checks etiqueta-diseno-marca">
+ <label><input type="checkbox" ${d.mostrarLogo ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarLogo', this.checked)"> Logo de mi negocio</label>
+ <label><input type="checkbox" ${d.mostrarNombreNegocio ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarNombreNegocio', this.checked)"> Nombre de mi negocio</label>
+ </div>
+ ${(d.mostrarLogo && !negocioParaEtiqueta().logo) ? `<p class="etiqueta-aviso-logo">Todavía no tienes logo. Súbelo en Configuración → Mi negocio y aparece aquí.</p>` : ""}
+ <label class="etiqueta-texto-extra">Texto propio (teléfono, lema, dirección…)
+ <input type="text" maxlength="60" value="${escaparPOS(d.textoExtra || "")}" placeholder="Ej. Tel. 492 123 4567" oninput="actualizarTextoExtraEtiqueta(this.value)"></label>
  `;
 }
 
@@ -1128,6 +1139,8 @@ function renderPanelFormatoEtiqueta() {
  document.getElementById("etiquetaPanelFormato");
 
  if (!panel || !disenoActualEtiquetas || !tamanoPapelActual) return;
+
+ recordarDisenoEtiquetasEquipo();
 
  const d = disenoActualEtiquetas;
  const papel = tamanoPapelActual;
@@ -1401,6 +1414,76 @@ function renderEtapaImprimirEtiquetas() {
 // de la app.
 // =====================================================================
 
+// Logo / nombre / texto propio de la etiqueta. El logo se achica una sola vez (prepararLogoEtiqueta) para que cien etiquetas no pesen cien veces la imagen original.
+let logoEtiquetaChico = "";
+
+function negocioParaEtiqueta() {
+ try { return (typeof configuracionNegocio === "function" ? configuracionNegocio() : {}) || {}; } catch (error) { return {}; }
+}
+
+function prepararLogoEtiqueta() {
+ const origen = negocioParaEtiqueta().logo;
+ logoEtiquetaChico = "";
+ if (!origen) return;
+
+ const imagen = new Image();
+ imagen.onload = () => {
+  try {
+   const escala = Math.min(1, 360 / Math.max(imagen.width, imagen.height, 1));
+   const lienzo = document.createElement("canvas");
+   lienzo.width = Math.max(1, Math.round(imagen.width * escala));
+   lienzo.height = Math.max(1, Math.round(imagen.height * escala));
+   const contexto = lienzo.getContext("2d");
+   contexto.fillStyle = "#fff";
+   contexto.fillRect(0, 0, lienzo.width, lienzo.height);
+   contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+   logoEtiquetaChico = lienzo.toDataURL("image/png");
+  } catch (error) { logoEtiquetaChico = ""; }
+  if (typeof renderPlantillasPredisenoEtiquetas === "function") renderPlantillasPredisenoEtiquetas();
+ };
+ imagen.src = origen;
+}
+
+function cabeceraNegocioEtiqueta(diseno) {
+ const negocio = negocioParaEtiqueta();
+ const alto = Math.min(12, Math.max(5, (diseno.altoMm || 25) * 0.2));
+ const origenLogo = logoEtiquetaChico || negocio.logo;
+ const logo = diseno.mostrarLogo && origenLogo ? `<img src="${escaparPOS(origenLogo)}" alt="" style="height:${alto}mm;width:auto;max-width:45%;object-fit:contain;flex:none;">` : "";
+ const nombre = diseno.mostrarNombreNegocio && negocio.nombre ? `<strong style="font-size:9px;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${escaparPOS(negocio.nombre)}</strong>` : "";
+ return logo || nombre ? `<div class="etiqueta-cabecera-negocio" style="flex:none;display:flex;align-items:center;justify-content:center;gap:1.5mm;max-width:100%;overflow:hidden;">${logo}${nombre}</div>` : "";
+}
+
+function textoExtraEtiqueta(diseno) {
+ const texto = String(diseno.textoExtra || "").trim();
+ return texto ? `<small style="flex:none;font-size:8px;line-height:1.1;color:#344054;text-align:center;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${escaparPOS(texto)}</small>` : "";
+}
+
+function actualizarTextoExtraEtiqueta(valor) {
+ disenoActualEtiquetas.textoExtra = String(valor || "").slice(0, 60);
+ renderPlantillasPredisenoEtiquetas();
+ recordarDisenoEtiquetasEquipo();
+}
+
+// Esta computadora recuerda el ultimo diseno y papel (la impresora de etiquetas es de cada computadora): no hay que elegirlos otra vez.
+const CLAVE_DISENO_ETIQUETAS_EQUIPO = "nexo_etiquetas_diseno_equipo";
+
+function recordarDisenoEtiquetasEquipo() {
+ if (!disenoActualEtiquetas || !tamanoPapelActual) return;
+ try { localStorage.setItem(CLAVE_DISENO_ETIQUETAS_EQUIPO, JSON.stringify({ diseno: disenoActualEtiquetas, papel: tamanoPapelActual })); } catch (error) { /* sin almacenamiento */ }
+}
+
+function leerDisenoEtiquetasEquipo() {
+ try {
+  const guardado = JSON.parse(localStorage.getItem(CLAVE_DISENO_ETIQUETAS_EQUIPO) || "null");
+  const d = guardado?.diseno;
+  const p = guardado?.papel;
+  const numeros = [d?.anchoMm, d?.altoMm, d?.columnas, d?.margenMm, d?.espaciadoMm, p?.anchoMm];
+  if (!d || !p || !numeros.every(n => Number.isFinite(Number(n)) && Number(n) > 0 || n === 0)) return null;
+  if (p.altoMm !== null && !Number.isFinite(Number(p.altoMm))) return null;
+  return { diseno: { ...d }, papel: { ...p } };
+ } catch (error) { return null; }
+}
+
 function construirUnaEtiquetaHtml(item, diseno) {
  let barcodeHtml = "";
 
@@ -1427,11 +1510,13 @@ function construirUnaEtiquetaHtml(item, diseno) {
 
  return `
  <div class="etiqueta-producto" style="width:${diseno.anchoMm}mm;height:${diseno.altoMm}mm;border:1px solid ${item.__color || "#d0d5dd"};${item.__color ? `border-top:3px solid ${item.__color};` : ""}border-radius:6px;padding:4px;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
+ ${cabeceraNegocioEtiqueta(diseno)}
  ${diseno.mostrarNombre ? `<strong style="flex:none;font-size:11px;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escaparPOS(item.nombre)}</strong>` : ""}
  ${diseno.mostrarMarca && item.marca ? `<small style="flex:none;font-size:9px;line-height:1.1;color:#475467;">${escaparPOS(item.marca)}</small>` : ""}
  ${diseno.mostrarCategoria && item.categoria ? `<small style="flex:none;font-size:9px;line-height:1.1;color:#475467;">${escaparPOS(item.categoria)}</small>` : ""}
  ${barcodeHtml ? `<div class="etiqueta-barcode" style="flex:1 1 0;min-height:24px;width:100%;">${barcodeHtml}</div>` : (diseno.mostrarCodigoBarras ? `<small style="font-size:9px;color:#b42318;">Sin código</small>` : "")}
  ${diseno.mostrarPrecio ? `<span style="flex:none;font-size:12px;line-height:1.15;font-weight:700;">${typeof dinero === "function" ? dinero(item.precio || 0) : item.precio}</span>` : ""}
+ ${textoExtraEtiqueta(diseno)}
  </div>
  `;
 }
@@ -1483,7 +1568,7 @@ async function descargarPdfEtiquetas(boton) {
  headers: { "Content-Type": "application/json" },
  body: JSON.stringify({
  nombre: "etiquetas",
- diseno: disenoActualEtiquetas,
+ diseno: { ...disenoActualEtiquetas, nombreNegocio: negocioParaEtiqueta().nombre || "" },
  papel: tamanoPapelActual,
  paginas: paginas.map(pagina => pagina.map(celda => celda.__titulo
  ? { __titulo: true, texto: celda.texto, color: celda.color }

@@ -59,6 +59,7 @@ function dibujarEtiqueta(doc, c, x, y, ancho, alto, d) {
     const util = ancho - pad * 2;
     const lineas = [];
 
+    if (d.nombreNegocio) lineas.push({ tipo: "t", txt: d.nombreNegocio, fuente: "Helvetica-Bold", size: 7, alto: 9, color: "#111827" });
     if (d.mostrarNombre && c.nombre) lineas.push({ tipo: "t", txt: texto(c.nombre), fuente: "Helvetica-Bold", size: 8, alto: 10, color: "#111827" });
     if (d.mostrarMarca && c.marca) lineas.push({ tipo: "t", txt: texto(c.marca), fuente: "Helvetica", size: 6.5, alto: 8, color: "#475467" });
     if (d.mostrarCategoria && c.categoria) lineas.push({ tipo: "t", txt: texto(c.categoria), fuente: "Helvetica", size: 6.5, alto: 8, color: "#475467" });
@@ -67,7 +68,7 @@ function dibujarEtiqueta(doc, c, x, y, ancho, alto, d) {
     const numero = hayBarras && d.mostrarNumeroCodigo && c.codigo;
     const precio = d.mostrarPrecio && c.precio !== undefined && c.precio !== null;
 
-    const altoFijo = lineas.reduce((s, l) => s + l.alto, 0) + (numero ? 8 : 0) + (precio ? 11 : 0);
+    const altoFijo = lineas.reduce((s, l) => s + l.alto, 0) + (numero ? 8 : 0) + (precio ? 11 : 0) + (d.textoExtra ? 9 : 0);
     const altoBarras = hayBarras ? Math.max(10, Math.min(alto * 0.4, alto - altoFijo - 8)) : 0;
     let cursor = y + Math.max(2, (alto - (altoFijo + altoBarras)) / 2);
 
@@ -91,6 +92,12 @@ function dibujarEtiqueta(doc, c, x, y, ancho, alto, d) {
     if (precio) {
         doc.font("Helvetica-Bold").fontSize(9).fillColor("#111827");
         doc.text("$" + Number(c.precio || 0).toFixed(2), x + pad, cursor + 1, { width: util, align: "center", lineBreak: false });
+        cursor += 11;
+    }
+
+    if (d.textoExtra) {
+        doc.font("Helvetica").fontSize(6.5).fillColor("#344054");
+        doc.text(ajustar(doc, d.textoExtra, util), x + pad, cursor + 1, { width: util, align: "center", lineBreak: false });
     }
 }
 
@@ -100,7 +107,9 @@ function generarPdfEtiquetas({ diseno, papel, paginas }) {
         anchoMm: numero(diseno.anchoMm, 10, 200, 50), altoMm: numero(diseno.altoMm, 10, 200, 25), columnas: Math.round(numero(diseno.columnas, 1, 8, 3)),
         margenMm: numero(diseno.margenMm, 0, 40, 5), espaciadoMm: numero(diseno.espaciadoMm, 0, 30, 3),
         mostrarNombre: !!diseno.mostrarNombre, mostrarMarca: !!diseno.mostrarMarca, mostrarCategoria: !!diseno.mostrarCategoria,
-        mostrarCodigoBarras: !!diseno.mostrarCodigoBarras, mostrarNumeroCodigo: !!diseno.mostrarNumeroCodigo, mostrarPrecio: !!diseno.mostrarPrecio
+        mostrarCodigoBarras: !!diseno.mostrarCodigoBarras, mostrarNumeroCodigo: !!diseno.mostrarNumeroCodigo, mostrarPrecio: !!diseno.mostrarPrecio,
+        // El logo no va en el PDF (solo el nombre y el texto propio): el PDF es para mandarlo por WhatsApp o correo.
+        nombreNegocio: diseno.mostrarNombreNegocio ? texto(diseno.nombreNegocio) : "", textoExtra: texto(String(diseno.textoExtra || "").slice(0, 60))
     };
     const anchoPapel = numero(papel.anchoMm, 20, 1000, 216);
     const rollo = papel.altoMm == null;
