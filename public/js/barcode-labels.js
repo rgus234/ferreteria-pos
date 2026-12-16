@@ -994,7 +994,7 @@ function aplicarPlantillaPredisenoEtiqueta(indice) {
  if (!preset) return;
 
  // El logo, el nombre y el texto propio son de la marca del negocio: cambiar de plantilla no los quita.
- const marca = disenoActualEtiquetas ? { mostrarLogo: disenoActualEtiquetas.mostrarLogo, mostrarNombreNegocio: disenoActualEtiquetas.mostrarNombreNegocio, textoExtra: disenoActualEtiquetas.textoExtra, logoAltoMm: disenoActualEtiquetas.logoAltoMm, codigoLargoMm: disenoActualEtiquetas.codigoLargoMm, codigoAltoMm: disenoActualEtiquetas.codigoAltoMm, nombreTamano: disenoActualEtiquetas.nombreTamano, altoAuto: disenoActualEtiquetas.altoAuto } : {};
+ const marca = disenoActualEtiquetas ? { mostrarLogo: disenoActualEtiquetas.mostrarLogo, mostrarNombreNegocio: disenoActualEtiquetas.mostrarNombreNegocio, textoExtra: disenoActualEtiquetas.textoExtra, logoAltoMm: disenoActualEtiquetas.logoAltoMm, codigoLargoMm: disenoActualEtiquetas.codigoLargoMm, codigoAltoMm: disenoActualEtiquetas.codigoAltoMm, nombreTamano: disenoActualEtiquetas.nombreTamano, altoAuto: disenoActualEtiquetas.altoAuto, orientacion: disenoActualEtiquetas.orientacion, etiquetaLargoMm: disenoActualEtiquetas.etiquetaLargoMm } : {};
  disenoActualEtiquetas = { ...preset, ...marca };
  // No toca tamanoPapelActual -- plantilla y papel son ejes
  // independientes cuando se trata de un preset predisenado.
@@ -1016,7 +1016,7 @@ function aplicarPlantillaGuardadaEtiqueta(id) {
  mostrarNombre: plantilla.mostrarNombre, mostrarCodigoBarras: plantilla.mostrarCodigoBarras,
  mostrarNumeroCodigo: plantilla.mostrarNumeroCodigo, mostrarPrecio: plantilla.mostrarPrecio,
  mostrarMarca: plantilla.mostrarMarca, mostrarCategoria: plantilla.mostrarCategoria,
- mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || "", logoAltoMm: plantilla.logoAltoMm || null, codigoLargoMm: plantilla.codigoLargoMm || null, codigoAltoMm: plantilla.codigoAltoMm || null, nombreTamano: plantilla.nombreTamano || null, altoAuto: plantilla.altoAuto !== false
+ mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || "", logoAltoMm: plantilla.logoAltoMm || null, codigoLargoMm: plantilla.codigoLargoMm || null, codigoAltoMm: plantilla.codigoAltoMm || null, nombreTamano: plantilla.nombreTamano || null, altoAuto: plantilla.altoAuto !== false, orientacion: plantilla.orientacion || "vertical", etiquetaLargoMm: plantilla.etiquetaLargoMm || null
  };
  prepararLogoEtiqueta();
 
@@ -1179,7 +1179,13 @@ function renderPanelInformacionEtiqueta() {
  <div class="etq-chips">
  ${TAMANOS_PAPEL_ETIQUETAS.map(p => `<label class="etq-chip"><input type="radio" name="etqPapel" ${tamanoPapelActual?.nombre === p.nombre ? "checked" : ""} onchange="actualizarPapelEtiqueta('${p.nombre}')"><span>${escaparPOS(p.nombre)}</span></label>`).join("")}
  </div>
- ${esEtiquetadora() ? `<p class="etq-nota">Tu etiquetadora imprime hasta ${tamanoPapelActual.anchoMm} mm de ancho. Cada etiqueta sale de ${anchoMaxEtiquetaMm()} mm de ancho.</p>
+ ${esEtiquetadora() ? `<div class="etq-chips etq-chips-chico">
+ <label class="etq-chip"><input type="radio" name="etqOrientacion" ${esHorizontalEtiqueta() ? "checked" : ""} onchange="cambiarOrientacionEtiqueta('horizontal')"><span>A lo largo (más grande)</span></label>
+ <label class="etq-chip"><input type="radio" name="etqOrientacion" ${esHorizontalEtiqueta() ? "" : "checked"} onchange="cambiarOrientacionEtiqueta('vertical')"><span>A lo ancho</span></label>
+ </div>` : ""}
+ ${esHorizontalEtiqueta() ? `<p class="etq-nota">La etiqueta se imprime girada: ${tamanoPapelActual.anchoMm - 4} mm de alto (la cinta) y el largo que elijas. Así todo se ve mucho más grande.</p>
+ ${filaMedidaEtiqueta("etiquetaLargoMm", "Largo de la etiqueta", "Más largo = más espacio, pero gasta más cinta", 60, 200, Math.round(largoEtiquetaMm()), false)}` : ""}
+ ${esEtiquetadora() && !esHorizontalEtiqueta() ? `<p class="etq-nota">Tu etiquetadora imprime hasta ${tamanoPapelActual.anchoMm} mm de ancho. Cada etiqueta sale de ${anchoMaxEtiquetaMm()} mm de ancho.</p>
  <div class="etq-logo"><div class="etq-fila-txt"><b>Ajustar el alto al contenido</b><small>La etiqueta mide justo lo que ocupa: sin espacio vacío y con menos papel</small></div><label class="etq-sw"><input type="checkbox" ${disenoActualEtiquetas.altoAuto !== false ? "checked" : ""} onchange="cambiarAltoAutoEtiqueta(this.checked)"><i></i></label></div>` : ""}
  </div>
  <div class="etq-bloque">
@@ -1398,7 +1404,7 @@ function renderEtapaVistaPreviaEtiquetas() {
 
 // En la etiquetadora cada etiqueta es una pagina y la impresora corta despues de cada una.
 // Etiquetadora: el alto se puede ajustar solo al contenido (se mide la etiqueta mas alta de la lista) para no gastar cinta.
-const altoAutoEtiquetaActivo = () => esEtiquetadora() && disenoActualEtiquetas.altoAuto !== false;
+const altoAutoEtiquetaActivo = () => esEtiquetadora() && !esHorizontalEtiqueta() && disenoActualEtiquetas.altoAuto !== false;
 let medidaAltoAutoEtiqueta = { clave: "", mm: 0 };
 
 function disenoBaseEtiquetadora() {
@@ -1428,8 +1434,20 @@ function medirAltoAutoEtiquetaMm() {
 }
 
 const d_altoRespaldo = () => disenoActualEtiquetas.altoMm;
-const altoEtiquetadoraMm = () => altoAutoEtiquetaActivo() ? medirAltoAutoEtiquetaMm() + 1 : Math.max(20, disenoActualEtiquetas.altoMm);
-const htmlEtiquetaSuelta = producto => construirUnaEtiquetaHtml(producto, { ...disenoBaseEtiquetadora(), altoMm: altoEtiquetadoraMm() - 1 });
+const altoEtiquetadoraMm = () => esHorizontalEtiqueta() ? largoEtiquetaMm() : altoAutoEtiquetaActivo() ? medirAltoAutoEtiquetaMm() + 1 : Math.max(20, disenoActualEtiquetas.altoMm);
+const htmlEtiquetaSuelta = producto => esHorizontalEtiqueta()
+ ? construirUnaEtiquetaHtml(producto, disenoHorizontalEtiqueta())
+ : construirUnaEtiquetaHtml(producto, { ...disenoBaseEtiquetadora(), altoMm: altoEtiquetadoraMm() - 1 });
+
+function cambiarOrientacionEtiqueta(orientacion) {
+ disenoActualEtiquetas.orientacion = orientacion === "vertical" ? "vertical" : "horizontal";
+ if (Number(disenoActualEtiquetas.codigoLargoMm) > largoMaxCodigoMm()) disenoActualEtiquetas.codigoLargoMm = largoMaxCodigoMm();
+ recordarDisenoEtiquetasEquipo();
+ renderPlantillasPredisenoEtiquetas();
+ renderPanelInformacionEtiqueta();
+ renderPanelFormatoEtiqueta();
+ pintarVistaVivaEtiqueta();
+}
 
 function cambiarAltoAutoEtiqueta(activo) {
  disenoActualEtiquetas.altoAuto = Boolean(activo);
@@ -1465,11 +1483,11 @@ function renderPaginaVistaPreviaEtiquetas() {
  if (papel.nombre === "Etiquetadora 62 mm") {
  const todas = instanciasEtiquetasAImprimir();
  const centimetros = Math.ceil(todas.length * altoEtiquetadoraMm() / 10);
- if (textoPagina) textoPagina.textContent = `${todas.length} etiqueta${todas.length === 1 ? "" : "s"}, cortadas una por una · unos ${centimetros} cm de cinta`;
+ if (textoPagina) textoPagina.textContent = `${todas.length} etiqueta${todas.length === 1 ? "" : "s"}, cortadas una por una · unos ${centimetros} cm de cinta${esHorizontalEtiqueta() ? " · salen giradas, a lo largo de la cinta" : ""}`;
  if (botonAnterior) botonAnterior.disabled = true;
  if (botonSiguiente) botonSiguiente.disabled = true;
  contenedor.innerHTML = `
- <div class="etiqueta-preview-tira" style="width:${papel.anchoMm}mm;margin:0 auto;transform:scale(${zoomVistaPreviaEtiquetas});transform-origin:top center;">
+ <div class="etiqueta-preview-tira" style="width:${esHorizontalEtiqueta() ? altoEtiquetadoraMm() : papel.anchoMm}mm;margin:0 auto;transform:scale(${zoomVistaPreviaEtiquetas});transform-origin:top center;">
  ${todas.slice(0, 60).map(producto => `<div style="background:#fff;padding:0.5mm 2mm;border-bottom:2px dashed #94a3b8;">${htmlEtiquetaSuelta(producto)}</div>`).join("")}
  ${todas.length > 60 ? `<p style="text-align:center;font-size:12px;">… y ${todas.length - 60} más</p>` : ""}
  </div>
@@ -1596,6 +1614,7 @@ function textoExtraEtiqueta(diseno) {
 }
 
 function logoAltoActualEtiqueta(diseno) {
+ if (!(Number(diseno.logoAltoMm) > 0) && esHorizontalEtiqueta()) return 22;
  return Number(diseno.logoAltoMm) > 0 ? Number(diseno.logoAltoMm) : Math.min(12, Math.max(5, (diseno.altoMm || 25) * 0.2));
 }
 
@@ -1606,6 +1625,7 @@ function codigoLargoActualEtiqueta(diseno) {
 // Suma lo que ocupa cada parte (logo, nombre, codigo, numero, precio, texto) y agranda la etiqueta si no cabe.
 function crecerEtiquetaParaContenido() {
  const d = disenoActualEtiquetas;
+ if (esHorizontalEtiqueta()) return; // a lo largo el alto es el de la cinta y el largo lo eliges tu
  let mm = 6;
  if (d.mostrarLogo) mm += logoAltoActualEtiqueta(d) + 2;
  if (d.mostrarNombreNegocio && !d.mostrarLogo) mm += 5;
@@ -1625,6 +1645,22 @@ function crecerEtiquetaParaContenido() {
 
 const esEtiquetadora = () => tamanoPapelActual?.nombre === "Etiquetadora 62 mm";
 
+// En la etiquetadora la etiqueta puede salir "a lo largo" (girada): la cinta de 62 mm es el alto y el largo se elige. Es lo normal (letras mas grandes).
+const esHorizontalEtiqueta = () => esEtiquetadora() && disenoActualEtiquetas.orientacion !== "vertical";
+const largoEtiquetaMm = () => Math.min(200, Math.max(60, Number(disenoActualEtiquetas.etiquetaLargoMm) || 100));
+
+function disenoHorizontalEtiqueta() {
+ const d = disenoActualEtiquetas;
+ return {
+  ...d,
+  horizontal: true,
+  anchoMm: largoEtiquetaMm(),
+  altoMm: tamanoPapelActual.anchoMm - 4,
+  codigoAltoMm: Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 20,
+  logoAltoMm: Number(d.logoAltoMm) > 0 ? Number(d.logoAltoMm) : 22
+ };
+}
+
 // Lo mas ancho que puede salir una etiqueta en el papel elegido (la etiquetadora imprime hasta 62 mm: la etiqueta sale de 58).
 function anchoMaxEtiquetaMm() {
  const p = tamanoPapelActual;
@@ -1634,10 +1670,15 @@ function anchoMaxEtiquetaMm() {
 }
 
 function largoMaxCodigoMm() {
+ if (esHorizontalEtiqueta()) {
+  const d = disenoActualEtiquetas;
+  const hayIzquierda = d.mostrarLogo || d.mostrarNombreNegocio || String(d.textoExtra || "").trim();
+  return Math.max(20, Math.min(160, Math.floor(largoEtiquetaMm() - (hayIzquierda ? largoEtiquetaMm() * 0.3 + 2 : 0) - 8)));
+ }
  return Math.max(20, Math.min(120, Math.floor(anchoMaxEtiquetaMm() - 8)));
 }
 
-const LIMITES_MEDIDA_ETIQUETA = { logoAltoMm: [4, 40], codigoLargoMm: [20, 120], codigoAltoMm: [6, 40], nombreTamano: [7, 24] };
+const LIMITES_MEDIDA_ETIQUETA = { logoAltoMm: [4, 40], codigoLargoMm: [20, 120], codigoAltoMm: [6, 40], nombreTamano: [7, 30], etiquetaLargoMm: [60, 200] };
 const UNIDAD_MEDIDA_ETIQUETA = { nombreTamano: "pt" };
 
 function limitesMedidaEtiqueta(campo) {
@@ -1650,7 +1691,9 @@ function medidaEtiqueta(campo) {
  const d = disenoActualEtiquetas;
  if (campo === "logoAltoMm") return logoAltoActualEtiqueta(d);
  if (campo === "codigoLargoMm") return Math.min(largoMaxCodigoMm(), codigoLargoActualEtiqueta(d) || Math.max(20, d.anchoMm - 8));
- if (campo === "nombreTamano") return Number(d.nombreTamano) > 0 ? Number(d.nombreTamano) : 11;
+ if (campo === "etiquetaLargoMm") return largoEtiquetaMm();
+ if (campo === "nombreTamano") return Number(d.nombreTamano) > 0 ? Number(d.nombreTamano) : (esHorizontalEtiqueta() ? 20 : 11);
+ if (campo === "codigoAltoMm" && esHorizontalEtiqueta()) return Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 20;
  return Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 12;
 }
 
@@ -1676,6 +1719,7 @@ function sincronizarMedidasEtiqueta() {
  const d = disenoActualEtiquetas;
  if (!d) return;
  document.querySelectorAll("[data-medida]").forEach(rango => {
+  if (rango.dataset.medida === "codigoLargoMm") rango.max = String(largoMaxCodigoMm());
   const valor = Math.round(medidaEtiqueta(rango.dataset.medida));
   if (Number(rango.value) !== valor) rango.value = valor;
  });
@@ -1694,6 +1738,7 @@ function cambiarMedidaEtiqueta(campo, valor) {
 
  const medida = Math.min(limites[1], Math.max(limites[0], Math.round(n)));
  d[campo] = medida;
+ if (campo === "etiquetaLargoMm" && Number(d.codigoLargoMm) > largoMaxCodigoMm()) d.codigoLargoMm = largoMaxCodigoMm();
  crecerEtiquetaParaContenido();
  d.nombre = "Personalizada";
 
@@ -1737,7 +1782,7 @@ function pintarVistaVivaEtiqueta() {
 
  const primero = itemsCodigosBarras.length ? productoParaEtiqueta(itemsCodigosBarras[0].productoId) : null;
  // En la etiquetadora cada etiqueta sale del ancho de la cinta (58 mm) y el alto del diseno: la vista previa muestra eso mismo.
- const dis = esEtiquetadora() ? { ...disenoBaseEtiquetadora(), altoMm: altoEtiquetadoraMm() - 1 } : d;
+ const dis = esHorizontalEtiqueta() ? disenoHorizontalEtiqueta() : esEtiquetadora() ? { ...disenoBaseEtiquetadora(), altoMm: altoEtiquetadoraMm() - 1 } : d;
  lienzo.innerHTML = construirUnaEtiquetaHtml(primero || ITEM_EJEMPLO_PLANTILLA_ETIQUETA, dis);
 
  const anchoPx = dis.anchoMm * MM_A_PX_MINIATURA;
@@ -1752,7 +1797,7 @@ function pintarVistaVivaEtiqueta() {
  marco.style.height = Math.round(altoPx * escala) + "px";
 
  const medida = document.getElementById("etiquetaVivoMedida");
- if (medida) medida.textContent = (tamanoPapelActual?.nombre ? tamanoPapelActual.nombre + " · " : "") + dis.anchoMm + " × " + dis.altoMm + " mm";
+ if (medida) medida.textContent = (tamanoPapelActual?.nombre ? tamanoPapelActual.nombre + " · " : "") + (esHorizontalEtiqueta() ? "a lo largo · " : "") + dis.anchoMm + " × " + dis.altoMm + " mm";
 }
 
 function actualizarTextoExtraEtiqueta(valor) {
@@ -1809,6 +1854,8 @@ function construirUnaEtiquetaHtml(item, diseno) {
  }
  }
 
+ if (diseno.horizontal) return construirEtiquetaHorizontalHtml(item, diseno, barcodeHtml);
+
  return `
  <div class="etiqueta-producto" style="width:${diseno.anchoMm}mm;height:${diseno.altoMm}mm;border:1px solid ${item.__color || "#d0d5dd"};${item.__color ? `border-top:3px solid ${item.__color};` : ""}border-radius:6px;padding:4px;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
  ${cabeceraNegocioEtiqueta(diseno)}
@@ -1818,6 +1865,34 @@ function construirUnaEtiquetaHtml(item, diseno) {
  ${barcodeHtml ? `<div class="etiqueta-barcode" style="${Number(diseno.codigoAltoMm) > 0 ? `flex:none;height:${Number(diseno.codigoAltoMm)}mm;` : "flex:1 1 0;min-height:24px;"}width:${Number(diseno.codigoLargoMm) > 0 ? `${Number(diseno.codigoLargoMm)}mm;max-width:100%;` : "100%;"}">${barcodeHtml}</div>` : (diseno.mostrarCodigoBarras ? `<small style="font-size:9px;color:#b42318;">Sin código</small>` : "")}
  ${diseno.mostrarPrecio ? `<span style="flex:none;font-size:12px;line-height:1.15;font-weight:700;">${typeof dinero === "function" ? dinero(item.precio || 0) : item.precio}</span>` : ""}
  ${textoExtraEtiqueta(diseno)}
+ </div>
+ `;
+}
+
+// Etiqueta "a lo largo": la cinta de 62 mm es el ALTO de la etiqueta y el largo lo eliges tu. Logo a la izquierda, lo demas a la derecha, todo mas grande.
+function construirEtiquetaHorizontalHtml(item, d, barcodeHtml) {
+ const nombrePx = Number(d.nombreTamano) > 0 ? Number(d.nombreTamano) : 20;
+ const precioPx = Math.max(14, Math.round(nombrePx * 1.2));
+ const marca = cabeceraNegocioEtiqueta(d);
+ const extra = textoExtraEtiqueta(d);
+ const anchoIzq = Math.round(d.anchoMm * 0.3);
+ const izquierda = marca || extra
+  ? `<div style="flex:none;width:${anchoIzq}mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;overflow:hidden;">${marca}${extra}</div>`
+  : "";
+ const codigo = barcodeHtml
+  ? `<div class="etiqueta-barcode" style="flex:none;height:${Number(d.codigoAltoMm)}mm;width:${Number(d.codigoLargoMm) > 0 ? `${Number(d.codigoLargoMm)}mm;max-width:100%;` : "100%;"}">${barcodeHtml}</div>`
+  : (d.mostrarCodigoBarras ? `<small style="font-size:11px;color:#b42318;">Sin código</small>` : "");
+
+ return `
+ <div class="etiqueta-producto etiqueta-horizontal" style="width:${d.anchoMm}mm;height:${d.altoMm}mm;box-sizing:border-box;border:1px solid #d0d5dd;border-radius:6px;padding:2mm;text-align:center;overflow:hidden;display:flex;flex-direction:row;align-items:center;gap:2mm;">
+ ${izquierda}
+ <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;">
+ ${d.mostrarNombre ? `<strong style="flex:none;font-size:${nombrePx}px;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escaparPOS(item.nombre)}</strong>` : ""}
+ ${d.mostrarMarca && item.marca ? `<small style="flex:none;font-size:11px;line-height:1.1;color:#475467;">${escaparPOS(item.marca)}</small>` : ""}
+ ${d.mostrarCategoria && item.categoria ? `<small style="flex:none;font-size:11px;line-height:1.1;color:#475467;">${escaparPOS(item.categoria)}</small>` : ""}
+ ${codigo}
+ ${d.mostrarPrecio ? `<span style="flex:none;font-size:${precioPx}px;line-height:1.15;font-weight:800;">${typeof dinero === "function" ? dinero(item.precio || 0) : item.precio}</span>` : ""}
+ </div>
  </div>
  `;
 }
@@ -1924,7 +1999,9 @@ function imprimirEtiquetas() {
  const altoEtiqueta = altoEtiquetadoraMm();
 
  const paginasHtml = porEtiqueta
- ? instanciasEtiquetasAImprimir().map(producto => `<div class="hoja-etiquetas-pagina rollo">${htmlEtiquetaSuelta(producto)}</div>`).join("")
+ ? instanciasEtiquetasAImprimir().map(producto => esHorizontalEtiqueta()
+ ? `<div class="hoja-etiquetas-pagina rollo" style="position:relative;width:${papel.anchoMm}mm;height:${altoEtiqueta}mm;overflow:hidden;"><div style="position:absolute;left:0;top:0;width:${altoEtiqueta}mm;height:${papel.anchoMm - 4}mm;transform-origin:0 0;transform:translateX(${papel.anchoMm - 2}mm) rotate(90deg);">${htmlEtiquetaSuelta(producto)}</div></div>`
+ : `<div class="hoja-etiquetas-pagina rollo">${htmlEtiquetaSuelta(producto)}</div>`).join("")
  : paginas.map(pagina => `<div class="hoja-etiquetas-pagina">${construirHtmlGridEtiquetas(pagina, disenoActualEtiquetas)}</div>`).join("");
 
  const ventana =
