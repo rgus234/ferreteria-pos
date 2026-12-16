@@ -1,0 +1,73 @@
+/* Etiquetas en el celular (ver dueno-etiquetas.js). Mismo estilo que Recargas: azul marino y azul. */
+.dte-capa, .dte-capa *, .dte-capa *::before, .dte-capa *::after { box-sizing: border-box; min-width: 0; }
+.dte-capa { position: fixed; inset: 0; z-index: 9460; display: none; flex-direction: column; background: #eef2f7; color: #0f172a; overflow: hidden; }
+.dte-capa.abierta { display: flex; }
+.dte-marco { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 640px; height: 100%; margin: 0 auto; }
+.dte-cab { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 12px; background: linear-gradient(135deg, #0f2a4a, #16447a); color: #fff; }
+.dte-atras { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .14) !important; color: #fff !important; font-size: 24px; padding: 0; }
+.dte-tit h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.dte-tit small { display: block; margin-top: 1px; color: rgba(255, 255, 255, .75); font-size: 12px; }
+.dte-tabs { flex: none; display: flex; gap: 6px; margin: 12px 14px 0; padding: 5px; border-radius: 14px; background: rgba(15, 23, 42, .07); }
+.dte-tabs button { flex: 1; min-height: 40px; border: 0; border-radius: 10px; background: transparent !important; color: #475569 !important; font: inherit; font-size: 13.5px; font-weight: 800; }
+.dte-tabs .activa { background: #fff !important; color: #0f172a !important; box-shadow: 0 4px 12px -6px rgba(15, 23, 42, .4); }
+.dte-cuerpo { flex: 1; display: grid; gap: 14px; align-content: start; padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dte-nota { margin: 0; padding: 4px; color: #64748b; font-size: 13px; text-align: center; line-height: 1.45; }
+.dte-h { margin: 6px 2px 0; font-size: 15px; font-weight: 800; }
+.dte-h small { color: #64748b; font-weight: 700; }
+
+.dte-buscar { display: flex; gap: 8px; }
+.dte-buscar input { flex: 1; min-height: 46px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 14px; background: #fff; font: inherit; font-size: 16px; color: #0f172a; }
+.dte-btn-camara { flex: none; min-height: 46px; padding: 0 14px; border: 0; border-radius: 14px; background: #1f62c4 !important; color: #fff !important; font: inherit; font-weight: 800; }
+.dte-camara { position: relative; overflow: hidden; border-radius: 16px; background: #000; }
+.dte-camara video { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+.dte-camara button { position: absolute; left: 10px; bottom: 10px; padding: 8px 14px; border: 0; border-radius: 999px; background: rgba(15, 23, 42, .75) !important; color: #fff !important; font: inherit; font-weight: 700; }
+.dte-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; margin-bottom: 8px; border: 1px solid #dbe3ef; border-radius: 14px; background: #fff; }
+.dte-fila-txt { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.dte-fila-txt b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dte-fila-txt small { font-size: 12.5px; color: #64748b; }
+.dte-mas { flex: none; min-height: 38px; padding: 0 12px; border: 1px solid #1f62c4; border-radius: 12px; background: #fff !important; color: #1f62c4 !important; font: inherit; font-weight: 800; font-size: 13px; }
+.dte-cant { flex: none; display: flex; align-items: center; gap: 6px; }
+.dte-cant button { width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 50%; background: #fff !important; color: #0f172a !important; font-size: 18px; padding: 0; }
+.dte-cant span { min-width: 26px; text-align: center; font-weight: 800; }
+.dte-cant .dte-quitar { border: 0; background: transparent !important; color: #b42318 !important; font-size: 15px; }
+.dte-siguiente, .dte-enviar { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #1f62c4 !important; color: #fff !important; font: inherit; font-size: 16px; font-weight: 800; }
+.dte-enviar:disabled { opacity: .5; }
+
+.dte-vista { position: sticky; top: -14px; z-index: 5; margin: -14px -14px 0; padding: 12px 14px 10px; background: #eef2f7; border-bottom: 1px solid #dbe3ef; text-align: center; }
+.dte-vista h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
+.dte-vista-marco { position: relative; overflow: hidden; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid #dbe3ef; }
+.dte-vista-et { transform-origin: top left; width: max-content; }
+.dte-vista-medida { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #dbeafe; color: #1d4ed8; font-size: 12.5px; font-weight: 700; }
+.dte-bloque { display: grid; gap: 10px; padding: 14px; border: 1px solid #dbe3ef; border-radius: 16px; background: #fff; }
+.dte-bloque h4 { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #1f62c4; }
+.dte-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dte-chips button { min-height: 42px; padding: 0 14px; border: 1.5px solid #cbd5e1; border-radius: 999px; background: #fff !important; color: #334155 !important; font: inherit; font-weight: 700; font-size: 14px; }
+.dte-chips .activa { border-color: #1f62c4; background: #e8f0fd !important; color: #1f62c4 !important; }
+.dte-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.dte-sw-txt { display: grid; gap: 2px; min-width: 0; }
+.dte-sw-txt b { font-size: 14.5px; }
+.dte-sw-txt small { font-size: 12.5px; color: #64748b; }
+.dte-sw input { position: absolute; opacity: 0; pointer-events: none; }
+.dte-sw i { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: #cbd5e1; transition: background .15s; }
+.dte-sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); transition: transform .15s; }
+.dte-sw input:checked + i { background: #1f62c4; }
+.dte-sw input:checked + i::after { transform: translateX(20px); }
+.dte-medida { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid #eef2f7; }
+.dte-medida-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.dte-medida-cab div { display: grid; gap: 2px; }
+.dte-medida-cab b { font-size: 14.5px; }
+.dte-medida-cab small { font-size: 12.5px; color: #64748b; }
+.dte-valor { flex: none; font-weight: 800; color: #1f62c4; font-size: 15px; white-space: nowrap; }
+.dte-medida-ctl { display: flex; align-items: center; gap: 10px; }
+.dte-medida-ctl button { flex: none; width: 40px; height: 40px; border: 1px solid #cbd5e1; border-radius: 50%; background: #fff !important; color: #0f172a !important; font-size: 20px; padding: 0; }
+.dte-medida-ctl input[type=range] { flex: 1; height: 34px; accent-color: #1f62c4; }
+.dte-texto { display: grid; gap: 4px; }
+.dte-texto b { font-size: 14.5px; }
+.dte-texto small { font-size: 12.5px; color: #64748b; }
+.dte-texto input { min-height: 46px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 12px; font: inherit; font-size: 16px; color: #0f172a; background: #fff; }
+.dte-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dte-resumen div { display: grid; gap: 2px; padding: 12px 8px; border: 1px solid #dbe3ef; border-radius: 14px; background: #fff; text-align: center; }
+.dte-resumen strong { font-size: 17px; }
+.dte-resumen span { font-size: 11.5px; color: #64748b; }
+.dte-aviso { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); max-width: calc(100% - 28px); padding: 11px 16px; border-radius: 14px; background: #101828; color: #fff; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.dte-aviso.visible { opacity: 1; transform: translate(-50%, 0); }

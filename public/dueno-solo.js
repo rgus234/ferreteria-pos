@@ -66,6 +66,7 @@
         camara: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.4"/>',
         equipo: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.8 3.5 5.6"/>',
         pedidos: '<path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+        etiquetas: '<path d="M3 12V4h8l10 10-8 8z"/><path d="M7 8h2M5 20h14"/>',
         carrito: '<path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9.5" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>'
     };
     const icono = nombre => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[nombre]}</svg>`;
@@ -248,6 +249,11 @@
         }
         detenerCamara();
 
+        if (destino === "etiquetas") {
+            if (typeof window.abrirEtiquetasDueno === "function") window.abrirEtiquetasDueno();
+            return;
+        }
+
         if (destino === "recargas") {
             if (typeof window.abrirRecargasDueno === "function") window.abrirRecargasDueno();
             return;
@@ -311,6 +317,7 @@
             { id: "mostrador", titulo: "Mostrador de precios", texto: "Escaneas y ves el precio en grande." },
             { id: "mercancia", titulo: "Meter mi mercancía", texto: "Escaneas y solo le pones el precio." },
             { id: "recargas", titulo: "Recargas y servicios", texto: "Tiempo aire, luz y tarjetas de regalo." },
+            ...(modo === "solo" && typeof window.abrirEtiquetasDueno === "function" ? [{ id: "etiquetas", titulo: "Etiquetas", texto: "Arma tus etiquetas y mándalas a imprimir." }] : []),
             ...(sinConteo() ? [] : [{ id: "acabando", titulo: "Se está acabando", texto: "Lo que conviene pedir.", etiqueta: acabando ? `${acabando} por pedir` : "" }]),
             ...(administra ? [{ id: "proveedores", titulo: "Mis proveedores", texto: "A quién le compras y cuánto le debes." }] : []),
             ...(administra ? [{ id: "equipo", titulo: "Mi equipo", texto: "Aprueba a quien pide entrar y sus horarios." }] : [])
