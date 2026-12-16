@@ -955,7 +955,9 @@ function aplicarPlantillaPredisenoEtiqueta(indice) {
  const preset = PLANTILLAS_ETIQUETAS_POR_DEFECTO[indice];
  if (!preset) return;
 
- disenoActualEtiquetas = { ...preset };
+ // El logo, el nombre y el texto propio son de la marca del negocio: cambiar de plantilla no los quita.
+ const marca = disenoActualEtiquetas ? { mostrarLogo: disenoActualEtiquetas.mostrarLogo, mostrarNombreNegocio: disenoActualEtiquetas.mostrarNombreNegocio, textoExtra: disenoActualEtiquetas.textoExtra, logoAltoMm: disenoActualEtiquetas.logoAltoMm } : {};
+ disenoActualEtiquetas = { ...preset, ...marca };
  // No toca tamanoPapelActual -- plantilla y papel son ejes
  // independientes cuando se trata de un preset predisenado.
 
@@ -975,7 +977,7 @@ function aplicarPlantillaGuardadaEtiqueta(id) {
  mostrarNombre: plantilla.mostrarNombre, mostrarCodigoBarras: plantilla.mostrarCodigoBarras,
  mostrarNumeroCodigo: plantilla.mostrarNumeroCodigo, mostrarPrecio: plantilla.mostrarPrecio,
  mostrarMarca: plantilla.mostrarMarca, mostrarCategoria: plantilla.mostrarCategoria,
- mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || ""
+ mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || "", logoAltoMm: plantilla.logoAltoMm || null
  };
  prepararLogoEtiqueta();
 
@@ -1117,6 +1119,8 @@ function renderPanelInformacionEtiqueta() {
  <label><input type="checkbox" ${d.mostrarLogo ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarLogo', this.checked)"> Logo de mi negocio</label>
  <label><input type="checkbox" ${d.mostrarNombreNegocio ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarNombreNegocio', this.checked)"> Nombre de mi negocio</label>
  </div>
+ ${d.mostrarLogo ? `<label class="etiqueta-logo-tamano">Tamaño del logo: <b id="etiquetaLogoTamanoTexto">${Math.round(logoAltoActualEtiqueta(d))} mm</b>
+ <input type="range" min="4" max="40" step="1" value="${Math.round(logoAltoActualEtiqueta(d))}" oninput="actualizarLogoAltoEtiqueta(this.value)"></label>` : ""}
  ${(d.mostrarLogo && !negocioParaEtiqueta().logo) ? `<p class="etiqueta-aviso-logo">Todavía no tienes logo. Súbelo en Configuración → Mi negocio y aparece aquí.</p>` : ""}
  <label class="etiqueta-texto-extra">Texto propio (teléfono, lema, dirección…)
  <input type="text" maxlength="60" value="${escaparPOS(d.textoExtra || "")}" placeholder="Ej. Tel. 492 123 4567" oninput="actualizarTextoExtraEtiqueta(this.value)"></label>
@@ -1446,9 +1450,9 @@ function prepararLogoEtiqueta() {
 
 function cabeceraNegocioEtiqueta(diseno) {
  const negocio = negocioParaEtiqueta();
- const alto = Math.min(12, Math.max(5, (diseno.altoMm || 25) * 0.2));
+ const alto = Number(diseno.logoAltoMm) > 0 ? Number(diseno.logoAltoMm) : Math.min(12, Math.max(5, (diseno.altoMm || 25) * 0.2));
  const origenLogo = logoEtiquetaChico || negocio.logo;
- const logo = diseno.mostrarLogo && origenLogo ? `<img src="${escaparPOS(origenLogo)}" alt="" style="height:${alto}mm;width:auto;max-width:45%;object-fit:contain;flex:none;">` : "";
+ const logo = diseno.mostrarLogo && origenLogo ? `<img src="${escaparPOS(origenLogo)}" alt="" style="height:${alto}mm;width:auto;max-width:92%;object-fit:contain;flex:none;">` : "";
  const nombre = diseno.mostrarNombreNegocio && negocio.nombre ? `<strong style="font-size:9px;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${escaparPOS(negocio.nombre)}</strong>` : "";
  return logo || nombre ? `<div class="etiqueta-cabecera-negocio" style="flex:none;display:flex;align-items:center;justify-content:center;gap:1.5mm;max-width:100%;overflow:hidden;">${logo}${nombre}</div>` : "";
 }
@@ -1456,6 +1460,21 @@ function cabeceraNegocioEtiqueta(diseno) {
 function textoExtraEtiqueta(diseno) {
  const texto = String(diseno.textoExtra || "").trim();
  return texto ? `<small style="flex:none;font-size:8px;line-height:1.1;color:#344054;text-align:center;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${escaparPOS(texto)}</small>` : "";
+}
+
+function logoAltoActualEtiqueta(diseno) {
+ return Number(diseno.logoAltoMm) > 0 ? Number(diseno.logoAltoMm) : Math.min(12, Math.max(5, (diseno.altoMm || 25) * 0.2));
+}
+
+// Un logo mas grande hace crecer la etiqueta lo necesario para que el nombre y el codigo sigan cabiendo.
+function actualizarLogoAltoEtiqueta(valor) {
+ const alto = Math.min(40, Math.max(4, Number(valor) || 8));
+ disenoActualEtiquetas.logoAltoMm = alto;
+ if (disenoActualEtiquetas.mostrarLogo) disenoActualEtiquetas.altoMm = Math.max(disenoActualEtiquetas.altoMm, Math.round(alto + 26));
+ const texto = document.getElementById("etiquetaLogoTamanoTexto");
+ if (texto) texto.textContent = Math.round(alto) + " mm";
+ renderPlantillasPredisenoEtiquetas();
+ renderPanelFormatoEtiqueta();
 }
 
 function actualizarTextoExtraEtiqueta(valor) {

@@ -22,7 +22,7 @@ after(async () => {
 test("la plantilla guarda logo, nombre del negocio y texto propio", async () => {
     const r = await fetch(`${BASE_URL}/etiquetas-plantillas`, {
         method: "POST", headers: headers(),
-        body: JSON.stringify({ nombre: "Con logo", diseno: { anchoMm: 58, altoMm: 40, columnas: 1, margenMm: 0, espaciadoMm: 0, mostrarNombre: true, mostrarCodigoBarras: true, mostrarLogo: true, mostrarNombreNegocio: true, textoExtra: "Tel. 492 123 4567", papelNombre: "Etiquetadora 62 mm", papelAnchoMm: 62, papelAltoMm: null } })
+        body: JSON.stringify({ nombre: "Con logo", diseno: { anchoMm: 58, altoMm: 40, columnas: 1, margenMm: 0, espaciadoMm: 0, mostrarNombre: true, mostrarCodigoBarras: true, mostrarLogo: true, mostrarNombreNegocio: true, textoExtra: "Tel. 492 123 4567", logoAltoMm: 18, papelNombre: "Etiquetadora 62 mm", papelAnchoMm: 62, papelAltoMm: null } })
     });
     assert.equal(r.status, 200);
     const lista = await (await fetch(`${BASE_URL}/etiquetas-plantillas`, { headers: headers() })).json();
@@ -30,6 +30,7 @@ test("la plantilla guarda logo, nombre del negocio y texto propio", async () => 
     assert.equal(p.mostrarLogo, true);
     assert.equal(p.mostrarNombreNegocio, true);
     assert.equal(p.textoExtra, "Tel. 492 123 4567");
+    assert.equal(p.logoAltoMm, 18);
 });
 
 test("una plantilla vieja (sin esos campos) sale con todo apagado", async () => {
@@ -39,6 +40,7 @@ test("una plantilla vieja (sin esos campos) sale con todo apagado", async () => 
     assert.equal(p.mostrarLogo, false);
     assert.equal(p.mostrarNombreNegocio, false);
     assert.equal(p.textoExtra, "");
+    assert.equal(p.logoAltoMm, null);
 });
 
 test("el PDF con nombre del negocio y texto propio se arma", async () => {
