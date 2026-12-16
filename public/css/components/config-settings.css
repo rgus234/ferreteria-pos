@@ -890,3 +890,7 @@
 /* Nexo Mostrador: solo lo que un mostrador necesita (sin cobro de ventas, cajon, moneda, giros ni restablecer) */
 .config-shell.config-mostrador [data-mostrador="oculto"] { display: none !important; }
 .config-shell.config-mostrador .config-ticket-layout { grid-template-columns: minmax(0, 1fr); }
+
+/* La vista del logo muestra el logo completo (un logo ancho ya no se recorta). */
+.config-brand-preview .setup-logo-preview:has(img){ background:#fff; }
+.config-brand-preview .setup-logo-preview img{ object-fit:contain; padding:5px; box-sizing:border-box; }

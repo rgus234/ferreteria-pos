@@ -1574,24 +1574,55 @@ function previewColorConfiguracion() {
  );
 }
 
+// El logo se achica en el navegador (el servidor rechaza imagenes pesadas) y solo se aplica al tocar "Guardar cambios".
+// Se avisa cada paso: antes, si algo fallaba o faltaba guardar, parecia que no pasaba nada.
 function cargarLogoConfiguracionSistema(event) {
- const archivo =
- event.target.files?.[0];
+ const entrada = event.target;
+ const archivo = entrada.files?.[0];
 
  if (!archivo) return;
 
- const lector =
- new FileReader();
+ const avisar = (texto, tipo) => {
+  if (typeof window.mostrarToastPOS === "function") window.mostrarToastPOS(texto, { titulo: "Logo", tipo });
+  else if (typeof alertaPOS === "function") alertaPOS(texto, "Logo", tipo === "exito" ? "info" : "alerta");
+ };
+
+ if (!/^image\//.test(archivo.type || "")) {
+  entrada.value = "";
+  avisar("Elige una imagen (JPG o PNG).", "advertencia");
+  return;
+ }
+
+ const lector = new FileReader();
+
+ lector.onerror = () => { entrada.value = ""; avisar("No se pudo leer la imagen. Prueba con otra.", "advertencia"); };
 
  lector.onload = e => {
- logoConfiguracionTemporal = e.target.result;
+  const imagen = new Image();
 
- const preview =
- document.getElementById("configLogoPreview");
+  imagen.onerror = () => { entrada.value = ""; avisar("Esa imagen no se pudo abrir. Prueba con un JPG o PNG.", "advertencia"); };
 
- if (preview) {
- preview.innerHTML = `<img src="${logoConfiguracionTemporal}" alt="Logo">`;
- }
+  imagen.onload = () => {
+   const escala = Math.min(1, 600 / Math.max(imagen.width, imagen.height));
+   const lienzo = document.createElement("canvas");
+   lienzo.width = Math.max(1, Math.round(imagen.width * escala));
+   lienzo.height = Math.max(1, Math.round(imagen.height * escala));
+   lienzo.getContext("2d").drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+
+   // PNG conserva la transparencia de un logo; el resto va como JPG.
+   logoConfiguracionTemporal = archivo.type === "image/png"
+    ? lienzo.toDataURL("image/png")
+    : lienzo.toDataURL("image/jpeg", 0.9);
+
+   const preview = document.getElementById("configLogoPreview");
+   if (preview) preview.innerHTML = `<img src="${logoConfiguracionTemporal}" alt="Logo">`;
+
+   entrada.value = ""; // asi se puede volver a elegir el mismo archivo
+   avisar("Logo listo. Toca \"Guardar cambios\" para aplicarlo.", "exito");
+   if (typeof renderVistaPreviaTicket === "function") { try { renderVistaPreviaTicket(); } catch (error) { /* la vista del ticket no es indispensable */ } }
+  };
+
+  imagen.src = e.target.result;
  };
 
  lector.readAsDataURL(archivo);
@@ -1804,7 +1835,7 @@ function mostrarConfiguracion() {
  <div class="config-campo-archivo">
  <span>Logo</span>
  <button type="button" class="config-btn-archivo" onclick="document.getElementById('configLogoNegocio').click()">Subir imagen</button>
- <input id="configLogoNegocio" type="file" accept="image/*" style="display:none" onchange="cargarLogoConfiguracionSistema(event); renderVistaPreviaTicket();">
+ <input id="configLogoNegocio" type="file" accept="image/*" style="display:none" onchange="cargarLogoConfiguracionSistema(event)">
  </div>
  </div>
  <div class="config-theme-preview">
