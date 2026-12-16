@@ -193,6 +193,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./bascula-etiquetas-server")(app, pool, requerirAccesoNegocio);
     });
 
+    cargarModuloPOS("recordatorios del negocio (nube + aviso al celular)", () => {
+        require("./recordatorios-server")(app, pool, requerirAccesoNegocio);
+    });
+
     cargarModuloPOS("agenda de pagos -- aviso diario de pagos por vencer", () => {
         require("./agenda-pagos-avisos")(app, pool);
     });

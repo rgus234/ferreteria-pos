@@ -1,0 +1,41 @@
+/* Recordatorios en el celular. */
+.dre-nuevo { width: 100%; border: 0; border-radius: 14px; padding: 14px; margin-bottom: 14px; background: #1f62c4; color: #fff; font: inherit; font-weight: 800; font-size: 16px; }
+.dre-seccion { margin-bottom: 14px; }
+.dre-seccion h3 { margin: 0 2px 8px; font-size: 12.5px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+.dre-seccion h3 b { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: #e2e8f0; letter-spacing: 0; }
+.dre-rojo { color: #b91c1c; } .dre-azul { color: #1f62c4; } .dre-gris { color: #64748b; }
+.dre-card { display: grid; gap: 10px; padding: 13px 14px; margin-bottom: 9px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); border-left: 4px solid #1f62c4; }
+.dre-card.dre-atrasados { border-left-color: #dc2626; background: linear-gradient(90deg, rgba(220, 38, 38, .07), #fff 65%); }
+.dre-card.dre-proximos { border-left-color: #94a3b8; }
+.dre-titulo b { display: block; font-size: 16px; word-break: break-word; }
+.dre-titulo small { display: block; margin-top: 3px; font-size: 13px; font-weight: 800; color: #64748b; }
+.dre-atrasados .dre-titulo small { color: #b91c1c; }
+.dre-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.dre-chips em { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+.dre-chips em.dre-alta { background: #fee2e2; color: #991b1b; }
+.dre-acciones { display: flex; gap: 8px; }
+.dre-acciones button, .dre-posponer button, .dre-botones button { border: 1px solid #d5dde8; background: #fff; border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 800; font-size: 14px; color: #0f172a; }
+.dre-acciones .dre-ok, .dre-botones .dre-ok { background: #1f62c4; border-color: #1f62c4; color: #fff; flex: 1; }
+.dre-acciones .dre-quitar { margin-left: auto; color: #dc2626; }
+.dre-posponer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: #f1f5f9; }
+.dre-posponer span { font-size: 12.5px; font-weight: 800; color: #64748b; width: 100%; }
+.dre-posponer button { padding: 8px 14px; border-radius: 999px; }
+.dre-vacio { text-align: center; padding: 40px 20px; color: #64748b; }
+.dre-vacio > div { font-size: 34px; }
+.dre-vacio b { display: block; font-size: 18px; color: #0f172a; margin-top: 6px; }
+.dre-vacio p { margin: 6px auto 0; max-width: 280px; font-weight: 600; }
+.dre-ver-hechos { width: 100%; border: 0; background: transparent; color: #64748b; font: inherit; font-weight: 800; padding: 10px; }
+.dre-hechos { display: grid; gap: 4px; padding: 4px 12px 10px; color: #94a3b8; font-size: 14px; }
+.dre-fondo { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 23, 42, .5); }
+.dre-hoja { width: min(520px, 100%); display: grid; gap: 12px; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff; }
+.dre-hoja h3 { margin: 0; font-size: 19px; }
+.dre-hoja label { display: grid; gap: 5px; font-size: 13px; font-weight: 800; color: #475569; }
+.dre-hoja input, .dre-hoja select { font: inherit; font-size: 16px; padding: 12px; border: 1px solid #d5dde8; border-radius: 12px; background: #fff; color: #0f172a; min-width: 0; }
+.dre-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dre-botones { display: flex; gap: 10px; }
+.dre-botones button { flex: 1; padding: 13px; }
+
+/* Las tarjetas y la hoja son claras: su texto tiene color propio para que se lea tambien con el tema oscuro del celular. */
+.dre-titulo b, .dre-hoja h3 { color: #0f172a; }
+.dre-vacio b { color: inherit; }
+.dre-seccion h3.dre-azul { color: #5b9bff; }

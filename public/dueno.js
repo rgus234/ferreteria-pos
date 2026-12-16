@@ -5272,6 +5272,7 @@ const CATEGORIAS_MAS_DUENO = [
     { id: "tareas", titulo: "Tareas y avisos", desc: "Lo que toca hoy y mensajes del equipo", icono: "campana", color: "azul" },
     { id: "empleados-gestion", titulo: "Empleados", desc: "Altas, PIN, permisos, horario y foto", icono: "usuario", color: "azul" },
     { id: "finanzas-gestion", titulo: "Finanzas", desc: "Utilidad, gastos y cuentas por pagar", icono: "grafica", color: "verde" },
+    { id: "recordatorios", titulo: "Recordatorios", desc: "Tus pendientes, con aviso a su hora", icono: "campana", color: "azul" },
     { id: "agenda-pagos", titulo: "Agenda de pagos", desc: "Lo que debes y cuándo pagarlo", icono: "tarjeta", color: "verde" },
     { id: "precios-lote", titulo: "Actualizar precios", desc: "Sube o baja varios precios, con historial", icono: "grafica", color: "verde" },
     { id: "encargos-gestion", titulo: "Encargos", desc: "Pedidos de clientes que no tienes en inventario", icono: "caja", color: "" },
@@ -5372,7 +5373,7 @@ const SECCIONES_MAS_DUENO = [
 ];
 
 const SECCION_DE_CATEGORIA_MAS_DUENO = {
-    "reportes-tab": "negocio", "finanzas-gestion": "negocio", "agenda-pagos": "negocio", "precios-lote": "negocio", "inventario-tab": "negocio", "nexo-ia": "negocio",
+    "reportes-tab": "negocio", "finanzas-gestion": "negocio", "agenda-pagos": "negocio", recordatorios: "negocio", "precios-lote": "negocio", "inventario-tab": "negocio", "nexo-ia": "negocio",
     "ventas-tab": "clientes", "creditos-tab": "clientes", "buscar-venta": "clientes", "encargos-gestion": "clientes", "ventas-pendientes": "clientes", market: "clientes",
     "empleados-gestion": "equipo", tareas: "equipo", practica: "equipo", dispositivos: "equipo", notificaciones: "equipo"
 };
@@ -5388,6 +5389,7 @@ const RENDER_SUBPANTALLA_MAS_DUENO = {
     "finanzas-gestion": () => renderSubpantallaFinanzasGestion(),
     "encargos-gestion": () => renderSubpantallaEncargosGestion(),
     "agenda-pagos": () => renderSubpantallaAgendaPagos(),
+    recordatorios: () => renderSubpantallaRecordatorios(),
     "precios-lote": () => renderSubpantallaPreciosLote(),
     cuenta: renderSubpantallaCuenta,
     plan: renderSubpantallaPlan,
@@ -6438,6 +6440,13 @@ function aplicarDeepLinkDueno() {
     if (ir === "venta" && ventaId) {
         cambiarTabDueno("inicio");
         abrirDetalleVentaDueno(ventaId);
+        return;
+    }
+
+    // Aviso de un recordatorio: se abre la lista de recordatorios (dentro de Mas).
+    if (ir === "recordatorios") {
+        cambiarTabDueno("mas");
+        if (typeof abrirSubpantallaMasDueno === "function") setTimeout(() => abrirSubpantallaMasDueno("recordatorios"), 400);
         return;
     }
 

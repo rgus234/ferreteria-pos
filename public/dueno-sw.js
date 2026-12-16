@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v202";
+const CACHE_NAME = "nexo-dueno-shell-v203";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -27,7 +27,7 @@ const ARCHIVOS_CASCARON = [
     "/js/recargas-quien.js?v=quien-20261207-02",
     "/dueno.css?v=celular-plan-b-20261105-19",
     "/js/nexo-whatsapp.js?v=wa-20261120-01",
-    "/dueno.js?v=sabores-20261213-01",
+    "/dueno.js?v=recordatorios-20261215",
     "/js/seleccionar-cero.js?v=abono-20261204-01",
     "/dueno-instalar.js?v=instalar-20261126-03",
     "/dueno-lector.js?v=lector-20261207-01",
@@ -81,6 +81,8 @@ const ARCHIVOS_CASCARON = [
     "/dueno-pedidos.js?v=pedidos-20261112-01",
     "/dueno-agenda-pagos.js?v=agenda-20261111-01",
     "/dueno-agenda-pagos.css?v=agenda-20261111-01",
+    "/dueno-recordatorios.js?v=recordatorios-20261215",
+    "/dueno-recordatorios.css?v=recordatorios-20261215b",
     "/dueno-precios-lote.js?v=precios-20261206-01",
     "/dueno-precios-lote.css?v=precios-20261113-01",
     "/dueno-pedidos.css?v=pedidos-20261204-01",
@@ -247,6 +249,7 @@ function urlNotificacionDueno(datos) {
     }
 
     if (datos.pantalla === "agenda-pagos") return "/dueno?ir=agenda-pagos";
+    if (datos.pantalla === "recordatorios") return "/dueno?ir=recordatorios";
 
     const tab = PANTALLA_A_TAB_DUENO[datos.pantalla];
     return tab ? `/dueno?ir=${tab}` : (datos.url || "/dueno");

@@ -1,0 +1,80 @@
+/* Centro de notificaciones (version nueva, ver js/centro-notificaciones.js). Clases nc-*. */
+.notificaciones-panel { width: min(470px, calc(100vw - 24px)); padding: 0; overflow: hidden; display: none; flex-direction: column; }
+.notificaciones-panel.abierto { display: flex; }
+
+.nc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; border-bottom: 1px solid var(--pos-line, rgba(15,23,42,.10)); }
+.nc-head strong { display: block; font-size: 18px; font-weight: 900; color: var(--pos-text, #101828); }
+.nc-head span { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--pos-muted, #667085); }
+.nc-nuevo { border: 0; border-radius: 12px; padding: 9px 14px; font-weight: 800; font-size: 13px; color: #fff; background: var(--brand-color, #1f62c4); cursor: pointer; white-space: nowrap; }
+.nc-nuevo:hover { filter: brightness(1.08); }
+
+.nc-cuerpo { overflow-y: auto; max-height: calc(70vh - 72px); padding: 6px 14px 16px; display: grid; gap: 4px; align-content: start; }
+.nc-seccion { display: grid; gap: 8px; padding-top: 10px; }
+.nc-seccion h4 { margin: 0 2px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+.nc-seccion h4 b { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(100,116,139,.16); letter-spacing: 0; }
+.nc-t-rojo { color: #dc2626; } .nc-t-rojo b { background: rgba(220,38,38,.14) !important; }
+.nc-t-azul { color: var(--brand-color, #1f62c4); }
+.nc-t-gris { color: var(--pos-muted, #667085); }
+
+.nc-card { border: 1px solid var(--pos-line, rgba(15,23,42,.10)); border-radius: 16px; padding: 12px 14px; background: var(--pos-surface-strong, #fff); display: grid; gap: 10px; }
+body.oscuro .nc-card { background: rgba(30,41,59,.7); }
+
+/* Recordatorios */
+.nc-rec { border-left: 4px solid var(--brand-color, #1f62c4); }
+.nc-rec.nc-atrasados { border-left-color: #dc2626; background: linear-gradient(90deg, rgba(220,38,38,.06), transparent 60%), var(--pos-surface-strong, #fff); }
+.nc-rec.nc-proximos { border-left-color: rgba(100,116,139,.5); }
+.nc-rec-main strong { display: block; font-size: 15px; font-weight: 800; color: var(--pos-text, #101828); word-break: break-word; }
+.nc-tiempo { display: block; margin-top: 3px; font-size: 13px; font-weight: 800; color: var(--pos-muted, #667085); }
+.nc-atrasados .nc-tiempo { color: #dc2626; }
+.nc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.nc-chip { font-style: normal; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(100,116,139,.14); color: var(--pos-muted, #475467); }
+.nc-chip-alta { background: rgba(220,38,38,.12); color: #dc2626; }
+.nc-chip-local { background: rgba(245,158,11,.18); color: #b45309; }
+
+.nc-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.nc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--pos-line, rgba(15,23,42,.14)); background: transparent; color: var(--pos-text, #101828); border-radius: 11px; padding: 7px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
+.nc-btn:hover { background: rgba(100,116,139,.12); }
+.nc-btn-ok { background: var(--brand-color, #1f62c4); border-color: var(--brand-color, #1f62c4); color: #fff; }
+.nc-btn-ok:hover { background: var(--brand-color, #1f62c4); filter: brightness(1.1); }
+.nc-btn-icono { padding: 7px 10px; margin-left: auto; color: #dc2626; }
+.nc-posponer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; background: rgba(100,116,139,.10); }
+.nc-posponer span { font-size: 12px; font-weight: 800; color: var(--pos-muted, #667085); }
+.nc-posponer button { border: 1px solid var(--pos-line, rgba(15,23,42,.14)); background: var(--pos-surface-strong, #fff); color: var(--pos-text, #101828); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.nc-posponer button:hover { border-color: var(--brand-color, #1f62c4); color: var(--brand-color, #1f62c4); }
+
+/* Creditos / inventario (una tarjeta por tema) */
+.nc-grupo-cab { display: grid; grid-template-columns: 42px 1fr; gap: 12px; align-items: center; }
+.nc-grupo-cab strong { display: block; font-size: 15px; font-weight: 800; color: var(--pos-text, #101828); }
+.nc-grupo-cab small { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--pos-muted, #667085); }
+.nc-icono { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; background: rgba(31,98,196,.12); color: var(--brand-color, #1f62c4); }
+.nc-icono .ui-icon { width: 20px; height: 20px; }
+.nc-rojo .nc-icono { background: rgba(220,38,38,.12); color: #dc2626; }
+.nc-ambar .nc-icono { background: rgba(245,158,11,.16); color: #d97706; }
+.nc-rojo { border-color: rgba(220,38,38,.3); }
+.nc-filas { display: grid; gap: 2px; }
+.nc-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; background: transparent; padding: 8px 10px; border-radius: 10px; font-size: 14px; color: var(--pos-text, #101828); cursor: pointer; text-align: left; }
+.nc-fila:hover { background: rgba(100,116,139,.12); }
+.nc-fila span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.nc-fila b { font-weight: 900; white-space: nowrap; }
+.nc-rojo .nc-fila b { color: #dc2626; }
+.nc-mas { border: 0; background: transparent; color: var(--brand-color, #1f62c4); font-size: 13px; font-weight: 800; cursor: pointer; padding: 2px 10px 4px; text-align: left; }
+.nc-grupo-pie { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.nc-vacio { text-align: center; padding: 34px 20px 26px; color: var(--pos-muted, #667085); }
+.nc-vacio > div { width: 54px; height: 54px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 18px; background: rgba(31,98,196,.1); color: var(--brand-color, #1f62c4); }
+.nc-vacio strong { display: block; font-size: 16px; color: var(--pos-text, #101828); }
+.nc-vacio p { margin: 6px auto 0; max-width: 300px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+
+/* Formulario de recordatorio: el boton Cerrar va arriba a la derecha y Prioridad/Repetir van lado a lado. */
+.recordatorio-card .modal-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.recordatorio-card .modal-card-header button { flex: none; }
+.recordatorio-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.recordatorio-nota { display: block; opacity: .7; font-weight: 600; }
+
+@media (max-width: 640px) {
+ .notificaciones-panel { right: 8px; width: calc(100vw - 16px); }
+ .nc-cuerpo { max-height: calc(78vh - 72px); }
+}
+
+/* Una regla general del panel pintaba de gris los <span>: los botones conservan su color. */
+.notificaciones-panel .nc-btn span, .notificaciones-panel .nc-nuevo span { color: inherit; font-size: inherit; font-weight: inherit; text-transform: none; letter-spacing: 0; display: inline; }
