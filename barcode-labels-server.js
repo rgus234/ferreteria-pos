@@ -272,6 +272,173 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         }
     });
 
+    // ---- Cola de impresion: se arma la etiqueta en el celular y la imprime la computadora del negocio ----
+    let tablaColaLista = false;
+
+    async function asegurarTablaCola() {
+        if (tablaColaLista) return;
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS public.etiquetas_cola (
+                id BIGSERIAL PRIMARY KEY,
+                negocio_id INTEGER NOT NULL,
+                estado TEXT NOT NULL DEFAULT 'pendiente',
+                resumen TEXT NOT NULL DEFAULT '',
+                total_etiquetas INTEGER NOT NULL DEFAULT 0,
+                enviado_por TEXT NOT NULL DEFAULT '',
+                payload JSONB NOT NULL,
+                creado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
+                impreso_en TIMESTAMPTZ
+            );
+            CREATE INDEX IF NOT EXISTS etiquetas_cola_negocio_estado_idx ON public.etiquetas_cola (negocio_id, estado, creado_en);
+        `);
+        tablaColaLista = true;
+    }
+
+    const MAX_PRODUCTOS_COLA = 300;
+    const MAX_ETIQUETAS_COLA = 1000;
+
+    app.post("/etiquetas-cola", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocio = await negocioActual(req);
+            await asegurarTablaCola();
+
+            const texto = (valor, max) => String(valor ?? "").slice(0, max);
+            const productos = Array.isArray(req.body?.productos) ? req.body.productos : [];
+            const items = Array.isArray(req.body?.items) ? req.body.items : [];
+
+            if (items.length === 0 || productos.length === 0) {
+                res.status(400).json({ ok: false, error: "No hay etiquetas para mandar." });
+                return;
+            }
+
+            if (productos.length > MAX_PRODUCTOS_COLA || items.length > MAX_PRODUCTOS_COLA) {
+                res.status(400).json({ ok: false, error: `Son demasiados productos (maximo ${MAX_PRODUCTOS_COLA}).` });
+                return;
+            }
+
+            const productosLimpios = productos.map(p => ({
+                nombre: texto(p?.nombre, 200),
+                codigo: texto(p?.codigo, 80),
+                precio: Number(p?.precio) || 0,
+                marca: texto(p?.marca, 80),
+                categoria: texto(p?.categoria, 80)
+            }));
+
+            const itemsLimpios = items.map(it => ({
+                indice: Math.max(0, Math.min(productosLimpios.length - 1, parseInt(it?.indice, 10) || 0)),
+                cantidad: Math.max(1, Math.min(200, parseInt(it?.cantidad, 10) || 1))
+            }));
+
+            const total = itemsLimpios.reduce((suma, it) => suma + it.cantidad, 0);
+
+            if (total > MAX_ETIQUETAS_COLA) {
+                res.status(400).json({ ok: false, error: `Son demasiadas etiquetas (maximo ${MAX_ETIQUETAS_COLA}).` });
+                return;
+            }
+
+            const diseno = req.body?.diseno && typeof req.body.diseno === "object" ? req.body.diseno : {};
+            const payload = {
+                productos: productosLimpios,
+                items: itemsLimpios,
+                diseno,
+                papelNombre: texto(req.body?.papelNombre, 60)
+            };
+
+            if (JSON.stringify(payload).length > 400000) {
+                res.status(400).json({ ok: false, error: "La lista es muy grande." });
+                return;
+            }
+
+            const resumen = productosLimpios.slice(0, 3).map(p => p.nombre).filter(Boolean).join(", ") + (productosLimpios.length > 3 ? ` y ${productosLimpios.length - 3} mas` : "");
+
+            // Lo viejo se limpia solo: nada de lo impreso o pendiente pasa de una semana.
+            await pool.query(`DELETE FROM public.etiquetas_cola WHERE negocio_id = $1 AND creado_en < now() - interval '7 days'`, [negocio.id]);
+
+            const resultado = await pool.query(
+                `INSERT INTO public.etiquetas_cola (negocio_id, resumen, total_etiquetas, enviado_por, payload)
+                 VALUES ($1,$2,$3,$4,$5::jsonb) RETURNING id`,
+                [negocio.id, resumen.slice(0, 300), total, texto(req.body?.enviadoPor, 80), JSON.stringify(payload)]
+            );
+
+            res.json({ ok: true, id: Number(resultado.rows[0].id), total });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    app.get("/etiquetas-cola", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocio = await negocioActual(req);
+            await asegurarTablaCola();
+
+            const resultado = await pool.query(
+                `SELECT id, resumen, total_etiquetas, enviado_por, creado_en, payload
+                 FROM public.etiquetas_cola
+                 WHERE negocio_id = $1 AND estado = 'pendiente' AND creado_en > now() - interval '3 days'
+                 ORDER BY creado_en ASC LIMIT 20`,
+                [negocio.id]
+            );
+
+            res.json({
+                ok: true,
+                trabajos: resultado.rows.map(fila => ({
+                    id: Number(fila.id),
+                    resumen: fila.resumen,
+                    totalEtiquetas: fila.total_etiquetas,
+                    enviadoPor: fila.enviado_por,
+                    creadoEn: fila.creado_en,
+                    payload: fila.payload
+                }))
+            });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    app.post("/etiquetas-cola/:id/impreso", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocio = await negocioActual(req);
+            await asegurarTablaCola();
+
+            const resultado = await pool.query(
+                `UPDATE public.etiquetas_cola SET estado = 'impreso', impreso_en = now()
+                 WHERE id = $1 AND negocio_id = $2 AND estado = 'pendiente' RETURNING id`,
+                [req.params.id, negocio.id]
+            );
+
+            if (resultado.rows.length === 0) {
+                res.status(404).json({ ok: false, error: "Ese envio ya no esta pendiente." });
+                return;
+            }
+
+            res.json({ ok: true });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
+    app.delete("/etiquetas-cola/:id", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const negocio = await negocioActual(req);
+            await asegurarTablaCola();
+
+            const resultado = await pool.query(
+                `UPDATE public.etiquetas_cola SET estado = 'cancelado'
+                 WHERE id = $1 AND negocio_id = $2 AND estado = 'pendiente' RETURNING id`,
+                [req.params.id, negocio.id]
+            );
+
+            if (resultado.rows.length === 0) {
+                res.status(404).json({ ok: false, error: "Ese envio ya no esta pendiente." });
+                return;
+            }
+
+            res.json({ ok: true });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
     app.delete("/etiquetas-plantillas/:id", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocio = await negocioActual(req);

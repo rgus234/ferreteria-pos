@@ -103,6 +103,7 @@ function crearItemEtiqueta(productoId, cantidad) {
 }
 
 function productoParaEtiqueta(productoId) {
+ if (productosForzadosEtiquetas) return productosForzadosEtiquetas.find(producto => producto.id === Number(productoId)) || null;
  return (typeof todosProductos !== "undefined" ? todosProductos : [])
  .find(producto => Number(producto.id) === Number(productoId)) || null;
 }
@@ -315,6 +316,7 @@ function renderEtapaSeleccionProductos() {
  if (!seccion) return;
 
  seccion.innerHTML = `
+ ${barraRecibeEtiquetasHtml()}
  <div class="etiqueta-selector-grid">
  <div class="etiqueta-selector-catalogo">
  <div class="etiqueta-buscador-hero">
@@ -1558,7 +1560,9 @@ function renderEtapaImprimirEtiquetas() {
  ${sinCodigo > 0 ? `<p class="etiqueta-resumen-aviso">${sinCodigo} producto(s) sin código se van a imprimir sin barras.</p>` : ""}
  <button type="button" class="etiqueta-btn-imprimir-final" onclick="imprimirEtiquetas()">${iconoUISVG("printer")} Imprimir etiquetas</button>
  <button type="button" class="etiqueta-btn-pdf" onclick="descargarPdfEtiquetas(this)" title="Para mandarla por WhatsApp o correo, o imprimirla en otro lado">Descargar PDF</button>
- <p class="etiqueta-filas-indicador">¿No tienes impresora cerca? Descarga el PDF y mándalo por WhatsApp o correo.</p>
+ <button type="button" class="etiqueta-btn-pdf" onclick="mandarEtiquetasALaCola(this)" title="Se imprime en la computadora del negocio que tiene la impresora">Mandar a la computadora del negocio</button>
+ <p class="etiqueta-filas-indicador">¿No tienes impresora cerca? Descarga el PDF o mándalo a la computadora del negocio para que lo imprima.</p>
+ ${barraRecibeEtiquetasHtml()}
  </div>
  `;
 }
@@ -2049,3 +2053,169 @@ function imprimirEtiquetas() {
  `);
  ventana.document.close();
 }
+
+// ---- Cola de impresion: se arma en el celular y la imprime la computadora del negocio ----
+const CLAVE_RECIBE_ETIQUETAS = "nexo_etiquetas_recibe";
+let productosForzadosEtiquetas = null;
+let trabajosColaEtiquetas = [];
+let temporizadorColaEtiquetas = null;
+let ultimoTrabajoAvisadoEtiquetas = 0;
+
+const recibeEtiquetasEnEsteEquipo = () => localStorage.getItem(CLAVE_RECIBE_ETIQUETAS) === "1";
+const nombreEquipoEtiquetas = () => (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "Celular" : "Computadora");
+
+function barraRecibeEtiquetasHtml() {
+ return `<div class="etq-recibe">
+ <div class="etq-fila-txt"><b>Esta computadora imprime lo que mandes del celular</b><small>Déjala con Nexo abierto. Cuando llegue una etiqueta te sale un aviso con el botón Imprimir.</small></div>
+ <label class="etq-sw"><input type="checkbox" ${recibeEtiquetasEnEsteEquipo() ? "checked" : ""} onchange="cambiarRecibeEtiquetas(this.checked)"><i></i></label>
+ </div>`;
+}
+
+function cambiarRecibeEtiquetas(activo) {
+ localStorage.setItem(CLAVE_RECIBE_ETIQUETAS, activo ? "1" : "0");
+ iniciarColaEtiquetas();
+ if (!activo) pintarAvisoColaEtiquetas();
+}
+
+async function mandarEtiquetasALaCola(boton) {
+ const items = itemsCodigosBarras.filter(item => item.cantidad > 0 && productoParaEtiqueta(item.productoId));
+ if (!items.length) {
+  alertaPOS("Agrega al menos un producto a tu lista.", "Sin productos", "alerta");
+  return;
+ }
+
+ const productos = items.map(item => {
+  const p = productoParaEtiqueta(item.productoId);
+  return { nombre: p.nombre, codigo: p.codigo || "", precio: p.precio || 0, marca: p.marca || "", categoria: p.categoria || "" };
+ });
+
+ if (boton) boton.disabled = true;
+ try {
+  const respuesta = await fetch("/etiquetas-cola", {
+   method: "POST",
+   headers: { "Content-Type": "application/json" },
+   body: JSON.stringify({
+    productos,
+    items: items.map((item, indice) => ({ indice, cantidad: item.cantidad })),
+    diseno: disenoActualEtiquetas,
+    papelNombre: tamanoPapelActual.nombre,
+    enviadoPor: nombreEquipoEtiquetas()
+   })
+  });
+  const datos = await respuesta.json().catch(() => ({}));
+  if (!respuesta.ok || !datos.ok) throw new Error(datos.error || "No se pudo mandar.");
+  mostrarToastPOS(`Listo: ${datos.total} etiqueta(s) mandadas. En la computadora del negocio sale el aviso para imprimir.`, { titulo: "Mandado", tipo: "exito" });
+ } catch (error) {
+  alertaPOS(error.message || "No se pudo mandar. Revisa tu internet e intenta otra vez.", "No se mandó", "alerta");
+ } finally {
+  if (boton) boton.disabled = false;
+ }
+}
+
+function pitidoColaEtiquetas() {
+ try {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Audio();
+  const osc = ctx.createOscillator();
+  osc.frequency.value = 880;
+  osc.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + 0.18);
+ } catch (error) { /* sin sonido, no pasa nada */ }
+}
+
+async function revisarColaEtiquetas() {
+ if (!recibeEtiquetasEnEsteEquipo() || document.hidden) return;
+ if (!document.querySelector(".sidebar")?.offsetParent) return; // todavia sin sesion
+
+ try {
+  const respuesta = await fetch("/etiquetas-cola");
+  if (!respuesta.ok) return;
+  const datos = await respuesta.json().catch(() => ({}));
+  trabajosColaEtiquetas = datos.ok ? (datos.trabajos || []) : [];
+ } catch (error) {
+  return; // sin internet un rato: se vuelve a intentar solo
+ }
+
+ const masNuevo = trabajosColaEtiquetas.reduce((mayor, t) => Math.max(mayor, t.id), 0);
+ if (masNuevo > ultimoTrabajoAvisadoEtiquetas) {
+  ultimoTrabajoAvisadoEtiquetas = masNuevo;
+  pitidoColaEtiquetas();
+  if (typeof prepararLogoEtiqueta === "function") prepararLogoEtiqueta();
+ }
+
+ pintarAvisoColaEtiquetas();
+}
+
+function iniciarColaEtiquetas() {
+ if (temporizadorColaEtiquetas) clearInterval(temporizadorColaEtiquetas);
+ temporizadorColaEtiquetas = null;
+ if (!recibeEtiquetasEnEsteEquipo()) return;
+ temporizadorColaEtiquetas = setInterval(revisarColaEtiquetas, 15000);
+ revisarColaEtiquetas();
+}
+
+function pintarAvisoColaEtiquetas() {
+ let aviso = document.getElementById("etqColaAviso");
+
+ if (!recibeEtiquetasEnEsteEquipo() || !trabajosColaEtiquetas.length) {
+  if (aviso) aviso.remove();
+  return;
+ }
+
+ if (!aviso) {
+  aviso = document.createElement("div");
+  aviso.id = "etqColaAviso";
+  aviso.className = "etq-cola-aviso";
+  document.body.appendChild(aviso);
+ }
+
+ const t = trabajosColaEtiquetas[0];
+ const mas = trabajosColaEtiquetas.length - 1;
+ aviso.innerHTML = `
+ <div class="etq-cola-texto"><b>${escaparPOS(t.enviadoPor || "Otro equipo")} mandó ${t.totalEtiquetas} etiqueta(s)</b><small>${escaparPOS(t.resumen || "")}${mas > 0 ? ` · y ${mas} envío(s) más esperando` : ""}</small></div>
+ <button type="button" class="etq-cola-imprimir" onclick="imprimirTrabajoColaEtiquetas(${t.id})">${iconoUISVG("printer")} Imprimir</button>
+ <button type="button" class="etq-cola-quitar" onclick="quitarTrabajoColaEtiquetas(${t.id})" title="Quitar este envío sin imprimir">Quitar</button>`;
+}
+
+async function quitarTrabajoColaEtiquetas(id) {
+ try { await fetch(`/etiquetas-cola/${id}`, { method: "DELETE" }); } catch (error) { /* se reintenta en el siguiente repaso */ }
+ trabajosColaEtiquetas = trabajosColaEtiquetas.filter(t => t.id !== id);
+ pintarAvisoColaEtiquetas();
+}
+
+async function imprimirTrabajoColaEtiquetas(id) {
+ const trabajo = trabajosColaEtiquetas.find(t => t.id === id);
+ if (!trabajo) return;
+ const p = trabajo.payload || {};
+
+ const guardado = { items: itemsCodigosBarras, diseno: disenoActualEtiquetas, papel: tamanoPapelActual, forzados: productosForzadosEtiquetas, agrupacion: agrupacionEtiquetas };
+ const abrirOriginal = window.open;
+ let seAbrio = false;
+
+ try {
+  productosForzadosEtiquetas = (p.productos || []).map((producto, i) => ({ ...producto, id: -(i + 1) }));
+  itemsCodigosBarras = (p.items || []).map(item => ({ productoId: -(Number(item.indice) + 1), cantidad: Number(item.cantidad) || 1 }));
+  disenoActualEtiquetas = { ...guardado.diseno, ...(p.diseno || {}) };
+  tamanoPapelActual = TAMANOS_PAPEL_ETIQUETAS.find(papel => papel.nombre === p.papelNombre) || tamanoPapelActual || TAMANOS_PAPEL_ETIQUETAS[0];
+  agrupacionEtiquetas = { por: "ninguno", hojaNueva: false };
+
+  window.open = (...args) => { const ventana = abrirOriginal.apply(window, args); seAbrio = Boolean(ventana); return ventana; };
+  imprimirEtiquetas();
+ } finally {
+  window.open = abrirOriginal;
+  itemsCodigosBarras = guardado.items;
+  disenoActualEtiquetas = guardado.diseno;
+  tamanoPapelActual = guardado.papel;
+  productosForzadosEtiquetas = guardado.forzados;
+  agrupacionEtiquetas = guardado.agrupacion;
+ }
+
+ if (!seAbrio) return; // la ventana se bloqueo: queda pendiente para intentarlo otra vez
+ try { await fetch(`/etiquetas-cola/${id}/impreso`, { method: "POST" }); } catch (error) { /* si falla, vuelve a salir el aviso */ }
+ trabajosColaEtiquetas = trabajosColaEtiquetas.filter(t => t.id !== id);
+ pintarAvisoColaEtiquetas();
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarColaEtiquetas);
+else iniciarColaEtiquetas();
