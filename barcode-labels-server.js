@@ -24,7 +24,9 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                 ADD COLUMN IF NOT EXISTS nombre_tamano NUMERIC(4,1),
                 ADD COLUMN IF NOT EXISTS alto_auto BOOLEAN NOT NULL DEFAULT TRUE,
                 ADD COLUMN IF NOT EXISTS orientacion TEXT,
-                ADD COLUMN IF NOT EXISTS etiqueta_largo_mm NUMERIC(5,1)
+                ADD COLUMN IF NOT EXISTS etiqueta_largo_mm NUMERIC(5,1),
+                ADD COLUMN IF NOT EXISTS logo_ancho_mm NUMERIC(5,1),
+                ADD COLUMN IF NOT EXISTS texto_extra_tamano NUMERIC(4,1)
         `);
         columnasMarcaListas = true;
     }
@@ -178,6 +180,8 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                     altoAuto: fila.alto_auto !== false,
                     orientacion: fila.orientacion || null,
                     etiquetaLargoMm: fila.etiqueta_largo_mm !== null && fila.etiqueta_largo_mm !== undefined ? Number(fila.etiqueta_largo_mm) : null,
+                    logoAnchoMm: fila.logo_ancho_mm !== null && fila.logo_ancho_mm !== undefined ? Number(fila.logo_ancho_mm) : null,
+                    textoExtraTamano: fila.texto_extra_tamano !== null && fila.texto_extra_tamano !== undefined ? Number(fila.texto_extra_tamano) : null,
                     papelNombre: fila.papel_nombre,
                     papelAnchoMm: Number(fila.papel_ancho_mm),
                     papelAltoMm: fila.papel_alto_mm !== null ? Number(fila.papel_alto_mm) : null,
@@ -227,8 +231,8 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                 `INSERT INTO public.etiquetas_plantillas
                     (negocio_id, nombre, ancho_mm, alto_mm, columnas, margen_mm, espaciado_mm,
                      mostrar_nombre, mostrar_codigo_barras, mostrar_numero_codigo, mostrar_precio, mostrar_marca, mostrar_categoria,
-                     papel_nombre, papel_ancho_mm, papel_alto_mm, mostrar_logo, mostrar_nombre_negocio, texto_extra, logo_alto_mm, codigo_largo_mm, codigo_alto_mm, nombre_tamano, alto_auto, orientacion, etiqueta_largo_mm)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
+                     papel_nombre, papel_ancho_mm, papel_alto_mm, mostrar_logo, mostrar_nombre_negocio, texto_extra, logo_alto_mm, codigo_largo_mm, codigo_alto_mm, nombre_tamano, alto_auto, orientacion, etiqueta_largo_mm, logo_ancho_mm, texto_extra_tamano)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
                  RETURNING id`,
                 [
                     negocio.id,
@@ -256,7 +260,9 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                     Number(diseno.nombreTamano) > 0 ? Math.min(24, Math.max(7, Number(diseno.nombreTamano))) : null,
                     diseno.altoAuto !== false,
                     diseno.orientacion === "horizontal" || diseno.orientacion === "vertical" ? diseno.orientacion : null,
-                    Number(diseno.etiquetaLargoMm) > 0 ? Math.min(200, Math.max(60, Number(diseno.etiquetaLargoMm))) : null
+                    Number(diseno.etiquetaLargoMm) > 0 ? Math.min(200, Math.max(60, Number(diseno.etiquetaLargoMm))) : null,
+                    Number(diseno.logoAnchoMm) > 0 ? Math.min(100, Math.max(15, Number(diseno.logoAnchoMm))) : null,
+                    Number(diseno.textoExtraTamano) > 0 ? Math.min(24, Math.max(6, Number(diseno.textoExtraTamano))) : null
                 ]
             );
 

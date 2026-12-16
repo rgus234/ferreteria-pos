@@ -994,7 +994,7 @@ function aplicarPlantillaPredisenoEtiqueta(indice) {
  if (!preset) return;
 
  // El logo, el nombre y el texto propio son de la marca del negocio: cambiar de plantilla no los quita.
- const marca = disenoActualEtiquetas ? { mostrarLogo: disenoActualEtiquetas.mostrarLogo, mostrarNombreNegocio: disenoActualEtiquetas.mostrarNombreNegocio, textoExtra: disenoActualEtiquetas.textoExtra, logoAltoMm: disenoActualEtiquetas.logoAltoMm, codigoLargoMm: disenoActualEtiquetas.codigoLargoMm, codigoAltoMm: disenoActualEtiquetas.codigoAltoMm, nombreTamano: disenoActualEtiquetas.nombreTamano, altoAuto: disenoActualEtiquetas.altoAuto, orientacion: disenoActualEtiquetas.orientacion, etiquetaLargoMm: disenoActualEtiquetas.etiquetaLargoMm } : {};
+ const marca = disenoActualEtiquetas ? { mostrarLogo: disenoActualEtiquetas.mostrarLogo, mostrarNombreNegocio: disenoActualEtiquetas.mostrarNombreNegocio, textoExtra: disenoActualEtiquetas.textoExtra, logoAltoMm: disenoActualEtiquetas.logoAltoMm, codigoLargoMm: disenoActualEtiquetas.codigoLargoMm, codigoAltoMm: disenoActualEtiquetas.codigoAltoMm, nombreTamano: disenoActualEtiquetas.nombreTamano, altoAuto: disenoActualEtiquetas.altoAuto, orientacion: disenoActualEtiquetas.orientacion, etiquetaLargoMm: disenoActualEtiquetas.etiquetaLargoMm, logoAnchoMm: disenoActualEtiquetas.logoAnchoMm, textoExtraTamano: disenoActualEtiquetas.textoExtraTamano } : {};
  disenoActualEtiquetas = { ...preset, ...marca };
  // No toca tamanoPapelActual -- plantilla y papel son ejes
  // independientes cuando se trata de un preset predisenado.
@@ -1016,7 +1016,7 @@ function aplicarPlantillaGuardadaEtiqueta(id) {
  mostrarNombre: plantilla.mostrarNombre, mostrarCodigoBarras: plantilla.mostrarCodigoBarras,
  mostrarNumeroCodigo: plantilla.mostrarNumeroCodigo, mostrarPrecio: plantilla.mostrarPrecio,
  mostrarMarca: plantilla.mostrarMarca, mostrarCategoria: plantilla.mostrarCategoria,
- mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || "", logoAltoMm: plantilla.logoAltoMm || null, codigoLargoMm: plantilla.codigoLargoMm || null, codigoAltoMm: plantilla.codigoAltoMm || null, nombreTamano: plantilla.nombreTamano || null, altoAuto: plantilla.altoAuto !== false, orientacion: plantilla.orientacion || "vertical", etiquetaLargoMm: plantilla.etiquetaLargoMm || null
+ mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || "", logoAltoMm: plantilla.logoAltoMm || null, codigoLargoMm: plantilla.codigoLargoMm || null, codigoAltoMm: plantilla.codigoAltoMm || null, nombreTamano: plantilla.nombreTamano || null, altoAuto: plantilla.altoAuto !== false, orientacion: plantilla.orientacion || "vertical", etiquetaLargoMm: plantilla.etiquetaLargoMm || null, logoAnchoMm: plantilla.logoAnchoMm || null, textoExtraTamano: plantilla.textoExtraTamano || null
  };
  prepararLogoEtiqueta();
 
@@ -1206,11 +1206,12 @@ function renderPanelInformacionEtiqueta() {
  <div class="etq-fila-txt"><b>Logo de mi negocio</b><small>Sale arriba de la etiqueta</small></div>
  <label class="etq-sw"><input type="checkbox" ${d.mostrarLogo ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarLogo', this.checked); renderPanelInformacionEtiqueta()"><i></i></label>
  </div>
- ${d.mostrarLogo ? filaMedidaEtiqueta("logoAltoMm", "Tamaño del logo", "Más grande = etiqueta más alta", 4, 40, Math.round(logoAltoActualEtiqueta(d)), false) : ""}
+ ${d.mostrarLogo ? (esHorizontalEtiqueta() ? filaMedidaEtiqueta("logoAnchoMm", "Tamaño del logo", "Más ancho se ve más grande; deja menos lugar al resto", 15, 100, Math.round(medidaEtiqueta("logoAnchoMm")), false) : filaMedidaEtiqueta("logoAltoMm", "Tamaño del logo", "Más grande = etiqueta más alta", 4, 40, Math.round(logoAltoActualEtiqueta(d)), false)) : ""}
  ${(d.mostrarLogo && !logo) ? `<p class="etiqueta-aviso-logo">Todavía no tienes logo. Súbelo en Configuración → Mi negocio y aparece aquí.</p>` : ""}
  ${simple ? "" : `<div class="etq-chips etq-chips-chico">${chipEtiqueta("mostrarNombreNegocio", "Nombre de mi negocio", d.mostrarNombreNegocio)}</div>`}
  <label class="etiqueta-texto-extra"><b>Texto propio</b><small>Teléfono, lema o dirección (una línea)</small>
  <input type="text" maxlength="60" value="${escaparPOS(d.textoExtra || "")}" placeholder="Ej. Tel. 492 123 4567" oninput="actualizarTextoExtraEtiqueta(this.value)"></label>
+ ${String(d.textoExtra || "").trim() ? filaMedidaEtiqueta("textoExtraTamano", "Tamaño del texto propio", "Para que el teléfono se lea mejor", 6, 24, Math.round(medidaEtiqueta("textoExtraTamano")), false) : ""}
  </div>
  ${d.mostrarCodigoBarras ? `<div class="etq-bloque">
  <h5>4 · Código de barras</h5>
@@ -1603,14 +1604,19 @@ function cabeceraNegocioEtiqueta(diseno) {
  const negocio = negocioParaEtiqueta();
  const alto = Number(diseno.logoAltoMm) > 0 ? Number(diseno.logoAltoMm) : Math.min(12, Math.max(5, (diseno.altoMm || 25) * 0.2));
  const origenLogo = logoEtiquetaChico || negocio.logo;
- const logo = diseno.mostrarLogo && origenLogo ? `<img src="${escaparPOS(origenLogo)}" alt="" style="height:${alto}mm;width:auto;max-width:92%;object-fit:contain;flex:none;">` : "";
+ const logo = diseno.mostrarLogo && origenLogo
+  ? (diseno.horizontal
+   ? `<img src="${escaparPOS(origenLogo)}" alt="" style="width:${Number(diseno.logoAnchoMm) > 0 ? Number(diseno.logoAnchoMm) : 40}mm;max-width:100%;max-height:${Math.max(10, (diseno.altoMm || 58) - 6)}mm;height:auto;object-fit:contain;flex:none;">`
+   : `<img src="${escaparPOS(origenLogo)}" alt="" style="height:${alto}mm;width:auto;max-width:92%;object-fit:contain;flex:none;">`)
+  : "";
  const nombre = diseno.mostrarNombreNegocio && negocio.nombre ? `<strong style="font-size:9px;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${escaparPOS(negocio.nombre)}</strong>` : "";
  return logo || nombre ? `<div class="etiqueta-cabecera-negocio" style="flex:none;display:flex;align-items:center;justify-content:center;gap:1.5mm;max-width:100%;overflow:hidden;">${logo}${nombre}</div>` : "";
 }
 
 function textoExtraEtiqueta(diseno) {
  const texto = String(diseno.textoExtra || "").trim();
- return texto ? `<small style="flex:none;font-size:8px;line-height:1.1;color:#344054;text-align:center;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${escaparPOS(texto)}</small>` : "";
+ const px = Number(diseno.textoExtraTamano) > 0 ? Number(diseno.textoExtraTamano) : (diseno.horizontal ? 12 : 8);
+ return texto ? `<small style="flex:none;font-size:${px}px;line-height:1.1;color:#344054;text-align:center;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${escaparPOS(texto)}</small>` : "";
 }
 
 function logoAltoActualEtiqueta(diseno) {
@@ -1657,7 +1663,7 @@ function disenoHorizontalEtiqueta() {
   anchoMm: largoEtiquetaMm(),
   altoMm: tamanoPapelActual.anchoMm - 4,
   codigoAltoMm: Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 20,
-  logoAltoMm: Number(d.logoAltoMm) > 0 ? Number(d.logoAltoMm) : 22
+  logoAnchoMm: Number(d.logoAnchoMm) > 0 ? Number(d.logoAnchoMm) : 40
  };
 }
 
@@ -1678,8 +1684,8 @@ function largoMaxCodigoMm() {
  return Math.max(20, Math.min(120, Math.floor(anchoMaxEtiquetaMm() - 8)));
 }
 
-const LIMITES_MEDIDA_ETIQUETA = { logoAltoMm: [4, 40], codigoLargoMm: [20, 120], codigoAltoMm: [6, 40], nombreTamano: [7, 30], etiquetaLargoMm: [60, 200] };
-const UNIDAD_MEDIDA_ETIQUETA = { nombreTamano: "pt" };
+const LIMITES_MEDIDA_ETIQUETA = { logoAltoMm: [4, 40], codigoLargoMm: [20, 120], codigoAltoMm: [6, 40], nombreTamano: [7, 30], etiquetaLargoMm: [60, 200], logoAnchoMm: [15, 100], textoExtraTamano: [6, 24] };
+const UNIDAD_MEDIDA_ETIQUETA = { nombreTamano: "pt", textoExtraTamano: "pt" };
 
 function limitesMedidaEtiqueta(campo) {
  const base = LIMITES_MEDIDA_ETIQUETA[campo];
@@ -1689,6 +1695,8 @@ function limitesMedidaEtiqueta(campo) {
 // Medida que se esta usando ahora (la guardada o, en automatico, la que sale sola).
 function medidaEtiqueta(campo) {
  const d = disenoActualEtiquetas;
+ if (campo === "logoAnchoMm") return Number(d.logoAnchoMm) > 0 ? Number(d.logoAnchoMm) : 40;
+ if (campo === "textoExtraTamano") return Number(d.textoExtraTamano) > 0 ? Number(d.textoExtraTamano) : (esHorizontalEtiqueta() ? 12 : 8);
  if (campo === "logoAltoMm") return logoAltoActualEtiqueta(d);
  if (campo === "codigoLargoMm") return Math.min(largoMaxCodigoMm(), codigoLargoActualEtiqueta(d) || Math.max(20, d.anchoMm - 8));
  if (campo === "etiquetaLargoMm") return largoEtiquetaMm();
@@ -1875,7 +1883,8 @@ function construirEtiquetaHorizontalHtml(item, d, barcodeHtml) {
  const precioPx = Math.max(14, Math.round(nombrePx * 1.2));
  const marca = cabeceraNegocioEtiqueta(d);
  const extra = textoExtraEtiqueta(d);
- const anchoIzq = Math.round(d.anchoMm * 0.3);
+ const anchoLogo = Number(d.logoAnchoMm) > 0 ? Number(d.logoAnchoMm) : 40;
+ const anchoIzq = Math.round(Math.min(d.mostrarLogo ? anchoLogo : 0, d.anchoMm * 0.45) || d.anchoMm * 0.3);
  const izquierda = marca || extra
   ? `<div style="flex:none;width:${anchoIzq}mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;overflow:hidden;">${marca}${extra}</div>`
   : "";
