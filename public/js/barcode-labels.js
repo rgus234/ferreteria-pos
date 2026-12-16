@@ -2125,7 +2125,7 @@ function pitidoColaEtiquetas() {
 }
 
 async function revisarColaEtiquetas() {
- if (!recibeEtiquetasEnEsteEquipo() || document.hidden) return;
+ if (!recibeEtiquetasEnEsteEquipo()) return; // tambien con la pestana tapada: el aviso queda esperando
  if (!document.querySelector(".sidebar")?.offsetParent) return; // todavia sin sesion
 
  try {
@@ -2216,6 +2216,9 @@ async function imprimirTrabajoColaEtiquetas(id) {
  trabajosColaEtiquetas = trabajosColaEtiquetas.filter(t => t.id !== id);
  pintarAvisoColaEtiquetas();
 }
+
+// Al volver a la pestana se revisa al instante (los navegadores frenan los relojes de las pestanas tapadas).
+document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarColaEtiquetas(); });
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarColaEtiquetas);
 else iniciarColaEtiquetas();
