@@ -20,6 +20,8 @@
 .rq-hoja input{box-sizing:border-box;width:100%;margin:0 0 10px;padding:13px;border:1px solid #cbd5e1;border-radius:13px;background:#fff;color:#0f172a;font-size:18px;text-align:center}
 .rq-hoja .rq-error{margin:0 0 10px;color:#b91c1c;font-weight:700}
 .rq-fila{display:flex;gap:8px;margin-top:6px}
+.rq-check{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14px;text-align:left}
+.rq-check input{width:auto;margin:3px 0 0}
 .rq-lista{margin:8px 0 14px;padding-left:20px;text-align:left;font-size:14.5px;line-height:1.45}
 .rq-lista li{margin-bottom:6px}
 .rq-fila>button{flex:1}
@@ -76,7 +78,10 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
         if (!control.equipo) {
             // Sin perfiles: pasa directo, salvo que el numero este restringido.
             try { return { pase: (await post("/recargas/autorizar", datos)).pase }; }
-            catch (error) { if (!error.datos?.bloqueado) { alert(error.message || "No se pudo. Revisa tu internet."); return null; } }
+            catch (error) {
+                if (error.datos?.total) { alert(error.message || "Este número está restringido. Solo el dueño puede recargarlo."); return null; }
+                if (!error.datos?.bloqueado) { alert(error.message || "No se pudo. Revisa tu internet."); return null; }
+            }
         }
 
         return new Promise(resolver => {
@@ -113,7 +118,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                         boton.disabled = false;
                         aviso.textContent = error.message || "No se pudo. Revisa tu internet.";
                         aviso.hidden = false;
-                        if (error.datos?.bloqueado && !forma.elements.autorizacion) {
+                        if (error.datos?.bloqueado && !error.datos?.total && !forma.elements.autorizacion) {
                             hoja.querySelector("[data-extra]").innerHTML = campoNip("autorizacion", "NIP del dueño o encargado");
                             forma.elements.autorizacion.focus();
                         }
@@ -140,9 +145,9 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
     }
 
     const EXPLICACION = `<ul class="rq-lista">
-        <li>Los celulares de tus empleados quedan <b>bloqueados</b> desde que los escriben en su formulario.</li>
-        <li>Puedes agregar otros números (familia, pareja, amigos).</li>
-        <li>Para recargar un número bloqueado se pide el NIP del dueño o del encargado.</li>
+        <li>Los celulares de tus empleados quedan <b>bloqueados</b> desde que los escriben en su formulario. Ningún NIP los autoriza: solo tú, entrando como dueño.</li>
+        <li>Puedes agregar otros números (familia, pareja, amigos). Si quieres, uno puede pasar con el NIP del dueño o del encargado.</li>
+        <li>Te llega un aviso cuando alguien intenta, cuando se autoriza con NIP y cuando tú recargas un número bloqueado.</li>
         <li>Si tienes equipo, cada recarga pide quién la hace y su NIP.</li></ul>`;
 
     // La primera vez que el dueño entra a Recargas. "Ahora no" solo lo calla en este aparato; el boton sigue ahi.
@@ -191,9 +196,10 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                 ${[...porPersona].map(([quien, lista]) => `<details><summary class="rq-cuenta"><span><b>${esc(quien)}</b><small>${lista.length} ${lista.length === 1 ? "operación" : "operaciones"} · tocar para ver</small></span><strong>${pesos(lista.reduce((s, m) => s + m.monto, 0))}</strong></summary>
                     ${lista.map(m => `<div class="rq-cuenta"><span><b>${esc(m.compania)} · ${esc(m.numero)}</b><small>${hora(m.created_at)} · ${esc(m.origen)}${m.autorizo ? ` · autorizó ${esc(m.autorizo)}` : ""}${m.modo === "demostracion" ? " · práctica" : ""}</small></span><strong>${pesos(m.monto)}</strong></div>`).join("")}</details>`).join("") || "<p>Todavía no hay movimientos hoy.</p>"}
                 <h3>Números restringidos</h3>
-                <p>Los celulares del equipo ya están restringidos. Agrega otros (familia, pareja).</p>
-                ${d.bloqueados.map(b => `<div class="rq-cuenta"><span><b>${esc(b.numero)}</b><small>${esc(b.nota)}</small></span><button type="button" data-quitar="${esc(b.numero)}">Quitar</button></div>`).join("")}
+                <p>Los celulares del equipo ya están restringidos: solo tú los puedes recargar. Agrega otros (familia, pareja).</p>
+                ${d.bloqueados.map(b => `<div class="rq-cuenta"><span><b>${esc(b.numero)}</b><small>${esc(b.nota)} · ${b.con_nip ? "pasa con NIP" : "solo el dueño"}</small></span><button type="button" data-quitar="${esc(b.numero)}">Quitar</button></div>`).join("")}
                 <form><input name="numero" inputmode="tel" maxlength="10" placeholder="Número (10 dígitos)"><input name="nota" maxlength="60" placeholder="De quién es">
+                <label class="rq-check"><input type="checkbox" name="conNip"> Dejar que pase con el NIP del dueño o del encargado</label>
                 <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="submit" class="rq-si">Restringir</button></div></form>
                 <button type="button" class="rq-boton" data-apagar>Apagar la seguridad de recargas</button>`;
             hoja.querySelector("[data-apagar]").addEventListener("click", () => ver({ accion: "apagar" }));
@@ -202,7 +208,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             hoja.querySelector("form").addEventListener("submit", e => {
                 e.preventDefault();
                 const numero = e.target.elements.numero.value.replace(/\D/g, "");
-                if (numero.length === 10) ver({ accion: "bloquear", numero, nota: e.target.elements.nota.value });
+                if (numero.length === 10) ver({ accion: "bloquear", numero, nota: e.target.elements.nota.value, conNip: e.target.elements.conNip.checked });
             });
         };
 

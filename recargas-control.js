@@ -1,6 +1,7 @@
 // Candado antirrobo de recargas y servicios. Cada negocio lo prende o apaga con el NIP del dueño; viene apagado.
-// Prendido: los telefonos del equipo (desde que llenan su formulario) y los que agregue el dueño estan restringidos y solo pasan
-// con el NIP del dueño o de un encargado. Si ademas la tienda tiene equipo aprobado (equipo-miembros.js), cada operacion pide
+// Prendido: los telefonos del equipo (desde que llenan su formulario) y los que agregue el dueño estan restringidos.
+// Con equipo, ningun NIP los autoriza ("total"): solo el dueño entrando como Dueño (y se le avisa). Un numero agregado a mano
+// puede marcarse "con_nip" y entonces si pasa con el NIP del dueño o de un encargado. Sin equipo todo se autoriza con NIP. Si ademas la tienda tiene equipo aprobado (equipo-miembros.js), cada operacion pide
 // QUIEN la hace y su NIP, porque la computadora suele estar abierta con la sesion del dueño.
 //
 //   GET  /recargas/control    -> { activo, quienes }
@@ -46,6 +47,7 @@ async function asegurarTablas(pool) {
         nota TEXT NOT NULL DEFAULT '',
         PRIMARY KEY (negocio_id, numero)
     )`);
+    await pool.query(`ALTER TABLE public.recargas_numeros_bloqueados ADD COLUMN IF NOT EXISTS con_nip BOOLEAN NOT NULL DEFAULT FALSE`);
     await pool.query(`CREATE TABLE IF NOT EXISTS public.recargas_ajustes (
         negocio_id INTEGER PRIMARY KEY REFERENCES public.negocios(id) ON DELETE CASCADE,
         control BOOLEAN NOT NULL
@@ -70,14 +72,19 @@ async function adminConPin(pool, negocioId, pin) {
     return filas.find(f => verificarPassword(limpio, f.pin_hash)) || null;
 }
 
-async function numeroRestringido(pool, negocioId, numero) {
-    if (!/^\d{10}$/.test(numero)) return false;
+// null = libre; "nip" = lo autoriza el NIP del dueño o de un encargado; "total" = ningun NIP lo autoriza (solo el dueño como Dueño).
+// Con equipo: los celulares del equipo y los agregados a mano son "total", salvo los marcados con_nip. Sin equipo no hay a quien
+// identificar, asi que el NIP sigue siendo la unica compuerta.
+async function restriccionDe(pool, negocioId, numero) {
+    if (!/^\d{10}$/.test(numero)) return null;
     const filas = (await pool.query(
-        `SELECT telefono AS n FROM public.equipo_miembros WHERE negocio_id = $1 AND estado IN ('pendiente', 'activo')
-         UNION ALL SELECT numero FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1`,
+        `SELECT telefono AS n, TRUE AS del_equipo, FALSE AS con_nip FROM public.equipo_miembros WHERE negocio_id = $1 AND estado IN ('pendiente', 'activo')
+         UNION ALL SELECT numero, FALSE, con_nip FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1`,
         [negocioId]
-    )).rows;
-    return filas.some(f => telefonoDe(f.n) === numero);
+    )).rows.filter(f => telefonoDe(f.n) === numero);
+    if (!filas.length) return null;
+    if (!(await conEquipo(pool, negocioId))) return "nip";
+    return filas.some(f => f.del_equipo || !f.con_nip) ? "total" : "nip";
 }
 
 // Gasta el pase justo antes de mandar la operacion real: sirve una sola vez, por el mismo numero y monto.
@@ -148,7 +155,14 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             }
 
             let autorizo = null;
-            if (quien !== "Dueño" && await numeroRestringido(pool, id, numero)) {
+            const restriccion = await restriccionDe(pool, id, numero);
+            if (quien === "Dueño" && restriccion) avisar(id, "Recarga a número restringido hecha como Dueño", `Se hizo $${monto} al ${numero} entrando como Dueño (${req.get("user-agent") && /Mobi|Android|iPhone/i.test(req.get("user-agent")) ? "celular" : "computadora"})`);
+            if (quien !== "Dueño" && restriccion === "total") {
+                avisar(id, "Recarga a número restringido", `${quien} intentó $${monto} al ${numero}`);
+                res.status(403).json({ ok: false, bloqueado: true, total: true, error: "Este número está restringido. Solo el dueño puede recargarlo." });
+                return;
+            }
+            if (quien !== "Dueño" && restriccion) {
                 let jefe = null;
                 if (b.autorizacion) {
                     if (!fallosAdmin.puede(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
@@ -165,6 +179,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                     res.status(403).json({ ok: false, bloqueado: true, error: b.autorizacion ? "Ese NIP no autoriza." : "Número restringido. Necesita el NIP del dueño o del encargado." });
                     return;
                 }
+                avisar(id, "Recarga autorizada con NIP", `${autorizo} autorizó $${monto} al ${numero} (la pidió ${quien})`);
             }
 
             const modo = (await modoDe(id)) === "demostracion" ? "demostracion" : "real";
@@ -202,8 +217,8 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                 await pool.query(`INSERT INTO public.recargas_ajustes (negocio_id, control) VALUES ($1, $2) ON CONFLICT (negocio_id) DO UPDATE SET control = EXCLUDED.control`, [id, req.body.accion === "encender"]);
             } else if (req.body?.accion === "bloquear") {
                 if (numero.length !== 10) { res.status(400).json({ ok: false, error: "El número lleva 10 dígitos." }); return; }
-                await pool.query(`INSERT INTO public.recargas_numeros_bloqueados (negocio_id, numero, nota) VALUES ($1, $2, $3) ON CONFLICT (negocio_id, numero) DO UPDATE SET nota = EXCLUDED.nota`,
-                    [id, numero, String(req.body?.nota || "").trim().slice(0, 60)]);
+                await pool.query(`INSERT INTO public.recargas_numeros_bloqueados (negocio_id, numero, nota, con_nip) VALUES ($1, $2, $3, $4) ON CONFLICT (negocio_id, numero) DO UPDATE SET nota = EXCLUDED.nota, con_nip = EXCLUDED.con_nip`,
+                    [id, numero, String(req.body?.nota || "").trim().slice(0, 60), req.body?.conNip === true]);
             } else if (req.body?.accion === "desbloquear") {
                 await pool.query(`DELETE FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1 AND numero = $2`, [id, numero]);
             }
@@ -217,7 +232,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                   ORDER BY c.created_at DESC LIMIT 300`,
                 [id]
             )).rows.map(m => ({ ...m, monto: Number(m.monto) }));
-            const bloqueados = (await pool.query(`SELECT numero, nota FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1 ORDER BY nota, numero`, [id])).rows;
+            const bloqueados = (await pool.query(`SELECT numero, nota, con_nip FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1 ORDER BY nota, numero`, [id])).rows;
             res.json({ ok: true, activo: await activo(pool, id), movimientos, bloqueados });
         } catch (error) {
             responderError(res, error);

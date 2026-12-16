@@ -86,13 +86,28 @@ test("el celular de alguien del equipo y los agregados quedan restringidos; solo
     const negado = await pedir("/recargas/autorizar", conDueno(), alSuyo);
     assert.equal(negado.status, 403);
     assert.equal(negado.bloqueado, true);
+    assert.equal(negado.total, true, "con equipo, el celular de alguien del equipo no lo autoriza ningun NIP");
     assert.equal((await pedir("/recargas/autorizar", conDueno(), { ...alSuyo, autorizacion: "2222" })).status, 403, "su propio NIP no autoriza");
-    assert.ok((await pedir("/recargas/autorizar", conDueno(), { ...alSuyo, autorizacion: NIP_DUENO })).pase);
+    assert.equal((await pedir("/recargas/autorizar", conDueno(), { ...alSuyo, autorizacion: NIP_DUENO })).status, 403, "ni el NIP del dueño: asi no sirve conocerlo");
+    assert.equal((await pedir("/recargas/autorizar", conDueno(), { ...alSuyo, autorizacion: NIP_DUENO })).total, true);
+    assert.ok((await pedir("/recargas/autorizar", conDueno(), { ...operacion({ numero: "4425550002" }), quien: "dueno", nip: NIP_DUENO })).pase, "el dueño entrando como Dueño si puede");
 
     assert.equal((await pedir("/recargas/panel", conDueno(), { nip: "1111" })).status, 400, "el panel es solo del dueño");
     await pedir("/recargas/panel", conDueno(), { nip: NIP_DUENO, accion: "bloquear", numero: "4427778899", nota: "Primo de Beto" });
-    assert.equal((await pedir("/recargas/autorizar", conDueno(), operacion({ numero: "4427778899", quien: ana.id, nip: "1111" }))).bloqueado, true);
+    const agregado = await pedir("/recargas/autorizar", conDueno(), operacion({ numero: "4427778899", quien: ana.id, nip: "1111" }));
+    assert.equal(agregado.bloqueado, true);
+    assert.equal(agregado.total, true, "un numero agregado a mano, con equipo, tampoco pasa con NIP");
     assert.ok((await pedir("/recargas/autorizar", conDueno(), operacion({ numero: "4427778899", quien: "dueno", nip: NIP_DUENO }))).pase, "el dueño si puede");
+
+    // Marcado "con NIP": ese si lo autoriza el NIP del dueño o de un encargado.
+    await pedir("/recargas/panel", conDueno(), { nip: NIP_DUENO, accion: "bloquear", numero: "4427778899", nota: "Primo de Beto", conNip: true });
+    const conNip = operacion({ numero: "4427778899", quien: ana.id, nip: "1111" });
+    const pide = await pedir("/recargas/autorizar", conDueno(), conNip);
+    assert.equal(pide.bloqueado, true);
+    assert.notEqual(pide.total, true);
+    assert.ok((await pedir("/recargas/autorizar", conDueno(), { ...conNip, autorizacion: NIP_DUENO })).pase);
+    const { bloqueados } = await pedir("/recargas/panel", conDueno(), { nip: NIP_DUENO });
+    assert.equal(bloqueados.find(b => b.numero === "4427778899").con_nip, true);
 });
 
 test("en su celular solo firma el mismo, no ve el panel, y el resumen suma por persona", async () => {
