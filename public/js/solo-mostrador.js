@@ -50,6 +50,7 @@
         const tarjetas = [
             { icono: ICONOS.mostrador, titulo: "Mostrador de precios", texto: "Escaneas un producto y ves su foto y su precio en grande, para enseñárselo al cliente.", accion: "mostrador" },
             { icono: ICONOS.mercancia, titulo: "Meter mi mercancía", texto: "Escaneas cada producto y solo le pones el precio. Nexo ya conoce su nombre y su foto.", accion: "mercancia" },
+            { icono: ICONOS.mostrador, titulo: "Etiquetas", texto: "Crea el código de lo que no lo trae e imprime la etiqueta con tu logo.", accion: "etiquetas" },
             { icono: ICONOS.recargas, titulo: "Recargas y servicios", texto: "Tiempo aire, luz, teléfono y tarjetas de regalo.", accion: "recargas" },
             { icono: ICONOS.proveedores, titulo: "Mis proveedores", texto: "A quién le compras y cuándo viene.", accion: "proveedores" },
             ...(conteo ? [{ icono: ICONOS.acabando, titulo: "Se está acabando", texto: "Lo que ya casi no tienes y conviene pedir.", accion: "acabando", etiqueta: numeros && numeros.acabando ? `${numeros.acabando} por pedir` : "" }] : []),
@@ -73,6 +74,7 @@
             if (accion === "equipo") { invitarEquipo(); return; }
             if (accion === "mercancia") { if (typeof window.mostrarMiMercancia === "function") window.mostrarMiMercancia(); return; }
             if (accion === "acabando") { abrirModulo("inventario-bajo"); return; }
+            if (accion === "etiquetas") { abrirModulo("codigos-barras"); return; }
 
             abrirModulo(accion);
         }));

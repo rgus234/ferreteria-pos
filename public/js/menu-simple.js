@@ -11,6 +11,7 @@
         // Solo existen para un negocio con "Solo lo necesario" (solo-mostrador.js): sus botones del menu de siempre estan ocultos para los demas.
         { id: "mostrador", etiqueta: "Mostrador de precios", icono: "tag", directo: "mostrador-precios" },
         { id: "mercancia", etiqueta: "Mi mercancía", icono: "inventory", directo: "mi-mercancia" },
+        { id: "etiquetas", etiqueta: "Etiquetas", icono: "printer", directo: "codigos-barras", soloMostrador: true },
         // Solo existen con "Vender en Market" (vendedor_market): sus botones llevan data-beta y estan ocultos para los demas.
         { id: "pedidosmarket", etiqueta: "Pedidos de Market", icono: "bag", directo: "pedidos-market" },
         { id: "mitienda", etiqueta: "Mi tienda en línea", icono: "globe", directo: "sitio-web" },
@@ -192,7 +193,7 @@
     const recepcionUnica = () => typeof perfilEsSimple === "function" && perfilEsSimple() && disponible(original("recibir-marca"));
 
     // "Solo lo necesario" (negocios chicos): del menu solo quedan estos modulos. Nada se borra: al apagar la funcion vuelve todo.
-    const SOLO_MODULOS = new Set(["inicio", "mostrador-precios", "mi-mercancia", "recargas", "proveedores", "configuracion", "cuenta"]);
+    const SOLO_MODULOS = new Set(["inicio", "mostrador-precios", "mi-mercancia", "codigos-barras", "recargas", "proveedores", "configuracion", "cuenta"]);
     // Nexo Mostrador + Inventario (con "Llevar conteo de existencias" encendido): se suman las pantallas de un inventario de verdad.
     const CONTEO_MODULOS = new Set(["inventario", "agregar-producto", "carga-inventario", "inventario-bajo", "pedido-sugerido", "recepcion-inteligente", "recibir-marca", "ajustes", "por-vencer", "categorias", "codigos-barras", "precios-lote"]);
     const conteoActivo = () => typeof window.funcionBeta === "function" && window.funcionBeta("conteo_existencias");
@@ -242,7 +243,8 @@
         }
 
         const visibles = HUBS.filter(h => h.directo ? disponible(original(h.directo)) : totalTarjetas(h) > 0).filter(h => !(h.id === "productos" && ((document.body.classList.contains("solo-mostrador") && !conteoActivo()) || document.body.classList.contains("vendedor-market"))))
-            .filter(h => !(h.id === "enlinea" && document.body.classList.contains("vendedor-market"))) // sus piezas ya salen sueltas: Pedidos de Market y Mi tienda en línea; // en "Solo lo necesario" el inventario es Mi mercancia
+            .filter(h => !(h.id === "enlinea" && document.body.classList.contains("vendedor-market")))
+            .filter(h => !h.soloMostrador || document.body.classList.contains("solo-mostrador")) // "Etiquetas" suelto solo en Nexo Mostrador; en los demas va dentro de Inventario // sus piezas ya salen sueltas: Pedidos de Market y Mi tienda en línea; // en "Solo lo necesario" el inventario es Mi mercancia
         const huella = visibles.map(h => h.id + ":" + valorDe(h.etiqueta)).join("|");
 
         if (nav.dataset.huella !== huella || nav.children.length !== visibles.length) {
