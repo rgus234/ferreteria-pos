@@ -145,7 +145,7 @@ async function mostrarCodigosBarras(opciones = {}) {
  itemsCodigosBarras = nuevos;
  const recordado = leerDisenoEtiquetasEquipo();
  disenoActualEtiquetas = recordado ? recordado.diseno : { ...PLANTILLAS_ETIQUETAS_POR_DEFECTO[1] };
- tamanoPapelActual = recordado ? recordado.papel : { ...TAMANOS_PAPEL_ETIQUETAS[0] };
+ tamanoPapelActual = recordado ? recordado.papel : { ...(disenoEtiquetaSimple() ? TAMANOS_PAPEL_ETIQUETAS[3] : TAMANOS_PAPEL_ETIQUETAS[0]) };
  prepararLogoEtiqueta();
  }
  vistaCategoriaEtiquetas = null;
@@ -1174,7 +1174,14 @@ function renderPanelInformacionEtiqueta() {
 
  panel.innerHTML = `
  <div class="etq-bloque">
- <h5>1 · Qué lleva la etiqueta</h5>
+ <h5>1 · Tu impresora</h5>
+ <div class="etq-chips">
+ ${TAMANOS_PAPEL_ETIQUETAS.map(p => `<label class="etq-chip"><input type="radio" name="etqPapel" ${tamanoPapelActual?.nombre === p.nombre ? "checked" : ""} onchange="actualizarPapelEtiqueta('${p.nombre}')"><span>${escaparPOS(p.nombre)}</span></label>`).join("")}
+ </div>
+ ${esEtiquetadora() ? `<p class="etq-nota">Tu etiquetadora imprime hasta ${tamanoPapelActual.anchoMm} mm de ancho. Cada etiqueta sale de ${anchoMaxEtiquetaMm()} mm de ancho; el alto lo eliges tú.</p>` : ""}
+ </div>
+ <div class="etq-bloque">
+ <h5>2 · Qué lleva la etiqueta</h5>
  <div class="etq-chips">
  ${chipEtiqueta("mostrarNombre", "Nombre del producto", d.mostrarNombre)}
  ${chipEtiqueta("mostrarCodigoBarras", "Código de barras", d.mostrarCodigoBarras)}
@@ -1184,7 +1191,7 @@ function renderPanelInformacionEtiqueta() {
  </div>
  </div>
  <div class="etq-bloque">
- <h5>2 · Tu marca</h5>
+ <h5>3 · Tu marca</h5>
  <div class="etq-logo">
  ${logo ? `<img src="${logo}" alt="">` : `<span class="etq-logo-vacio">Sin logo</span>`}
  <div class="etq-fila-txt"><b>Logo de mi negocio</b><small>Sale arriba de la etiqueta</small></div>
@@ -1197,8 +1204,8 @@ function renderPanelInformacionEtiqueta() {
  <input type="text" maxlength="60" value="${escaparPOS(d.textoExtra || "")}" placeholder="Ej. Tel. 492 123 4567" oninput="actualizarTextoExtraEtiqueta(this.value)"></label>
  </div>
  ${d.mostrarCodigoBarras ? `<div class="etq-bloque">
- <h5>3 · Código de barras</h5>
- ${filaMedidaEtiqueta("codigoLargoMm", "Largo", "Más largo lo lee más fácil el lector", 20, 120, Math.round(medidaEtiqueta("codigoLargoMm")), !(Number(d.codigoLargoMm) > 0))}
+ <h5>4 · Código de barras</h5>
+ ${filaMedidaEtiqueta("codigoLargoMm", "Largo", "Más largo lo lee más fácil el lector. Máximo " + largoMaxCodigoMm() + " mm en tu papel", 20, largoMaxCodigoMm(), Math.round(medidaEtiqueta("codigoLargoMm")), !(Number(d.codigoLargoMm) > 0))}
  ${filaMedidaEtiqueta("codigoAltoMm", "Alto de las barras", "Más alto = más fácil de apuntar", 6, 40, Math.round(medidaEtiqueta("codigoAltoMm")), !(Number(d.codigoAltoMm) > 0))}
  <button type="button" class="etiqueta-codigo-auto" onclick="restablecerCodigoTamanoEtiqueta()">↺ Volver a automático</button>
  </div>` : ""}
@@ -1276,6 +1283,8 @@ function renderPanelFormatoEtiqueta() {
 function actualizarDisenoEtiqueta(campo, valor, esNumero) {
  disenoActualEtiquetas[campo] = esNumero ? Math.max(1, Number(valor) || 1) : Boolean(valor);
  disenoActualEtiquetas.nombre = "Personalizada";
+ if (campo === "anchoMm") disenoActualEtiquetas.anchoBaseMm = disenoActualEtiquetas.anchoMm;
+ if (campo === "altoMm") disenoActualEtiquetas.altoBaseMm = disenoActualEtiquetas.altoMm;
  if (!esNumero) crecerEtiquetaParaContenido();
 
  pintarVistaVivaEtiqueta();
@@ -1296,7 +1305,11 @@ function actualizarPapelEtiqueta(nombrePapel) {
  if (!preset) return;
 
  tamanoPapelActual = { ...preset };
+ if (Number(disenoActualEtiquetas.codigoLargoMm) > largoMaxCodigoMm()) disenoActualEtiquetas.codigoLargoMm = largoMaxCodigoMm();
+ crecerEtiquetaParaContenido();
+ renderPanelInformacionEtiqueta();
  renderPanelFormatoEtiqueta();
+ pintarVistaVivaEtiqueta();
 }
 
 function actualizarPapelPersonalizadoEtiqueta(campo, valor) {
@@ -1562,16 +1575,40 @@ function crecerEtiquetaParaContenido() {
  if (d.mostrarCodigoBarras) mm += (Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 12) + (d.mostrarNumeroCodigo ? 4 : 0);
  if (d.mostrarPrecio) mm += 6;
  if (d.textoExtra) mm += 4;
- d.altoMm = Math.max(d.altoMm, Math.min(120, Math.ceil(mm)));
+ // La etiqueta crece solo lo necesario sobre su tamano de base (el de la plantilla o el que escribiste) y vuelve a achicarse al quitar cosas.
+ if (!(d.altoBaseMm > 0)) d.altoBaseMm = d.altoMm;
+ if (!(d.anchoBaseMm > 0)) d.anchoBaseMm = d.anchoMm;
+ d.altoMm = Math.max(d.altoBaseMm, Math.min(120, Math.ceil(mm)));
+ const largo = codigoLargoActualEtiqueta(d);
+ d.anchoMm = Math.max(d.anchoBaseMm, largo ? Math.min(anchoMaxEtiquetaMm(), largo + 8) : 0);
+}
+
+const esEtiquetadora = () => tamanoPapelActual?.nombre === "Etiquetadora 62 mm";
+
+// Lo mas ancho que puede salir una etiqueta en el papel elegido (la etiquetadora imprime hasta 62 mm: la etiqueta sale de 58).
+function anchoMaxEtiquetaMm() {
+ const p = tamanoPapelActual;
+ if (!p) return 200;
+ if (esEtiquetadora()) return p.anchoMm - 4;
+ return Math.max(20, p.anchoMm - 2 * ((disenoActualEtiquetas && disenoActualEtiquetas.margenMm) || 0));
+}
+
+function largoMaxCodigoMm() {
+ return Math.max(20, Math.min(120, Math.floor(anchoMaxEtiquetaMm() - 8)));
 }
 
 const LIMITES_MEDIDA_ETIQUETA = { logoAltoMm: [4, 40], codigoLargoMm: [20, 120], codigoAltoMm: [6, 40] };
+
+function limitesMedidaEtiqueta(campo) {
+ const base = LIMITES_MEDIDA_ETIQUETA[campo];
+ return campo === "codigoLargoMm" && base ? [base[0], largoMaxCodigoMm()] : base;
+}
 
 // Medida que se esta usando ahora (la guardada o, en automatico, la que sale sola).
 function medidaEtiqueta(campo) {
  const d = disenoActualEtiquetas;
  if (campo === "logoAltoMm") return logoAltoActualEtiqueta(d);
- if (campo === "codigoLargoMm") return codigoLargoActualEtiqueta(d) || Math.max(20, d.anchoMm - 8);
+ if (campo === "codigoLargoMm") return Math.min(largoMaxCodigoMm(), codigoLargoActualEtiqueta(d) || Math.max(20, d.anchoMm - 8));
  return Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 12;
 }
 
@@ -1608,14 +1645,13 @@ function sincronizarMedidasEtiqueta() {
 }
 
 function cambiarMedidaEtiqueta(campo, valor) {
- const limites = LIMITES_MEDIDA_ETIQUETA[campo];
+ const limites = limitesMedidaEtiqueta(campo);
  const d = disenoActualEtiquetas;
  const n = Number(valor);
  if (!limites || !d || !Number.isFinite(n)) return;
 
  const medida = Math.min(limites[1], Math.max(limites[0], Math.round(n)));
  d[campo] = medida;
- if (campo === "codigoLargoMm") d.anchoMm = Math.max(d.anchoMm, medida + 8);
  crecerEtiquetaParaContenido();
  d.nombre = "Personalizada";
 
@@ -1643,6 +1679,7 @@ function detenerPasoEtiqueta() {
 function restablecerCodigoTamanoEtiqueta() {
  disenoActualEtiquetas.codigoLargoMm = null;
  disenoActualEtiquetas.codigoAltoMm = null;
+ crecerEtiquetaParaContenido();
  renderPlantillasPredisenoEtiquetas();
  renderPanelInformacionEtiqueta();
  renderPanelFormatoEtiqueta();
@@ -1657,10 +1694,12 @@ function pintarVistaVivaEtiqueta() {
  if (!lienzo || !marco || !d) return;
 
  const primero = itemsCodigosBarras.length ? productoParaEtiqueta(itemsCodigosBarras[0].productoId) : null;
- lienzo.innerHTML = construirUnaEtiquetaHtml(primero || ITEM_EJEMPLO_PLANTILLA_ETIQUETA, d);
+ // En la etiquetadora cada etiqueta sale del ancho de la cinta (58 mm) y el alto del diseno: la vista previa muestra eso mismo.
+ const dis = esEtiquetadora() ? { ...d, anchoMm: tamanoPapelActual.anchoMm - 4, altoMm: altoEtiquetadoraMm() - 1 } : d;
+ lienzo.innerHTML = construirUnaEtiquetaHtml(primero || ITEM_EJEMPLO_PLANTILLA_ETIQUETA, dis);
 
- const anchoPx = d.anchoMm * MM_A_PX_MINIATURA;
- const altoPx = d.altoMm * MM_A_PX_MINIATURA;
+ const anchoPx = dis.anchoMm * MM_A_PX_MINIATURA;
+ const altoPx = dis.altoMm * MM_A_PX_MINIATURA;
  const disponible = Math.max(180, (marco.parentElement?.clientWidth || 320) - 8);
  const escala = Math.min(disponible / anchoPx, 420 / altoPx, 2.4);
 
@@ -1671,7 +1710,7 @@ function pintarVistaVivaEtiqueta() {
  marco.style.height = Math.round(altoPx * escala) + "px";
 
  const medida = document.getElementById("etiquetaVivoMedida");
- if (medida) medida.textContent = (tamanoPapelActual?.nombre ? tamanoPapelActual.nombre + " · " : "") + d.anchoMm + " × " + d.altoMm + " mm";
+ if (medida) medida.textContent = (tamanoPapelActual?.nombre ? tamanoPapelActual.nombre + " · " : "") + dis.anchoMm + " × " + dis.altoMm + " mm";
 }
 
 function actualizarTextoExtraEtiqueta(valor) {
