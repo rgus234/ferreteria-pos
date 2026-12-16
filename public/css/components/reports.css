@@ -385,3 +385,12 @@ body.oscuro .reporte-venta-detalle-btn{
   grid-template-columns:1fr;
  }
 }
+
+/* Grafica Ventas por dia: resumen arriba y mensaje cuando no hay ventas. */
+.grafica-ventas-resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.grafica-ventas-resumen div{padding:10px 12px;border-radius:12px;background:rgba(31,98,196,.06);border:1px solid rgba(100,116,139,.18)}
+.grafica-ventas-resumen span{display:block;font-size:12px;opacity:.7;margin-bottom:2px}
+.grafica-ventas-resumen b{font-size:17px;font-weight:800}
+.grafica-ventas-resumen small{font-size:11px;font-weight:600;opacity:.7}
+.grafica-ventas-vacio{padding:60px 10px;text-align:center}
+@media (max-width:700px){.grafica-ventas-resumen{grid-template-columns:1fr}}

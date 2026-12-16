@@ -198,50 +198,102 @@ function renderListaReporteCompacta(id, items, adaptador) {
 }
 
 function renderGraficaReporteVentas(ventasPorDia) {
- const canvas =
- document.getElementById("graficaVentasReporte");
+ const canvas = document.getElementById("graficaVentasReporte");
+ if (!canvas) return;
 
- if (!canvas || typeof Chart === "undefined") return;
-
- const contexto =
- canvas.getContext("2d");
+ const panel = canvas.closest(".reportes-panel");
+ let resumen = document.getElementById("graficaVentasResumen");
+ if (!resumen && panel) {
+  resumen = document.createElement("div");
+  resumen.id = "graficaVentasResumen";
+  resumen.className = "grafica-ventas-resumen";
+  canvas.parentNode.insertBefore(resumen, canvas);
+ }
+ let vacio = document.getElementById("graficaVentasVacio");
+ if (!vacio && panel) {
+  vacio = document.createElement("div");
+  vacio.id = "graficaVentasVacio";
+  vacio.className = "reporte-vacio grafica-ventas-vacio";
+  vacio.textContent = "Todavia no hay ventas en este periodo.";
+  canvas.parentNode.insertBefore(vacio, canvas);
+ }
 
  if (graficaReporteVentas) {
- graficaReporteVentas.destroy();
+  graficaReporteVentas.destroy();
+  graficaReporteVentas = null;
  }
 
+ const dias = (ventasPorDia || []).map(item => ({ dia: String(item.dia), total: Number(item.total || 0) }));
+ const hayVentas = dias.some(d => d.total > 0);
+ canvas.style.display = hayVentas ? "" : "none";
+ if (vacio) vacio.style.display = hayVentas ? "none" : "";
+
+ if (resumen) {
+  if (!hayVentas) {
+   resumen.innerHTML = "";
+  } else {
+   const suma = dias.reduce((t, d) => t + d.total, 0);
+   const mejor = dias.reduce((m, d) => (d.total > m.total ? d : m), dias[0]);
+   resumen.innerHTML = [
+    ["Total del periodo", dinero(suma)],
+    ["Promedio por dia", dinero(suma / dias.length)],
+    ["Mejor dia", dinero(mejor.total) + " <small>" + mejor.dia + "</small>"]
+   ].map(([t, v]) => '<div><span>' + t + '</span><b>' + v + '</b></div>').join("");
+  }
+ }
+
+ if (!hayVentas || typeof Chart === "undefined") return;
+
+ const contexto = canvas.getContext("2d");
  const marca = colorMarcaReporte();
+ const degradado = contexto.createLinearGradient(0, 0, 0, 260);
+ degradado.addColorStop(0, marca);
+ degradado.addColorStop(1, marca + "55");
+ const maximo = Math.max(...dias.map(d => d.total));
+ const compacto = valor => valor >= 1000 ? "$" + (valor / 1000).toLocaleString("es-MX", { maximumFractionDigits: 1 }) + "k" : "$" + valor;
 
  graficaReporteVentas = new Chart(contexto, {
- type: "line",
- data: {
- labels: ventasPorDia.map(item => item.dia),
- datasets: [
- {
- label: "Ventas",
- data: ventasPorDia.map(item => Number(item.total || 0)),
- borderColor: marca,
- backgroundColor: marca + "22",
- pointBackgroundColor: marca,
- tension: 0.35,
- fill: true
- }
- ]
- },
- options: {
- responsive: true,
- maintainAspectRatio: false,
- plugins: {
- legend: {
- display: false
- }
- },
- scales: {
- y: {
- beginAtZero: true
- }
- }
- }
+  type: "bar",
+  data: {
+   labels: dias.map(d => d.dia),
+   datasets: [{
+    label: "Ventas",
+    data: dias.map(d => d.total),
+    backgroundColor: dias.map(d => (d.total === maximo ? marca : degradado)),
+    borderRadius: 8,
+    borderSkipped: false,
+    maxBarThickness: 56,
+    categoryPercentage: 0.8
+   }]
+  },
+  options: {
+   responsive: true,
+   maintainAspectRatio: false,
+   animation: { duration: 500 },
+   plugins: {
+    legend: { display: false },
+    tooltip: {
+     backgroundColor: "#0f172a",
+     padding: 10,
+     cornerRadius: 8,
+     displayColors: false,
+     callbacks: {
+      title: items => "Dia " + items[0].label,
+      label: item => "Vendiste " + dinero(item.parsed.y)
+     }
+    }
+   },
+   scales: {
+    x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
+    y: {
+     beginAtZero: true,
+     grace: "10%",
+     border: { display: false },
+     grid: { color: "rgba(100,116,139,.15)" },
+     ticks: { callback: compacto, maxTicksLimit: 6 }
+    }
+   }
+  }
  });
 }
 
