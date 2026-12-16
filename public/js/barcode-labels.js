@@ -956,7 +956,7 @@ function aplicarPlantillaPredisenoEtiqueta(indice) {
  if (!preset) return;
 
  // El logo, el nombre y el texto propio son de la marca del negocio: cambiar de plantilla no los quita.
- const marca = disenoActualEtiquetas ? { mostrarLogo: disenoActualEtiquetas.mostrarLogo, mostrarNombreNegocio: disenoActualEtiquetas.mostrarNombreNegocio, textoExtra: disenoActualEtiquetas.textoExtra, logoAltoMm: disenoActualEtiquetas.logoAltoMm } : {};
+ const marca = disenoActualEtiquetas ? { mostrarLogo: disenoActualEtiquetas.mostrarLogo, mostrarNombreNegocio: disenoActualEtiquetas.mostrarNombreNegocio, textoExtra: disenoActualEtiquetas.textoExtra, logoAltoMm: disenoActualEtiquetas.logoAltoMm, codigoLargoMm: disenoActualEtiquetas.codigoLargoMm, codigoAltoMm: disenoActualEtiquetas.codigoAltoMm } : {};
  disenoActualEtiquetas = { ...preset, ...marca };
  // No toca tamanoPapelActual -- plantilla y papel son ejes
  // independientes cuando se trata de un preset predisenado.
@@ -977,7 +977,7 @@ function aplicarPlantillaGuardadaEtiqueta(id) {
  mostrarNombre: plantilla.mostrarNombre, mostrarCodigoBarras: plantilla.mostrarCodigoBarras,
  mostrarNumeroCodigo: plantilla.mostrarNumeroCodigo, mostrarPrecio: plantilla.mostrarPrecio,
  mostrarMarca: plantilla.mostrarMarca, mostrarCategoria: plantilla.mostrarCategoria,
- mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || "", logoAltoMm: plantilla.logoAltoMm || null
+ mostrarLogo: Boolean(plantilla.mostrarLogo), mostrarNombreNegocio: Boolean(plantilla.mostrarNombreNegocio), textoExtra: plantilla.textoExtra || "", logoAltoMm: plantilla.logoAltoMm || null, codigoLargoMm: plantilla.codigoLargoMm || null, codigoAltoMm: plantilla.codigoAltoMm || null
  };
  prepararLogoEtiqueta();
 
@@ -1120,7 +1120,14 @@ function renderPanelInformacionEtiqueta() {
  <label><input type="checkbox" ${d.mostrarNombreNegocio ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarNombreNegocio', this.checked)"> Nombre de mi negocio</label>
  </div>
  ${d.mostrarLogo ? `<label class="etiqueta-logo-tamano">Tamaño del logo: <b id="etiquetaLogoTamanoTexto">${Math.round(logoAltoActualEtiqueta(d))} mm</b>
- <input type="range" min="4" max="40" step="1" value="${Math.round(logoAltoActualEtiqueta(d))}" oninput="actualizarLogoAltoEtiqueta(this.value)"></label>` : ""}
+ <input type="range" min="4" max="40" step="1" value="${Math.round(logoAltoActualEtiqueta(d))}" oninput="actualizarLogoAltoEtiqueta(this.value)" onchange="renderPanelFormatoEtiqueta()"></label>` : ""}
+ ${d.mostrarCodigoBarras ? `<div class="etiqueta-codigo-tamano">
+ <label>Largo del código de barras: <b id="etiquetaCodigoLargoTexto">${codigoLargoActualEtiqueta(d) ? Math.round(codigoLargoActualEtiqueta(d)) + " mm" : "Automático"}</b>
+ <input type="range" min="20" max="120" step="1" value="${Math.round(codigoLargoActualEtiqueta(d) || Math.max(20, d.anchoMm - 8))}" oninput="actualizarCodigoTamanoEtiqueta('codigoLargoMm', this.value)" onchange="renderPanelFormatoEtiqueta()"></label>
+ <label>Alto de las barras: <b id="etiquetaCodigoAltoTexto">${Number(d.codigoAltoMm) > 0 ? Math.round(d.codigoAltoMm) + " mm" : "Automático"}</b>
+ <input type="range" min="6" max="40" step="1" value="${Math.round(Number(d.codigoAltoMm) > 0 ? d.codigoAltoMm : 12)}" oninput="actualizarCodigoTamanoEtiqueta('codigoAltoMm', this.value)" onchange="renderPanelFormatoEtiqueta()"></label>
+ ${(d.codigoLargoMm || d.codigoAltoMm) ? `<button type="button" class="etiqueta-codigo-auto" onclick="restablecerCodigoTamanoEtiqueta()">Volver a automático</button>` : ""}
+ </div>` : ""}
  ${(d.mostrarLogo && !negocioParaEtiqueta().logo) ? `<p class="etiqueta-aviso-logo">Todavía no tienes logo. Súbelo en Configuración → Mi negocio y aparece aquí.</p>` : ""}
  <label class="etiqueta-texto-extra">Texto propio (teléfono, lema, dirección…)
  <input type="text" maxlength="60" value="${escaparPOS(d.textoExtra || "")}" placeholder="Ej. Tel. 492 123 4567" oninput="actualizarTextoExtraEtiqueta(this.value)"></label>
@@ -1470,9 +1477,53 @@ function logoAltoActualEtiqueta(diseno) {
 function actualizarLogoAltoEtiqueta(valor) {
  const alto = Math.min(40, Math.max(4, Number(valor) || 8));
  disenoActualEtiquetas.logoAltoMm = alto;
- if (disenoActualEtiquetas.mostrarLogo) disenoActualEtiquetas.altoMm = Math.max(disenoActualEtiquetas.altoMm, Math.round(alto + 26));
+ crecerEtiquetaParaContenido();
  const texto = document.getElementById("etiquetaLogoTamanoTexto");
  if (texto) texto.textContent = Math.round(alto) + " mm";
+ renderPlantillasPredisenoEtiquetas();
+}
+
+// Suma lo que ocupa cada parte (logo, nombre, codigo, numero, precio, texto) y agranda la etiqueta si no cabe.
+function crecerEtiquetaParaContenido() {
+ const d = disenoActualEtiquetas;
+ let mm = 6;
+ if (d.mostrarLogo) mm += logoAltoActualEtiqueta(d) + 2;
+ if (d.mostrarNombreNegocio && !d.mostrarLogo) mm += 5;
+ if (d.mostrarNombre) mm += 9;
+ if (d.mostrarMarca) mm += 4;
+ if (d.mostrarCategoria) mm += 4;
+ if (d.mostrarCodigoBarras) mm += (Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 12) + (d.mostrarNumeroCodigo ? 4 : 0);
+ if (d.mostrarPrecio) mm += 6;
+ if (d.textoExtra) mm += 4;
+ d.altoMm = Math.max(d.altoMm, Math.min(120, Math.ceil(mm)));
+}
+
+function codigoLargoActualEtiqueta(diseno) {
+ return Number(diseno.codigoLargoMm) > 0 ? Number(diseno.codigoLargoMm) : 0;
+}
+
+// Largo y alto del codigo de barras a gusto (un codigo mas largo y alto lo lee mejor el escaner).
+// La etiqueta crece sola si el codigo ya no cabe.
+function actualizarCodigoTamanoEtiqueta(campo, valor) {
+ const n = Math.round(Number(valor));
+ if (!Number.isFinite(n)) return;
+ if (campo === "codigoLargoMm") {
+  const largo = Math.min(120, Math.max(20, n));
+  disenoActualEtiquetas.codigoLargoMm = largo;
+  disenoActualEtiquetas.anchoMm = Math.max(disenoActualEtiquetas.anchoMm, largo + 8);
+  const t = document.getElementById("etiquetaCodigoLargoTexto"); if (t) t.textContent = largo + " mm";
+ } else {
+  const alto = Math.min(40, Math.max(6, n));
+  disenoActualEtiquetas.codigoAltoMm = alto;
+  crecerEtiquetaParaContenido();
+  const t = document.getElementById("etiquetaCodigoAltoTexto"); if (t) t.textContent = alto + " mm";
+ }
+ renderPlantillasPredisenoEtiquetas();
+}
+
+function restablecerCodigoTamanoEtiqueta() {
+ disenoActualEtiquetas.codigoLargoMm = null;
+ disenoActualEtiquetas.codigoAltoMm = null;
  renderPlantillasPredisenoEtiquetas();
  renderPanelFormatoEtiqueta();
 }
@@ -1514,13 +1565,14 @@ function construirUnaEtiquetaHtml(item, diseno) {
  JsBarcode(svg, item.codigo, {
  format: "CODE128",
  width: 1.4,
- height: Math.max(20, diseno.altoMm * 1.2),
+ height: Math.max(20, (Number(diseno.codigoAltoMm) > 0 ? Number(diseno.codigoAltoMm) * 3 : diseno.altoMm * 1.2)),
  fontSize: 10,
  margin: 2,
  displayValue: diseno.mostrarNumeroCodigo
  });
 
  svg.setAttribute("style", "display:block;width:100%;height:100%;");
+ if (Number(diseno.codigoLargoMm) > 0 || Number(diseno.codigoAltoMm) > 0) svg.setAttribute("preserveAspectRatio", "none");
  barcodeHtml = svg.outerHTML;
  } catch (error) {
  console.warn("No se pudo generar codigo de barras para", item.codigo, error);
@@ -1533,7 +1585,7 @@ function construirUnaEtiquetaHtml(item, diseno) {
  ${diseno.mostrarNombre ? `<strong style="flex:none;font-size:11px;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escaparPOS(item.nombre)}</strong>` : ""}
  ${diseno.mostrarMarca && item.marca ? `<small style="flex:none;font-size:9px;line-height:1.1;color:#475467;">${escaparPOS(item.marca)}</small>` : ""}
  ${diseno.mostrarCategoria && item.categoria ? `<small style="flex:none;font-size:9px;line-height:1.1;color:#475467;">${escaparPOS(item.categoria)}</small>` : ""}
- ${barcodeHtml ? `<div class="etiqueta-barcode" style="flex:1 1 0;min-height:24px;width:100%;">${barcodeHtml}</div>` : (diseno.mostrarCodigoBarras ? `<small style="font-size:9px;color:#b42318;">Sin código</small>` : "")}
+ ${barcodeHtml ? `<div class="etiqueta-barcode" style="${Number(diseno.codigoAltoMm) > 0 ? `flex:none;height:${Number(diseno.codigoAltoMm)}mm;` : "flex:1 1 0;min-height:24px;"}width:${Number(diseno.codigoLargoMm) > 0 ? `${Number(diseno.codigoLargoMm)}mm;max-width:100%;` : "100%;"}">${barcodeHtml}</div>` : (diseno.mostrarCodigoBarras ? `<small style="font-size:9px;color:#b42318;">Sin código</small>` : "")}
  ${diseno.mostrarPrecio ? `<span style="flex:none;font-size:12px;line-height:1.15;font-weight:700;">${typeof dinero === "function" ? dinero(item.precio || 0) : item.precio}</span>` : ""}
  ${textoExtraEtiqueta(diseno)}
  </div>
