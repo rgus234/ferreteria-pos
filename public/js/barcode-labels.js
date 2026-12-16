@@ -855,6 +855,28 @@ function renderEtapaDisenoEtiquetas() {
 
  seccion.innerHTML = `
  <div class="etiqueta-etapa2-layout">
+ <div class="etiqueta-etapa2-izq">
+ <div class="etiqueta-acordeon-grupo">
+ <section class="etiqueta-seccion-colapsable" data-colapsado="0">
+ <button type="button" class="etiqueta-seccion-header" onclick="alternarSeccionColapsableEtiqueta(this)">
+ <span>Información de la etiqueta</span>
+ <span class="etiqueta-seccion-chevron">&rsaquo;</span>
+ </button>
+ <div class="etiqueta-seccion-contenido">
+ <div id="etiquetaPanelInformacion"></div>
+ </div>
+ </section>
+
+ <section class="etiqueta-seccion-colapsable" data-colapsado="1">
+ <button type="button" class="etiqueta-seccion-header" onclick="alternarSeccionColapsableEtiqueta(this)">
+ <span>Formato</span>
+ <span class="etiqueta-seccion-chevron">&rsaquo;</span>
+ </button>
+ <div class="etiqueta-seccion-contenido" hidden>
+ <div id="etiquetaPanelFormato"></div>
+ </div>
+ </section>
+ </div>
  <div class="etiqueta-plantillas-bloque">
  <h3>Plantillas</h3>
  <div id="etiquetaPlantillasPredisenoGrid" class="etiqueta-plantillas-grid"></div>
@@ -873,27 +895,13 @@ function renderEtapaDisenoEtiquetas() {
  </div>
  </div>
 
- <div class="etiqueta-acordeon-grupo">
- <section class="etiqueta-seccion-colapsable" data-colapsado="1">
- <button type="button" class="etiqueta-seccion-header" onclick="alternarSeccionColapsableEtiqueta(this)">
- <span>Información de la etiqueta</span>
- <span class="etiqueta-seccion-chevron">&rsaquo;</span>
- </button>
- <div class="etiqueta-seccion-contenido" hidden>
- <div id="etiquetaPanelInformacion"></div>
  </div>
- </section>
-
- <section class="etiqueta-seccion-colapsable" data-colapsado="1">
- <button type="button" class="etiqueta-seccion-header" onclick="alternarSeccionColapsableEtiqueta(this)">
- <span>Formato</span>
- <span class="etiqueta-seccion-chevron">&rsaquo;</span>
- </button>
- <div class="etiqueta-seccion-contenido" hidden>
- <div id="etiquetaPanelFormato"></div>
- </div>
- </section>
- </div>
+ <aside class="etiqueta-vivo" aria-label="Así se va a ver">
+ <h3>Así se va a ver</h3>
+ <div class="etiqueta-vivo-escenario"><div class="etiqueta-vivo-marco" id="etiquetaVivoMarco"><div class="etiqueta-vivo-lienzo" id="etiquetaVivoLienzo"></div></div></div>
+ <p class="etiqueta-vivo-medida" id="etiquetaVivoMedida"></p>
+ <p class="etiqueta-vivo-nota">Se actualiza al momento. Así sale impresa.</p>
+ </aside>
  </div>
  `;
 
@@ -901,6 +909,7 @@ function renderEtapaDisenoEtiquetas() {
  renderPanelInformacionEtiqueta();
  renderPanelFormatoEtiqueta();
  cargarPlantillasEtiquetas();
+ pintarVistaVivaEtiqueta();
 }
 
 function alternarSeccionColapsableEtiqueta(boton) {
@@ -964,6 +973,7 @@ function aplicarPlantillaPredisenoEtiqueta(indice) {
  renderPlantillasPredisenoEtiquetas();
  renderPanelInformacionEtiqueta();
  renderPanelFormatoEtiqueta();
+ pintarVistaVivaEtiqueta();
 }
 
 function aplicarPlantillaGuardadaEtiqueta(id) {
@@ -989,6 +999,7 @@ function aplicarPlantillaGuardadaEtiqueta(id) {
  renderPlantillasPredisenoEtiquetas();
  renderPanelInformacionEtiqueta();
  renderPanelFormatoEtiqueta();
+ pintarVistaVivaEtiqueta();
 }
 
 async function cargarPlantillasEtiquetas() {
@@ -1098,6 +1109,27 @@ async function guardarPlantillaEtiquetaActual() {
 
 // --- Informacion de la etiqueta / Formato ---
 
+// "Solo lo necesario" (La Rinconada): solo lo que ocupa. Marca, categoria y nombre del negocio (el logo ya lo dice) no se ofrecen.
+function disenoEtiquetaSimple() {
+ return document.body.classList.contains("solo-mostrador");
+}
+
+function filaMedidaEtiqueta(campo, titulo, ayuda, min, max, valor, auto) {
+ return `<div class="etq-fila">
+ <div class="etq-fila-txt"><b>${titulo}</b><small>${ayuda}</small></div>
+ <div class="etq-ctl">
+ <button type="button" class="etq-paso" aria-label="Menos ${titulo}" onpointerdown="empezarPasoEtiqueta('${campo}', -1, event)" onpointerup="detenerPasoEtiqueta()" onpointerleave="detenerPasoEtiqueta()" onpointercancel="detenerPasoEtiqueta()" onclick="if(event.detail===0)cambiarMedidaEtiqueta('${campo}', medidaEtiqueta('${campo}') - 1)">&minus;</button>
+ <input type="range" data-medida="${campo}" min="${min}" max="${max}" step="1" value="${valor}" aria-label="${titulo}" oninput="cambiarMedidaEtiqueta('${campo}', this.value)">
+ <button type="button" class="etq-paso" aria-label="Más ${titulo}" onpointerdown="empezarPasoEtiqueta('${campo}', 1, event)" onpointerup="detenerPasoEtiqueta()" onpointerleave="detenerPasoEtiqueta()" onpointercancel="detenerPasoEtiqueta()" onclick="if(event.detail===0)cambiarMedidaEtiqueta('${campo}', medidaEtiqueta('${campo}') + 1)">+</button>
+ </div>
+ <span class="etq-val" data-medida-texto="${campo}">${auto ? "Auto" : valor + " mm"}</span>
+ </div>`;
+}
+
+function chipEtiqueta(campo, texto, activo) {
+ return `<label class="etq-chip"><input type="checkbox" ${activo ? "checked" : ""} onchange="actualizarDisenoEtiqueta('${campo}', this.checked)"><span>${texto}</span></label>`;
+}
+
 function renderPanelInformacionEtiqueta() {
  const panel =
  document.getElementById("etiquetaPanelInformacion");
@@ -1105,32 +1137,42 @@ function renderPanelInformacionEtiqueta() {
  if (!panel || !disenoActualEtiquetas) return;
 
  const d = disenoActualEtiquetas;
+ const simple = disenoEtiquetaSimple();
+
+ if (simple) { d.mostrarMarca = false; d.mostrarCategoria = false; d.mostrarNombreNegocio = false; }
+
+ const logo = negocioParaEtiqueta().logo;
 
  panel.innerHTML = `
- <div class="etiqueta-diseno-checks">
- <label><input type="checkbox" ${d.mostrarNombre ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarNombre', this.checked)"> Nombre del producto</label>
- <label><input type="checkbox" ${d.mostrarCodigoBarras ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarCodigoBarras', this.checked)"> Código de barras</label>
- <label><input type="checkbox" ${d.mostrarNumeroCodigo ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarNumeroCodigo', this.checked)"> Número del código</label>
- <label><input type="checkbox" ${d.mostrarPrecio ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarPrecio', this.checked)"> Precio</label>
- <label><input type="checkbox" ${d.mostrarMarca ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarMarca', this.checked)"> Marca</label>
- <label><input type="checkbox" ${d.mostrarCategoria ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarCategoria', this.checked)"> Categoría</label>
+ <div class="etq-bloque">
+ <h5>1 · Qué lleva la etiqueta</h5>
+ <div class="etq-chips">
+ ${chipEtiqueta("mostrarNombre", "Nombre del producto", d.mostrarNombre)}
+ ${chipEtiqueta("mostrarCodigoBarras", "Código de barras", d.mostrarCodigoBarras)}
+ ${chipEtiqueta("mostrarNumeroCodigo", "Número del código", d.mostrarNumeroCodigo)}
+ ${chipEtiqueta("mostrarPrecio", "Precio", d.mostrarPrecio)}
+ ${simple ? "" : chipEtiqueta("mostrarMarca", "Marca", d.mostrarMarca) + chipEtiqueta("mostrarCategoria", "Categoría", d.mostrarCategoria)}
  </div>
- <div class="etiqueta-diseno-checks etiqueta-diseno-marca">
- <label><input type="checkbox" ${d.mostrarLogo ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarLogo', this.checked)"> Logo de mi negocio</label>
- <label><input type="checkbox" ${d.mostrarNombreNegocio ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarNombreNegocio', this.checked)"> Nombre de mi negocio</label>
  </div>
- ${d.mostrarLogo ? `<label class="etiqueta-logo-tamano">Tamaño del logo: <b id="etiquetaLogoTamanoTexto">${Math.round(logoAltoActualEtiqueta(d))} mm</b>
- <input type="range" min="4" max="40" step="1" value="${Math.round(logoAltoActualEtiqueta(d))}" oninput="actualizarLogoAltoEtiqueta(this.value)" onchange="renderPanelFormatoEtiqueta()"></label>` : ""}
- ${d.mostrarCodigoBarras ? `<div class="etiqueta-codigo-tamano">
- <label>Largo del código de barras: <b id="etiquetaCodigoLargoTexto">${codigoLargoActualEtiqueta(d) ? Math.round(codigoLargoActualEtiqueta(d)) + " mm" : "Automático"}</b>
- <input type="range" min="20" max="120" step="1" value="${Math.round(codigoLargoActualEtiqueta(d) || Math.max(20, d.anchoMm - 8))}" oninput="actualizarCodigoTamanoEtiqueta('codigoLargoMm', this.value)" onchange="renderPanelFormatoEtiqueta()"></label>
- <label>Alto de las barras: <b id="etiquetaCodigoAltoTexto">${Number(d.codigoAltoMm) > 0 ? Math.round(d.codigoAltoMm) + " mm" : "Automático"}</b>
- <input type="range" min="6" max="40" step="1" value="${Math.round(Number(d.codigoAltoMm) > 0 ? d.codigoAltoMm : 12)}" oninput="actualizarCodigoTamanoEtiqueta('codigoAltoMm', this.value)" onchange="renderPanelFormatoEtiqueta()"></label>
- ${(d.codigoLargoMm || d.codigoAltoMm) ? `<button type="button" class="etiqueta-codigo-auto" onclick="restablecerCodigoTamanoEtiqueta()">Volver a automático</button>` : ""}
- </div>` : ""}
- ${(d.mostrarLogo && !negocioParaEtiqueta().logo) ? `<p class="etiqueta-aviso-logo">Todavía no tienes logo. Súbelo en Configuración → Mi negocio y aparece aquí.</p>` : ""}
- <label class="etiqueta-texto-extra">Texto propio (teléfono, lema, dirección…)
+ <div class="etq-bloque">
+ <h5>2 · Tu marca</h5>
+ <div class="etq-logo">
+ ${logo ? `<img src="${logo}" alt="">` : `<span class="etq-logo-vacio">Sin logo</span>`}
+ <div class="etq-fila-txt"><b>Logo de mi negocio</b><small>Sale arriba de la etiqueta</small></div>
+ <label class="etq-sw"><input type="checkbox" ${d.mostrarLogo ? "checked" : ""} onchange="actualizarDisenoEtiqueta('mostrarLogo', this.checked); renderPanelInformacionEtiqueta()"><i></i></label>
+ </div>
+ ${d.mostrarLogo ? filaMedidaEtiqueta("logoAltoMm", "Tamaño del logo", "Más grande = etiqueta más alta", 4, 40, Math.round(logoAltoActualEtiqueta(d)), false) : ""}
+ ${(d.mostrarLogo && !logo) ? `<p class="etiqueta-aviso-logo">Todavía no tienes logo. Súbelo en Configuración → Mi negocio y aparece aquí.</p>` : ""}
+ ${simple ? "" : `<div class="etq-chips etq-chips-chico">${chipEtiqueta("mostrarNombreNegocio", "Nombre de mi negocio", d.mostrarNombreNegocio)}</div>`}
+ <label class="etiqueta-texto-extra"><b>Texto propio</b><small>Teléfono, lema o dirección (una línea)</small>
  <input type="text" maxlength="60" value="${escaparPOS(d.textoExtra || "")}" placeholder="Ej. Tel. 492 123 4567" oninput="actualizarTextoExtraEtiqueta(this.value)"></label>
+ </div>
+ ${d.mostrarCodigoBarras ? `<div class="etq-bloque">
+ <h5>3 · Código de barras</h5>
+ ${filaMedidaEtiqueta("codigoLargoMm", "Largo", "Más largo lo lee más fácil el lector", 20, 120, Math.round(medidaEtiqueta("codigoLargoMm")), !(Number(d.codigoLargoMm) > 0))}
+ ${filaMedidaEtiqueta("codigoAltoMm", "Alto de las barras", "Más alto = más fácil de apuntar", 6, 40, Math.round(medidaEtiqueta("codigoAltoMm")), !(Number(d.codigoAltoMm) > 0))}
+ <button type="button" class="etiqueta-codigo-auto" onclick="restablecerCodigoTamanoEtiqueta()">↺ Volver a automático</button>
+ </div>` : ""}
  `;
 }
 
@@ -1205,7 +1247,9 @@ function renderPanelFormatoEtiqueta() {
 function actualizarDisenoEtiqueta(campo, valor, esNumero) {
  disenoActualEtiquetas[campo] = esNumero ? Math.max(1, Number(valor) || 1) : Boolean(valor);
  disenoActualEtiquetas.nombre = "Personalizada";
+ if (!esNumero) crecerEtiquetaParaContenido();
 
+ pintarVistaVivaEtiqueta();
  renderPlantillasPredisenoEtiquetas();
  renderPanelFormatoEtiqueta();
 }
@@ -1473,14 +1517,8 @@ function logoAltoActualEtiqueta(diseno) {
  return Number(diseno.logoAltoMm) > 0 ? Number(diseno.logoAltoMm) : Math.min(12, Math.max(5, (diseno.altoMm || 25) * 0.2));
 }
 
-// Un logo mas grande hace crecer la etiqueta lo necesario para que el nombre y el codigo sigan cabiendo.
-function actualizarLogoAltoEtiqueta(valor) {
- const alto = Math.min(40, Math.max(4, Number(valor) || 8));
- disenoActualEtiquetas.logoAltoMm = alto;
- crecerEtiquetaParaContenido();
- const texto = document.getElementById("etiquetaLogoTamanoTexto");
- if (texto) texto.textContent = Math.round(alto) + " mm";
- renderPlantillasPredisenoEtiquetas();
+function codigoLargoActualEtiqueta(diseno) {
+ return Number(diseno.codigoLargoMm) > 0 ? Number(diseno.codigoLargoMm) : 0;
 }
 
 // Suma lo que ocupa cada parte (logo, nombre, codigo, numero, precio, texto) y agranda la etiqueta si no cabe.
@@ -1498,39 +1536,119 @@ function crecerEtiquetaParaContenido() {
  d.altoMm = Math.max(d.altoMm, Math.min(120, Math.ceil(mm)));
 }
 
-function codigoLargoActualEtiqueta(diseno) {
- return Number(diseno.codigoLargoMm) > 0 ? Number(diseno.codigoLargoMm) : 0;
+const LIMITES_MEDIDA_ETIQUETA = { logoAltoMm: [4, 40], codigoLargoMm: [20, 120], codigoAltoMm: [6, 40] };
+
+// Medida que se esta usando ahora (la guardada o, en automatico, la que sale sola).
+function medidaEtiqueta(campo) {
+ const d = disenoActualEtiquetas;
+ if (campo === "logoAltoMm") return logoAltoActualEtiqueta(d);
+ if (campo === "codigoLargoMm") return codigoLargoActualEtiqueta(d) || Math.max(20, d.anchoMm - 8);
+ return Number(d.codigoAltoMm) > 0 ? Number(d.codigoAltoMm) : 12;
 }
 
-// Largo y alto del codigo de barras a gusto (un codigo mas largo y alto lo lee mejor el escaner).
-// La etiqueta crece sola si el codigo ya no cabe.
-function actualizarCodigoTamanoEtiqueta(campo, valor) {
- const n = Math.round(Number(valor));
- if (!Number.isFinite(n)) return;
- if (campo === "codigoLargoMm") {
-  const largo = Math.min(120, Math.max(20, n));
-  disenoActualEtiquetas.codigoLargoMm = largo;
-  disenoActualEtiquetas.anchoMm = Math.max(disenoActualEtiquetas.anchoMm, largo + 8);
-  const t = document.getElementById("etiquetaCodigoLargoTexto"); if (t) t.textContent = largo + " mm";
- } else {
-  const alto = Math.min(40, Math.max(6, n));
-  disenoActualEtiquetas.codigoAltoMm = alto;
-  crecerEtiquetaParaContenido();
-  const t = document.getElementById("etiquetaCodigoAltoTexto"); if (t) t.textContent = alto + " mm";
+// Un cambio se ve al instante en "Así se va a ver" (una sola etiqueta, un cuadro por pantalla).
+// Lo pesado (miniaturas de plantillas, panel de formato, guardar) espera a que dejes de mover.
+let cuadroVivoEtiqueta = 0;
+let esperaPesadaEtiqueta = 0;
+
+function programarRefrescoEtiqueta() {
+ if (!cuadroVivoEtiqueta) {
+  cuadroVivoEtiqueta = requestAnimationFrame(() => { cuadroVivoEtiqueta = 0; pintarVistaVivaEtiqueta(); });
  }
- renderPlantillasPredisenoEtiquetas();
+
+ clearTimeout(esperaPesadaEtiqueta);
+ esperaPesadaEtiqueta = setTimeout(() => {
+  renderPlantillasPredisenoEtiquetas();
+  renderPanelFormatoEtiqueta();
+  sincronizarMedidasEtiqueta();
+ }, 350);
+}
+
+function sincronizarMedidasEtiqueta() {
+ const d = disenoActualEtiquetas;
+ if (!d) return;
+ document.querySelectorAll("[data-medida]").forEach(rango => {
+  const valor = Math.round(medidaEtiqueta(rango.dataset.medida));
+  if (Number(rango.value) !== valor) rango.value = valor;
+ });
+ document.querySelectorAll("[data-medida-texto]").forEach(texto => {
+  const campo = texto.dataset.medidaTexto;
+  const auto = campo !== "logoAltoMm" && !(Number(d[campo]) > 0);
+  texto.textContent = auto ? "Auto" : Math.round(medidaEtiqueta(campo)) + " mm";
+ });
+}
+
+function cambiarMedidaEtiqueta(campo, valor) {
+ const limites = LIMITES_MEDIDA_ETIQUETA[campo];
+ const d = disenoActualEtiquetas;
+ const n = Number(valor);
+ if (!limites || !d || !Number.isFinite(n)) return;
+
+ const medida = Math.min(limites[1], Math.max(limites[0], Math.round(n)));
+ d[campo] = medida;
+ if (campo === "codigoLargoMm") d.anchoMm = Math.max(d.anchoMm, medida + 8);
+ crecerEtiquetaParaContenido();
+ d.nombre = "Personalizada";
+
+ sincronizarMedidasEtiqueta();
+ programarRefrescoEtiqueta();
+}
+
+// Mantener apretado "+" o "−" sigue cambiando la medida.
+let esperaPasoEtiqueta = 0;
+let repetirPasoEtiqueta = 0;
+
+function empezarPasoEtiqueta(campo, paso, evento) {
+ if (evento) evento.preventDefault();
+ detenerPasoEtiqueta();
+ const dar = () => cambiarMedidaEtiqueta(campo, medidaEtiqueta(campo) + paso);
+ dar();
+ esperaPasoEtiqueta = setTimeout(() => { repetirPasoEtiqueta = setInterval(dar, 70); }, 380);
+}
+
+function detenerPasoEtiqueta() {
+ clearTimeout(esperaPasoEtiqueta);
+ clearInterval(repetirPasoEtiqueta);
 }
 
 function restablecerCodigoTamanoEtiqueta() {
  disenoActualEtiquetas.codigoLargoMm = null;
  disenoActualEtiquetas.codigoAltoMm = null;
  renderPlantillasPredisenoEtiquetas();
+ renderPanelInformacionEtiqueta();
  renderPanelFormatoEtiqueta();
+ pintarVistaVivaEtiqueta();
+}
+
+// La etiqueta de "Así se va a ver": con tu primer producto de la lista (o uno de ejemplo), a escala para que quepa.
+function pintarVistaVivaEtiqueta() {
+ const lienzo = document.getElementById("etiquetaVivoLienzo");
+ const marco = document.getElementById("etiquetaVivoMarco");
+ const d = disenoActualEtiquetas;
+ if (!lienzo || !marco || !d) return;
+
+ const primero = itemsCodigosBarras.length ? productoParaEtiqueta(itemsCodigosBarras[0].productoId) : null;
+ lienzo.innerHTML = construirUnaEtiquetaHtml(primero || ITEM_EJEMPLO_PLANTILLA_ETIQUETA, d);
+
+ const anchoPx = d.anchoMm * MM_A_PX_MINIATURA;
+ const altoPx = d.altoMm * MM_A_PX_MINIATURA;
+ const disponible = Math.max(180, (marco.parentElement?.clientWidth || 320) - 8);
+ const escala = Math.min(disponible / anchoPx, 420 / altoPx, 2.4);
+
+ lienzo.style.width = anchoPx + "px";
+ lienzo.style.height = altoPx + "px";
+ lienzo.style.transform = "scale(" + escala.toFixed(3) + ")";
+ marco.style.width = Math.round(anchoPx * escala) + "px";
+ marco.style.height = Math.round(altoPx * escala) + "px";
+
+ const medida = document.getElementById("etiquetaVivoMedida");
+ if (medida) medida.textContent = (tamanoPapelActual?.nombre ? tamanoPapelActual.nombre + " · " : "") + d.anchoMm + " × " + d.altoMm + " mm";
 }
 
 function actualizarTextoExtraEtiqueta(valor) {
  disenoActualEtiquetas.textoExtra = String(valor || "").slice(0, 60);
- renderPlantillasPredisenoEtiquetas();
+ crecerEtiquetaParaContenido();
+ programarRefrescoEtiqueta();
  recordarDisenoEtiquetasEquipo();
 }
 

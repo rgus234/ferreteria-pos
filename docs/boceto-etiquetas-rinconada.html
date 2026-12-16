@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Boceto: Etiquetas (La Rinconada)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f8;font-family:Segoe UI,Arial,sans-serif;color:#0f172a;padding:24px}
+h1{font-size:15px;color:#64748b;font-weight:600;margin:0 0 14px;letter-spacing:.3px}
+.wrap{display:grid;grid-template-columns:1fr 380px;gap:18px;max-width:1100px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px 20px}
+.card h2{font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#64748b;margin:0 0 12px}
+.card+.card{margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:2px solid #cbd5e1;background:#fff;font-weight:600;font-size:15px;color:#475569}
+.chip.on{border-color:#1f62c4;background:#eaf1fc;color:#1f62c4}
+.chip.on:before{content:"✓";font-weight:800}
+.fila{display:grid;grid-template-columns:150px 1fr 90px;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #f1f5f9}
+.fila:first-of-type{border-top:0}
+.fila b{font-size:15px}.fila small{display:block;color:#64748b;font-weight:400;font-size:12px}
+.barra{position:relative;height:8px;background:#e2e8f0;border-radius:99px}
+.barra i{position:absolute;left:0;top:0;height:8px;border-radius:99px;background:#1f62c4}
+.barra u{position:absolute;top:-6px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #1f62c4;margin-left:-10px}
+.val{font-weight:700;text-align:right;color:#1f62c4}
+.btn{display:inline-block;margin-top:8px;padding:8px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:600;color:#475569;background:#fff}
+.logo{display:flex;align-items:center;gap:14px}
+.logo img{height:46px;border:1px solid #e2e8f0;border-radius:8px;padding:4px;background:#fff}
+.sw{width:46px;height:26px;border-radius:99px;background:#1f62c4;position:relative;flex:none}
+.sw:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+input.t{width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:12px;font-size:15px}
+.prev{position:sticky;top:12px;text-align:center}
+.etq{width:300px;margin:6px auto 10px;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 6px 18px rgba(15,23,42,.08)}
+.etq img{height:62px}.etq .n{font-weight:700;font-size:15px;line-height:1.15}
+.etq .p{font-weight:800;font-size:20px}.etq .tx{font-size:11px;color:#475569}
+.bars{display:flex;height:64px;width:230px;align-items:stretch;gap:0}
+.nota{font-size:12px;color:#64748b;margin-top:6px}
+.cinta{font-size:12px;color:#1f62c4;background:#eaf1fc;border-radius:10px;padding:8px 12px;margin-top:10px}
+</style></head><body>
+<h1>BOCETO · Diseñar etiqueta — versión para La Rinconada (solo lo que ocupa)</h1>
+<div class="wrap">
+<div>
+ <div class="card"><h2>1 · Qué lleva la etiqueta</h2>
+  <div class="chips"><span class="chip on">Nombre del producto</span><span class="chip on">Código de barras</span><span class="chip on">Número del código</span><span class="chip on">Precio</span></div>
+  <p class="nota">Ya no salen Marca ni Categoría: en la Rinconada no se usan.</p></div>
+ <div class="card"><h2>2 · Tu marca</h2>
+  <div class="logo"><img src="logo-rinconada/logo-rinconada-subir.png" alt=""><div style="flex:1"><b>Logo de mi negocio</b><small style="display:block;color:#64748b">Sale arriba de la etiqueta</small></div><span class="sw"></span></div>
+  <div class="fila"><b>Tamaño del logo<small>Más grande = etiqueta más alta</small></b><div class="barra"><i style="width:38%"></i><u style="left:38%"></u></div><span class="val">16 mm</span></div>
+  <div style="margin-top:6px"><b style="font-size:15px">Texto propio</b><small style="display:block;color:#64748b;margin-bottom:6px">Teléfono, lema o dirección (una línea)</small><input class="t" value="Tel. 492 123 4567"></div></div>
+ <div class="card"><h2>3 · Código de barras</h2>
+  <div class="fila"><b>Largo<small>Más largo lo lee más fácil el lector</small></b><div class="barra"><i style="width:62%"></i><u style="left:62%"></u></div><span class="val">56 mm</span></div>
+  <div class="fila"><b>Alto de las barras<small>Más alto = más fácil de apuntar</small></b><div class="barra"><i style="width:30%"></i><u style="left:30%"></u></div><span class="val">16 mm</span></div>
+  <span class="btn">↺ Volver a automático</span></div>
+</div>
+<div class="card prev"><h2>Así se va a ver</h2>
+ <div class="etq"><img src="logo-rinconada/logo-rinconada-subir.png" alt="">
+  <div class="n">Leche Lala entera 1 L</div>
+  <svg class="bars" viewBox="0 0 230 64" preserveAspectRatio="none"><g fill="#000" id="b"></g></svg>
+  <div style="font-size:11px;letter-spacing:2px">7501020540018</div>
+  <div class="p">$28.00</div><div class="tx">Tel. 492 123 4567</div></div>
+ <div class="cinta">Etiquetadora 62 mm · 1 etiqueta por hoja · 70 × 62 mm</div>
+ <p class="nota">Se guarda solo en esta computadora. Además puedes guardarlo como plantilla “Etiqueta Rinconada”.</p></div>
+</div>
+<script>
+let x=0,h="";const a=[2,1,3,1,2,2,1,1,3,2,1,2,2,3,1,1,2,1,3,1,1,2,2,1,3,2,1,1,2,3,1,2,1,2,2,1,3,1,1,2,1,2,3,1,2,1,1,3,2,1,2,1,1,2,3,1,2,1,2,2];
+a.forEach((w,i)=>{if(i%2==0)h+=`<rect x="${x*1.2}" width="${w*1.2}" height="64"/>`;x+=w});document.getElementById("b").innerHTML=h;
+</script></body></html>
