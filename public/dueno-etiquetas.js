@@ -430,11 +430,19 @@
         if (el("dteCapa")?.classList.contains("abierta") && estado.tab === 1) pintarDiseno();
     }
 
-    window.abrirEtiquetasDueno = function () {
+    // opciones.sinCodigo: desde "Imprimir codigos" de Mi mercancia. Deja en la lista los productos sin codigo de fabrica
+    // (los que Nexo codifico, NX-...) para que se vean, se ajusten las cantidades y se manden a la cola como cualquier etiqueta.
+    window.abrirEtiquetasDueno = async function (opciones = {}) {
         armar();
         el("dteCapa").classList.add("abierta");
         document.documentElement.classList.add("dte-abierta");
-        cargarDatos();
-        irA(estado.lista.length ? 1 : 0);
+        if (!opciones.sinCodigo) { cargarDatos(); irA(estado.lista.length ? 1 : 0); return; }
+        irA(0);
+        await cargarDatos();
+        const propios = estado.productos.filter(p => /^NX-/i.test(String(p.codigo || "")));
+        if (!propios.length) { aviso("Todavía no tienes productos sin código. Agrega el primero con “Producto sin código”."); return; }
+        propios.forEach(p => { if (!estado.lista.some(i => i.id === p.id)) agregar(p); });
+        pintarProductos();
+        aviso(propios.length === 1 ? "Listo: tu producto sin código" : `Listos: tus ${propios.length} productos sin código`);
     };
 })();

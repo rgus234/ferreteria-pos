@@ -956,7 +956,7 @@
         });
         el("dsBuscar")?.addEventListener("input", pintarLista);
         el("dsNuevoPropio")?.addEventListener("click", () => { detenerCamara(); mostrarError(""); ficha = { tipo: "propio", unidad: "kilo", codigo: "", nombre: "", marca: "", catalogoMaestroId: null, foto: "" }; pintarFicha(); });
-        el("dsEtiquetas")?.addEventListener("click", mostrarEtiquetas);
+        el("dsEtiquetas")?.addEventListener("click", () => { detenerCamara(); window.abrirEtiquetasDueno({ sinCodigo: true }); });
         document.querySelectorAll(".ds-filtros button").forEach(b => b.addEventListener("click", () => { filtroAcabando = b.dataset.f === "acabando"; pintarFiltros(); pintarLista(); }));
 
         pintarFiltros();
@@ -1199,70 +1199,6 @@
     function mostrarError(texto) { const c = el("dsError"); if (c) { c.textContent = texto || ""; c.hidden = !texto; } }
 
     // Hoja con los codigos de lo que no trae: se comparte como imagen para imprimirla o mandarla a quien imprima.
-    async function mostrarEtiquetas() {
-        detenerCamara();
-        const capa = document.createElement("div");
-        capa.className = "ds-final ds-etiquetas";
-        capa.innerHTML = `<h3>Códigos para imprimir</h3><p>Armando la hoja…</p><button type="button" class="ds-secundario" data-no>Cerrar</button>`;
-        el("dsPantalla").appendChild(capa);
-        const cerrar = () => capa.querySelector("[data-no]").addEventListener("click", () => capa.remove());
-        cerrar();
-
-        try {
-            const { etiquetas } = await llamar("/etiquetas-codigos-propios");
-            if (!etiquetas.length) { capa.querySelector("p").textContent = "Todavía no tienes productos sin código. Agrega el primero con “+ Producto sin código”."; return; }
-
-            const lienzo = await dibujarHoja(etiquetas);
-            const archivo = await new Promise(ok => lienzo.toBlob(ok, "image/png"));
-            const url = lienzo.toDataURL("image/png");
-            capa.innerHTML = `<h3>Códigos para imprimir</h3><p class="ds-chip">${etiquetas.length} ${etiquetas.length === 1 ? "código listo" : "códigos listos"}</p><img src="${url}" alt="Hoja de códigos">
-                <button type="button" class="ds-primario" data-compartir>Imprimir o compartir</button>
-                <button type="button" class="ds-secundario" data-no>Cerrar</button>`;
-            cerrar();
-            capa.querySelector("[data-compartir]").addEventListener("click", async () => {
-                const file = new File([archivo], "codigos.png", { type: "image/png" });
-                if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (error) { /* se cerro el menu */ } return; }
-                const enlace = document.createElement("a");
-                enlace.href = url;
-                enlace.download = "codigos.png";
-                enlace.click();
-            });
-        } catch (error) {
-            const p = capa.querySelector("p");
-            if (p) p.textContent = "No se pudo armar la hoja. Revisa tu internet e intenta otra vez.";
-        }
-    }
-
-    async function dibujarHoja(etiquetas) {
-        const ancho = 520, alto = 290, columnas = 2;
-        const lienzo = document.createElement("canvas");
-        lienzo.width = ancho * columnas;
-        lienzo.height = alto * Math.ceil(etiquetas.length / columnas);
-        const g = lienzo.getContext("2d");
-        g.fillStyle = "#fff";
-        g.fillRect(0, 0, lienzo.width, lienzo.height);
-        g.textAlign = "center";
-
-        for (let i = 0; i < etiquetas.length; i++) {
-            const e = etiquetas[i];
-            const x = (i % columnas) * ancho, y = Math.floor(i / columnas) * alto;
-            const barras = new Image();
-            barras.src = e.imagen;
-            await barras.decode();
-            g.strokeStyle = "#999";
-            g.setLineDash([8, 8]);
-            g.strokeRect(x, y, ancho, alto);
-            g.fillStyle = "#000";
-            g.font = "bold 32px sans-serif";
-            g.fillText(e.nombre, x + ancho / 2, y + 50, ancho - 36);
-            g.font = "bold 28px sans-serif";
-            g.fillText(`${dinero(e.precio)}${/kilo/i.test(e.unidad || "") ? " / kg" : ""}`, x + ancho / 2, y + 90);
-            const escala = Math.min((ancho - 50) / barras.width, 170 / barras.height);
-            g.drawImage(barras, x + (ancho - barras.width * escala) / 2, y + 105, barras.width * escala, barras.height * escala);
-        }
-        return lienzo;
-    }
-
     function abrirFichaExistente(producto) {
         ficha = { tipo: "existe", producto, codigo: producto.codigo || "", nombre: producto.nombre || "", marca: producto.marca || "", catalogoMaestroId: producto.catalogo_maestro_id || null, foto: fotoConocida(producto) };
         const sug = el("dsSugerencias"); if (sug) sug.hidden = true;
