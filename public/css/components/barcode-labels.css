@@ -624,3 +624,5 @@ body.oscuro .etiqueta-preview-hoja{ background:#fff; }
 .etq-cola-imprimir { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 12px; background: #1f62c4; color: #fff; font-weight: 700; cursor: pointer; }
 .etq-cola-quitar { flex: none; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
 @media (max-width: 640px) { .etq-cola-aviso { flex-wrap: wrap; bottom: 76px; } .etq-cola-texto { flex-basis: 100%; } }
+.etq-recibe-estado { font-weight: 700; color: #067647; }
+.etq-recibe-estado.etq-recibe-error { color: #b42318; }

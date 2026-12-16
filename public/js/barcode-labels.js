@@ -2060,13 +2060,31 @@ let productosForzadosEtiquetas = null;
 let trabajosColaEtiquetas = [];
 let temporizadorColaEtiquetas = null;
 let ultimoTrabajoAvisadoEtiquetas = 0;
+let relojEstadoColaEtiquetas = null;
+let estadoColaEtiquetas = { ultima: 0, error: "", pendientes: 0 };
+
+function textoEstadoColaEtiquetas() {
+ if (!recibeEtiquetasEnEsteEquipo()) return "";
+ if (!estadoColaEtiquetas.ultima) return "Revisando por primera vez…";
+ const segundos = Math.max(0, Math.round((Date.now() - estadoColaEtiquetas.ultima) / 1000));
+ const cuando = segundos < 5 ? "ahora" : `hace ${segundos} s`;
+ if (estadoColaEtiquetas.error) return `⚠ ${estadoColaEtiquetas.error} (última revisión ${cuando})`;
+ return `✓ Escuchando · última revisión ${cuando} · ${estadoColaEtiquetas.pendientes} pendiente(s)`;
+}
+
+function pintarEstadoColaEtiquetas() {
+ document.querySelectorAll(".etq-recibe-estado").forEach(nodo => {
+  nodo.textContent = textoEstadoColaEtiquetas();
+  nodo.classList.toggle("etq-recibe-error", Boolean(estadoColaEtiquetas.error));
+ });
+}
 
 const recibeEtiquetasEnEsteEquipo = () => localStorage.getItem(CLAVE_RECIBE_ETIQUETAS) === "1";
 const nombreEquipoEtiquetas = () => (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "Celular" : "Computadora");
 
 function barraRecibeEtiquetasHtml() {
  return `<div class="etq-recibe">
- <div class="etq-fila-txt"><b>Esta computadora imprime lo que mandes del celular</b><small>Déjala con Nexo abierto. Cuando llegue una etiqueta te sale un aviso con el botón Imprimir.</small></div>
+ <div class="etq-fila-txt"><b>Esta computadora imprime lo que mandes del celular</b><small>Déjala con Nexo abierto. Cuando llegue una etiqueta te sale un aviso con el botón Imprimir.</small><small class="etq-recibe-estado">${escaparPOS(textoEstadoColaEtiquetas())}</small></div>
  <label class="etq-sw"><input type="checkbox" ${recibeEtiquetasEnEsteEquipo() ? "checked" : ""} onchange="cambiarRecibeEtiquetas(this.checked)"><i></i></label>
  </div>`;
 }
@@ -2130,12 +2148,20 @@ async function revisarColaEtiquetas() {
 
  try {
   const respuesta = await fetch("/etiquetas-cola");
-  if (!respuesta.ok) return;
+  if (!respuesta.ok) {
+   estadoColaEtiquetas = { ultima: Date.now(), error: respuesta.status === 401 || respuesta.status === 403 ? "Esta cuenta no tiene permiso para recibir etiquetas" : `El servidor no contestó bien (${respuesta.status})`, pendientes: 0 };
+   pintarEstadoColaEtiquetas();
+   return;
+  }
   const datos = await respuesta.json().catch(() => ({}));
   trabajosColaEtiquetas = datos.ok ? (datos.trabajos || []) : [];
+  estadoColaEtiquetas = { ultima: Date.now(), error: "", pendientes: trabajosColaEtiquetas.length };
  } catch (error) {
-  return; // sin internet un rato: se vuelve a intentar solo
+  estadoColaEtiquetas = { ultima: Date.now(), error: "Sin internet un momento, se reintenta solo", pendientes: 0 };
+  pintarEstadoColaEtiquetas();
+  return;
  }
+ pintarEstadoColaEtiquetas();
 
  const masNuevo = trabajosColaEtiquetas.reduce((mayor, t) => Math.max(mayor, t.id), 0);
  if (masNuevo > ultimoTrabajoAvisadoEtiquetas) {
@@ -2152,6 +2178,7 @@ function iniciarColaEtiquetas() {
  temporizadorColaEtiquetas = null;
  if (!recibeEtiquetasEnEsteEquipo()) return;
  temporizadorColaEtiquetas = setInterval(revisarColaEtiquetas, 15000);
+ if (!relojEstadoColaEtiquetas) relojEstadoColaEtiquetas = setInterval(pintarEstadoColaEtiquetas, 5000);
  revisarColaEtiquetas();
 }
 

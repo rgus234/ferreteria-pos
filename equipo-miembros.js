@@ -14,6 +14,11 @@ const RUTAS_EMPLEADO = [
     ["POST", /^\/productos\/\d+\/generar-codigo$/],
     ["POST", /^\/fotos-producto\/[^/]+\/principal$/],
     ["PATCH", /^\/productos\/\d+\/edicion-rapida$/],
+    // Cola de impresion de etiquetas: el celular manda, la computadora del negocio recibe e imprime.
+    ["GET", /^\/etiquetas-cola$/],
+    ["POST", /^\/etiquetas-cola$/],
+    ["POST", /^\/etiquetas-cola\/\d+\/impreso$/],
+    ["DELETE", /^\/etiquetas-cola\/\d+$/],
     ["GET", /^\/lugares$/],
     ["POST", /^\/lugares(\/\d+\/productos)?$/],
     ["DELETE", /^\/lugares\/\d+(\/productos\/\d+)?$/],
