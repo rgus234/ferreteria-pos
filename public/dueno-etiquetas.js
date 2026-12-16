@@ -196,7 +196,8 @@
         const cuerpo = el("dteCuerpo");
         cuerpo.innerHTML = `
             <div class="dte-buscar"><input id="dteBuscar" type="search" placeholder="Busca por nombre o código…" value="${esc(estado.busqueda)}" autocomplete="off"><button type="button" id="dteEscanear" class="dte-btn-camara">Escanear</button></div>
-            <div id="dteCamara" class="dte-camara" hidden><video id="dteVideo" playsinline muted></video><button type="button" id="dteCerrarCamara">Cerrar cámara</button></div>
+            <div id="dteCamara" class="dte-camara" hidden><video id="dteVideo" playsinline muted></video></div>
+            <button type="button" id="dteCerrarCamara" class="dte-cerrar-camara" hidden>Cerrar cámara</button>
             <div id="dteResultados"></div>
             <h3 class="dte-h">Mi lista <small id="dteTotal"></small></h3>
             <div id="dteLista"></div>
@@ -257,6 +258,7 @@
     async function abrirLector() {
         if (typeof window.iniciarLectorCodigosDueno !== "function") { aviso("La cámara no está disponible en este celular."); return; }
         el("dteCamara").hidden = false;
+        el("dteCerrarCamara").hidden = false;
         try {
             estado.lector = await window.iniciarLectorCodigosDueno(el("dteVideo"), codigo => {
                 const n = codigoNorm(codigo);
@@ -269,6 +271,7 @@
             });
         } catch (error) {
             el("dteCamara").hidden = true;
+            el("dteCerrarCamara").hidden = true;
             aviso("No pude abrir la cámara. Revisa el permiso.");
         }
     }
@@ -278,6 +281,8 @@
         estado.lector = null;
         const caja = el("dteCamara");
         if (caja) caja.hidden = true;
+        const cerrar = el("dteCerrarCamara");
+        if (cerrar) cerrar.hidden = true;
     }
 
     // ---- 2 · Diseño
