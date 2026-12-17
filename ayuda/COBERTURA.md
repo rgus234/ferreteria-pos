@@ -1,14 +1,14 @@
 # Cobertura de la ayuda de Nexo
 
-Funciones del programa: **84** · con guia: **43** · errores documentados: **0**
+Funciones del programa: **84** · con guia: **84** · errores documentados: **0**
 
-## Primeros pasos (0/5)
+## Primeros pasos (5/5)
 
-- [ ] Explorar Nexo `explorar-nexo` · compu
-- [ ] Crear tu cuenta y prueba gratis `primeros-cuenta` · compu
-- [ ] Instalar Nexo en la computadora `primeros-instalar` · compu
-- [ ] Asistente de inicio `primeros-asistente` · compu
-- [ ] Trabajar sin internet `primeros-sin-internet` · compu
+- [x] Explorar Nexo `explorar-nexo` · compu
+- [x] Crear tu cuenta y prueba gratis `primeros-cuenta` · compu
+- [x] Instalar Nexo en la computadora `primeros-instalar` · compu
+- [x] Asistente de inicio `primeros-asistente` · compu
+- [x] Trabajar sin internet `primeros-sin-internet` · compu
 
 ## Punto de venta (11/11)
 
@@ -65,62 +65,62 @@ Funciones del programa: **84** · con guia: **43** · errores documentados: **0*
 - [x] Recepción inteligente `compras-recepcion-inteligente` · compu
 - [x] Recibir por marca `compras-recibir-marca` · compu
 
-## Clientes y crédito (0/4)
+## Clientes y crédito (4/4)
 
-- [ ] Clientes `clientes` · compu
-- [ ] Créditos `creditos` · compu
-- [ ] Abonos y saldar una cuenta `credito-abonos` · compu
-- [ ] Recordatorios y WhatsApp de cobro `credito-recordatorios` · compu
+- [x] Clientes `clientes` · compu
+- [x] Créditos `creditos` · compu
+- [x] Abonos y saldar una cuenta `credito-abonos` · compu
+- [x] Recordatorios y WhatsApp de cobro `credito-recordatorios` · compu
 
-## Reportes (0/2)
+## Reportes (2/2)
 
-- [ ] Inicio / Dashboard `inicio` · compu
-- [ ] Reportes y gráficas de ventas `reportes-ventas` · compu
+- [x] Inicio / Dashboard `inicio` · compu
+- [x] Reportes y gráficas de ventas `reportes-ventas` · compu
 
-## Recargas y servicios (0/3)
+## Recargas y servicios (3/3)
 
-- [ ] Recargas `recargas` · compu
-- [ ] Control de recargas del equipo `recargas-control` · compu
-- [ ] Pago de servicios `recargas-servicios` · compu
+- [x] Recargas `recargas` · compu
+- [x] Control de recargas del equipo `recargas-control` · compu
+- [x] Pago de servicios `recargas-servicios` · compu
 
-## Facturación (0/1)
+## Facturación (1/1)
 
-- [ ] Facturación `facturacion` · compu
+- [x] Facturación `facturacion` · compu
 
-## Nexo IA (0/1)
+## Nexo IA (1/1)
 
-- [ ] Nexo IA `nexo-ia` · compu
+- [x] Nexo IA `nexo-ia` · compu
 
-## Nexo Market y tu sitio web (0/3)
+## Nexo Market y tu sitio web (3/3)
 
-- [ ] Pedidos de Nexo Market `market-pedidos` · compu
-- [ ] Sitio web del negocio `market-sitio-web` · compu
-- [ ] Encargos `market-encargos` · compu
+- [x] Pedidos de Nexo Market `market-pedidos` · compu
+- [x] Sitio web del negocio `market-sitio-web` · compu
+- [x] Encargos `market-encargos` · compu
 
-## App del dueño (celular) (0/15)
+## App del dueño (celular) (15/15)
 
-- [ ] Enlace a la app del dueño `app-dueno` · compu
-- [ ] Instalar la app del dueño en el celular `cel-instalar` · celular
-- [ ] Vender y cobrar desde el celular `cel-vender` · celular
-- [ ] Inventario desde el celular `cel-inventario` · celular
-- [ ] Recibir mercancía desde el celular `cel-recibir` · celular
-- [ ] Pedidos desde el celular `cel-pedidos` · celular
-- [ ] Caja desde el celular `cel-caja` · celular
-- [ ] Créditos desde el celular `cel-creditos` · celular
-- [ ] Etiquetas e impresión desde el celular `cel-etiquetas` · celular
-- [ ] Escáner de la compu `cel-escaner-compu` · celular
-- [ ] Notificaciones y avisos `cel-notificaciones` · celular
-- [ ] Nexo Mostrador (versión sencilla) `cel-nexo-mostrador` · celular
-- [ ] Entrar con huella o Face ID `cel-huella` · celular
-- [ ] Recordatorios `cel-recordatorios` · celular
-- [ ] Por vencer y caducidades `cel-por-vencer` · celular
+- [x] Enlace a la app del dueño `app-dueno` · compu
+- [x] Instalar la app del dueño en el celular `cel-instalar` · celular
+- [x] Vender y cobrar desde el celular `cel-vender` · celular
+- [x] Inventario desde el celular `cel-inventario` · celular
+- [x] Recibir mercancía desde el celular `cel-recibir` · celular
+- [x] Pedidos desde el celular `cel-pedidos` · celular
+- [x] Caja desde el celular `cel-caja` · celular
+- [x] Créditos desde el celular `cel-creditos` · celular
+- [x] Etiquetas e impresión desde el celular `cel-etiquetas` · celular
+- [x] Escáner de la compu `cel-escaner-compu` · celular
+- [x] Notificaciones y avisos `cel-notificaciones` · celular
+- [x] Nexo Mostrador (versión sencilla) `cel-nexo-mostrador` · celular
+- [x] Entrar con huella o Face ID `cel-huella` · celular
+- [x] Recordatorios `cel-recordatorios` · celular
+- [x] Por vencer y caducidades `cel-por-vencer` · celular
 
-## Equipo, cuenta y configuración (0/7)
+## Equipo, cuenta y configuración (7/7)
 
-- [ ] Mi equipo `equipo` · compu
-- [ ] Funciones nuevas (beta) `funciones-nuevas` · compu
-- [ ] Cuenta y licencia `cuenta` · compu
-- [ ] Configuración `configuracion` · compu
-- [ ] Perfiles, permisos y horario laboral `equipo-perfiles-horario` · compu
-- [ ] Respaldo de tu información `equipo-respaldo` · compu
-- [ ] Planes, licencia y renovación `equipo-licencia-planes` · compu
+- [x] Mi equipo `equipo` · compu
+- [x] Funciones nuevas (beta) `funciones-nuevas` · compu
+- [x] Cuenta y licencia `cuenta` · compu
+- [x] Configuración `configuracion` · compu
+- [x] Perfiles, permisos y horario laboral `equipo-perfiles-horario` · compu
+- [x] Respaldo de tu información `equipo-respaldo` · compu
+- [x] Planes, licencia y renovación `equipo-licencia-planes` · compu
