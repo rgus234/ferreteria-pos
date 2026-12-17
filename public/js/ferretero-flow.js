@@ -1071,8 +1071,8 @@
 
   const filas = paginaActual.map((item) => {
    const producto = item.producto;
-   const stockActual = Number(producto?.stock || 0);
-   const stockNuevo = stockActual + Number(item.cantidad || 0);
+   const stockActual = Number(producto?.stock || 0) + Number(producto?.stock_resto || 0);
+   const stockNuevo = Math.round((stockActual + Number(item.cantidad || 0)) * 1000) / 1000;
    const indiceReal = lista.indexOf(item);
     const importeLinea = Number(item.importe || 0) || Number(item.costo || 0) * Number(item.cantidad || 0);
     const miniatura = typeof miniaturaProducto === "function"
@@ -1127,7 +1127,8 @@
   return {
    nombre: producto.nombre,
    precio: producto.precio,
-   stock: Number(producto.stock || 0) + Number(item.cantidad || 0),
+   // La existencia real es stock + stock_resto (la fraccion de los kilos): sin el resto se perderia al sumar.
+   stock: Math.round((Number(producto.stock || 0) + Number(producto.stock_resto || 0) + Number(item.cantidad || 0)) * 1000) / 1000,
    // item.codigo primero: si se corrigio por escaneo durante ESTA
    // recepcion (Confirmar por escaneo), ese es el codigo real y debe
    // ganar -- antes producto.codigo (el ya guardado, aunque fuera

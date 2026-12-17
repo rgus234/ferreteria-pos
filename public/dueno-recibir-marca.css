@@ -228,3 +228,16 @@ body.drm-con-resumen { overflow: hidden; }
 :root.oscuro .drm-comp-fila { background: #1e293b; }
 :root.oscuro .drm-comp-fila.dif { background: #422006; }
 :root.oscuro .drm-comp-fila span { color: #cbd5e1; }
+
+/* Costo y caducidad opcionales de cada producto en el resumen; proveedor escrito a mano */
+.drm-res-extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.drm-res-extra label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #475569; }
+.drm-res-extra input { height: 34px; width: 110px; border: 2px solid #cbd5e1; border-radius: 10px; padding: 0 8px; font-size: 14px; background: #f8fafc; color: #0f172a; }
+.drm-res-ojo { flex-basis: 100%; color: #b45309; font-weight: 700; font-size: 12px; }
+.drm-hoja-otro { display: flex; gap: 8px; margin: 6px 0; }
+.drm-hoja-otro input { flex: 1; min-width: 0; height: 44px; border: 2px solid #cbd5e1; border-radius: 12px; padding: 0 12px; font-size: 16px; }
+.drm-hoja-otro button { height: 44px; padding: 0 16px; border-radius: 12px; border: 0; font-weight: 800; }
+:root.oscuro .drm-res-extra label { color: #cbd5e1; }
+:root.oscuro .drm-res-extra input, :root.oscuro .drm-hoja-otro input { background: #0f172a; color: #f1f5f9; border-color: #475569; }
+:root.oscuro .drm-res-ojo { color: #fbbf24; }
+.drm-res-extra input[type="date"] { width: 150px; }

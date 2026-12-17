@@ -102,9 +102,16 @@
         return COLORES_RESPALDO[suma % COLORES_RESPALDO.length];
     }
 
+    // Productos que se miden por peso (kilos con decimales) y la fruteria: tarjeta propia "Frutas y verduras", sin botones de +6/+12.
+    const esKilo = p => /kilo|\bkg\b|granel/i.test(String(p.unidadVenta || p.unidad_venta || ""));
+    const PRODUCTOS_FRUTERIA = /\b(aguacate|jitomate|tomate|cebolla|limon|cilantro|papa|zanahoria|platano|manzana|naranja|chile|lechuga|calabaza|pepino|ajo|nopal|fresa|uva|sandia|melon|papaya|mango|pina|elote|col|brocoli|espinaca|perejil|epazote|chayote|betabel|rabano|durazno|pera|guayaba|toronja|mandarina|ejote|champinon|poro|apio|tomatillo)\b/;
+    const esFruteria = p => /fruta|verdura|hortaliza|legumbre/i.test(String(p.categoria || "")) || (esKilo(p) && PRODUCTOS_FRUTERIA.test(plano(p.nombre)));
+    const GRUPO_FRUTERIA = "Frutas y verduras";
+
     function marcaDeProducto(p) {
         const propia = String(p.marca || "").trim();
         if (esFerreteria() && propia) return { marca: propia, color: colorDeMarca(propia) };
+        if (esFruteria(p)) return { marca: GRUPO_FRUTERIA, color: "#16a34a" };
         return marcaDe(p.nombre);
     }
 
@@ -144,7 +151,7 @@
             mapa.get(marca).productos.push(p);
         });
 
-        const conocidas = new Set([...MARCAS.map(m => m[0]), ...(directorio ? directorio.lista.map(m => m.nombre) : [])]);
+        const conocidas = new Set([GRUPO_FRUTERIA, ...MARCAS.map(m => m[0]), ...(directorio ? directorio.lista.map(m => m.nombre) : [])]);
         const lista = [...mapa.values()];
         const sueltos = lista.filter(g => !conocidas.has(g.marca) && g.productos.length < 2);
         const grupos = lista.filter(g => !sueltos.includes(g));
@@ -156,9 +163,14 @@
     }
 
     function totales() {
-        let productos = 0, piezas = 0;
-        estado.cantidades.forEach(n => { if (n > 0) { productos++; piezas += n; } });
-        return { productos, piezas };
+        let productos = 0, piezas = 0, kilos = 0;
+        estado.cantidades.forEach((n, id) => {
+            if (!(n > 0)) return;
+            productos++;
+            const p = estado.indice && estado.indice.get(Number(id));
+            if (p && esKilo(p)) kilos += n; else piezas += n;
+        });
+        return { productos, piezas, kilos: Math.round(kilos * 1000) / 1000 };
     }
 
     function capa() {
@@ -170,7 +182,7 @@
     const nc = codigo => String(codigo || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
     const pluralProducto = n => `producto${n === 1 ? "" : "s"}`;
     const pluralPieza = n => `pieza${n === 1 ? "" : "s"}`;
-    const textoTotales = t => `<strong>${t.productos}</strong> ${pluralProducto(t.productos)} · <strong>${t.piezas}</strong> ${pluralPieza(t.piezas)}`;
+    const textoTotales = t => `<strong>${t.productos}</strong> ${pluralProducto(t.productos)}${t.piezas || !t.kilos ? ` · <strong>${t.piezas}</strong> ${pluralPieza(t.piezas)}` : ""}${t.kilos ? ` · <strong>${t.kilos}</strong> kg` : ""}`;
 
     // Las fotos del catalogo del telefono son data:URL de ~90 KB cada una. Escribirlas dentro del HTML de la tarjeta obliga a escapar y analizar megas de texto
     // en cada dibujo; la tarjeta lleva la imagen vacia y la foto se asigna despues como propiedad (sin pasar por el analizador de HTML).
@@ -190,15 +202,15 @@
         return `<article class="drm-tarjeta${n > 0 ? " con-entrada" : ""}" data-id="${Number(p.id)}">
             <span class="drm-foto">${p.imagenUrl ? `<img data-foto="${Number(p.id)}" alt="" decoding="async">` : (typeof miniaturaVaciaDuenoHtml === "function" ? miniaturaVaciaDuenoHtml() : "")}</span>
             <b class="drm-nombre">${esc(p.nombre)}</b>
-            <span class="drm-hay${poco ? " poco" : ""}">Hay ${esc(String(hay))}</span>
+            <span class="drm-hay${poco ? " poco" : ""}">Hay ${esc(String(hay))}${esKilo(p) ? " kg" : ""}</span>
             ${estado.modo === "sugerir" ? minMaxHtmlDueno(p) : ""}
             ${p.esperado != null ? `<span class="drm-esperado${n > 0 && n !== p.esperado ? " dif" : ""}">${p.nuevoProducto ? "Nuevo · " : ""}Esperado ${esc(String(p.esperado))}</span>` : ""}
             <div class="drm-cantidad">
                 <button type="button" aria-label="Quitar uno" onclick="ajustarRecibirDueno(${Number(p.id)}, -1)">−</button>
-                <input type="text" inputmode="numeric" value="${n || ""}" placeholder="0" aria-label="Llegaron" oninput="escribirRecibirDueno(${Number(p.id)}, this.value)">
+                <input type="text" inputmode="decimal" value="${n || ""}" placeholder="0" aria-label="Llegaron" oninput="escribirRecibirDueno(${Number(p.id)}, this.value)">
                 <button type="button" aria-label="Agregar uno" onclick="ajustarRecibirDueno(${Number(p.id)}, 1)">+</button>
             </div>
-            ${p.esperado != null ? `<div class="drm-atajos"><button type="button" class="drm-llego" onclick="llegoTodoRecibirDueno(${Number(p.id)})">Llegó todo (${esc(String(p.esperado))})</button></div>` : `<div class="drm-atajos">${[6, 12, 18, 24].map(a => `<button type="button" onclick="ajustarRecibirDueno(${Number(p.id)}, ${a})">+${a}</button>`).join("")}</div>`}
+            ${p.esperado != null ? `<div class="drm-atajos"><button type="button" class="drm-llego" onclick="llegoTodoRecibirDueno(${Number(p.id)})">Llegó todo (${esc(String(p.esperado))})</button></div>` : `<div class="drm-atajos">${(esKilo(p) ? [1, 5, 10, 20] : [6, 12, 18, 24]).map(a => `<button type="button" onclick="ajustarRecibirDueno(${Number(p.id)}, ${a})">+${a}</button>`).join("")}</div>`}
         </article>`;
     }
 
@@ -438,7 +450,44 @@
         completarGrid();
     }
 
+    // Costo y caducidad (opcionales) de cada producto que llego. Sin costo, el costo del producto no cambia; con costo, el total y el costo se guardan.
+    function precioVentaDe(p) { return Number(p.precioPublico) > 0 ? Number(p.precioPublico) : Number(p.precio) || 0; }
+
+    function extrasFilaHtml(p) {
+        const id = Number(p.id);
+        const costo = estado.costos && estado.costos.get(id);
+        const caduca = estado.caducidades && estado.caducidades.get(id);
+        const precio = precioVentaDe(p);
+        const ojo = costo > 0 && precio > 0 && costo > precio ? `<small class="drm-res-ojo">Ojo: te cuesta más de lo que lo vendes ($${esc(String(precio))}).</small>` : "";
+        return `<div class="drm-res-extra">
+            <label>Costo ${esKilo(p) ? "por kilo" : "de cada uno"} <input type="text" inputmode="decimal" placeholder="$ (opcional)" value="${costo || ""}" aria-label="Costo de ${esc(p.nombre)}" onchange="costoResumenRecibirDueno(${id}, this.value)"></label>
+            <label>Caduca <input type="date" value="${esc(caduca || "")}" aria-label="Caducidad de ${esc(p.nombre)}" onchange="caducidadResumenRecibirDueno(${id}, this.value)"></label>
+            ${ojo}
+        </div>`;
+    }
+
+    window.costoResumenRecibirDueno = function (id, texto) {
+        if (!estado) return;
+        estado.costos = estado.costos || new Map();
+        const n = Number(String(texto).replace(/[^0-9.]/g, ""));
+        estado.costos.set(Number(id), Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0);
+        repintarResumen();
+    };
+
+    window.caducidadResumenRecibirDueno = function (id, texto) {
+        if (!estado) return;
+        estado.caducidades = estado.caducidades || new Map();
+        estado.caducidades.set(Number(id), /^\d{4}-\d{2}-\d{2}$/.test(String(texto || "")) ? String(texto) : "");
+    };
+
     // ---- Resumen a pantalla completa: todo lo que llevas, por marca, editable; se baja para seguir recibiendo ----
+    function textoCantidadGrupo(filas) {
+        let piezas = 0, kilos = 0;
+        filas.forEach(p => { const n = estado.cantidades.get(p.id) || 0; if (esKilo(p)) kilos += n; else piezas += n; });
+        kilos = Math.round(kilos * 1000) / 1000;
+        return [piezas || !kilos ? `${piezas} ${pluralPieza(piezas)}` : "", kilos ? `${kilos} kg` : ""].filter(Boolean).join(" · ");
+    }
+
     function resumenHtml() {
         const t = totales();
         const porGrupo = estado.grupos.map(g => ({ g, filas: g.productos.filter(p => estado.cantidades.get(p.id) > 0) })).filter(x => x.filas.length);
@@ -454,9 +503,10 @@
                 <span class="drm-res-texto"><b>${esc(p.nombre)}</b><small>${esPedidoDueno() ? `Hay ${esc(String(hay))}` : `Hay ${esc(String(hay))} → quedan ${esc(String(Math.round((hay + n) * 1000) / 1000))}`}</small></span>
                 <span class="drm-res-cant">
                     <button type="button" aria-label="Quitar uno" onclick="ajustarResumenRecibirDueno(${Number(p.id)}, -1)">−</button>
-                    <input type="text" inputmode="numeric" value="${n}" aria-label="Llegaron" onchange="escribirResumenRecibirDueno(${Number(p.id)}, this.value)">
+                    <input type="text" inputmode="decimal" value="${n}" aria-label="Llegaron" onchange="escribirResumenRecibirDueno(${Number(p.id)}, this.value)">
                     <button type="button" aria-label="Agregar uno" onclick="ajustarResumenRecibirDueno(${Number(p.id)}, 1)">+</button>
                 </span>
+                ${esPedidoDueno() || estado.factura ? "" : extrasFilaHtml(p)}
             </li>`;
         };
 
@@ -466,7 +516,7 @@
                 <h2>Resumen</h2>
             </header>
             <div class="drm-res-cuerpo">${porGrupo.map(x => `
-                <h3 class="drm-res-marca" style="--marca:${x.g.color}">${esc(x.g.marca)} <small>${x.filas.length} ${pluralProducto(x.filas.length)} · ${x.filas.reduce((s, p) => s + (estado.cantidades.get(p.id) || 0), 0)} ${pluralPieza(x.filas.reduce((s, p) => s + (estado.cantidades.get(p.id) || 0), 0))}</small></h3>
+                <h3 class="drm-res-marca" style="--marca:${x.g.color}">${esc(x.g.marca)} <small>${x.filas.length} ${pluralProducto(x.filas.length)} · ${textoCantidadGrupo(x.filas)}</small></h3>
                 <ul class="drm-res-lista">${x.filas.map(fila).join("")}</ul>`).join("") || `<p class="drm-vacio">Todavía no has anotado nada.</p>`}</div>
             <footer class="drm-pie drm-res-pie">
                 <div class="drm-totales">${textoTotales(t)}</div>
@@ -912,11 +962,19 @@
             fondo.innerHTML = `<div class="drm-hoja" role="dialog" aria-label="Proveedor"><h3>¿De qué proveedor viene?</h3>
                 <p>Si eliges uno y después te llega su factura por correo, Nexo la compara con lo que recibiste y no suma dos veces.</p>
                 <div class="drm-hoja-lista">${estado.proveedores.slice(0, 40).map((p, i) => `<button type="button" data-i="${i}">${esc(p.nombre)}</button>`).join("")}</div>
+                <div class="drm-hoja-otro"><input type="text" id="drmProveedorOtro" placeholder="Otro proveedor (Pepsi, Gamesa…)" aria-label="Otro proveedor" maxlength="80"><button type="button" data-i="otro">Usar</button></div>
                 <button type="button" class="drm-hoja-sin" data-i="-1">Sin proveedor / no espero factura</button>
                 <button type="button" class="drm-hoja-cancelar" data-i="x">Cancelar</button></div>`;
             fondo.addEventListener("click", e => {
                 const i = e.target.dataset?.i;
                 if (i === undefined && e.target !== fondo) return;
+                if (i === "otro") {
+                    const nombre = String(fondo.querySelector("#drmProveedorOtro")?.value || "").trim();
+                    if (!nombre) { fondo.querySelector("#drmProveedorOtro")?.focus(); return; }
+                    fondo.remove();
+                    resolver({ proveedor: { nombre, escrito: true } });
+                    return;
+                }
                 fondo.remove();
                 if (i === undefined || i === "x") resolver({ cancelado: true });
                 else resolver({ proveedor: i === "-1" ? null : estado.proveedores[Number(i)] });
@@ -1224,8 +1282,15 @@
         if (esPedidoDueno()) { await guardarPedidoDueno(); return; }
 
         const items = [];
-        estado.cantidades.forEach((n, id) => { if (n > 0) items.push({ productoId: id, cantidad: n, costo: 0 }); });
+        estado.cantidades.forEach((n, id) => {
+            if (!(n > 0)) return;
+            const item = { productoId: id, cantidad: n, costo: (estado.costos && estado.costos.get(Number(id))) || 0 };
+            const caduca = estado.caducidades && estado.caducidades.get(Number(id));
+            if (caduca) item.caducidad = caduca;
+            items.push(item);
+        });
         if (!items.length) return;
+        const montoSugerido = Math.round(items.reduce((suma, it) => suma + it.cantidad * it.costo, 0) * 100) / 100;
 
         const marcasConEntrada = estado.grupos.filter(g => g.productos.some(p => estado.cantidades.get(p.id) > 0)).map(g => g.marca);
 
@@ -1240,7 +1305,7 @@
         // Agenda de pagos (si esta encendida): ¿quedo a deber? Si queda a credito con monto, se crea la cuenta por pagar con su fecha limite.
         let pago = null;
         if (typeof window.pedirPagoCreditoDueno === "function") {
-            const credito = await window.pedirPagoCreditoDueno({ proveedor: proveedorElegido ? proveedorElegido.nombre : (marcasConEntrada.length === 1 ? marcasConEntrada[0] : ""), montoSugerido: 0 });
+            const credito = await window.pedirPagoCreditoDueno({ proveedor: proveedorElegido ? proveedorElegido.nombre : (marcasConEntrada.length === 1 ? marcasConEntrada[0] : ""), montoSugerido });
             if (credito === null) return;
             pago = credito.pago || null;
         }
@@ -1252,14 +1317,15 @@
             const respuesta = await fetchAutenticado("/recepciones-mercancia/rapida", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ proveedor: proveedorElegido ? proveedorElegido.nombre : (marcasConEntrada.length === 1 ? marcasConEntrada[0] : "Varios"), sinFactura: Boolean(proveedorElegido), referencia: "Recibir por marca", usuarioNombre: (typeof duenoEmpleadoNombrePersona !== "undefined" && duenoEmpleadoNombrePersona) || "", idempotencyKey: estado.llave, items, ...(pago ? { pago } : {}) })
+                body: JSON.stringify({ proveedor: proveedorElegido ? proveedorElegido.nombre : (marcasConEntrada.length === 1 ? marcasConEntrada[0] : "Varios"), sinFactura: Boolean(proveedorElegido && !proveedorElegido.escrito), referencia: "Recibir por marca", usuarioNombre: (typeof duenoEmpleadoNombrePersona !== "undefined" && duenoEmpleadoNombrePersona) || "", idempotencyKey: estado.llave, items, ...(pago ? { pago } : {}) })
             });
 
             const cuantos = items.length;
             estado = null;
             document.getElementById("drmCapa")?.classList.remove("abierta");
             document.body.classList.remove("drm-abierta", "drm-con-resumen");
-            avisar(respuesta.repetida ? "Esa recepción ya estaba guardada." : `Recepción guardada: ${cuantos} producto${cuantos === 1 ? "" : "s"} sumado${cuantos === 1 ? "" : "s"} al inventario.`);
+            const ojos = (respuesta.avisosCosto || []).slice(0, 3).map(a => `${a.nombre} te cuesta $${a.costo} y lo vendes a $${a.precio}`);
+            avisar(respuesta.repetida ? "Esa recepción ya estaba guardada." : `Recepción guardada: ${cuantos} producto${cuantos === 1 ? "" : "s"} sumado${cuantos === 1 ? "" : "s"} al inventario.${ojos.length ? ` Ojo: ${ojos.join("; ")}.` : ""}`);
             if (typeof refrescarCatalogoLocalDueno === "function") await refrescarCatalogoLocalDueno();
             if (typeof filtrarInventarioDueno === "function") filtrarInventarioDueno();
         } catch (error) {

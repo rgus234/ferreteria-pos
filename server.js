@@ -7473,7 +7473,8 @@ app.put("/editar-producto/:id", requerirAccesoNegocio, requerirPermiso(PERMISOS.
             SET
                 nombre = $1,
                 precio = $2,
-                stock = $3,
+                stock = FLOOR($3::numeric)::int,
+                stock_resto = CASE WHEN $3::numeric <> FLOOR($3::numeric) THEN $3::numeric - FLOOR($3::numeric) ELSE stock_resto END,
                 codigo = $4,
                 proveedor = $5,
                 ubicacion = $6,

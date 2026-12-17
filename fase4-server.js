@@ -575,9 +575,14 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
                 return;
             }
 
-            const actual = lineasPorProducto.get(productoId) || { productoId, cantidad: 0, costo: 0, caducidad: null };
+            const actual = lineasPorProducto.get(productoId) || { productoId, cantidad: 0, costo: 0, valor: 0, conCosto: 0, caducidad: null };
             actual.cantidad += cantidad;
-            if (costo > 0) actual.costo = costo;
+            // Si el mismo producto llega en dos lineas con costos distintos, el costo es el promedio ponderado y el total suma cada linea.
+            if (costo > 0) {
+                actual.valor += cantidad * costo;
+                actual.conCosto += cantidad;
+                actual.costo = Math.round((actual.valor / actual.conCosto) * 100) / 100;
+            }
             if (caducidad) actual.caducidad = caducidad;
             lineasPorProducto.set(productoId, actual);
         }
@@ -621,11 +626,12 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
             }
 
             const aplicadas = [];
+            const avisosCosto = [];
             let total = 0;
 
             for (const linea of lineas) {
                 const producto = await client.query(`
-                    SELECT id, nombre, codigo, stock
+                    SELECT id, nombre, codigo, stock, stock_resto, precio, precio_publico
                     FROM public.productos
                     WHERE id = $1 AND negocio_id = $2
                     FOR UPDATE
@@ -638,15 +644,18 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
                 }
 
                 const fila = producto.rows[0];
-                const stockAnterior = n(fila.stock);
-                const stockNuevo = stockAnterior + linea.cantidad;
+                // La existencia real es stock (entero) + stock_resto (la fraccion): asi caben los kilos con decimales.
+                const stockAnterior = n(fila.stock) + n(fila.stock_resto);
+                const stockNuevo = Math.round((stockAnterior + linea.cantidad) * 1000) / 1000;
 
                 // El costo solo se actualiza si esta recepcion trae uno
                 // (> 0): recibir sin saber el costo no debe borrar el que ya
                 // se tenia. Mismo criterio que Recepcion Inteligente.
                 await client.query(`
                     UPDATE public.productos
-                    SET stock = $1, costo = COALESCE(NULLIF($2, 0::numeric), costo)
+                    SET stock = FLOOR($1::numeric)::int,
+                        stock_resto = $1::numeric - FLOOR($1::numeric),
+                        costo = COALESCE(NULLIF($2, 0::numeric), costo)
                     WHERE id = $3 AND negocio_id = $4
                 `, [stockNuevo, linea.costo, fila.id, negocio.id]);
 
@@ -661,7 +670,9 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
 
                 await registrarLoteDeRecepcion(client, { negocioId: negocio.id, productoId: fila.id, cantidad: linea.cantidad, fechaCaducidad: linea.caducidad || null });
 
-                total += linea.cantidad * linea.costo;
+                total += linea.valor;
+                const precioVenta = n(fila.precio_publico) > 0 ? n(fila.precio_publico) : n(fila.precio);
+                if (linea.costo > 0 && precioVenta > 0 && linea.costo > precioVenta) avisosCosto.push({ id: fila.id, nombre: fila.nombre, costo: linea.costo, precio: precioVenta });
                 aplicadas.push({ ...linea, nombre: fila.nombre, codigo: fila.codigo || "", stockNuevo });
             }
 
@@ -745,6 +756,7 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
                 pagoGuardado,
                 pedidoEstado,
                 recepcion: recepcion.rows[0],
+                avisosCosto,
                 productos: aplicadas.map(a => ({ id: a.productoId, nombre: a.nombre, cantidad: a.cantidad, stockNuevo: a.stockNuevo }))
             });
         } catch (error) {
