@@ -743,7 +743,7 @@
 
         return `<section class="rc-paso rc-p">
             <h3>¿Cuánto vas a pagar?</h3>
-            <p class="rc-sub">Escribe el total que dice el recibo.${s.cargo ? ` Este servicio cobra ${dinero(s.cargo)} de comisión por pago.` : ""}</p>
+            <p class="rc-sub">Escribe el total que dice el recibo. Nexo no consulta cuánto se debe: revísalo bien antes, porque un pago no se puede deshacer.${s.cargo ? ` Este servicio cobra ${dinero(s.cargo)} de comisión por pago.` : ""}</p>
             <div class="rc-monto-libre ${svcMontoValido() ? "rc-ok" : ""}">
                 <span aria-hidden="true">$</span>
                 <input id="rcSvcMonto" style="background:transparent !important;border:0 !important;box-shadow:none !important;padding:0" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(svc.monto)}" aria-label="Monto a pagar">

@@ -577,7 +577,7 @@
 
         return `<section class="drc-paso">
             <h3>¿Cuánto vas a pagar?</h3>
-            <p class="drc-sub">El total que dice el recibo.${x.cargo ? ` Comisión por pago: ${dinero(x.cargo)}.` : ""}</p>
+            <p class="drc-sub">El total que dice el recibo. Nexo no consulta cuánto se debe: revísalo antes, un pago no se puede deshacer.${x.cargo ? ` Comisión por pago: ${dinero(x.cargo)}.` : ""}</p>
             <div class="drc-numero ${svcMontoValido() ? "drc-ok" : ""}" id="drcNumeroCaja">
                 <span class="drc-lada">$</span>
                 <input id="drcMontoSvc" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(svc.monto)}" aria-label="Monto a pagar">
