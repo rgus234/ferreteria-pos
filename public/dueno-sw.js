@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v208";
+const CACHE_NAME = "nexo-dueno-shell-v209";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -32,7 +32,7 @@ const ARCHIVOS_CASCARON = [
     "/dueno-instalar.js?v=instalar-20261126-03",
     "/dueno-lector.js?v=lector-20261207-01",
     "/dueno-inventario.js?v=celular-plan-b-20261213-01",
-    "/dueno-ventas-offline.js?v=nivel-20261102-02",
+    "/dueno-ventas-offline.js?v=nivel-20261216-01",
     "/dueno-gestion.js?v=celular-plan-b-20261126-17",
     "/dueno-tareas.js?v=tareas-20261103-02",
     "/dueno-practica.js?v=practica-20261104-05",
@@ -78,9 +78,9 @@ const ARCHIVOS_CASCARON = [
     "/dueno-venta-completa.js?v=ventacompleta-20261106-01",
     "/dueno-ticket.js?v=ticket-20261103-02",
     "/dueno-vender-inicio.js?v=vinicio-20261123-03",
-    "/dueno-recibir-marca.js?v=rmarca-20261216-02",
-    "/dueno-recibir-marca.css?v=rmarca-20261216-02",
-    "/dueno-pedidos.js?v=pedidos-20261112-01",
+    "/dueno-recibir-marca.js?v=rmarca-20261216-03",
+    "/dueno-recibir-marca.css?v=rmarca-20261216-03",
+    "/dueno-pedidos.js?v=pedidos-20261216-01",
     "/dueno-agenda-pagos.js?v=agenda-20261111-01",
     "/dueno-agenda-pagos.css?v=agenda-20261111-01",
     "/dueno-recordatorios.js?v=recordatorios-20261215",
@@ -89,13 +89,13 @@ const ARCHIVOS_CASCARON = [
     "/dueno-precios-lote.css?v=precios-20261113-01",
     "/dueno-pedidos.css?v=pedidos-20261204-01",
     "/dueno-nexo-dile.js?v=nexodile-20261112-05",
-    "/dueno-giro.js?v=nivel-20261102-02",
+    "/dueno-giro.js?v=nivel-20261216-01",
     "/dueno-mapa.css?v=mapa-20261125-18",
     "/dueno-oscuro-modulos.css?v=oscuro-20261105-07",
     "/dueno-oscuro-auto.css?v=oscuro-auto-20261126-03",
     "/dueno-estilo.css?v=estilo-20261126-08",
     "/dueno-plano.css?v=plano-20261208-01",
-    "/dueno-offline.js?v=nivel-20261102-02",
+    "/dueno-offline.js?v=nivel-20261216-01",
     "/manifest.json?v=shell-unificado-20260816-01",
     "/nexo-pos-icon.jpg",
     "/icons/nexo-pos-icon-192.png",

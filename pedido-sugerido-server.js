@@ -198,6 +198,24 @@ function instalar(app, pool, requerirAccesoNegocio) {
 
     // Lo que ya esta comprometido por producto, para el pedido por minimo y maximo: encargado por clientes (pendientes) y lo que viene en camino
     // (pedidos enviados que aun no llegan completos).
+    // Lo que se vende al dia de cada producto (ventas reales): con eso el celular propone cuanto pedir aunque no haya minimo ni maximo.
+    app.get("/pedido-minmax/por-ventas", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const id = negocioId(req);
+            const ventana = await ventanaDeVentas(pool, id);
+            const ids = (await pool.query(`SELECT id FROM public.productos WHERE negocio_id = $1`, [id])).rows.map(r => r.id);
+            const vendidos = ventana.hayVentas ? await vendidoPorProducto(pool, id, ids, ventana.dias) : new Map();
+            const productos = {};
+            vendidos.forEach((vendido, productoId) => {
+                const porDia = ventana.dias > 0 ? Number(vendido) / ventana.dias : 0;
+                if (porDia > 0) productos[productoId] = { porDia: Math.round(porDia * 100) / 100 };
+            });
+            res.json({ ok: true, dias: ventana.dias, productos });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
     app.get("/pedido-minmax/comprometido", requerirAccesoNegocio, async (req, res) => {
         try {
             const id = negocioId(req);

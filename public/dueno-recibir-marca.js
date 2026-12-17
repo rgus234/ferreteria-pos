@@ -163,14 +163,16 @@
     }
 
     function totales() {
-        let productos = 0, piezas = 0, kilos = 0;
+        let productos = 0, piezas = 0, kilos = 0, gasto = 0, sinCosto = 0;
         estado.cantidades.forEach((n, id) => {
             if (!(n > 0)) return;
             productos++;
             const p = estado.indice && estado.indice.get(Number(id));
             if (p && esKilo(p)) kilos += n; else piezas += n;
+            const costo = p ? Number(p.costo) : 0;
+            if (costo > 0) gasto += n * costo; else sinCosto++;
         });
-        return { productos, piezas, kilos: Math.round(kilos * 1000) / 1000 };
+        return { productos, piezas, kilos: Math.round(kilos * 1000) / 1000, gasto: Math.round(gasto * 100) / 100, sinCosto };
     }
 
     function capa() {
@@ -182,7 +184,14 @@
     const nc = codigo => String(codigo || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
     const pluralProducto = n => `producto${n === 1 ? "" : "s"}`;
     const pluralPieza = n => `pieza${n === 1 ? "" : "s"}`;
-    const textoTotales = t => `<strong>${t.productos}</strong> ${pluralProducto(t.productos)}${t.piezas || !t.kilos ? ` · <strong>${t.piezas}</strong> ${pluralPieza(t.piezas)}` : ""}${t.kilos ? ` · <strong>${t.kilos}</strong> kg` : ""}`;
+    const textoTotales = t => `<strong>${t.productos}</strong> ${pluralProducto(t.productos)}${t.piezas || !t.kilos ? ` · <strong>${t.piezas}</strong> ${pluralPieza(t.piezas)}` : ""}${t.kilos ? ` · <strong>${t.kilos}</strong> kg` : ""}${esPedidoDueno() && t.productos ? gastoHtml(t) : ""}`;
+
+    // Pedido: cuanto se va a gastar (con el costo que ya tiene cada producto) y cuantos no tienen costo para sumarlos.
+    function gastoHtml(t) {
+        const dinero = v => "$" + Number(v).toLocaleString("es-MX", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        if (!(t.gasto > 0)) return ` · <em class="drm-sin-costo">sin costo guardado: no sé cuánto gastarás</em>`;
+        return ` · ≈ <strong>${dinero(t.gasto)}</strong>${t.sinCosto ? ` <em class="drm-sin-costo">(+${t.sinCosto} sin costo)</em>` : ""}`;
+    }
 
     // Las fotos del catalogo del telefono son data:URL de ~90 KB cada una. Escribirlas dentro del HTML de la tarjeta obliga a escapar y analizar megas de texto
     // en cada dibujo; la tarjeta lleva la imagen vacia y la foto se asigna despues como propiedad (sin pasar por el analizador de HTML).
@@ -993,7 +1002,16 @@
         const max = n(prod.stock_maximo);
         const proyectado = Math.round((n(prod.stock) + n(c.enCamino) - n(c.encargado)) * 1000) / 1000;
 
-        if (!(min > 0) || !(max > 0) || max < min) return { estado: "sin-limites", pedir: 0, proyectado };
+        if (!(min > 0) || !(max > 0) || max < min) {
+            // Sin minimo y maximo: Nexo propone con lo que se vende al dia (cubrir una semana).
+            const porDia = Number(estado.ventas && estado.ventas[prod.id] && estado.ventas[prod.id].porDia) || 0;
+            if (porDia > 0) {
+                const pedir = Math.max(0, Math.ceil(porDia * 7 - proyectado - 1e-9));
+                const alcanza = Math.round((proyectado / porDia) * 10) / 10;
+                return { estado: pedir > 0 ? "pedir" : "suficiente", pedir, proyectado, porVentas: true, porDia, alcanza };
+            }
+            return { estado: "sin-limites", pedir: 0, proyectado };
+        }
         if (proyectado > min) return { estado: "suficiente", pedir: 0, proyectado };
         return { estado: "pedir", pedir: Math.max(0, Math.ceil(max - proyectado)), proyectado };
     }
@@ -1008,7 +1026,10 @@
         const c = (estado.comp && estado.comp[prod.id]) || {};
         const piezas = v => String(Math.round((Number(v) || 0) * 1000) / 1000);
         const detalle = `hay ${piezas(prod.stock)}${c.enCamino ? ` + ${piezas(c.enCamino)} en camino` : ""}${c.encargado ? ` - ${piezas(c.encargado)} encargado${Number(c.encargado) === 1 ? "" : "s"}` : ""}`;
-        const texto = s.estado === "pedir"
+        const delDia = s.porVentas ? `vendes ~${piezas(s.porDia)} al día, hay ${piezas(prod.stock)}${c.enCamino ? ` + ${piezas(c.enCamino)} en camino` : ""} (alcanza ${piezas(s.alcanza)} días)` : "";
+        const texto = s.porVentas
+            ? (s.estado === "pedir" ? `Nexo propone pedir ${piezas(s.pedir)} para una semana: ${delDia}` : `Tienes suficiente para una semana: ${delDia}`)
+            : s.estado === "pedir"
             ? `Pedir ${piezas(s.pedir)}: ${detalle}, mínimo ${piezas(prod.stock_minimo)}, máximo ${piezas(prod.stock_maximo)}`
             : (s.estado === "suficiente" ? `Tienes suficiente (${detalle})` : "Pon mínimo y máximo para que Nexo calcule");
 
@@ -1081,14 +1102,17 @@
         const items = [];
         estado.cantidades.forEach((n, id) => {
             const prod = estado.indice.get(id);
-            if (n > 0 && prod) items.push({ productoId: id, codigo: prod.codigo, nombre: prod.nombre, cantidad: n, costo: Number(prod.costo) > 0 ? Number(prod.costo) : 0, unidad: "pieza" });
+            if (n > 0 && prod) items.push({ productoId: id, codigo: prod.codigo, nombre: prod.nombre, cantidad: n, costo: Number(prod.costo) > 0 ? Number(prod.costo) : 0, unidad: esKilo(prod) ? "kilo" : "pieza" });
         });
         if (!items.length) return;
 
         const marcas = estado.grupos.filter(g => g.productos.some(prod => estado.cantidades.get(prod.id) > 0)).map(g => g.marca);
         const proveedor = marcas.length <= 3 ? marcas.join(", ") : marcas.slice(0, 3).join(", ") + "…";
-        const piezas = items.reduce((s, i) => s + i.cantidad, 0);
-        const elegido = await elegirEstadoPedido(`Pedido de ${proveedor || "varias marcas"}: ${items.length} ${pluralProducto(items.length)} y ${piezas} ${pluralPieza(piezas)}.`);
+        const piezas = items.filter(i => i.unidad !== "kilo").reduce((s, i) => s + i.cantidad, 0);
+        const kilos = Math.round(items.filter(i => i.unidad === "kilo").reduce((s, i) => s + i.cantidad, 0) * 1000) / 1000;
+        const gasto = Math.round(items.reduce((s, i) => s + i.cantidad * i.costo, 0) * 100) / 100;
+        const cantidades = [piezas || !kilos ? `${piezas} ${pluralPieza(piezas)}` : "", kilos ? `${kilos} kg` : ""].filter(Boolean).join(" y ");
+        const elegido = await elegirEstadoPedido(`Pedido de ${proveedor || "varias marcas"}: ${items.length} ${pluralProducto(items.length)} y ${cantidades}${gasto > 0 ? `, unos $${gasto.toLocaleString("es-MX")}` : ""}.`);
         if (!elegido) return;
 
         estado.enviando = true;
@@ -1178,6 +1202,7 @@
 
         if (modo === "sugerir") {
             try { const r = await fetchAutenticado("/pedido-minmax/comprometido"); estado.comp = (r && r.productos) || {}; } catch (error) { estado.comp = {}; }
+            try { const v = await fetchAutenticado("/pedido-minmax/por-ventas"); estado.ventas = (v && v.productos) || {}; } catch (error) { estado.ventas = {}; }
             if (sesion !== sesionAbrir) return;
         }
 

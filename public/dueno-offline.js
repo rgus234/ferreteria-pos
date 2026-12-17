@@ -106,6 +106,7 @@ async function guardarCatalogoLocal(productos) {
                 stockMinimo: producto.stock_minimo != null ? Number(producto.stock_minimo) : null,
                 ubicacion: producto.ubicacion || "",
                 precioDistribuidor: producto.precio_distribuidor != null ? Number(producto.precio_distribuidor) : null,
+                costo: producto.costo != null ? Number(producto.costo) : null,
                 fechaCaducidad: producto.fecha_caducidad || null
             });
         });

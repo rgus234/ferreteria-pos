@@ -111,7 +111,7 @@
                 const fecha = new Date(p.created_at);
                 const cuando = Number.isNaN(fecha.getTime()) ? "" : fecha.toLocaleDateString("es-MX", { day: "numeric", month: "short" });
                 return `<button type="button" class="dpe-pedido" onclick="verPedidoDueno(${Number(p.id)})">
-                    <span class="dpe-pedido-datos"><b>${esc(p.proveedor || "Sin proveedor")}</b><small>#${Number(p.id)} · ${esc(cuando)} · ${numero(p.piezas)} pieza${Number(p.piezas) === 1 ? "" : "s"}</small></span>
+                    <span class="dpe-pedido-datos"><b>${esc(p.proveedor || "Sin proveedor")}</b><small>#${Number(p.id)} · ${esc(cuando)} · ${numero(p.piezas)} unidad${Number(p.piezas) === 1 ? "" : "es"}</small></span>
                     <span class="dpe-pedido-der"><em class="dpe-estado dpe-${esc(p.estado)}">${esc(ESTADOS[p.estado] || p.estado)}</em>${Number(p.total_estimado) > 0 ? `<strong>${dinero(p.total_estimado)}</strong>` : ""}</span>
                 </button>`;
             }).join("")

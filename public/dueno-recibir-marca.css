@@ -241,3 +241,5 @@ body.drm-con-resumen { overflow: hidden; }
 :root.oscuro .drm-res-extra input, :root.oscuro .drm-hoja-otro input { background: #0f172a; color: #f1f5f9; border-color: #475569; }
 :root.oscuro .drm-res-ojo { color: #fbbf24; }
 .drm-res-extra input[type="date"] { width: 150px; }
+.drm-sin-costo { font-style: normal; font-size: 12px; color: #b45309; font-weight: 700; }
+:root.oscuro .drm-sin-costo { color: #fbbf24; }
