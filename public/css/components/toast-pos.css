@@ -153,3 +153,13 @@
   width: auto;
  }
 }
+
+.toast-pos-codigo {
+ display: inline-block;
+ margin-top: 6px;
+ color: inherit;
+ opacity: 0.75;
+ font-size: 12px;
+ font-weight: 700;
+ text-decoration: underline;
+}

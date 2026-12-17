@@ -1,6 +1,6 @@
 # Cobertura de la ayuda de Nexo
 
-Funciones del programa: **84** · con guia: **84** · errores documentados: **0**
+Funciones del programa: **84** · con guia: **84** · errores documentados: **31**
 
 ## Primeros pasos (5/5)
 

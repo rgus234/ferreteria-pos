@@ -44,6 +44,14 @@ function cerrarToastPOS(tarjeta) {
  setTimeout(() => tarjeta.remove(), 180);
 }
 
+// Si el aviso es un error conocido, muestra su codigo NX-xxx con enlace a la ayuda.
+function codigoErrorToastPOS(mensaje, tipo) {
+ if (tipo !== "peligro" && tipo !== "alerta") return "";
+ const codigo = typeof window.codigoDeError === "function" ? window.codigoDeError(mensaje) : null;
+ if (!codigo) return "";
+ return `<a class="toast-pos-codigo" href="https://nexoposoficial.com/ayuda/errores/${codigo.toLowerCase()}" target="_blank" rel="noopener">Código ${codigo} · Qué significa</a>`;
+}
+
 function mostrarToastPOS(mensaje, opciones = {}) {
  const {
  titulo = "Aviso",
@@ -77,6 +85,7 @@ function mostrarToastPOS(mensaje, opciones = {}) {
  <div class="toast-pos-body">
  <strong>${escaparToastPOS(titulo)}</strong>
  <p>${escaparToastPOS(mensaje)}</p>
+ ${codigoErrorToastPOS(mensaje, tipo)}
  ${
  accion
  ? `<a href="#" class="toast-pos-accion">${escaparToastPOS(accion.texto || "Ver mas")}</a>`

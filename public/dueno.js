@@ -790,7 +790,8 @@ function mostrarToastDueno(mensaje) {
     const toast =
     document.getElementById("duenoToast");
 
-    toast.textContent = mensaje;
+    const codigo = typeof window.codigoDeError === "function" ? window.codigoDeError(mensaje) : null;
+    toast.textContent = codigo ? `${mensaje} (${codigo})` : mensaje;
     toast.style.display = "block";
 
     clearTimeout(window.__duenoToastTimer);

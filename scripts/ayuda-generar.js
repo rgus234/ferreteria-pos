@@ -244,6 +244,8 @@ ${otras.length ? `<aside class="ay-mas"><h2>Más de ${esc(m.nombre)}</h2><ul>${o
         });
     });
 
+    // Lista que usa la app para ponerle codigo a los avisos de error (public/js/codigos-error.js).
+    fs.writeFileSync(path.join(__dirname, "..", "public", "js", "codigos-error.js"), "// GENERADO por scripts/ayuda-generar.js desde ayuda/errores.json. No editar a mano.\n(function () {\n var L = " + JSON.stringify(errores.filter(e => e.patron).map(e => [e.codigo, e.patron])) + ";\n function n(t) { return String(t || \"\").normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase(); }\n window.codigoDeError = function (m) { var t = n(m); for (var i = 0; i < L.length; i++) { if (new RegExp(L[i][1]).test(t)) return L[i][0]; } return null; };\n})();\n");
     if (errores.length) {
         escribir("errores/index.html", pagina({
             titulo: "Errores y avisos", descripcion: "Qué significa cada código de error de Nexo y cómo se arregla.", ruta: "/ayuda/errores",

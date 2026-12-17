@@ -1,1 +1,278 @@
-[]
+[
+ {
+  "codigo": "NX-101",
+  "titulo": "Tu sesión se venció",
+  "patron": "sesion requerida|sesion invalida o cerrada",
+  "significa": "Nexo ya no reconoce tu sesión, así que te pide entrar otra vez.",
+  "porque": "La sesión se cerró (por ejemplo, desde otro equipo) o pasó mucho tiempo sin usarse.",
+  "arreglo": "1. Cierra el aviso y vuelve a **iniciar sesión** con tu correo y contraseña.\n2. Si te vuelve a pasar seguido, revisa que la fecha y hora de tu equipo estén bien.",
+  "guia": "/ayuda/primeros-pasos/crear-cuenta"
+ },
+ {
+  "codigo": "NX-102",
+  "titulo": "Correo o contraseña incorrectos",
+  "patron": "correo o contrasena incorrectos",
+  "significa": "Los datos que escribiste no coinciden con ninguna cuenta.",
+  "porque": "El correo o la contraseña tienen un error de dedo, o la cuenta se creó con otro correo.",
+  "arreglo": "1. Revisa que el correo esté bien escrito y que no esté activada la tecla de mayúsculas.\n2. Si no recuerdas tu contraseña, usa **Olvidé mi contraseña** en la pantalla de entrada.\n3. Si entras con Google, usa el botón **Continuar con Google**.",
+  "guia": "/ayuda/primeros-pasos/crear-cuenta"
+ },
+ {
+  "codigo": "NX-103",
+  "titulo": "Falta confirmar tu correo",
+  "patron": "verifica tu correo antes de iniciar sesion",
+  "significa": "Tu cuenta existe, pero todavía no confirmas tu correo.",
+  "porque": "Al crear la cuenta Nexo manda un correo de confirmación y hasta que lo abras no deja entrar.",
+  "arreglo": "1. Abre tu bandeja de entrada y busca el correo de Nexo (revisa también **spam**).\n2. Toca el enlace de confirmación.\n3. Si no llegó, pide que te lo reenviemos desde la pantalla de entrada.",
+  "guia": "/ayuda/primeros-pasos/crear-cuenta"
+ },
+ {
+  "codigo": "NX-104",
+  "titulo": "Demasiados intentos",
+  "patron": "demasiados intentos|demasiadas solicitudes",
+  "significa": "Nexo frenó la acción un rato para proteger tu cuenta.",
+  "porque": "Se intentó varias veces seguidas (contraseña, código o PIN) o se mandaron muchas solicitudes en poco tiempo.",
+  "arreglo": "1. Espera unos minutos sin intentar nada.\n2. Vuelve a intentar con calma, revisando bien los datos.\n3. Si se trata de un código, pide uno nuevo."
+ },
+ {
+  "codigo": "NX-105",
+  "titulo": "Este equipo no está vinculado",
+  "patron": "este equipo no esta vinculado",
+  "significa": "Este equipo (computadora o celular) no está enlazado a tu cuenta, o se desvinculó.",
+  "porque": "El equipo nunca se vinculó, lo desvinculaste desde Cuenta o se borraron los datos del navegador.",
+  "arreglo": "1. Inicia sesión otra vez en este equipo para vincularlo.\n2. Si usas el celular, vuelve a escanear el código desde **App del dueño**.",
+  "guia": "/ayuda/celular/enlace-a-la-app"
+ },
+ {
+  "codigo": "NX-106",
+  "titulo": "Problema con la licencia",
+  "patron": "licencia requerida|licencia no encontrada|licencia bloqueada",
+  "significa": "Nexo no pudo activar o validar la licencia de este negocio.",
+  "porque": "La licencia no se escribió bien, no existe o está bloqueada.",
+  "arreglo": "1. Revisa que escribiste el código de licencia completo.\n2. Si dice **bloqueada**, contacta a soporte de Nexo.",
+  "guia": "/ayuda/equipo-cuenta/planes-y-licencia"
+ },
+ {
+  "codigo": "NX-107",
+  "titulo": "Tu plan no incluye esta función",
+  "patron": "tu plan no incluye",
+  "significa": "La función que intentaste usar no viene en tu plan actual.",
+  "porque": "Algunas funciones (permisos por empleado, sitio web, IA) son de planes superiores.",
+  "arreglo": "1. Entra a **Cuenta** y revisa tu plan.\n2. Si la necesitas, mejora tu plan desde ahí.",
+  "guia": "/ayuda/equipo-cuenta/cuenta"
+ },
+ {
+  "codigo": "NX-201",
+  "titulo": "Abre la caja antes de cobrar",
+  "patron": "abre un turno de caja antes|abre tu caja de hoy",
+  "significa": "No se puede cobrar ni devolver dinero con la caja cerrada.",
+  "porque": "No hay un turno de caja abierto.",
+  "arreglo": "1. Ve a **Caja** y abre tu turno con el fondo inicial.\n2. Regresa al punto de venta y vuelve a cobrar.",
+  "guia": "/ayuda/caja/abrir-turno"
+ },
+ {
+  "codigo": "NX-202",
+  "titulo": "PIN incorrecto o sin permiso",
+  "patron": "pin incorrecto|pin de administrador invalido|clave de administrador invalida|ese pin no es de un administrador",
+  "significa": "El PIN que escribiste no sirve para esa acción.",
+  "porque": "Se escribió mal, o esa acción necesita el PIN de un administrador y el PIN no es de uno.",
+  "arreglo": "1. Escribe de nuevo el PIN con calma.\n2. Si la acción pide **PIN de administrador**, pide a un administrador que lo escriba.",
+  "guia": "/ayuda/equipo-cuenta/mi-equipo"
+ },
+ {
+  "codigo": "NX-203",
+  "titulo": "Los pagos no cubren el total",
+  "patron": "los pagos no cubren el total",
+  "significa": "Lo que se capturó como pago es menos que el total de la venta.",
+  "porque": "Se eligió un método de pago con monto menor, o un pago mixto no suma.",
+  "arreglo": "1. Revisa los montos de cada método de pago.\n2. Completa lo que falta o ajusta el monto hasta cubrir el total.",
+  "guia": "/ayuda/ventas/metodos-de-pago"
+ },
+ {
+  "codigo": "NX-204",
+  "titulo": "Elige al cliente para vender a crédito",
+  "patron": "para vender a credito elige primero al cliente",
+  "significa": "Una venta a crédito necesita saber quién se queda con la deuda.",
+  "porque": "Se eligió crédito sin escoger cliente (está en Público general).",
+  "arreglo": "1. Toca **Cambiar** junto al cliente y elige o crea al cliente.\n2. Vuelve a elegir crédito y cobra.",
+  "guia": "/ayuda/ventas/cobrar-una-venta"
+ },
+ {
+  "codigo": "NX-205",
+  "titulo": "El cliente no ha aceptado sus condiciones",
+  "patron": "todavia no acepta sus condiciones de credito",
+  "significa": "Este cliente tiene un acuerdo de crédito pendiente de aceptar y no se le puede vender a crédito todavía.",
+  "porque": "El cliente no ha abierto el enlace de su acuerdo.",
+  "arreglo": "1. Entra a su cuenta en **Créditos** y usa **Reenviar enlace**.\n2. Cuando el cliente lo acepte, ya se le puede vender a crédito.",
+  "guia": "/ayuda/clientes-credito/creditos"
+ },
+ {
+  "codigo": "NX-206",
+  "titulo": "Crédito suspendido",
+  "patron": "credito de este cliente esta suspendido",
+  "significa": "Al cliente se le suspendió el crédito temporalmente.",
+  "porque": "Alguien suspendió su crédito desde su cuenta.",
+  "arreglo": "1. Abre su cuenta en **Créditos**.\n2. Si ya pagó o quieres reactivarlo, quita la suspensión.",
+  "guia": "/ayuda/clientes-credito/creditos"
+ },
+ {
+  "codigo": "NX-207",
+  "titulo": "No hay suficiente stock",
+  "patron": "no hay suficiente stock",
+  "significa": "El producto no tiene las piezas que intentas mover.",
+  "porque": "El inventario registrado es menor a la cantidad pedida.",
+  "arreglo": "1. Revisa la existencia del producto en **Inventario**.\n2. Si ya llegó mercancía, regístrala con **Recibir mercancía**.\n3. Si el conteo está mal, corrígelo desde editar producto.",
+  "guia": "/ayuda/inventario/ver-y-buscar-productos"
+ },
+ {
+  "codigo": "NX-208",
+  "titulo": "La venta ya está cancelada",
+  "patron": "venta ya esta cancelada|esta cancelada, ya no se puede cambiar",
+  "significa": "Una venta cancelada ya no se puede cancelar ni cambiar.",
+  "porque": "La venta se canceló antes.",
+  "arreglo": "No hace falta hacer nada. Si necesitas cobrar de nuevo, haz una venta nueva.",
+  "guia": "/ayuda/ventas/cambios-y-devoluciones"
+ },
+ {
+  "codigo": "NX-209",
+  "titulo": "Falta el motivo de la cancelación",
+  "patron": "captura el motivo de la cancelacion",
+  "significa": "Para cancelar una venta Nexo pide escribir por qué.",
+  "porque": "Se intentó cancelar con el motivo vacío.",
+  "arreglo": "Escribe el motivo y vuelve a confirmar la cancelación.",
+  "guia": "/ayuda/ventas/cambios-y-devoluciones"
+ },
+ {
+  "codigo": "NX-210",
+  "titulo": "La venta no tiene productos o cantidades",
+  "patron": "la venta no tiene productos|cantidad invalida en la venta|total de la venta debe ser mayor",
+  "significa": "La venta tiene un problema que impide cobrarla.",
+  "porque": "El carrito está vacío, un producto tiene cantidad en cero o inválida, o el total es $0.00.",
+  "arreglo": "1. Revisa el carrito: que haya productos y que cada cantidad sea mayor a cero.\n2. Vuelve a cobrar.",
+  "guia": "/ayuda/ventas/cobrar-una-venta"
+ },
+ {
+  "codigo": "NX-301",
+  "titulo": "Producto no encontrado",
+  "patron": "producto no encontrado",
+  "significa": "Nexo no encuentra el producto que intentas usar.",
+  "porque": "El producto se borró o el código no existe en tu inventario.",
+  "arreglo": "1. Busca el producto en **Inventario**.\n2. Si no está, agrégalo como producto nuevo.",
+  "guia": "/ayuda/inventario/agregar-un-producto"
+ },
+ {
+  "codigo": "NX-302",
+  "titulo": "Fecha de caducidad no válida",
+  "patron": "fecha de caducidad no es valida",
+  "significa": "La fecha de caducidad no se pudo leer.",
+  "porque": "La fecha tiene un formato incorrecto.",
+  "arreglo": "Elige la fecha con el calendario del campo en lugar de escribirla a mano.",
+  "guia": "/ayuda/inventario/por-vencer"
+ },
+ {
+  "codigo": "NX-303",
+  "titulo": "Unidad de venta no válida",
+  "patron": "unidad de venta no es valida",
+  "significa": "La unidad elegida (pieza, kilo, etc.) no es una de las que acepta Nexo.",
+  "porque": "Se capturó una unidad distinta a las de la lista.",
+  "arreglo": "Elige la unidad de la lista desplegable del producto.",
+  "guia": "/ayuda/ventas/venta-por-peso-y-suelta"
+ },
+ {
+  "codigo": "NX-304",
+  "titulo": "El precio público no puede quedar vacío",
+  "patron": "precio publico no puede quedar vacio",
+  "significa": "Un producto necesita al menos su precio al público.",
+  "porque": "Se dejó el campo de precio vacío al guardar.",
+  "arreglo": "Escribe el precio público (puede ser 0 si aún no lo defines) y guarda.",
+  "guia": "/ayuda/inventario/agregar-un-producto"
+ },
+ {
+  "codigo": "NX-401",
+  "titulo": "El cliente necesita teléfono",
+  "patron": "cliente necesita telefono registrado",
+  "significa": "Para activar el portal del cliente se necesita su teléfono.",
+  "porque": "El cliente se guardó sin teléfono.",
+  "arreglo": "Edita al cliente, escribe su teléfono y vuelve a activar el portal.",
+  "guia": "/ayuda/clientes-credito/clientes"
+ },
+ {
+  "codigo": "NX-402",
+  "titulo": "Teléfono repetido en otro cliente",
+  "patron": "ya existe otro cliente activo con este mismo telefono",
+  "significa": "Hay otro cliente activo con el mismo teléfono y portal activado.",
+  "porque": "Dos clientes quedaron con el mismo número.",
+  "arreglo": "Corrige el teléfono repetido en uno de los dos clientes y vuelve a intentar.",
+  "guia": "/ayuda/clientes-credito/clientes"
+ },
+ {
+  "codigo": "NX-601",
+  "titulo": "Ya existe una cuenta con ese correo",
+  "patron": "ya existe una cuenta con ese correo",
+  "significa": "Ese correo ya está registrado en Nexo.",
+  "porque": "Alguien (tú o tu equipo) ya creó una cuenta con él.",
+  "arreglo": "1. Inicia sesión en lugar de crear otra cuenta.\n2. Si no recuerdas tu contraseña, usa **Olvidé mi contraseña**.",
+  "guia": "/ayuda/primeros-pasos/crear-cuenta"
+ },
+ {
+  "codigo": "NX-602",
+  "titulo": "Contraseña muy corta",
+  "patron": "contrasena debe tener al menos 8|contrasena nueva debe tener al menos 8",
+  "significa": "Nexo pide contraseñas de al menos 8 caracteres.",
+  "porque": "La contraseña escrita es más corta.",
+  "arreglo": "Escribe una contraseña de 8 caracteres o más.",
+  "guia": "/ayuda/equipo-cuenta/cuenta"
+ },
+ {
+  "codigo": "NX-603",
+  "titulo": "Las contraseñas no coinciden",
+  "patron": "contrasenas no coinciden|contrasenas nuevas no coinciden",
+  "significa": "La contraseña y su confirmación son distintas.",
+  "porque": "Alguna de las dos tiene un error de dedo.",
+  "arreglo": "Escríbelas de nuevo, igualitas, en los dos campos.",
+  "guia": "/ayuda/equipo-cuenta/cuenta"
+ },
+ {
+  "codigo": "NX-604",
+  "titulo": "Tu contraseña actual no es correcta",
+  "patron": "contrasena actual no es correcta",
+  "significa": "Para cambiar la contraseña Nexo pide primero la actual.",
+  "porque": "La contraseña actual se escribió mal.",
+  "arreglo": "Escribe tu contraseña actual con cuidado. Si no la recuerdas, cierra sesión y usa **Olvidé mi contraseña**.",
+  "guia": "/ayuda/equipo-cuenta/cuenta"
+ },
+ {
+  "codigo": "NX-605",
+  "titulo": "El PIN debe tener de 4 a 6 dígitos",
+  "patron": "pin debe tener entre 4 y 6",
+  "significa": "El PIN solo puede llevar números, de 4 a 6.",
+  "porque": "Se escribió un PIN más corto, más largo o con letras.",
+  "arreglo": "Escribe un PIN de 4 a 6 números.",
+  "guia": "/ayuda/equipo-cuenta/mi-equipo"
+ },
+ {
+  "codigo": "NX-606",
+  "titulo": "Código inválido o vencido",
+  "patron": "codigo invalido o vencido",
+  "significa": "El código que escribiste no sirve.",
+  "porque": "Se escribió mal o ya pasó su tiempo de vida.",
+  "arreglo": "Pide un código nuevo y escríbelo completo."
+ },
+ {
+  "codigo": "NX-701",
+  "titulo": "Problema con el logo",
+  "patron": "logo es demasiado grande|logo debe ser una imagen valida",
+  "significa": "Nexo no pudo guardar el logo.",
+  "porque": "La imagen pesa demasiado o no es una imagen válida.",
+  "arreglo": "Usa una imagen más chica (PNG o JPG) y vuelve a subirla.",
+  "guia": "/ayuda/equipo-cuenta/configuracion"
+ },
+ {
+  "codigo": "NX-702",
+  "titulo": "Enlace de imagen vencido",
+  "patron": "enlace de imagen invalido o vencido",
+  "significa": "El enlace de la imagen ya no sirve.",
+  "porque": "Los enlaces de imagen duran poco tiempo.",
+  "arreglo": "Vuelve a abrir la pantalla para que Nexo genere un enlace nuevo."
+ }
+]
