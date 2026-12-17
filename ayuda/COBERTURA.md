@@ -1,6 +1,6 @@
 # Cobertura de la ayuda de Nexo
 
-Funciones del programa: **84** · con guia: **14** · errores documentados: **0**
+Funciones del programa: **84** · con guia: **34** · errores documentados: **0**
 
 ## Primeros pasos (0/5)
 
@@ -30,28 +30,28 @@ Funciones del programa: **84** · con guia: **14** · errores documentados: **0*
 - [x] Corte de caja `caja-corte` · compu
 - [x] Entradas y salidas de efectivo `caja-movimientos` · compu
 
-## Inventario (0/20)
+## Inventario (20/20)
 
-- [ ] Mi mercancía `mi-mercancia` · compu
-- [ ] Productos `inv-productos` · compu
-- [ ] Cargar inventario `inv-carga` · compu
-- [ ] Agregar producto `inv-agregar` · compu
-- [ ] Frutas y verduras `inv-frutas` · compu
-- [ ] Productos sueltos `inv-sueltos` · compu
-- [ ] Inventario bajo `inv-bajo` · compu
-- [ ] Por vencer `inv-por-vencer` · compu
-- [ ] Categorías `inv-categorias` · compu
-- [ ] Listas de productos `inv-listas` · compu
-- [ ] Exhibidores `inv-exhibidores` · compu
-- [ ] Catálogos `inv-catalogos` · compu
-- [ ] Gafi: códigos y fotos `inv-gafi` · compu
-- [ ] Armar productos `inv-armar` · compu
-- [ ] Mapa de la tienda `inv-mapa` · compu
-- [ ] Mínimos con tus ventas `inv-minimos` · compu
-- [ ] Actualizar precios `inv-precios-lote` · compu
-- [ ] Fotos sugeridas `inv-fotos-sugeridas` · compu
-- [ ] Catálogo de productos `inv-catalogo-productos` · compu
-- [ ] Códigos de barras `inv-codigos-barras` · compu
+- [x] Mi mercancía `mi-mercancia` · compu
+- [x] Productos `inv-productos` · compu
+- [x] Cargar inventario `inv-carga` · compu
+- [x] Agregar producto `inv-agregar` · compu
+- [x] Frutas y verduras `inv-frutas` · compu
+- [x] Productos sueltos `inv-sueltos` · compu
+- [x] Inventario bajo `inv-bajo` · compu
+- [x] Por vencer `inv-por-vencer` · compu
+- [x] Categorías `inv-categorias` · compu
+- [x] Listas de productos `inv-listas` · compu
+- [x] Exhibidores `inv-exhibidores` · compu
+- [x] Catálogos `inv-catalogos` · compu
+- [x] Gafi: códigos y fotos `inv-gafi` · compu
+- [x] Armar productos `inv-armar` · compu
+- [x] Mapa de la tienda `inv-mapa` · compu
+- [x] Mínimos con tus ventas `inv-minimos` · compu
+- [x] Actualizar precios `inv-precios-lote` · compu
+- [x] Fotos sugeridas `inv-fotos-sugeridas` · compu
+- [x] Catálogo de productos `inv-catalogo-productos` · compu
+- [x] Códigos de barras `inv-codigos-barras` · compu
 
 ## Compras y proveedores (0/9)
 
