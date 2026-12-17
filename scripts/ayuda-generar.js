@@ -207,6 +207,11 @@ function main() {
     fs.mkdirSync(DESTINO, { recursive: true });
     fs.copyFileSync(path.join(ORIGEN, "ayuda.css"), path.join(DESTINO, "ayuda.css"));
     fs.copyFileSync(path.join(ORIGEN, "ayuda.js"), path.join(DESTINO, "ayuda.js"));
+    const imgOrigen = path.join(ORIGEN, "img");
+    if (fs.existsSync(imgOrigen)) {
+        fs.mkdirSync(path.join(DESTINO, "img"), { recursive: true });
+        for (const f of fs.readdirSync(imgOrigen)) fs.copyFileSync(path.join(imgOrigen, f), path.join(DESTINO, "img", f));
+    }
 
     const tarjetasModulos = porModulo.filter(x => x.hechas.length || guias.some(g => g.modulo === x.m.id)).map(({ m }) => {
         const n = guias.filter(g => g.modulo === m.id).length;

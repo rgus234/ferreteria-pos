@@ -5,6 +5,8 @@ funcion: ventas-cambios-devoluciones
 donde: Menú lateral > Nexo > Cambios y devoluciones
 orden: 90
 ---
+![Pantalla de cambios y devoluciones: paso 1, buscar el ticket](/site/ayuda/img/buscar-ticket.webp)
+
 ## Para qué sirve
 Cuando un cliente regresa algo que compró, aquí lo registras: Nexo regresa los productos al inventario y mueve el dinero que corresponda. El asistente tiene 4 pasos: **Ticket → Qué regresa → Qué se lleva → Cobrar o devolver**.
 

@@ -5,6 +5,8 @@ funcion: inv-productos
 donde: Menú lateral > Inventario > Productos
 orden: 10
 ---
+![Lista de productos con buscador, filtros y estado de cada producto](/site/ayuda/img/inventario.webp)
+
 ## Qué ves
 La pantalla **Productos** es la lista de todo lo que vendes. La tabla tiene estas columnas: **Código**, **Producto**, **Categoría**, **Precio**, **Stock**, **Estado** y **Acciones**.
 

@@ -5,6 +5,8 @@ funcion: inv-catalogos
 donde: Menú lateral > Inventario > Catálogos
 orden: 100
 ---
+![Pantalla Catálogos para elegir proveedor y marca](/site/ayuda/img/catalogos.webp)
+
 ## Para qué sirve
 Catálogos es una pantalla completa para recorrer lo que venden tus proveedores: primero eliges **proveedor**, luego la **marca** y luego los **productos**, con lo que tienes disponible primero. La **pintura** se ve por color (el bote y su color) y se elige la medida.
 

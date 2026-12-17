@@ -5,6 +5,8 @@ funcion: inv-codigos-barras
 donde: Inventario > Códigos de barras (o Productos > Imprimir códigos)
 orden: 190
 ---
+![Asistente de códigos de barras y etiquetas](/site/ayuda/img/codigos-barras.webp)
+
 ## Para qué sirve
 Imprime etiquetas con código de barras para los productos que no traen uno (o para etiquetar tu mercancía). Es un asistente guiado de **4 etapas**: **Seleccionar productos → Diseñar etiquetas → Vista previa → Imprimir**.
 

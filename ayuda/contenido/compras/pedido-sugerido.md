@@ -5,6 +5,8 @@ funcion: compras-pedido-sugerido
 donde: Compras > Pedidos > Sugerir pedido
 orden: 50
 ---
+![Pedido sugerido por proveedor](/site/ayuda/img/pedido-sugerido.webp)
+
 ## Para qué sirve
 Nexo arma el pedido de todo lo que está por debajo de tu mínimo, con **foto**, **costo** y separado **por proveedor**.
 

@@ -5,6 +5,8 @@ funcion: explorar-nexo
 donde: Barra de búsqueda de Nexo
 orden: 40
 ---
+![Pantalla Explorar Nexo con el buscador](/site/ayuda/img/explorar-nexo.webp)
+
 ## Para qué sirve
 Es una búsqueda por intención: escribes lo que necesitas ("cortar madera", "corte de caja") y Nexo compara tu texto con varias fuentes: tus productos, el catálogo de Nexo y las funciones del programa.
 

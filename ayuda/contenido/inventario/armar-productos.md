@@ -5,6 +5,8 @@ funcion: inv-armar
 donde: Inventario > Armar productos
 orden: 130
 ---
+![Pantalla Armar productos](/site/ayuda/img/armar.webp)
+
 ## Para qué sirve
 Si compras a granel y vendes en bolsitas o porciones, aquí lo registras. Ejemplo: 0.1 kg de churros a granel = 1 bolsita. Al armar 20 bolsitas, el granel baja 2 kg y las bolsitas suben 20, todo de una vez y con registro de quién lo hizo.
 

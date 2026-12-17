@@ -5,6 +5,8 @@ funcion: cel-pedidos
 donde: App del dueño > Pedidos
 orden: 60
 ---
+![Pantalla Pedidos de la app en el celular](/site/ayuda/img/m-pedidos.webp)
+
 ## Para qué sirve
 Hacer tu pedido al proveedor desde el celular, con ayuda de Nexo.
 

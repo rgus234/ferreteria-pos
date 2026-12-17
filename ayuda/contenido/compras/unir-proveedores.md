@@ -5,6 +5,8 @@ funcion: compras-unir-proveedores
 donde: Compras > Proveedores > Unir proveedores
 orden: 70
 ---
+![Pantalla Unir proveedores con grupos sugeridos](/site/ayuda/img/unir-proveedores.webp)
+
 ## Para qué sirve
 A veces el mismo proveedor queda registrado dos veces ("Diprofer" y "DIPROFER MX", "Gafi" y "Gagi"). Aquí los juntas en uno.
 

@@ -5,6 +5,8 @@ funcion: inv-bajo
 donde: Menú lateral > Inventario > Inventario bajo
 orden: 60
 ---
+![Pantalla Inventario bajo con los productos que se están acabando](/site/ayuda/img/inventario-bajo.webp)
+
 ## Qué muestra
 La pantalla **Inventario bajo** lista los productos con **5 unidades o menos**, con estas etiquetas:
 - **Sin existencia:** ya no hay (0 o menos).

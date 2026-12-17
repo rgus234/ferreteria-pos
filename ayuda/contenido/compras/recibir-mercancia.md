@@ -5,6 +5,8 @@ funcion: compras-recibir-marca
 donde: Menú lateral > Compras > Recibir mercancía (o Recibir por marca)
 orden: 10
 ---
+![Pantalla Recibir mercancía por marca](/site/ayuda/img/recibir-marca.webp)
+
 ## Para qué sirve
 Cuando llega la mercancía, aquí confirmas qué llegó y cuánto. Nexo suma las piezas al inventario y guarda un historial de lo recibido.
 

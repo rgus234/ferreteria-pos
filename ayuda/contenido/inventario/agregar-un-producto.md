@@ -5,6 +5,8 @@ funcion: inv-agregar
 donde: Inventario > Productos > + Agregar producto
 orden: 20
 ---
+![Formulario para agregar un producto nuevo](/site/ayuda/img/agregar-producto.webp)
+
 ## Para qué sirve
 Lo que llenas en este formulario es lo que se ve en el punto de venta, en el ticket y en los reportes.
 

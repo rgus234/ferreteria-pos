@@ -5,6 +5,8 @@ funcion: inv-minimos
 donde: Inventario > Mínimos con tus ventas
 orden: 150
 ---
+![Propuesta de mínimos y máximos según las ventas](/site/ayuda/img/minimos.webp)
+
 ## Para qué sirve
 El **mínimo** es cuánto debes tener para saber que ya toca pedir. El **máximo** es hasta dónde llenar. En vez de adivinar, Nexo los calcula con lo que ya vendiste.
 

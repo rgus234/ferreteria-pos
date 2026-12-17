@@ -5,6 +5,8 @@ funcion: configuracion
 donde: Menú lateral > Configuración
 orden: 70
 ---
+![Pantalla Configuración con los datos del negocio](/site/ayuda/img/configuracion.webp)
+
 ## Secciones
 - **Datos del negocio:** nombre, logo y datos que salen en el ticket.
 - **Datos para transferencia:** titular, banco y CLABE que se imprimen cuando cobras con transferencia. Ver [métodos de pago](/ayuda/ventas/metodos-de-pago).

@@ -5,6 +5,8 @@ funcion: compras-recepcion-inteligente
 donde: Menú lateral > Compras > Recepción Inteligente
 orden: 20
 ---
+![Pantalla Recepción Inteligente para subir facturas](/site/ayuda/img/recepcion-inteligente.webp)
+
 ## Para qué sirve
 Sube una factura de tu proveedor, o conecta tu correo, y Nexo arma la recepción de mercancía sola. Tú solo confirmas.
 

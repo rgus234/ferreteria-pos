@@ -5,6 +5,8 @@ funcion: creditos
 donde: Menú lateral > Créditos
 orden: 20
 ---
+![Pantalla Créditos con saldos, vencidos y estado de cada cliente](/site/ayuda/img/creditos.webp)
+
 ## Para qué sirve
 Aquí ves todas las cuentas a crédito: quién debe, cuánto, quién está vencido y el historial de cada uno.
 

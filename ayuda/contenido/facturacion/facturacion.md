@@ -5,6 +5,8 @@ funcion: facturacion
 donde: Menú lateral > Facturación
 orden: 10
 ---
+![Pantalla de Facturación electrónica antes de activarla](/site/ayuda/img/facturacion.webp)
+
 ## Para qué sirve
 Emitir facturas CFDI 4.0 reales de tus ventas, sin salir de Nexo.
 

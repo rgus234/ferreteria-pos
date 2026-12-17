@@ -5,6 +5,8 @@ funcion: cel-creditos
 donde: App del dueño > Créditos
 orden: 80
 ---
+![Pantalla Créditos de la app en el celular](/site/ayuda/img/m-creditos.webp)
+
 ## Para qué sirve
 Ver tus cuentas por cobrar y mover el crédito desde cualquier lugar. Se necesitan los permisos **Ver créditos**, **Gestionar créditos** y **Registrar abonos de crédito**.
 

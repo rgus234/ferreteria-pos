@@ -5,6 +5,8 @@ funcion: inv-carga
 donde: Menú lateral > Inventario > Cargar inventario
 orden: 30
 ---
+![Pantalla Cargar inventario con los caminos para llenar tu negocio](/site/ayuda/img/cargar-inventario.webp)
+
 ## Para qué sirve
 Es la forma fácil y rápida de llenar un negocio nuevo (o de meter muchos productos de un jalón). Reúne en un solo lugar todos los caminos para cargar productos.
 

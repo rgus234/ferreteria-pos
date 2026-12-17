@@ -5,6 +5,8 @@ funcion: compras-pedidos
 donde: Menú lateral > Compras > Pedidos
 orden: 40
 ---
+![Pantalla Pedidos con las tarjetas Crear pedido, Sugerir pedido y Pedidos hechos](/site/ayuda/img/pedidos.webp)
+
 ## Para qué sirve
 **Pedidos** es una sola puerta con tres tarjetas grandes: **Crear pedido**, **Sugerir pedido** y **Pedidos hechos**.
 

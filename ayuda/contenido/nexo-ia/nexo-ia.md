@@ -5,6 +5,8 @@ funcion: nexo-ia
 donde: Burbuja de Nexo (abajo a la derecha) > Abrir Nexo IA
 orden: 10
 ---
+![Chat de Nexo IA con preguntas sugeridas](/site/ayuda/img/nexo-ia.webp)
+
 ## Para qué sirve
 Nexo IA es tu asistente para **ventas, inventario y créditos**. Le preguntas con tus palabras y responde con datos reales de tu negocio.
 

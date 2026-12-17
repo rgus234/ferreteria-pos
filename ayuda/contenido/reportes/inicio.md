@@ -5,6 +5,8 @@ funcion: inicio
 donde: Menú lateral > Inicio
 orden: 20
 ---
+![Pantalla de Inicio con los pasos para dejar listo el negocio](/site/ayuda/img/inicio.webp)
+
 ## Qué ves
 El **Inicio** es tu tablero. Arriba hay tarjetas con **Productos**, **Inventario bajo**, **Últimas ventas** y **Crédito pendiente**, y un **resumen rápido** (productos, stock bajo, sin existencia y críticos).
 

@@ -5,6 +5,8 @@ funcion: clientes
 donde: Menú lateral > Clientes
 orden: 10
 ---
+![Pantalla Clientes con total, saldo y límite de cada cliente](/site/ayuda/img/clientes.webp)
+
 ## Qué ves
 La pantalla **Clientes** (administra clientes y cuentas de crédito) muestra arriba **Total clientes**, **Con adeudo** y **Crédito total**. Abajo hay una tabla con **Cliente**, **Teléfono**, **Saldo**, **Monedero**, **Límite**, **Estado** y **Acciones**. Busca por nombre, teléfono o saldo en **"Buscar cliente, teléfono o saldo"**.
 

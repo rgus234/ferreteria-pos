@@ -5,6 +5,8 @@ funcion: inv-por-vencer
 donde: Menú lateral > Inventario > Por vencer
 orden: 70
 ---
+![Pantalla Por vencer con los productos próximos a caducar](/site/ayuda/img/por-vencer.webp)
+
 ## Qué muestra
 La pantalla **Por vencer** lista los productos con fecha de caducidad **a 30 días o menos**, ordenados del que primero caduca al último. Puedes buscar por código, nombre o proveedor.
 

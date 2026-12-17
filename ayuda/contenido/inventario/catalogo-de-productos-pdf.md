@@ -5,6 +5,8 @@ funcion: inv-catalogo-productos
 donde: Inventario > Catálogo de productos
 orden: 180
 ---
+![Pantalla para armar el catálogo de productos en PDF](/site/ayuda/img/catalogo-pdf.webp)
+
 ## Para qué sirve
 Genera un catálogo bonito de tus productos para mandarlo por WhatsApp o imprimirlo. Solo lee tus productos: **no cambia nada** del inventario.
 

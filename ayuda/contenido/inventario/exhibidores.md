@@ -5,6 +5,8 @@ funcion: inv-exhibidores
 donde: Menú lateral > Inventario > Exhibidores
 orden: 90
 ---
+![Pantalla Exhibidores con tarjetas de cada display](/site/ayuda/img/exhibidores.webp)
+
 ## Para qué sirven
 Un exhibidor es un mueble o display de tu tienda. Lo armas una vez (qué productos van en cada espacio) y después vendes desde el punto de venta con **tarjetas visuales**: eliges el exhibidor, tocas la tarjeta del producto y se agrega al carrito.
 

@@ -5,6 +5,8 @@ funcion: inv-frutas
 donde: Inventario > Frutas y verduras (o Agregar producto > Frutas y verduras)
 orden: 40
 ---
+![Lista de frutas y verduras con foto para dar de alta por kilo](/site/ayuda/img/frutas-verduras.webp)
+
 ## Para qué sirve
 Con esta lista das de alta de un jalón todo lo que vendes por kilo, con su foto. Usa el banco de fotos genéricas de Nexo.
 

@@ -5,6 +5,8 @@ funcion: market-pedidos
 donde: Menú lateral > Pedidos
 orden: 20
 ---
+![Pantalla Pedidos de Nexo Market con pestañas Nuevos, Preparando y Listos](/site/ayuda/img/pedidos-market.webp)
+
 ## Para qué sirve
 Aquí manejas los pedidos que tus clientes hacen en **Nexo Market**: aceptas, preparas y entregas. Las pestañas son **Nuevos**, **Preparando** y **Listos**, con sus contadores.
 

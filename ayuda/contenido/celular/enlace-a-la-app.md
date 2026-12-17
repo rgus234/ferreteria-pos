@@ -5,6 +5,8 @@ funcion: app-dueno
 donde: Menú lateral > App del dueño
 orden: 10
 ---
+![Pantalla App del dueño con el código QR para enlazar el celular](/site/ayuda/img/enlace-celular.webp)
+
 ## Para qué sirve
 La app del dueño te deja vender, ver inventario, caja y créditos desde el celular. Para entrar la primera vez, la enlazas con un **QR** que muestra tu computadora.
 

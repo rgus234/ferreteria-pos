@@ -5,6 +5,8 @@ funcion: funciones-nuevas
 donde: Menú lateral > Nexo > Funciones nuevas
 orden: 30
 ---
+![Pantalla Funciones nuevas con interruptores](/site/ayuda/img/funciones-nuevas.webp)
+
 ## Para qué sirve
 Las funciones nuevas están en prueba y empiezan **apagadas**. Aquí enciendes las que quieras probar en tu negocio; puedes apagarlas cuando quieras y todo lo demás sigue igual.
 

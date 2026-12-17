@@ -5,6 +5,8 @@ funcion: cuenta
 donde: Menú lateral > Cuenta
 orden: 40
 ---
+![Pantalla Cuenta con negocio, correo y suscripción](/site/ayuda/img/cuenta.webp)
+
 ## Qué hay en la pantalla
 La pantalla **Cuenta** tiene pestañas: **Resumen**, **Suscripción**, **Seguridad** y **Dispositivos**.
 

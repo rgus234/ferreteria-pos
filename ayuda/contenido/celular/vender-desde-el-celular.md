@@ -5,6 +5,8 @@ funcion: cel-vender
 donde: App del dueño > Vender
 orden: 30
 ---
+![Pantalla Vender de la app en el celular](/site/ayuda/img/m-vender.webp)
+
 ## Para qué sirve
 El celular puede ser tu caja, o tu plan B si la computadora falla.
 

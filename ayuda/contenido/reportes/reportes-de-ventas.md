@@ -5,6 +5,8 @@ funcion: reportes-ventas
 donde: Menú lateral > Reportes
 orden: 10
 ---
+![Reporte de ventas del mes con gráfica y últimas ventas](/site/ayuda/img/reportes.webp)
+
 ## Para qué sirve
 Un resumen real de las ventas registradas en Nexo, con gráficas.
 

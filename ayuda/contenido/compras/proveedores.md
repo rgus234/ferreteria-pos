@@ -5,6 +5,8 @@ funcion: compras-proveedores
 donde: Menú lateral > Compras > Proveedores
 orden: 60
 ---
+![Pantalla Proveedores con una tarjeta por proveedor](/site/ayuda/img/proveedores.webp)
+
 ## Qué ves
 Cada proveedor tiene una tarjeta con su información útil. Arriba hay contadores: **Activos**, **De baja**, **Sin contacto**, **Le debes en total** y **Por pagar esta semana**.
 

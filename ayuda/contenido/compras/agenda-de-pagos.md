@@ -5,6 +5,8 @@ funcion: compras-agenda-pagos
 donde: Menú lateral > Compras > Agenda de pagos
 orden: 80
 ---
+![Agenda de pagos a proveedores en calendario](/site/ayuda/img/agenda-pagos.webp)
+
 ## Para qué sirve
 Muestra lo que debes a tus proveedores y la fecha límite de cada cuenta, en lista o en calendario.
 

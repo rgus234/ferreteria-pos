@@ -5,6 +5,8 @@ funcion: inv-categorias
 donde: Menú lateral > Inventario > Categorías
 orden: 110
 ---
+![Pantalla Categorías con el resumen y la lista de categorías](/site/ayuda/img/categorias.webp)
+
 ## Para qué sirven
 Las categorías ordenan tus productos (por ejemplo Refrescos, Botanas, Tornillería). Nexo trae una lista oficial de categorías y subcategorías por giro, y también puedes tener las tuyas.
 

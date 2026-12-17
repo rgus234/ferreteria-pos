@@ -5,6 +5,8 @@ funcion: recargas
 donde: Menú lateral > Recargas
 orden: 10
 ---
+![Pantalla Recargas con saldo, compañías y últimas recargas](/site/ayuda/img/recargas.webp)
+
 ## Para qué sirve
 Vender tiempo aire a tus clientes desde Nexo y ver cuánto vendiste y ganaste.
 

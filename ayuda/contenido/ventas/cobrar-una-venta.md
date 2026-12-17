@@ -5,6 +5,8 @@ funcion: pos
 donde: Menú lateral > Punto de venta
 orden: 10
 ---
+![Pantalla del punto de venta con el carrito, el cliente, el descuento y el botón Cobrar](/site/ayuda/img/vender.webp)
+
 ## Antes de empezar
 Para registrar el dinero de la venta en tu corte, conviene tener el turno de caja abierto. Ver [cómo abrir el turno de caja](/ayuda/caja/abrir-turno).
 

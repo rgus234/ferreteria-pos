@@ -5,6 +5,8 @@ funcion: market-sitio-web
 donde: Menú lateral > Sitio web
 orden: 10
 ---
+![Pantalla Sitio web con la configuración y la vista previa](/site/ayuda/img/sitio-web.webp)
+
 ## Para qué sirve
 Tu negocio puede tener su **propia página web** (`tu-negocio.nexoposoficial.com`) y aparecer en **Nexo Market**. Es solo para los planes **Plus** y **Pro**; con otro plan verás **Ver planes**.
 

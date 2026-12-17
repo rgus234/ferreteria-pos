@@ -5,6 +5,8 @@ funcion: inv-sueltos
 donde: Inventario > Productos sueltos
 orden: 50
 ---
+![Lista de productos sueltos para dar de alta de un jalón](/site/ayuda/img/productos-sueltos.webp)
+
 ## Para qué sirve
 Es la misma idea que [Frutas y verduras](/ayuda/inventario/frutas-y-verduras), pero para cualquier giro. La lista sale del paquete de tu giro (ferretería, abarrotes, papelería...) y puedes agregar tus propios conceptos.
 

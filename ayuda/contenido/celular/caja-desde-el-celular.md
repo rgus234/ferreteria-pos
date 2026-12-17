@@ -5,6 +5,8 @@ funcion: cel-caja
 donde: App del dueño > Caja
 orden: 70
 ---
+![Pantalla Caja de la app en el celular](/site/ayuda/img/m-caja.webp)
+
 ## Para qué sirve
 Lo mismo que la caja de la computadora, desde el teléfono. Hace falta el permiso **Abrir y cerrar caja**.
 

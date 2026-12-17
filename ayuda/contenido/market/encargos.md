@@ -5,6 +5,8 @@ funcion: market-encargos
 donde: Menú lateral > Encargos
 orden: 30
 ---
+![Pantalla Encargos de clientes con un encargo pendiente](/site/ayuda/img/encargos.webp)
+
 ## Para qué sirve
 Cuando un cliente quiere algo que no tienes, lo registras como **encargo**: queda su nombre, los productos, el anticipo y la fecha estimada de entrega.
 

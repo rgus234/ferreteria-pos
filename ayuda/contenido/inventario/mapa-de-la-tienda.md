@@ -5,6 +5,8 @@ funcion: inv-mapa
 donde: Inventario > Mapa de la tienda
 orden: 140
 ---
+![Pantalla Mapa de la tienda con plantillas para crear lugares](/site/ayuda/img/mapa.webp)
+
 ## Para qué sirve
 Muestra **dónde está cada producto**: pasillos, estantes y bodega. Es lo mismo que ves en el celular, con los mismos datos. Incluye **Lugares**, **¿Dónde está?**, **Resurtir de bodega** y los **Conteos** que se hacen en el celular para aprobarlos o rechazarlos aquí.
 

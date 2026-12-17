@@ -5,6 +5,8 @@ funcion: equipo
 donde: Menú lateral > Mi equipo
 orden: 10
 ---
+![Pantalla Mi equipo con las pestañas Hoy, Programadas, Avisos y Personas](/site/ayuda/img/mi-equipo.webp)
+
 ## Para qué sirve
 Reúne en una sola pantalla a las personas que trabajan contigo, lo que les toca hacer y lo que quieres avisarles. Tiene cuatro pestañas: **Hoy**, **Programadas**, **Avisos** y **Personas**.
 

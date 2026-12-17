@@ -5,6 +5,8 @@ funcion: inv-precios-lote
 donde: Inventario > Actualizar precios
 orden: 160
 ---
+![Pantalla Actualizar precios con qué productos y qué cambia](/site/ayuda/img/precios-lote.webp)
+
 ## Para qué sirve
 Cuando sube tu proveedor o quieres ajustar una marca completa, no tienes que editar producto por producto.
 

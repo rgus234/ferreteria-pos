@@ -5,6 +5,8 @@ funcion: compras-catalogo-proveedor
 donde: Menú lateral > Compras > Catálogo proveedor
 orden: 90
 ---
+![Pantalla Catálogo de proveedor para subir listas de precios](/site/ayuda/img/catalogo-proveedor.webp)
+
 ## Para qué sirve
 Trae a Nexo la lista de productos y precios de tu proveedor para usarla al dar de alta productos y en los catálogos.
 

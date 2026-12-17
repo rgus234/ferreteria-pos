@@ -5,6 +5,8 @@ funcion: inv-listas
 donde: Menú lateral > Inventario > Listas de productos
 orden: 80
 ---
+![Pantalla Listas de productos con dos listas guardadas](/site/ayuda/img/listas-producto.webp)
+
 ## Para qué sirve
 Si vendes seguido el mismo grupo de productos (útiles escolares, una despensa, un kit), arma la lista una vez y después, temporada tras temporada, agrégala completa al carrito desde el punto de venta en lugar de buscar producto por producto.
 
