@@ -1,0 +1,541 @@
+[
+  {
+    "id": "inicio",
+    "nombre": "Inicio / Dashboard",
+    "modulo": "reportes",
+    "plataforma": "compu",
+    "handler": "mostrarInicio"
+  },
+  {
+    "id": "pos",
+    "nombre": "Punto de venta",
+    "modulo": "ventas",
+    "plataforma": "compu",
+    "handler": "mostrarPuntoVenta"
+  },
+  {
+    "id": "recargas",
+    "nombre": "Recargas",
+    "modulo": "recargas",
+    "plataforma": "compu",
+    "handler": "mostrarRecargas"
+  },
+  {
+    "id": "mi-mercancia",
+    "nombre": "Mi mercancía",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarMiMercancia"
+  },
+  {
+    "id": "explorar-nexo",
+    "nombre": "Explorar Nexo",
+    "modulo": "primeros-pasos",
+    "plataforma": "compu",
+    "handler": "mostrarExplorarNexo"
+  },
+  {
+    "id": "inv-productos",
+    "nombre": "Productos",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarInventario"
+  },
+  {
+    "id": "inv-carga",
+    "nombre": "Cargar inventario",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarCargaInventario"
+  },
+  {
+    "id": "inv-agregar",
+    "nombre": "Agregar producto",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "abrirFormularioAgregarProductoNuevo"
+  },
+  {
+    "id": "inv-frutas",
+    "nombre": "Frutas y verduras",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "abrirPaqueteFrutasVerduras"
+  },
+  {
+    "id": "inv-sueltos",
+    "nombre": "Productos sueltos",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "abrirPaquetesGranel"
+  },
+  {
+    "id": "inv-bajo",
+    "nombre": "Inventario bajo",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarInventarioBajo"
+  },
+  {
+    "id": "inv-por-vencer",
+    "nombre": "Por vencer",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarPorVencer"
+  },
+  {
+    "id": "inv-categorias",
+    "nombre": "Categorías",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarCategoriasInventario"
+  },
+  {
+    "id": "inv-listas",
+    "nombre": "Listas de productos",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarListasProducto"
+  },
+  {
+    "id": "inv-exhibidores",
+    "nombre": "Exhibidores",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarExhibidores"
+  },
+  {
+    "id": "inv-catalogos",
+    "nombre": "Catálogos",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "abrirCatalogosTienda"
+  },
+  {
+    "id": "inv-gafi",
+    "nombre": "Gafi: códigos y fotos",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarGafiCaptura"
+  },
+  {
+    "id": "inv-armar",
+    "nombre": "Armar productos",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarArmado"
+  },
+  {
+    "id": "inv-mapa",
+    "nombre": "Mapa de la tienda",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarMapaTienda"
+  },
+  {
+    "id": "inv-minimos",
+    "nombre": "Mínimos con tus ventas",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarMinimosVentas"
+  },
+  {
+    "id": "compras-unir-proveedores",
+    "nombre": "Unir proveedores",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarUnirProveedores"
+  },
+  {
+    "id": "compras-correo-facturas",
+    "nombre": "Correo de facturas",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarCorreoFacturas"
+  },
+  {
+    "id": "inv-precios-lote",
+    "nombre": "Actualizar precios",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarPreciosLote"
+  },
+  {
+    "id": "compras-agenda-pagos",
+    "nombre": "Agenda de pagos",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarAgendaPagos"
+  },
+  {
+    "id": "compras-pedidos",
+    "nombre": "Pedidos a proveedor",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarPedidosUnico"
+  },
+  {
+    "id": "compras-pedido-sugerido",
+    "nombre": "Pedido sugerido",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarPedidoSugerido"
+  },
+  {
+    "id": "inv-fotos-sugeridas",
+    "nombre": "Fotos sugeridas",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarFotosSugeridas"
+  },
+  {
+    "id": "inv-catalogo-productos",
+    "nombre": "Catálogo de productos",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarCatalogoProductos"
+  },
+  {
+    "id": "inv-codigos-barras",
+    "nombre": "Códigos de barras",
+    "modulo": "inventario",
+    "plataforma": "compu",
+    "handler": "mostrarCodigosBarras"
+  },
+  {
+    "id": "reportes-ventas",
+    "nombre": "Reportes y gráficas de ventas",
+    "modulo": "reportes",
+    "plataforma": "compu",
+    "handler": "mostrarGraficas"
+  },
+  {
+    "id": "clientes",
+    "nombre": "Clientes",
+    "modulo": "clientes-credito",
+    "plataforma": "compu",
+    "handler": "mostrarClientes"
+  },
+  {
+    "id": "creditos",
+    "nombre": "Créditos",
+    "modulo": "clientes-credito",
+    "plataforma": "compu",
+    "handler": "abrirCreditos"
+  },
+  {
+    "id": "facturacion",
+    "nombre": "Facturación",
+    "modulo": "facturacion",
+    "plataforma": "compu",
+    "handler": "mostrarFacturacion"
+  },
+  {
+    "id": "compras-proveedores",
+    "nombre": "Proveedores",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarProveedores"
+  },
+  {
+    "id": "compras-catalogo-proveedor",
+    "nombre": "Catálogo de proveedor",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarCatalogo"
+  },
+  {
+    "id": "compras-recepcion-inteligente",
+    "nombre": "Recepción inteligente",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarRecepcionInteligente"
+  },
+  {
+    "id": "compras-recibir-marca",
+    "nombre": "Recibir por marca",
+    "modulo": "compras",
+    "plataforma": "compu",
+    "handler": "mostrarRecibirMarca"
+  },
+  {
+    "id": "nexo-ia",
+    "nombre": "Nexo IA",
+    "modulo": "nexo-ia",
+    "plataforma": "compu",
+    "handler": "mostrarNexoIA"
+  },
+  {
+    "id": "market-pedidos",
+    "nombre": "Pedidos de Nexo Market",
+    "modulo": "market",
+    "plataforma": "compu",
+    "handler": "mostrarPedidosMarket"
+  },
+  {
+    "id": "market-sitio-web",
+    "nombre": "Sitio web del negocio",
+    "modulo": "market",
+    "plataforma": "compu",
+    "handler": "mostrarSitioWeb"
+  },
+  {
+    "id": "market-encargos",
+    "nombre": "Encargos",
+    "modulo": "market",
+    "plataforma": "compu",
+    "handler": "mostrarEncargos"
+  },
+  {
+    "id": "ventas-cambios-devoluciones",
+    "nombre": "Cambios y devoluciones",
+    "modulo": "ventas",
+    "plataforma": "compu",
+    "handler": "mostrarBuscarTicket"
+  },
+  {
+    "id": "equipo",
+    "nombre": "Mi equipo",
+    "modulo": "equipo-cuenta",
+    "plataforma": "compu",
+    "handler": "mostrarMiEquipo"
+  },
+  {
+    "id": "funciones-nuevas",
+    "nombre": "Funciones nuevas (beta)",
+    "modulo": "equipo-cuenta",
+    "plataforma": "compu",
+    "handler": "mostrarFuncionesBeta"
+  },
+  {
+    "id": "cuenta",
+    "nombre": "Cuenta y licencia",
+    "modulo": "equipo-cuenta",
+    "plataforma": "compu",
+    "handler": "mostrarCuenta"
+  },
+  {
+    "id": "configuracion",
+    "nombre": "Configuración",
+    "modulo": "equipo-cuenta",
+    "plataforma": "compu",
+    "handler": "mostrarConfiguracion"
+  },
+  {
+    "id": "app-dueno",
+    "nombre": "Enlace a la app del dueño",
+    "modulo": "celular",
+    "plataforma": "compu",
+    "handler": "mostrarEnlaceCelular"
+  },
+  {
+    "id": "caja-abrir",
+    "nombre": "Abrir turno de caja",
+    "modulo": "caja",
+    "plataforma": "compu"
+  },
+  {
+    "id": "caja-corte",
+    "nombre": "Corte de caja",
+    "modulo": "caja",
+    "plataforma": "compu"
+  },
+  {
+    "id": "caja-movimientos",
+    "nombre": "Entradas y salidas de efectivo",
+    "modulo": "caja",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-hojas",
+    "nombre": "Hojas de venta múltiples",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-descuentos",
+    "nombre": "Descuentos en la venta",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-metodos-pago",
+    "nombre": "Métodos de pago y pago mixto",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-ticket",
+    "nombre": "Ticket e impresión",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-venta-suelta",
+    "nombre": "Venta suelta, por peso e importe",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-articulo-rapido",
+    "nombre": "Artículo rápido (sin código)",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-bascula",
+    "nombre": "Báscula",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "primeros-cuenta",
+    "nombre": "Crear tu cuenta y prueba gratis",
+    "modulo": "primeros-pasos",
+    "plataforma": "compu"
+  },
+  {
+    "id": "primeros-instalar",
+    "nombre": "Instalar Nexo en la computadora",
+    "modulo": "primeros-pasos",
+    "plataforma": "compu"
+  },
+  {
+    "id": "primeros-asistente",
+    "nombre": "Asistente de inicio",
+    "modulo": "primeros-pasos",
+    "plataforma": "compu"
+  },
+  {
+    "id": "primeros-sin-internet",
+    "nombre": "Trabajar sin internet",
+    "modulo": "primeros-pasos",
+    "plataforma": "compu"
+  },
+  {
+    "id": "equipo-perfiles-horario",
+    "nombre": "Perfiles, permisos y horario laboral",
+    "modulo": "equipo-cuenta",
+    "plataforma": "compu"
+  },
+  {
+    "id": "equipo-respaldo",
+    "nombre": "Respaldo de tu información",
+    "modulo": "equipo-cuenta",
+    "plataforma": "compu"
+  },
+  {
+    "id": "equipo-licencia-planes",
+    "nombre": "Planes, licencia y renovación",
+    "modulo": "equipo-cuenta",
+    "plataforma": "compu"
+  },
+  {
+    "id": "recargas-control",
+    "nombre": "Control de recargas del equipo",
+    "modulo": "recargas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "recargas-servicios",
+    "nombre": "Pago de servicios",
+    "modulo": "recargas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "credito-abonos",
+    "nombre": "Abonos y saldar una cuenta",
+    "modulo": "clientes-credito",
+    "plataforma": "compu"
+  },
+  {
+    "id": "credito-recordatorios",
+    "nombre": "Recordatorios y WhatsApp de cobro",
+    "modulo": "clientes-credito",
+    "plataforma": "compu"
+  },
+  {
+    "id": "cel-instalar",
+    "nombre": "Instalar la app del dueño en el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-vender",
+    "nombre": "Vender y cobrar desde el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-inventario",
+    "nombre": "Inventario desde el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-recibir",
+    "nombre": "Recibir mercancía desde el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-pedidos",
+    "nombre": "Pedidos desde el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-caja",
+    "nombre": "Caja desde el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-creditos",
+    "nombre": "Créditos desde el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-etiquetas",
+    "nombre": "Etiquetas e impresión desde el celular",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-escaner-compu",
+    "nombre": "Escáner de la compu",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-notificaciones",
+    "nombre": "Notificaciones y avisos",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-nexo-mostrador",
+    "nombre": "Nexo Mostrador (versión sencilla)",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-huella",
+    "nombre": "Entrar con huella o Face ID",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-recordatorios",
+    "nombre": "Recordatorios",
+    "modulo": "celular",
+    "plataforma": "celular"
+  },
+  {
+    "id": "cel-por-vencer",
+    "nombre": "Por vencer y caducidades",
+    "modulo": "celular",
+    "plataforma": "celular"
+  }
+]

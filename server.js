@@ -6213,6 +6213,9 @@ PAGINAS_POR_GIRO.forEach(pagina => app.get(`/${pagina}`, (req, res) => {
     res.sendFile(path.join(__dirname, "public", "site", `${pagina}.html`));
 }));
 
+// Centro de ayuda (paginas estaticas que genera scripts/ayuda-generar.js): /ayuda, /ayuda/<modulo>, /ayuda/<modulo>/<guia>.
+app.use("/ayuda", express.static(path.join(__dirname, "public", "site", "ayuda"), { extensions: ["html"], index: "index.html" }));
+
 app.get("/robots.txt", (req, res, next) => {
     if (!DOMINIOS_LANDING_COMERCIAL.has((req.hostname || "").toLowerCase())) return next();
     res.type("text/plain").send("User-agent: *\nAllow: /\n\nSitemap: https://nexoposoficial.com/sitemap.xml\n");
@@ -6220,7 +6223,9 @@ app.get("/robots.txt", (req, res, next) => {
 
 app.get("/sitemap.xml", (req, res, next) => {
     if (!DOMINIOS_LANDING_COMERCIAL.has((req.hostname || "").toLowerCase())) return next();
-    const direcciones = PAGINAS_DEL_SITIO.map(p => `  <url><loc>https://nexoposoficial.com/${p}</loc></url>`).join("\n");
+    let paginasAyuda = [];
+    try { paginasAyuda = JSON.parse(require("fs").readFileSync(path.join(__dirname, "public", "site", "ayuda", "mapa.json"), "utf8")); } catch (error) { /* sin ayuda generada */ }
+    const direcciones = PAGINAS_DEL_SITIO.map(p => `  <url><loc>https://nexoposoficial.com/${p}</loc></url>`).concat(paginasAyuda.map(p => `  <url><loc>https://nexoposoficial.com${p}</loc></url>`)).join("\n");
     res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${direcciones}\n</urlset>\n`);
 });
 

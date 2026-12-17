@@ -1,0 +1,80 @@
+[
+  {
+    "id": "primeros-pasos",
+    "nombre": "Primeros pasos",
+    "icono": "🚀",
+    "descripcion": "Crear tu cuenta, instalar Nexo y dejar tu negocio listo."
+  },
+  {
+    "id": "ventas",
+    "nombre": "Punto de venta",
+    "icono": "🛒",
+    "descripcion": "Cobrar, hojas de venta, descuentos, cambios y devoluciones."
+  },
+  {
+    "id": "caja",
+    "nombre": "Caja",
+    "icono": "💵",
+    "descripcion": "Abrir turno, corte de caja, entradas y salidas de efectivo."
+  },
+  {
+    "id": "inventario",
+    "nombre": "Inventario",
+    "icono": "📦",
+    "descripcion": "Productos, existencias, categorías, caducidades, etiquetas y mapa de la tienda."
+  },
+  {
+    "id": "compras",
+    "nombre": "Compras y proveedores",
+    "icono": "🚚",
+    "descripcion": "Proveedores, pedidos, recibir mercancía, facturas y pagos."
+  },
+  {
+    "id": "clientes-credito",
+    "nombre": "Clientes y crédito",
+    "icono": "🤝",
+    "descripcion": "Clientes, fiado, abonos y recordatorios de cobro."
+  },
+  {
+    "id": "reportes",
+    "nombre": "Reportes",
+    "icono": "📊",
+    "descripcion": "Ventas, gráficas y cómo leer tus números."
+  },
+  {
+    "id": "recargas",
+    "nombre": "Recargas y servicios",
+    "icono": "📱",
+    "descripcion": "Recargas de tiempo aire, pago de servicios y control de tu equipo."
+  },
+  {
+    "id": "facturacion",
+    "nombre": "Facturación",
+    "icono": "🧾",
+    "descripcion": "Facturas electrónicas y tickets digitales."
+  },
+  {
+    "id": "nexo-ia",
+    "nombre": "Nexo IA",
+    "icono": "✨",
+    "descripcion": "Pregúntale a Nexo, identifica productos por foto y recibe sugerencias."
+  },
+  {
+    "id": "market",
+    "nombre": "Nexo Market y tu sitio web",
+    "icono": "🛍️",
+    "descripcion": "Vender en línea, pedidos de Market, encargos y tu sitio web."
+  },
+  {
+    "id": "celular",
+    "nombre": "App del dueño (celular)",
+    "icono": "📲",
+    "descripcion": "Llevar tu negocio en el celular: ventas, inventario, caja y avisos."
+  },
+  {
+    "id": "equipo-cuenta",
+    "nombre": "Equipo, cuenta y configuración",
+    "icono": "⚙️",
+    "descripcion": "Empleados, permisos, horarios, licencia, respaldo y ajustes."
+  }
+]

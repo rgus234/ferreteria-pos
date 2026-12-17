@@ -1,0 +1,46 @@
+/* Centro de ayuda de Nexo: se suma a /site/styles.css */
+.ay-main { max-width: 980px; margin: 0 auto; padding: 96px 20px 56px; color: var(--ink, #142033); }
+.ay-main h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 8px 0 10px; }
+.ay-main h2 { font-size: 22px; margin: 32px 0 10px; }
+.ay-main h3 { font-size: 18px; margin: 22px 0 8px; }
+.ay-main p, .ay-main li { font-size: 17px; line-height: 1.65; }
+.ay-main a { color: var(--blue, #1067e8); }
+.ay-main code { background: #eef3fb; border-radius: 6px; padding: 1px 6px; font-size: .92em; }
+.ay-main img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line, #dde3ee); margin: 10px 0; }
+.ay-portada { text-align: center; padding: 24px 0 8px; }
+.ay-portada p, .ay-sub { color: var(--muted, #647085); font-size: 18px; }
+.ay-buscar { position: relative; max-width: 620px; margin: 20px auto 8px; }
+.ay-buscar input { width: 100%; height: 54px; border-radius: 16px; border: 2px solid var(--line, #dde3ee); padding: 0 18px; font-size: 17px; background: #fff; color: inherit; }
+.ay-buscar input:focus { outline: none; border-color: var(--blue, #1067e8); }
+.ay-resultados { position: absolute; z-index: 5; left: 0; right: 0; top: 60px; background: #fff; border: 1px solid var(--line, #dde3ee); border-radius: 16px; box-shadow: 0 18px 50px rgba(20, 32, 51, .16); text-align: left; max-height: 60vh; overflow: auto; }
+.ay-resultados a { display: block; padding: 12px 16px; text-decoration: none; color: inherit; border-bottom: 1px solid #eef1f6; }
+.ay-resultados a:hover, .ay-resultados a:focus { background: #f2f7ff; }
+.ay-resultados strong { display: block; }
+.ay-resultados span { color: var(--muted, #647085); font-size: 14px; }
+.ay-resultados em { font-style: normal; color: var(--blue, #1067e8); font-size: 12px; font-weight: 700; }
+.ay-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 28px; }
+.ay-tarjeta { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--line, #dde3ee); border-radius: 18px; background: #fff; text-decoration: none !important; color: inherit !important; transition: transform .15s, box-shadow .15s; }
+.ay-tarjeta:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(20, 32, 51, .12); }
+.ay-tarjeta span { color: var(--muted, #647085); font-size: 15px; line-height: 1.4; }
+.ay-tarjeta small { color: var(--blue, #1067e8); font-weight: 700; }
+.ay-icono { font-size: 28px !important; }
+.ay-migas { font-size: 14px; color: var(--muted, #647085); margin-bottom: 6px; }
+.ay-migas a { text-decoration: none; }
+.ay-lista { list-style: none; padding: 0; margin: 22px 0; display: grid; gap: 10px; }
+.ay-lista a { display: block; padding: 14px 16px; border: 1px solid var(--line, #dde3ee); border-radius: 14px; background: #fff; text-decoration: none; color: inherit; }
+.ay-lista a:hover { border-color: var(--blue, #1067e8); }
+.ay-lista strong { display: block; font-size: 17px; }
+.ay-lista span { color: var(--muted, #647085); font-size: 15px; }
+.ay-donde { background: #f2f7ff; border-radius: 12px; padding: 10px 14px; font-size: 15px !important; }
+.ay-indice { background: var(--paper, #f7f9fc); border-radius: 14px; padding: 12px 18px; margin: 18px 0; }
+.ay-indice p { margin: 0 0 4px; font-weight: 700; font-size: 15px; }
+.ay-indice ol { margin: 0; padding-left: 20px; }
+.ay-indice li { font-size: 15px; }
+.ay-pasos { padding-left: 24px; }
+.ay-pasos li { margin: 8px 0; }
+.ay-nota { border-radius: 12px; padding: 12px 16px; margin: 14px 0; font-size: 16px; line-height: 1.55; }
+.ay-consejo { background: #e9f8f2; border-left: 4px solid var(--mint, #18b88f); }
+.ay-ojo { background: #fff4de; border-left: 4px solid var(--amber, #f3a21b); }
+.ay-mas { margin-top: 40px; border-top: 1px solid var(--line, #dde3ee); padding-top: 8px; }
+.ay-mas ul { padding-left: 20px; }
+@media (max-width: 600px) { .ay-main { padding-top: 84px; } .ay-main p, .ay-main li { font-size: 16px; } }
