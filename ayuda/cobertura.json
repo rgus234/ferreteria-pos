@@ -537,5 +537,17 @@
     "nombre": "Por vencer y caducidades",
     "modulo": "celular",
     "plataforma": "celular"
+  },
+  {
+    "id": "pos-atajos",
+    "nombre": "Atajos de teclado (F2 a F9)",
+    "modulo": "ventas",
+    "plataforma": "compu"
+  },
+  {
+    "id": "pos-niveles-precio",
+    "nombre": "Niveles de precio (público, medio mayoreo, distribuidor)",
+    "modulo": "ventas",
+    "plataforma": "compu"
   }
 ]

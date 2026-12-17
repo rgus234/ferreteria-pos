@@ -1,6 +1,6 @@
 # Cobertura de la ayuda de Nexo
 
-Funciones del programa: **82** · con guia: **3** · errores documentados: **0**
+Funciones del programa: **84** · con guia: **14** · errores documentados: **0**
 
 ## Primeros pasos (0/5)
 
@@ -10,17 +10,19 @@ Funciones del programa: **82** · con guia: **3** · errores documentados: **0**
 - [ ] Asistente de inicio `primeros-asistente` · compu
 - [ ] Trabajar sin internet `primeros-sin-internet` · compu
 
-## Punto de venta (0/9)
+## Punto de venta (11/11)
 
-- [ ] Punto de venta `pos` · compu
-- [ ] Cambios y devoluciones `ventas-cambios-devoluciones` · compu
-- [ ] Hojas de venta múltiples `pos-hojas` · compu
-- [ ] Descuentos en la venta `pos-descuentos` · compu
-- [ ] Métodos de pago y pago mixto `pos-metodos-pago` · compu
-- [ ] Ticket e impresión `pos-ticket` · compu
-- [ ] Venta suelta, por peso e importe `pos-venta-suelta` · compu
-- [ ] Artículo rápido (sin código) `pos-articulo-rapido` · compu
-- [ ] Báscula `pos-bascula` · compu
+- [x] Punto de venta `pos` · compu
+- [x] Cambios y devoluciones `ventas-cambios-devoluciones` · compu
+- [x] Hojas de venta múltiples `pos-hojas` · compu
+- [x] Descuentos en la venta `pos-descuentos` · compu
+- [x] Métodos de pago y pago mixto `pos-metodos-pago` · compu
+- [x] Ticket e impresión `pos-ticket` · compu
+- [x] Venta suelta, por peso e importe `pos-venta-suelta` · compu
+- [x] Artículo rápido (sin código) `pos-articulo-rapido` · compu
+- [x] Báscula `pos-bascula` · compu
+- [x] Atajos de teclado (F2 a F9) `pos-atajos` · compu
+- [x] Niveles de precio (público, medio mayoreo, distribuidor) `pos-niveles-precio` · compu
 
 ## Caja (3/3)
 
