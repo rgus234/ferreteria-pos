@@ -21,7 +21,7 @@ Al abrir un producto ves: código, proveedor, stock actual, **mínimo**, **suger
 ## Sugerencia de pedido
 Con **Sugerencia de pedido** Nexo arma una lista con lo que conviene pedir, y puedes **imprimirla**. Si no hay productos bajos, avisa **"No hay productos bajos para sugerir pedido."**
 
-> Consejo: si tu negocio usa **Pedidos** (abarrotes y ferretería), el pedido sugerido más completo, con fotos y por proveedor, está en **Pedidos**.
+> Consejo: si tu negocio usa **Pedidos** (abarrotes y ferretería), el pedido sugerido más completo, con fotos y por proveedor, está en [Pedido sugerido](/ayuda/compras/pedido-sugerido).
 
 ## Relacionado
 - [Mínimos con tus ventas](/ayuda/inventario/minimos-con-tus-ventas): para que Nexo calcule los mínimos por ti.

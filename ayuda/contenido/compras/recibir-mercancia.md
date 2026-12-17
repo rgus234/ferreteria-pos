@@ -1,0 +1,42 @@
+---
+titulo: Recibir mercancía por marca
+resumen: Anota lo que llegó por marca, contra una factura o contra un pedido, o solo escaneando; el inventario sube una sola vez.
+funcion: compras-recibir-marca
+donde: Menú lateral > Compras > Recibir mercancía (o Recibir por marca)
+orden: 10
+---
+## Para qué sirve
+Cuando llega la mercancía, aquí confirmas qué llegó y cuánto. Nexo suma las piezas al inventario y guarda un historial de lo recibido.
+
+> Ojo: el botón aparece como **Recibir por marca** o **Recibir mercancía** según tus funciones. Si no lo ves, enciéndelo en **Nexo > Funciones nuevas** (**recibir_por_marca**).
+
+## Paso 1: ¿Cómo te llegó la mercancía?
+Elige una opción:
+- **Traigo factura:** subes el XML o la tomas del correo.
+- **Es un pedido que hice:** aunque solo traiga nota de papel. Elige cuál pedido llegó.
+- **Solo escanear:** sin factura ni pedido.
+
+También puedes entrar por marca: toca **Recibir por marca** y **elige la marca** (Botanas, Refrescos, Aguas, Jugos y energía, Galletas y pan...), o usa **Ver todas las marcas**.
+
+## Paso 2: anota lo que llegó
+- **Escanea** cada producto con la pistola (cada escaneo suma 1), o búscalo por nombre, código o marca. Si no tienes pistola, toca **Usar mi celular como escáner**.
+- Si hay factura o pedido, cada producto trae **Esperado N**. Toca **Llegó todo** o corrige la cantidad.
+- Si llega algo que no está en tu catálogo, toca **Dar de alta producto nuevo**: lo creas ahí mismo y sus piezas se suman al confirmar.
+- **Lo que sueles recibir** y **Lo que más vendes** te muestran atajos al abrir.
+
+## Paso 3: costo, caducidad y pago
+- **Costo:** lo que pagaste por pieza. Si lo dejas vacío, se conserva el costo que ya tenía el producto.
+- **Caduca:** fecha impresa en el empaque (opcional).
+- **¿Cómo se pagó?** Efectivo de la caja, efectivo (de mi bolsa), transferencia o **Se quedó a deber**. Si se quedó a deber, aparece en [Agenda de pagos](/ayuda/compras/agenda-de-pagos).
+
+Toca **Guardar lo que llegó**.
+
+## Si no trae factura
+La recepción queda como **Llegada sin factura / Recibido, falta factura**. Cuando llegue la factura, Nexo la compara con lo recibido y **no suma dos veces**. Las ves en **Facturas por recibir**.
+
+## Si no llega todo
+Lo que no llegue queda pendiente en el pedido.
+
+## Relacionado
+- [Recepción inteligente (facturas XML)](/ayuda/compras/recepcion-inteligente)
+- [Pedidos](/ayuda/compras/pedidos)

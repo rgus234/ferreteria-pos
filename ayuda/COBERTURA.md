@@ -1,6 +1,6 @@
 # Cobertura de la ayuda de Nexo
 
-Funciones del programa: **84** · con guia: **34** · errores documentados: **0**
+Funciones del programa: **84** · con guia: **43** · errores documentados: **0**
 
 ## Primeros pasos (0/5)
 
@@ -53,17 +53,17 @@ Funciones del programa: **84** · con guia: **34** · errores documentados: **0*
 - [x] Catálogo de productos `inv-catalogo-productos` · compu
 - [x] Códigos de barras `inv-codigos-barras` · compu
 
-## Compras y proveedores (0/9)
+## Compras y proveedores (9/9)
 
-- [ ] Unir proveedores `compras-unir-proveedores` · compu
-- [ ] Correo de facturas `compras-correo-facturas` · compu
-- [ ] Agenda de pagos `compras-agenda-pagos` · compu
-- [ ] Pedidos a proveedor `compras-pedidos` · compu
-- [ ] Pedido sugerido `compras-pedido-sugerido` · compu
-- [ ] Proveedores `compras-proveedores` · compu
-- [ ] Catálogo de proveedor `compras-catalogo-proveedor` · compu
-- [ ] Recepción inteligente `compras-recepcion-inteligente` · compu
-- [ ] Recibir por marca `compras-recibir-marca` · compu
+- [x] Unir proveedores `compras-unir-proveedores` · compu
+- [x] Correo de facturas `compras-correo-facturas` · compu
+- [x] Agenda de pagos `compras-agenda-pagos` · compu
+- [x] Pedidos a proveedor `compras-pedidos` · compu
+- [x] Pedido sugerido `compras-pedido-sugerido` · compu
+- [x] Proveedores `compras-proveedores` · compu
+- [x] Catálogo de proveedor `compras-catalogo-proveedor` · compu
+- [x] Recepción inteligente `compras-recepcion-inteligente` · compu
+- [x] Recibir por marca `compras-recibir-marca` · compu
 
 ## Clientes y crédito (0/4)
 
