@@ -312,6 +312,13 @@
     function alternarPanel(forzar) {
         const p = raiz.querySelector("#mosPanel");
         p.hidden = typeof forzar === "boolean" ? !forzar : !p.hidden;
+        // Con la cuenta abierta la escena se acomoda (foto arriba, precio abajo) para que el panel no tape el precio.
+        raiz.classList.toggle("con-panel", !p.hidden);
+        raiz.classList.remove("mos-reacomoda");
+        void raiz.offsetWidth;
+        raiz.classList.add("mos-reacomoda");
+        clearTimeout(alternarPanel.t);
+        alternarPanel.t = setTimeout(() => raiz.classList.remove("mos-reacomoda"), 450);
         raiz.querySelector("#mosEntrada").focus();
     }
 

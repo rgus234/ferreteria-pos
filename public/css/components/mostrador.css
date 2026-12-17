@@ -79,6 +79,22 @@
 
 html.mostrador-abierto, html.mostrador-abierto body { overflow: hidden; }
 
+/* Con la cuenta abierta la escena se acomoda en el espacio que queda a la izquierda del panel: la foto arriba y el nombre y el precio abajo,
+   para que el panel nunca tape el precio. Al abrir y cerrar se reacomoda con una animacion corta. */
+.mos-escena { transition: padding .35s ease, gap .35s ease; }
+@media (min-width: 901px) {
+    #mostrador.con-panel .mos-escena { flex-direction: column; gap: 16px; padding: 20px calc(min(480px, 92vw) + 28px) 96px 28px; }
+    #mostrador.con-panel .mos-foto { flex: 0 0 auto; width: min(100%, 560px); height: 40vh; max-height: 440px; padding: 16px; }
+    #mostrador.con-panel .mos-datos { flex: 0 0 auto; align-items: center; text-align: center; width: 100%; gap: 8px; }
+    #mostrador.con-panel .mos-nombre { font-size: clamp(26px, 2.8vw, 44px); }
+    #mostrador.con-panel .mos-sub { font-size: 18px; }
+    #mostrador.con-panel .mos-precio { font-size: clamp(64px, 8vw, 128px); }
+    #mostrador.con-panel .mos-sumar { align-self: center; margin-top: 4px; font-size: 20px; padding: 14px 28px; }
+}
+#mostrador.mos-reacomoda .mos-foto, #mostrador.mos-reacomoda .mos-datos { animation: mosReacomoda .38s ease; }
+@keyframes mosReacomoda { from { opacity: .35; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #mostrador.mos-reacomoda .mos-foto, #mostrador.mos-reacomoda .mos-datos { animation: none; } .mos-escena { transition: none; } }
+
 @media (max-width: 900px) {
     .mos-escena { flex-direction: column; gap: 18px; padding: 18px 18px 110px; }
     .mos-foto { flex: 0 0 auto; height: 38vh; width: 100%; }
