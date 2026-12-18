@@ -2,10 +2,12 @@
 titulo: Cómo agregar un producto
 resumen: Da de alta un producto con código de barras, sin código, por peso, a granel o como servicio, con todos sus precios y datos.
 funcion: inv-agregar
-donde: Inventario > Productos > + Agregar producto
+donde: Inventario > Productos > + Agregar productos
 orden: 20
 ---
 ![Formulario para agregar un producto nuevo](/site/ayuda/img/agregar-producto.webp)
+
+> Tip: el botón **+ Agregar productos** abre este formulario. Si necesitas cargar muchos productos de una vez, toca la flechita **▾** de ese botón y elige otra forma (lista de Excel, catálogo del proveedor, factura…). Mira [Cargar inventario](/ayuda/inventario/cargar-inventario).
 
 ## Para qué sirve
 Lo que llenas en este formulario es lo que se ve en el punto de venta, en el ticket y en los reportes.

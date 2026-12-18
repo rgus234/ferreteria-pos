@@ -76,6 +76,7 @@
   <link rel="stylesheet" href="css/components/account-view.css?v=prueba-20261025-04">
   <link rel="stylesheet" href="css/components/product-details-view.css?v=liquid-glass-inv-20260719-01">
   <link rel="stylesheet" href="css/components/kardex-producto.css?v=kardex-20261217-02">
+  <link rel="stylesheet" href="css/components/agregar-productos-menu.css?v=agregar-20261217-04">
   <link rel="stylesheet" href="css/components/explorar-nexo-view.css?v=explorar-nexo-fotos-20260908-01">
   <link rel="stylesheet" href="css/components/recepcion-inteligente-view.css?v=codigos-20261208-02">
   <link rel="stylesheet" href="css/components/pantalla-cliente-view.css?v=pantalla-cliente-20261213-03">
@@ -1209,9 +1210,13 @@
  <button type="button" class="btn-imprimir-codigos" onclick="abrirCodigosBarrasDesdeInventario()">
  Imprimir códigos
  </button>
+ <div class="agregar-productos-grupo" id="agregarProductosGrupo">
  <button class="btn-agregar" onclick="abrirFormularioAgregarProductoNuevo()">
- + Agregar producto
+ + Agregar productos
  </button>
+ <button type="button" class="btn-agregar-flecha" id="btnAgregarFlecha" aria-haspopup="menu" aria-expanded="false" title="Otras formas de agregar productos" onclick="alternarMenuAgregarProductos()">&#9662;</button>
+ <div class="menu-agregar-productos" id="menuAgregarProductos" role="menu" hidden></div>
+ </div>
  </div>
 
  <table class="tabla-inventario">
@@ -2039,6 +2044,7 @@
  <script src="js/favoritos-pos.js?v=favoritos-20261031-04"></script>
  <script src="js/fotos-sugeridas.js?v=fotos-sugeridas-20261021-02"></script>
 <script src="js/carga-inventario.js?v=perfil-20261121-15"></script>
+  <script src="js/agregar-productos-menu.js?v=agregar-20261217-04"></script>
  <script src="js/etiquetas-secciones.js?v=secciones-20261101-01"></script>
  <script src="js/barcode-labels.js?v=etiquetas-20261216-19"></script>
  <script src="js/sitio-web-view.js?v=wa-20261120-01"></script>

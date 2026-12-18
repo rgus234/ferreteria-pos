@@ -22,7 +22,7 @@ Escribe en la barra **"Buscar por código, nombre o categoría..."**. La lista s
 Abajo puedes cambiar cuántos productos ves por página (**8, 10, 20 o 50**) y pasar de página.
 
 ## Acciones sobre los productos
-- **+ Agregar producto:** abre el formulario para dar de alta uno nuevo. Ver [cómo agregar un producto](/ayuda/inventario/agregar-un-producto).
+- **+ Agregar productos:** abre el formulario para dar de alta uno nuevo; con la flechita **▾** de al lado eliges otras formas (lista de Excel, catálogo del proveedor, factura…). Ver [cómo agregar un producto](/ayuda/inventario/agregar-un-producto).
 - **Imprimir códigos:** abre el editor de etiquetas y códigos de barras. Ver [códigos de barras y etiquetas](/ayuda/inventario/codigos-de-barras-y-etiquetas).
 - En la columna **Acciones** de cada producto puedes ver sus detalles, **ver sus movimientos**, editarlo o eliminarlo.
 

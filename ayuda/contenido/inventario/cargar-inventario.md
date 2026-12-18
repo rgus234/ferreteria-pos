@@ -10,6 +10,13 @@ orden: 30
 ## Para qué sirve
 Es la forma fácil y rápida de llenar un negocio nuevo (o de meter muchos productos de un jalón). Reúne en un solo lugar todos los caminos para cargar productos.
 
+## Dónde encontrarlos
+En **Inventario**, junto al botón **+ Agregar productos** hay una flechita **▾**. Al tocarla ves todas las formas de agregar, cada una con una frase que dice para qué sirve. Si tocas la parte grande del botón, se abre el formulario de **Uno por uno**, como siempre.
+
+![Menú de Agregar productos abierto en Inventario](/site/ayuda/img/agregar-productos-menu.webp)
+
+Desde ahí también llegas a Carga rápida, a Pegar o subir tu lista, al catálogo de tu proveedor, a la factura y (en abarrotes) a Frutas y verduras. La pantalla **Cargar inventario** del menú lateral sigue igual.
+
 ## Los caminos
 ### 1. Carga rápida
 Busca el producto por nombre o código en el catálogo de Nexo, escribe cuántos hay y listo. Presiona **Enter** y sigue con el siguiente.

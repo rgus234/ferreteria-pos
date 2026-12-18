@@ -1,0 +1,28 @@
+/* Boton "Agregar productos" con flechita y menu de todas las formas de agregar (agregar-productos-menu.js). */
+.agregar-productos-grupo { position: relative; display: inline-flex; align-self: end; }
+#pantallaInventario .agregar-productos-grupo .btn-agregar { border-radius: 10px 0 0 10px !important; }
+.btn-agregar-flecha {
+ min-height: 38px; padding: 0 12px; cursor: pointer; font-size: 13px; color: #fff;
+ border: 0; border-left: 1px solid rgba(255,255,255,.35); border-radius: 0 10px 10px 0;
+ background: #184f9f; box-shadow: 0 6px 14px -6px rgba(31,98,196,.7);
+}
+.btn-agregar-flecha:hover { background: #134184; }
+.menu-agregar-productos {
+ position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: min(400px, 92vw);
+ background: #fff; color: #111827; border: 1px solid #d6dce8; border-radius: 16px; padding: 8px;
+ box-shadow: 0 22px 50px rgba(15,23,42,.22);
+}
+.menu-agregar-productos.hacia-derecha { right: auto; left: 0; }
+.menu-agregar-productos[hidden] { display: none; }
+.menu-agregar-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; border: 0; background: transparent; color: inherit; padding: 11px 12px; border-radius: 12px; cursor: pointer; font: inherit; }
+.menu-agregar-item:hover, .menu-agregar-item:focus-visible { background: #eef4ff; outline: none; }
+.menu-agregar-icono { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #e7efff; display: grid; place-items: center; font-size: 18px; }
+.menu-agregar-item b { display: block; font-size: 14.5px; font-weight: 800; }
+.menu-agregar-item b em { font-style: normal; font-size: 11px; font-weight: 700; background: #1f62c4; color: #fff; border-radius: 99px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+.menu-agregar-item small { display: block; font-size: 12.5px; color: #5b6577; margin-top: 2px; line-height: 1.35; font-weight: 400; }
+.menu-agregar-productos hr { border: 0; border-top: 1px solid #e6eaf2; margin: 6px 8px; }
+body.oscuro .menu-agregar-productos { background: #111a2b; color: #f1f5f9; border-color: #243044; }
+body.oscuro .menu-agregar-item:hover, body.oscuro .menu-agregar-item:focus-visible { background: #1b2a45; }
+body.oscuro .menu-agregar-icono { background: #1b2a45; }
+body.oscuro .menu-agregar-item small { color: #9fb0c9; }
+body.oscuro .menu-agregar-productos hr { border-color: #243044; }
