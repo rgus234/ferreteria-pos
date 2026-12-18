@@ -25,5 +25,12 @@ Si el descuento es del **20 % o más** del subtotal, al cobrar Nexo muestra **"A
 
 > Consejo: esto protege tu caja. Los descuentos grandes solo los autoriza quien tiene PIN de administrador.
 
+## Ejemplo con números
+
+Compra de **$850** en total.
+- Descuento de **10 %**: se restan **$85** y el total es **$765**. No pide PIN.
+- Descuento de **monto $50**: el total es **$800**.
+- Descuento de **20 %**: son **$170** (total **$680**). Como llega al 20 %, Nexo pide el **PIN de un administrador**.
+
 ## Relacionado
 - [Niveles de precio (público, medio mayoreo, distribuidor)](/ayuda/ventas/niveles-de-precio)

@@ -47,3 +47,10 @@ En la ventana de cobro puedes elegir si se imprime el ticket (flechas arriba y a
 
 ## En el corte de caja
 Cada venta queda separada por método. Solo el **efectivo** cambia el dinero esperado en el cajón. Ver [corte de caja](/ayuda/caja/corte-de-caja).
+
+## Ejemplo con números
+
+Venta de **$305**.
+- **Efectivo:** el cliente paga con **$500**. Nexo muestra **Cambio: $195**.
+- **Efectivo insuficiente:** si paga con **$250**, Nexo avisa que **faltan $55** y no cobra.
+- **Mixto:** **$200** en efectivo y **$105** con tarjeta suman los **$305**. Si capturas $100 con tarjeta, avisa que faltan $5.

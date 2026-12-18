@@ -29,5 +29,15 @@ Puedes **pegar la lista de tu proveedor**: una línea por producto, con el **có
 ## Historial y deshacer
 Cada lote queda en el historial. Con **Deshacer** regresas todo el lote a sus precios anteriores. También puedes buscar un producto para ver cómo ha cambiado su precio.
 
+## Ejemplo con números
+
+Un producto cuesta **$80** y su costo es **$60**.
+- **Subir 10 %:** el precio nuevo es **$88**.
+- **Subir $5:** el precio nuevo es **$85**.
+- **Costo + ganancia 30 %:** $60 + 30 % = **$78**.
+- **Precio fijo $90:** queda en **$90**.
+
+Siempre ves la vista previa antes de aplicar.
+
 ## Relacionado
 - [Niveles de precio](/ayuda/ventas/niveles-de-precio)

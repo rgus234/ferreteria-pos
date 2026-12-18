@@ -47,3 +47,13 @@
     window.addEventListener("hashchange", abrirDesdeEnlace);
     document.addEventListener("DOMContentLoaded", abrirDesdeEnlace);
 })();
+
+// Boton "Copiar enlace" de cada guia.
+document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".ay-copiar");
+    if (!b) return;
+    var url = b.getAttribute("data-url");
+    function listo() { var t = b.textContent; b.textContent = "Enlace copiado"; b.classList.add("ok"); setTimeout(function () { b.textContent = "Copiar enlace"; b.classList.remove("ok"); }, 2000); }
+    function respaldo() { var i = document.createElement("input"); i.value = url; document.body.appendChild(i); i.select(); try { document.execCommand("copy"); listo(); } catch (x) { window.prompt("Copia este enlace:", url); } document.body.removeChild(i); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, respaldo); else respaldo();
+});

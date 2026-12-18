@@ -32,5 +32,12 @@ Cada forma tiene sus propios tres precios (público, medio mayoreo y distribuido
 ## Etiquetas de báscula
 Si tu báscula imprime etiquetas con código de barras del peso o del importe, Nexo las lee al escanearlas y cobra el producto directo.
 
+## Ejemplo con números
+
+Producto a **$48 el kilo**.
+- El cliente pide **250 gramos**: escribes **0.250** y Nexo cobra **$12.00**.
+- El cliente pide **un kilo y medio**: escribes **1.5** y son **$72.00**.
+- Con venta por **importe** (función Báscula): si quiere gastar **$30**, Nexo calcula **0.625 kg**.
+
 ## Relacionado
 - [Cómo hacer y cobrar una venta](/ayuda/ventas/cobrar-una-venta)

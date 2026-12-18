@@ -39,3 +39,14 @@ Las ventas con tarjeta, transferencia o a crédito no cuentan para el efectivo d
 - **"No hay turno abierto":** no hay nada que cerrar. Abre uno primero.
 - **No me deja hacer el corte:** necesitas el permiso de caja; pídelo al dueño en **Mi equipo**.
 - **Somos varios y compartimos el cajón:** el dueño puede activar la caja compartida; entonces un turno lo recibe otra persona con **Recibir la caja**.
+
+## Ejemplo con números
+
+Al cierre del turno:
+- Fondo inicial: **$500**
+- Ventas en efectivo: **$3,200**
+- Abonos de crédito en efectivo: **$400**
+- Entradas: **$0**
+- Salidas (pago a un proveedor): **$150**
+
+Nexo espera **$500 + $3,200 + $400 + $0 − $150 = $3,950** en el cajón. Si cuentas **$3,900**, la diferencia es **−$50** (te faltan $50). Si cuentas **$4,000**, es **+$50** (te sobran). Las ventas con tarjeta o transferencia no entran en esta cuenta.

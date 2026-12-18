@@ -35,6 +35,14 @@ Para cancelar toda una venta (regresa todo el inventario y deja la venta como ca
 
 > Ojo: cancelar una venta ya cancelada no se puede.
 
+## Ejemplo con números
+
+El cliente compró un producto de **$120** y regresa a cambiarlo.
+- Se lleva uno de **$150**: Nexo calcula **cobrar $30** de diferencia.
+- Se lleva uno de **$100**: Nexo calcula **devolver $20**.
+- Se lleva uno de **$120**: dice **"Sin diferencia de precio"**.
+- No se lleva nada: es una devolución y regresas los **$120**.
+
 ## Relacionado
 - [Corte de caja](/ayuda/caja/corte-de-caja)
 - [Métodos de pago](/ayuda/ventas/metodos-de-pago)

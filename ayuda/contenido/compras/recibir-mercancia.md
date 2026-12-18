@@ -39,6 +39,13 @@ La recepción queda como **Llegada sin factura / Recibido, falta factura**. Cuan
 ## Si no llega todo
 Lo que no llegue queda pendiente en el pedido.
 
+## Ejemplo con números
+
+Pediste **12 piezas** de un producto y el repartidor entrega **10**.
+- Anota **10**, no 12: el inventario sube **10**.
+- Si el producto tenía **5** en el sistema, queda en **15**.
+- Las 2 que faltan las reclamas al proveedor; Nexo guarda en el historial lo que sí llegó.
+
 ## Relacionado
 - [Recepción inteligente (facturas XML)](/ayuda/compras/recepcion-inteligente)
 - [Pedidos](/ayuda/compras/pedidos)

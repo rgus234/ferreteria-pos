@@ -28,5 +28,14 @@ Los productos que se venden sueltos (por pieza o por kilo) tienen sus propios tr
 ## Dónde se capturan los precios
 Al agregar o editar un producto, y al recibir mercancía, donde puedes editar los tres precios por producto.
 
+## Ejemplo con números
+
+Un producto con precio **público $100**, **medio mayoreo $90** y **distribuidor $80**. Se venden 10 piezas:
+- Nivel **Público:** $1,000.
+- Nivel **Medio mayoreo:** $900.
+- Nivel **Distribuidor:** $800.
+
+Si ese producto no tuviera capturado el precio de medio mayoreo, Nexo cobraría los $100 del público.
+
 ## Relacionado
 - [Descuentos](/ayuda/ventas/descuentos)

@@ -35,6 +35,13 @@ Salen aparte. Con **Crear y asignar** o **Elegir uno que ya tengas… > Asignar*
 - **Imprimir** (documento para el proveedor)
 - **Cambiar proveedor** de un producto
 
+## Ejemplo con números
+
+Un producto con **mínimo 6** y **máximo 12**.
+- Tienes **4**: con **Hasta el mínimo** pide **2**; con **Hasta el máximo** pide **8**.
+- Tienes **6**: con **Hasta el mínimo** no pide nada (no está por debajo); con **Hasta el máximo** pide **6**.
+- Tienes **4** y ya hay **3 en camino** en un pedido enviado: Nexo cuenta 7, así que con **Hasta el mínimo** no pide nada.
+
 ## Relacionado
 - [Pedidos](/ayuda/compras/pedidos)
 - [Inventario bajo](/ayuda/inventario/inventario-bajo)

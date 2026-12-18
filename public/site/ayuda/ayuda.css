@@ -64,3 +64,7 @@
 .ay-problema-item[open] { border-color: var(--blue, #1067e8); }
 .ay-problema-item ol { margin: 0 0 8px; padding-left: 22px; line-height: 1.6; }
 .ay-problema-links { margin: 0 0 14px; font-size: 15px; }
+
+.ay-copiar { display: inline-block; margin: 0 0 14px; padding: 7px 14px; border: 1px solid var(--line, #dde3ee); border-radius: 999px; background: #fff; color: var(--blue, #1067e8); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ay-copiar:hover { border-color: var(--blue, #1067e8); }
+.ay-copiar.ok { background: #e8f7ee; border-color: #2e9d5b; color: #1d7a43; }

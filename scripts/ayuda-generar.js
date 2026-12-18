@@ -242,7 +242,7 @@ ${gruposProblemas.length ? `<section class="ay-roles"><a class="ay-tarjeta ay-pr
             escribir(`${m.id}/${g.slug}.html`, pagina({
                 titulo: g.titulo, descripcion: g.resumen, ruta: `/ayuda/${m.id}/${g.slug}`,
                 contenido: `${migas({ texto: "Ayuda", href: "/ayuda" }, { texto: m.nombre, href: `/ayuda/${m.id}` }, { texto: g.titulo })}
-<article class="ay-guia"><h1>${esc(g.titulo)}</h1><p class="ay-sub">${esc(g.resumen)}</p>${g.donde ? `<p class="ay-donde"><strong>Dónde está:</strong> ${esc(g.donde)}</p>` : ""}
+<article class="ay-guia"><h1>${esc(g.titulo)}</h1><p class="ay-sub">${esc(g.resumen)}</p><button type="button" class="ay-copiar" data-url="${SITIO}/ayuda/${g.modulo}/${g.slug}">Copiar enlace</button>${g.donde ? `<p class="ay-donde"><strong>Dónde está:</strong> ${esc(g.donde)}</p>` : ""}
 ${g.indice.length > 2 ? `<nav class="ay-indice" aria-label="En esta guía"><p>En esta guía</p><ol>${g.indice.map(x => `<li><a href="#${x.id}">${esc(x.texto)}</a></li>`).join("")}</ol></nav>` : ""}
 ${g.html}</article>
 ${otras.length ? `<aside class="ay-mas"><h2>Más de ${esc(m.nombre)}</h2><ul>${otras.map(x => `<li><a href="/ayuda/${m.id}/${x.slug}">${esc(x.titulo)}</a></li>`).join("")}</ul></aside>` : ""}`

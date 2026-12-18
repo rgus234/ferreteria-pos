@@ -31,5 +31,12 @@ El abono en efectivo entra a tu **caja** (corte). Ver [corte de caja](/ayuda/caj
 
 > Si falla la conexión, Nexo avisa **"No se pudo registrar el pago. Revisa tu conexión y mira en Pagos antes de intentar otra vez."** Antes de repetirlo, revisa si el pago ya quedó registrado para no cobrarlo doble.
 
+## Ejemplo con números
+
+Un cliente debe **$1,200**.
+- Abona **$500** en efectivo y te da **$500**: la cuenta queda con **$700** por pagar.
+- Te da un billete de **$1,000** para abonar **$500**: Nexo dice **dale de cambio $500**.
+- Abona **$1,200** con el botón de pago total: sale **Cuenta saldada**.
+
 ## Relacionado
 - [Métodos de pago en ventas](/ayuda/ventas/metodos-de-pago)
