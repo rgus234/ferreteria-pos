@@ -31,7 +31,7 @@
   <main class="ay-main">
 <nav class="ay-migas" aria-label="Ruta"><a href="/ayuda">Ayuda</a> › <a href="/ayuda/ventas">Punto de venta</a> › <span>Precio público, medio mayoreo y distribuidor</span></nav>
 <article class="ay-guia"><h1>Precio público, medio mayoreo y distribuidor</h1><p class="ay-sub">Cobra a cada cliente con el precio que le corresponde cambiando el &quot;Precio aplicado&quot; de la venta.</p><button type="button" class="ay-copiar" data-url="https://nexoposoficial.com/ayuda/ventas/niveles-de-precio">Copiar enlace</button><p class="ay-donde"><strong>Dónde está:</strong> Punto de venta &gt; Precio aplicado (F7)</p>
-<nav class="ay-indice" aria-label="En esta guía"><p>En esta guía</p><ol><li><a href="#para-que-sirve">Para qué sirve</a></li><li><a href="#los-tres-niveles">Los tres niveles</a></li><li><a href="#pasos">Pasos</a></li><li><a href="#donde-se-capturan-los-precios">Dónde se capturan los precios</a></li><li><a href="#ejemplo-con-numeros">Ejemplo con números</a></li><li><a href="#relacionado">Relacionado</a></li></ol></nav>
+<nav class="ay-indice" aria-label="En esta guía"><p>En esta guía</p><ol><li><a href="#para-que-sirve">Para qué sirve</a></li><li><a href="#los-tres-niveles">Los tres niveles</a></li><li><a href="#pasos">Pasos</a></li><li><a href="#precio-por-cantidad-mayoreo-automatico">Precio por cantidad (mayoreo automático)</a></li><li><a href="#donde-se-capturan-los-precios">Dónde se capturan los precios</a></li><li><a href="#ejemplo-con-numeros">Ejemplo con números</a></li><li><a href="#relacionado">Relacionado</a></li></ol></nav>
 <h2 id="para-que-sirve">Para qué sirve</h2>
 <p>Un producto puede tener hasta tres precios de venta. En el carrito eliges cuál aplicar a toda la venta.</p>
 <h2 id="los-tres-niveles">Los tres niveles</h2>
@@ -50,6 +50,26 @@
 <div class="ay-nota ay-ojo">Ojo: si un producto no tiene capturado el precio del nivel que elegiste, Nexo cobra su <strong>precio público</strong> (nunca inventa uno). Captura los tres precios en el producto para que el nivel funcione en todo tu catálogo.</div>
 <p><strong>Con qué nivel empieza cada venta:</strong> si la venta no tiene cliente, arranca con el nivel que tu negocio tiene configurado por defecto (el mismo para todas las cajas).</p>
 <p>Los productos que se venden sueltos (por pieza o por kilo) tienen sus propios tres precios, y se aplican igual.</p>
+<h2 id="precio-por-cantidad-mayoreo-automatico">Precio por cantidad (mayoreo automático)</h2>
+<p>Además de los tres niveles, cada producto puede tener hasta <strong>3 precios por cantidad</strong>: &quot;desde N piezas, a $X cada una&quot;. El carrito baja el precio <strong>solo</strong>, cuando el cliente llega a esa cantidad; no tienes que cambiar de nivel.</p>
+<ol class="ay-pasos">
+<li>Abre el producto para editarlo (o agrégalo) y busca <strong>Precio por cantidad (opcional)</strong>.</li>
+<li>Escribe <strong>desde cuántas piezas</strong> y <strong>el precio por pieza</strong>. Puedes poner hasta 3 renglones, de menor a mayor cantidad.</li>
+<li>Guarda. En el carrito, al llegar a esa cantidad el renglón cambia solo al nuevo precio.</li>
+</ol>
+<p>Reglas:</p>
+<ul>
+<li>La cantidad debe ser mayor a 1 y el precio mayor a $0. Las cantidades van de menor a mayor.</li>
+<li>Si el nivel del cliente (por ejemplo distribuidor) ya da un precio más barato, Nexo respeta <strong>el más barato</strong>.</li>
+<li>Si cambias el precio a mano en el carrito, o el producto se vende suelto, Nexo no lo toca.</li>
+<li>Un producto sin precios por cantidad se cobra como siempre.</li>
+</ul>
+<p><strong>Ejemplo:</strong> una pieza a <strong>$15</strong> con estos precios por cantidad: desde <strong>6</strong> a <strong>$14</strong> y desde <strong>10</strong> a <strong>$12.80</strong>.</p>
+<ul>
+<li>Llevan 5 piezas: $15 c/u = <strong>$75</strong>.</li>
+<li>Llevan 6 piezas: $14 c/u = <strong>$84</strong>.</li>
+<li>Llevan 10 piezas: $12.80 c/u = <strong>$128</strong>.</li>
+</ul>
 <h2 id="donde-se-capturan-los-precios">Dónde se capturan los precios</h2>
 <p>Al agregar o editar un producto, y al recibir mercancía, donde puedes editar los tres precios por producto.</p>
 <h2 id="ejemplo-con-numeros">Ejemplo con números</h2>

@@ -3,82 +3,380 @@
     "id": "vender-y-cobrar",
     "titulo": "Vender y cobrar",
     "items": [
-      { "q": "Me dice que abra la caja y no me deja cobrar", "pasos": ["Entra a **Caja** y toca **Abrir turno**.", "Escribe el fondo inicial (puede ser $0) y confirma.", "Regresa al punto de venta y cobra."], "guia": "/ayuda/caja/abrir-turno", "codigo": "NX-201" },
-      { "q": "El cliente paga una parte en efectivo y otra con tarjeta", "pasos": ["En la ventana de cobro elige **Mixto**.", "Captura cuánto paga con cada método hasta cubrir el total."], "guia": "/ayuda/ventas/metodos-de-pago", "codigo": "NX-203" },
-      { "q": "Me equivoqué de cantidad o quiero quitar un producto del carrito", "pasos": ["En el carrito cambia la **cantidad** del producto (o toca F6 para ir a la cantidad del último).", "Para quitarlo, usa el botón de quitar de ese renglón. Para empezar de nuevo usa **Vaciar carrito**."], "guia": "/ayuda/ventas/cobrar-una-venta" },
-      { "q": "Quiero cobrar algo que no está en el inventario", "pasos": ["Toca **Artículo rápido** junto a la barra de búsqueda.", "Escribe el nombre y el precio, y toca **Agregar al carrito**. No mueve el inventario."], "guia": "/ayuda/ventas/articulo-rapido" },
-      { "q": "Vendo por kilo, litro o metro y no sé cómo capturar la cantidad", "pasos": ["Al agregar el producto se abre una ventana que pregunta cuántos kilos (o litros).", "Escribe la cantidad con decimales (por ejemplo 0.250) o toca los botones rápidos ¼, ½, ¾, 1, 2."], "guia": "/ayuda/ventas/venta-por-peso-y-suelta" },
-      { "q": "Un cliente se fue por algo y no quiero perder su cuenta", "pasos": ["Abre otra **hoja de venta** con el botón **+** (o con F9) y atiende a la siguiente persona.", "Cuando regrese, toca la pestaña de su hoja: nada se pierde."], "guia": "/ayuda/ventas/hojas-de-venta" },
-      { "q": "No me deja vender a crédito", "pasos": ["Elige primero al cliente con **Cambiar** (no puede ser Público general).", "Revisa en su cuenta que haya aceptado sus condiciones de crédito y que no esté suspendido."], "guia": "/ayuda/clientes-credito/creditos", "codigo": "NX-204" },
-      { "q": "Cobré con un método y lo registré con otro (por ejemplo, tarjeta como efectivo)", "pasos": ["Hoy Nexo no tiene un botón para cambiar la forma de pago de una venta ya cobrada.", "La salida segura es cancelar esa venta (con el PIN de un administrador y el motivo) y cobrarla de nuevo con el método correcto."], "guia": "/ayuda/ventas/cambios-y-devoluciones", "codigo": "NX-209" },
-      { "q": "El cliente devuelve una pieza o quiere cambiar un producto", "pasos": ["Entra a **Cambios y devoluciones** y busca el ticket.", "Elige qué regresa y, si lo cambia, por cuál producto."], "guia": "/ayuda/ventas/cambios-y-devoluciones" },
-      { "q": "Ya cobré y no salió el ticket", "pasos": ["Antes de cobrar otra vez, busca la venta en **Cambios y devoluciones**: si aparece, ya quedó registrada.", "Revisa tu impresora (papel, conexión) o usa el ticket digital con código QR."], "guia": "/ayuda/ventas/ticket-e-impresion" }
+      {
+        "q": "Me dice que abra la caja y no me deja cobrar",
+        "pasos": [
+          "Entra a **Caja** y toca **Abrir turno**.",
+          "Escribe el fondo inicial (puede ser $0) y confirma.",
+          "Regresa al punto de venta y cobra."
+        ],
+        "guia": "/ayuda/caja/abrir-turno",
+        "codigo": "NX-201"
+      },
+      {
+        "q": "El cliente paga una parte en efectivo y otra con tarjeta",
+        "pasos": [
+          "En la ventana de cobro elige **Mixto**.",
+          "Captura cuánto paga con cada método hasta cubrir el total."
+        ],
+        "guia": "/ayuda/ventas/metodos-de-pago",
+        "codigo": "NX-203"
+      },
+      {
+        "q": "Me equivoqué de cantidad o quiero quitar un producto del carrito",
+        "pasos": [
+          "En el carrito cambia la **cantidad** del producto (o toca F6 para ir a la cantidad del último).",
+          "Para quitarlo, usa el botón de quitar de ese renglón. Para empezar de nuevo usa **Vaciar carrito**."
+        ],
+        "guia": "/ayuda/ventas/cobrar-una-venta"
+      },
+      {
+        "q": "Quiero cobrar algo que no está en el inventario",
+        "pasos": [
+          "Toca **Artículo rápido** junto a la barra de búsqueda.",
+          "Escribe el nombre y el precio, y toca **Agregar al carrito**. No mueve el inventario."
+        ],
+        "guia": "/ayuda/ventas/articulo-rapido"
+      },
+      {
+        "q": "Vendo por kilo, litro o metro y no sé cómo capturar la cantidad",
+        "pasos": [
+          "Al agregar el producto se abre una ventana que pregunta cuántos kilos (o litros).",
+          "Escribe la cantidad con decimales (por ejemplo 0.250) o toca los botones rápidos ¼, ½, ¾, 1, 2."
+        ],
+        "guia": "/ayuda/ventas/venta-por-peso-y-suelta"
+      },
+      {
+        "q": "Un cliente se fue por algo y no quiero perder su cuenta",
+        "pasos": [
+          "Abre otra **hoja de venta** con el botón **+** (o con F9) y atiende a la siguiente persona.",
+          "Cuando regrese, toca la pestaña de su hoja: nada se pierde."
+        ],
+        "guia": "/ayuda/ventas/hojas-de-venta"
+      },
+      {
+        "q": "No me deja vender a crédito",
+        "pasos": [
+          "Elige primero al cliente con **Cambiar** (no puede ser Público general).",
+          "Revisa en su cuenta que haya aceptado sus condiciones de crédito y que no esté suspendido."
+        ],
+        "guia": "/ayuda/clientes-credito/creditos",
+        "codigo": "NX-204"
+      },
+      {
+        "q": "Cobré con un método y lo registré con otro (por ejemplo, tarjeta como efectivo)",
+        "pasos": [
+          "Hoy Nexo no tiene un botón para cambiar la forma de pago de una venta ya cobrada.",
+          "La salida segura es cancelar esa venta (con el PIN de un administrador y el motivo) y cobrarla de nuevo con el método correcto."
+        ],
+        "guia": "/ayuda/ventas/cambios-y-devoluciones",
+        "codigo": "NX-209"
+      },
+      {
+        "q": "El cliente devuelve una pieza o quiere cambiar un producto",
+        "pasos": [
+          "Entra a **Cambios y devoluciones** y busca el ticket.",
+          "Elige qué regresa y, si lo cambia, por cuál producto."
+        ],
+        "guia": "/ayuda/ventas/cambios-y-devoluciones"
+      },
+      {
+        "q": "Ya cobré y no salió el ticket",
+        "pasos": [
+          "Antes de cobrar otra vez, busca la venta en **Cambios y devoluciones**: si aparece, ya quedó registrada.",
+          "Revisa tu impresora (papel, conexión) o usa el ticket digital con código QR."
+        ],
+        "guia": "/ayuda/ventas/ticket-e-impresion"
+      },
+      {
+        "q": "Quiero cobrar más barato cuando llevan varias piezas",
+        "pasos": [
+          "Edita el producto y llena **Precio por cantidad**: desde cuántas piezas y a qué precio (hasta 3).",
+          "En el carrito, al llegar a esa cantidad el precio baja solo."
+        ],
+        "guia": "/ayuda/ventas/niveles-de-precio"
+      }
     ]
   },
   {
     "id": "caja",
     "titulo": "Caja y corte",
     "items": [
-      { "q": "Me falta o me sobra dinero en el corte", "pasos": ["Cuenta otra vez con **Contar efectivo** (billetes y monedas por denominación).", "Revisa las entradas y salidas del turno: ¿faltó anotar algún gasto o retiro?", "No inventes un movimiento para que cuadre: anota la diferencia en la nota del corte."], "guia": "/ayuda/caja/corte-de-caja" },
-      { "q": "Me avisa que mi caja se quedó abierta de un día anterior", "pasos": ["Cuenta el dinero de ese turno y ciérralo con el corte.", "Después abre el turno de hoy."], "guia": "/ayuda/caja/abrir-turno" },
-      { "q": "Saqué o metí dinero del cajón y no fue una venta", "pasos": ["Entra a **Caja**, baja a **Movimiento de caja** y elige **Entrada** o **Salida**.", "Pon el concepto y el monto. Así el corte cuadra."], "guia": "/ayuda/caja/entradas-y-salidas" }
+      {
+        "q": "Me falta o me sobra dinero en el corte",
+        "pasos": [
+          "Cuenta otra vez con **Contar efectivo** (billetes y monedas por denominación).",
+          "Revisa las entradas y salidas del turno: ¿faltó anotar algún gasto o retiro?",
+          "No inventes un movimiento para que cuadre: anota la diferencia en la nota del corte."
+        ],
+        "guia": "/ayuda/caja/corte-de-caja"
+      },
+      {
+        "q": "Me avisa que mi caja se quedó abierta de un día anterior",
+        "pasos": [
+          "Cuenta el dinero de ese turno y ciérralo con el corte.",
+          "Después abre el turno de hoy."
+        ],
+        "guia": "/ayuda/caja/abrir-turno"
+      },
+      {
+        "q": "Saqué o metí dinero del cajón y no fue una venta",
+        "pasos": [
+          "Entra a **Caja**, baja a **Movimiento de caja** y elige **Entrada** o **Salida**.",
+          "Pon el concepto y el monto. Así el corte cuadra."
+        ],
+        "guia": "/ayuda/caja/entradas-y-salidas"
+      }
     ]
   },
   {
     "id": "inventario",
     "titulo": "Productos e inventario",
     "items": [
-      { "q": "No me aparece un producto que ya registré", "pasos": ["En la lista de productos toca **Limpiar** para quitar filtros (categoría o estado).", "Busca por nombre o por código, sin acentos."], "guia": "/ayuda/inventario/ver-y-buscar-productos" },
-      { "q": "Tengo muchísimos productos por dar de alta", "pasos": ["No los captures uno por uno: usa **Cargar inventario** y elige el camino que más se parezca a lo que tienes (archivo, catálogo, factura, frutas y verduras, sueltos)."], "guia": "/ayuda/inventario/cargar-inventario" },
-      { "q": "Mi inventario no coincide con lo que hay en el anaquel", "pasos": ["Haz un conteo desde el celular (Mapa de la tienda) y aprueba las diferencias en la computadora.", "Si acabas de recibir mercancía, revisa que se haya registrado con **Recibir mercancía**."], "guia": "/ayuda/inventario/mapa-de-la-tienda" },
-      { "q": "Se me está acabando todo y no sé qué pedir", "pasos": ["Abre **Inventario bajo** para ver lo que se agota.", "Usa **Pedido sugerido**: Nexo arma el pedido por proveedor."], "guia": "/ayuda/inventario/inventario-bajo" },
-      { "q": "Tengo productos que van a caducar", "pasos": ["Abre **Por vencer**: ahí ves lo que vence pronto y lo ya vencido.", "Registra la fecha de caducidad al dar de alta o recibir el producto."], "guia": "/ayuda/inventario/por-vencer", "codigo": "NX-302" },
-      { "q": "Subió mi proveedor y quiero cambiar muchos precios a la vez", "pasos": ["Usa **Actualizar precios**: elige por marca, categoría o proveedor.", "Revisa la vista previa antes de aplicar; puedes deshacer el lote completo."], "guia": "/ayuda/inventario/actualizar-precios" },
-      { "q": "Mis productos no traen código de barras", "pasos": ["Usa **Códigos de barras y etiquetas** para armar tu lista, diseñar la etiqueta e imprimir."], "guia": "/ayuda/inventario/codigos-de-barras-y-etiquetas" },
-      { "q": "Compro a granel y vendo en bolsitas", "pasos": ["Usa **Armar productos**: registra cuánto granel lleva cada bolsita y Nexo baja el granel y sube las bolsitas de una vez."], "guia": "/ayuda/inventario/armar-productos" }
+      {
+        "q": "No me aparece un producto que ya registré",
+        "pasos": [
+          "En la lista de productos toca **Limpiar** para quitar filtros (categoría o estado).",
+          "Busca por nombre o por código, sin acentos."
+        ],
+        "guia": "/ayuda/inventario/ver-y-buscar-productos"
+      },
+      {
+        "q": "Tengo muchísimos productos por dar de alta",
+        "pasos": [
+          "No los captures uno por uno: usa **Cargar inventario** y elige el camino que más se parezca a lo que tienes (archivo, catálogo, factura, frutas y verduras, sueltos)."
+        ],
+        "guia": "/ayuda/inventario/cargar-inventario"
+      },
+      {
+        "q": "Mi inventario no coincide con lo que hay en el anaquel",
+        "pasos": [
+          "Haz un conteo desde el celular (Mapa de la tienda) y aprueba las diferencias en la computadora.",
+          "Si acabas de recibir mercancía, revisa que se haya registrado con **Recibir mercancía**."
+        ],
+        "guia": "/ayuda/inventario/mapa-de-la-tienda"
+      },
+      {
+        "q": "Se me está acabando todo y no sé qué pedir",
+        "pasos": [
+          "Abre **Inventario bajo** para ver lo que se agota.",
+          "Usa **Pedido sugerido**: Nexo arma el pedido por proveedor."
+        ],
+        "guia": "/ayuda/inventario/inventario-bajo"
+      },
+      {
+        "q": "Tengo productos que van a caducar",
+        "pasos": [
+          "Abre **Por vencer**: ahí ves lo que vence pronto y lo ya vencido.",
+          "Registra la fecha de caducidad al dar de alta o recibir el producto."
+        ],
+        "guia": "/ayuda/inventario/por-vencer",
+        "codigo": "NX-302"
+      },
+      {
+        "q": "Subió mi proveedor y quiero cambiar muchos precios a la vez",
+        "pasos": [
+          "Usa **Actualizar precios**: elige por marca, categoría o proveedor.",
+          "Revisa la vista previa antes de aplicar; puedes deshacer el lote completo."
+        ],
+        "guia": "/ayuda/inventario/actualizar-precios"
+      },
+      {
+        "q": "Mis productos no traen código de barras",
+        "pasos": [
+          "Usa **Códigos de barras y etiquetas** para armar tu lista, diseñar la etiqueta e imprimir."
+        ],
+        "guia": "/ayuda/inventario/codigos-de-barras-y-etiquetas"
+      },
+      {
+        "q": "Compro a granel y vendo en bolsitas",
+        "pasos": [
+          "Usa **Armar productos**: registra cuánto granel lleva cada bolsita y Nexo baja el granel y sube las bolsitas de una vez."
+        ],
+        "guia": "/ayuda/inventario/armar-productos"
+      }
     ]
   },
   {
     "id": "compras",
     "titulo": "Compras y proveedores",
     "items": [
-      { "q": "Pedí doce piezas y solo llegaron diez", "pasos": ["En **Recibir mercancía** anota lo que realmente llegó (10), no lo de la factura.", "Nexo sube al inventario lo que confirmas y guarda el historial de lo recibido."], "guia": "/ayuda/compras/recibir-mercancia" },
-      { "q": "Me llegó una factura y no quiero capturarla a mano", "pasos": ["Usa **Recepción Inteligente**: sube el XML (o conecta tu Gmail) y Nexo arma la recepción.", "Tú solo revisas y confirmas."], "guia": "/ayuda/compras/recepcion-inteligente", "codigo": "NX-501" },
-      { "q": "Mi proveedor aparece dos veces con nombres distintos", "pasos": ["Abre **Proveedores** y toca **Unir proveedores**.", "Elige cuál se queda: no pierdes productos ni facturas."], "guia": "/ayuda/compras/unir-proveedores" },
-      { "q": "Quiero saber cuánto debo y cuándo toca pagar", "pasos": ["Abre **Agenda de pagos**: ves el calendario de lo que debes a tus proveedores.", "Cuando pagues, usa **Pagar** y, si sale dinero de la caja, anótalo con el turno abierto."], "guia": "/ayuda/compras/agenda-de-pagos" },
-      { "q": "No sé cuánto pedirle a cada proveedor", "pasos": ["Usa **Sugerir pedido**: Nexo calcula lo que baja de tu mínimo, con foto y costo, separado por proveedor."], "guia": "/ayuda/compras/pedido-sugerido" }
+      {
+        "q": "Pedí doce piezas y solo llegaron diez",
+        "pasos": [
+          "En **Recibir mercancía** anota lo que realmente llegó (10), no lo de la factura.",
+          "Nexo sube al inventario lo que confirmas y guarda el historial de lo recibido."
+        ],
+        "guia": "/ayuda/compras/recibir-mercancia"
+      },
+      {
+        "q": "Me llegó una factura y no quiero capturarla a mano",
+        "pasos": [
+          "Usa **Recepción Inteligente**: sube el XML (o conecta tu Gmail) y Nexo arma la recepción.",
+          "Tú solo revisas y confirmas."
+        ],
+        "guia": "/ayuda/compras/recepcion-inteligente",
+        "codigo": "NX-501"
+      },
+      {
+        "q": "Mi proveedor aparece dos veces con nombres distintos",
+        "pasos": [
+          "Abre **Proveedores** y toca **Unir proveedores**.",
+          "Elige cuál se queda: no pierdes productos ni facturas."
+        ],
+        "guia": "/ayuda/compras/unir-proveedores"
+      },
+      {
+        "q": "Quiero saber cuánto debo y cuándo toca pagar",
+        "pasos": [
+          "Abre **Agenda de pagos**: ves el calendario de lo que debes a tus proveedores.",
+          "Cuando pagues, usa **Pagar** y, si sale dinero de la caja, anótalo con el turno abierto."
+        ],
+        "guia": "/ayuda/compras/agenda-de-pagos"
+      },
+      {
+        "q": "No sé cuánto pedirle a cada proveedor",
+        "pasos": [
+          "Usa **Sugerir pedido**: Nexo calcula lo que baja de tu mínimo, con foto y costo, separado por proveedor."
+        ],
+        "guia": "/ayuda/compras/pedido-sugerido"
+      }
     ]
   },
   {
     "id": "clientes",
     "titulo": "Clientes y crédito",
     "items": [
-      { "q": "Un cliente pagó una parte de lo que debe", "pasos": ["Abre su cuenta en **Créditos** y toca **Registrar pago**.", "Escribe cuánto abona y el método; si paga en efectivo, escribe con cuánto paga y Nexo calcula el cambio."], "guia": "/ayuda/clientes-credito/abonos" },
-      { "q": "Quiero saber quién me debe y quién ya está vencido", "pasos": ["Abre **Créditos**: arriba ves el saldo total y los créditos vencidos.", "Filtra por **Vencidos** para ver a quién cobrar primero."], "guia": "/ayuda/clientes-credito/creditos" },
-      { "q": "Quiero recordarle a un cliente que debe", "pasos": ["En su cuenta toca **Recordar por WhatsApp**: se abre el mensaje listo para que tú lo envíes."], "guia": "/ayuda/clientes-credito/recordatorios" },
-      { "q": "Ya no quiero darle más crédito a un cliente", "pasos": ["En su cuenta usa **Suspender el crédito**. Podrás reactivarlo cuando quieras."], "guia": "/ayuda/clientes-credito/creditos", "codigo": "NX-206" }
+      {
+        "q": "Un cliente pagó una parte de lo que debe",
+        "pasos": [
+          "Abre su cuenta en **Créditos** y toca **Registrar pago**.",
+          "Escribe cuánto abona y el método; si paga en efectivo, escribe con cuánto paga y Nexo calcula el cambio."
+        ],
+        "guia": "/ayuda/clientes-credito/abonos"
+      },
+      {
+        "q": "Quiero saber quién me debe y quién ya está vencido",
+        "pasos": [
+          "Abre **Créditos**: arriba ves el saldo total y los créditos vencidos.",
+          "Filtra por **Vencidos** para ver a quién cobrar primero."
+        ],
+        "guia": "/ayuda/clientes-credito/creditos"
+      },
+      {
+        "q": "Quiero recordarle a un cliente que debe",
+        "pasos": [
+          "En su cuenta toca **Recordar por WhatsApp**: se abre el mensaje listo para que tú lo envíes."
+        ],
+        "guia": "/ayuda/clientes-credito/recordatorios"
+      },
+      {
+        "q": "Ya no quiero darle más crédito a un cliente",
+        "pasos": [
+          "En su cuenta usa **Suspender el crédito**. Podrás reactivarlo cuando quieras."
+        ],
+        "guia": "/ayuda/clientes-credito/creditos",
+        "codigo": "NX-206"
+      }
     ]
   },
   {
     "id": "equipo",
     "titulo": "Equipo, cuenta y plan",
     "items": [
-      { "q": "No puedo entrar a mi cuenta", "pasos": ["Revisa que el correo y la contraseña estén bien escritos.", "Si no recuerdas la contraseña, usa **¿Olvidaste tu contraseña?** en la pantalla de entrada.", "Si te pide confirmar el correo, abre el mensaje de Nexo (revisa spam)."], "guia": "/ayuda/primeros-pasos/crear-cuenta", "codigo": "NX-102" },
-      { "q": "Quiero que un empleado solo pueda hacer ciertas cosas", "pasos": ["En **Mi equipo** crea su perfil con PIN y asígnale los permisos que le tocan.", "Si quieres, ponle un horario de trabajo."], "guia": "/ayuda/equipo-cuenta/perfiles-y-horario" },
-      { "q": "Se me fue el internet", "pasos": ["La app del celular puede cobrar sin conexión: la venta queda guardada en el teléfono y se sube sola cuando vuelve la señal.", "La app de escritorio arranca con lo que guardó la última vez.", "Abre la guía para ver qué funciona sin conexión."], "guia": "/ayuda/primeros-pasos/trabajar-sin-internet" },
-      { "q": "Quiero cambiar mi plan o ver mi licencia", "pasos": ["Entra a **Cuenta**: ahí ves tu plan y puedes mejorarlo."], "guia": "/ayuda/equipo-cuenta/planes-y-licencia", "codigo": "NX-107" },
-      { "q": "No sé dónde está una función", "pasos": ["Usa el buscador de **Explorar Nexo** y escribe lo que quieres hacer.", "Algunas funciones nuevas se encienden en **Funciones nuevas**."], "guia": "/ayuda/primeros-pasos/explorar-nexo" }
+      {
+        "q": "No puedo entrar a mi cuenta",
+        "pasos": [
+          "Revisa que el correo y la contraseña estén bien escritos.",
+          "Si no recuerdas la contraseña, usa **¿Olvidaste tu contraseña?** en la pantalla de entrada.",
+          "Si te pide confirmar el correo, abre el mensaje de Nexo (revisa spam)."
+        ],
+        "guia": "/ayuda/primeros-pasos/crear-cuenta",
+        "codigo": "NX-102"
+      },
+      {
+        "q": "Quiero que un empleado solo pueda hacer ciertas cosas",
+        "pasos": [
+          "En **Mi equipo** crea su perfil con PIN y asígnale los permisos que le tocan.",
+          "Si quieres, ponle un horario de trabajo."
+        ],
+        "guia": "/ayuda/equipo-cuenta/perfiles-y-horario"
+      },
+      {
+        "q": "Se me fue el internet",
+        "pasos": [
+          "La app del celular puede cobrar sin conexión: la venta queda guardada en el teléfono y se sube sola cuando vuelve la señal.",
+          "La app de escritorio arranca con lo que guardó la última vez.",
+          "Abre la guía para ver qué funciona sin conexión."
+        ],
+        "guia": "/ayuda/primeros-pasos/trabajar-sin-internet"
+      },
+      {
+        "q": "Quiero cambiar mi plan o ver mi licencia",
+        "pasos": [
+          "Entra a **Cuenta**: ahí ves tu plan y puedes mejorarlo."
+        ],
+        "guia": "/ayuda/equipo-cuenta/planes-y-licencia",
+        "codigo": "NX-107"
+      },
+      {
+        "q": "No sé dónde está una función",
+        "pasos": [
+          "Usa el buscador de **Explorar Nexo** y escribe lo que quieres hacer.",
+          "Algunas funciones nuevas se encienden en **Funciones nuevas**."
+        ],
+        "guia": "/ayuda/primeros-pasos/explorar-nexo"
+      }
     ]
   },
   {
     "id": "celular-market-recargas",
     "titulo": "Celular, Market y recargas",
     "items": [
-      { "q": "Quiero ver mi negocio en el celular", "pasos": ["Instala la app, y en la computadora abre **App del dueño** para escanear el código QR.", "Así quedan enlazados."], "guia": "/ayuda/celular/enlace-a-la-app", "codigo": "NX-105" },
-      { "q": "Me llegó un pedido de Nexo Market", "pasos": ["Entra a **Pedidos**: ahí aceptas, preparas y marcas como entregado.", "Activa las notificaciones para que te avise cuando llegue uno nuevo."], "guia": "/ayuda/market/pedidos-de-market", "codigo": "NX-902" },
-      { "q": "Mi página web no aparece o no me deja publicarla", "pasos": ["En **Sitio web** marca **Sitio activado** y completa nombre, teléfono y dirección.", "Elige cómo entregas (en tienda o a domicilio)."], "guia": "/ayuda/market/sitio-web-del-negocio", "codigo": "NX-907" },
-      { "q": "La recarga no se vio reflejada o no sé si se hizo", "pasos": ["Revisa el **Historial** de Recargas antes de repetirla, para no cobrar dos veces.", "Si dice que ya hay una operación en proceso, espera unos segundos."], "guia": "/ayuda/recargas/recargas", "codigo": "NX-803" },
-      { "q": "Quiero facturar una venta", "pasos": ["Activa la facturación en **Facturación**: son 3 pasos (tus datos fiscales, tu certificado CSD y la confirmación).", "Después emites las facturas desde ahí."], "guia": "/ayuda/facturacion/facturacion" }
+      {
+        "q": "Quiero ver mi negocio en el celular",
+        "pasos": [
+          "Instala la app, y en la computadora abre **App del dueño** para escanear el código QR.",
+          "Así quedan enlazados."
+        ],
+        "guia": "/ayuda/celular/enlace-a-la-app",
+        "codigo": "NX-105"
+      },
+      {
+        "q": "Me llegó un pedido de Nexo Market",
+        "pasos": [
+          "Entra a **Pedidos**: ahí aceptas, preparas y marcas como entregado.",
+          "Activa las notificaciones para que te avise cuando llegue uno nuevo."
+        ],
+        "guia": "/ayuda/market/pedidos-de-market",
+        "codigo": "NX-902"
+      },
+      {
+        "q": "Mi página web no aparece o no me deja publicarla",
+        "pasos": [
+          "En **Sitio web** marca **Sitio activado** y completa nombre, teléfono y dirección.",
+          "Elige cómo entregas (en tienda o a domicilio)."
+        ],
+        "guia": "/ayuda/market/sitio-web-del-negocio",
+        "codigo": "NX-907"
+      },
+      {
+        "q": "La recarga no se vio reflejada o no sé si se hizo",
+        "pasos": [
+          "Revisa el **Historial** de Recargas antes de repetirla, para no cobrar dos veces.",
+          "Si dice que ya hay una operación en proceso, espera unos segundos."
+        ],
+        "guia": "/ayuda/recargas/recargas",
+        "codigo": "NX-803"
+      },
+      {
+        "q": "Quiero facturar una venta",
+        "pasos": [
+          "Activa la facturación en **Facturación**: son 3 pasos (tus datos fiscales, tu certificado CSD y la confirmación).",
+          "Después emites las facturas desde ahí."
+        ],
+        "guia": "/ayuda/facturacion/facturacion"
+      }
     ]
   }
 ]
