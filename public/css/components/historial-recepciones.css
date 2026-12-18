@@ -55,3 +55,13 @@ body.oscuro .hr-ref, :root.oscuro .hr-ref { color: #93c5fd; }
 body.oscuro .hr-nota, :root.oscuro .hr-nota { background: #1e293b; color: #cbd5e1; }
 body.oscuro .hr-resumen strong, :root.oscuro .hr-resumen strong { color: #f1f5f9; }
 body.oscuro .hr-datos b, :root.oscuro .hr-datos b { color: #f1f5f9; }
+
+.hr-devolver { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hr-boton-devolver { border: 0; border-radius: 10px; background: #1f62c4; color: #fff; font-weight: 700; padding: 9px 16px; cursor: pointer; font: inherit; font-weight: 700; }
+.hr-boton-devolver:disabled { opacity: .5; cursor: default; }
+.hr-cant-devolver { width: 90px; padding: 6px 8px; border: 1px solid rgba(128,128,128,.4); border-radius: 8px; font: inherit; }
+.hr-campo { display: block; margin: 12px 0 0; font-size: 14px; font-weight: 600; }
+.hr-campo select, .hr-campo input { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid rgba(128,128,128,.4); border-radius: 8px; font: inherit; }
+.hr-aviso { font-size: 13px; opacity: .8; margin: 12px 0; }
+.hr-error { color: #c0392b; font-size: 14px; font-weight: 600; margin: 8px 0; }
+.hr-tabla td small { display: block; opacity: .7; }

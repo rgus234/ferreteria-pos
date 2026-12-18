@@ -1491,9 +1491,10 @@
       ${HR_CERRAR}
      </header>
      ${pago ? `<p class="hr-nota"><strong>Pago al repartidor:</strong> ${escaparPOS(textoPagoRecepcion(r))}</p>` : ""}
+     ${items.some(item => Number(item.cantidad) - Number(item.devuelto || 0) > 0) ? `<p class="hr-nota hr-devolver"><button type="button" class="hr-boton-devolver" onclick="abrirDevolucionProveedor(${Number(id)})">Devolver al proveedor</button> <span>Para mercancía dañada, equivocada o que llegó de más.</span></p>` : ""}
      <div class="hr-lista">
       <table class="hr-tabla"><thead><tr><th>Producto</th><th>Piezas</th><th>Costo</th></tr></thead><tbody>
-       ${items.map(item => `<tr><td><b>${escaparPOS(item.nombre)}</b><small>${escaparPOS(item.codigo || "Sin código")}</small></td><td>${Number(item.cantidad)}</td><td>${Number(item.costo) > 0 ? dinero(Number(item.costo)) : "—"}</td></tr>`).join("")}
+       ${items.map(item => `<tr><td><b>${escaparPOS(item.nombre)}</b><small>${escaparPOS(item.codigo || "Sin código")}</small></td><td>${Number(item.cantidad)}${Number(item.devuelto) > 0 ? `<small>Devuelto ${Number(item.devuelto)}</small>` : ""}</td><td>${Number(item.costo) > 0 ? dinero(Number(item.costo)) : "—"}</td></tr>`).join("")}
       </tbody></table>
       <div class="hr-resumen"><span>${items.length} producto${items.length === 1 ? "" : "s"} · ${piezas} pieza${piezas === 1 ? "" : "s"}</span><strong>${total > 0 ? dinero(total) : "Costo pendiente"}</strong></div>
      </div>
@@ -1506,6 +1507,75 @@
      <p class="hr-vacio">${escaparPOS(error.message || "No se pudo cargar la recepcion.")}</p>
     </div>
    `;
+  }
+ };
+
+
+ // Devolver mercancia de una recepcion al proveedor (POST /recepciones-mercancia/:id/devolucion).
+ // Baja el inventario y queda en el kardex del producto; no cambia lo que debes: si ya pagaste, pide la nota de credito.
+ window.abrirDevolucionProveedor = async function(id) {
+  const modal = modalHistorialRecepciones();
+
+  try {
+   const respuesta = await fetch("/recepciones-mercancia/" + id);
+   const datos = await respuesta.json();
+   if (!datos.ok) throw new Error(datos.error || "No se pudo cargar la recepcion");
+
+   const r = datos.recepcion;
+   const items = (datos.items || []).map(item => ({ ...item, disponible: Math.round((Number(item.cantidad) - Number(item.devuelto || 0)) * 1000) / 1000 })).filter(item => item.disponible > 0);
+
+   modal.innerHTML = `
+    <div class="hr-card">
+     <header class="hr-cab hr-cab-detalle">
+      <div>
+       <button type="button" class="hr-atras" onclick="verDetalleRecepcion(${Number(id)})">← Volver</button>
+       <h2>Devolver al proveedor</h2>
+       <p>${escaparPOS(r.proveedor || "Sin proveedor")} · escribe cuántas piezas regresas de cada producto.</p>
+      </div>
+      ${HR_CERRAR}
+     </header>
+     <div class="hr-lista">
+      <table class="hr-tabla"><thead><tr><th>Producto</th><th>Llegaron</th><th>Devuelvo</th></tr></thead><tbody>
+       ${items.map(item => `<tr><td><b>${escaparPOS(item.nombre)}</b><small>${escaparPOS(item.codigo || "Sin código")}</small></td><td>${item.disponible}</td><td><input type="number" class="hr-cant-devolver" data-item="${item.id}" min="0" max="${item.disponible}" step="any" placeholder="0"></td></tr>`).join("")}
+      </tbody></table>
+      <label class="hr-campo">Motivo
+       <select id="hrDevMotivo"><option value="danado">Dañado</option><option value="equivocado">Producto equivocado</option><option value="de_mas">Llegó de más</option><option value="otro">Otro</option></select>
+      </label>
+      <label class="hr-campo">Nota (opcional)<input type="text" id="hrDevNota" maxlength="300" placeholder="Ej. cajas mojadas"></label>
+      <p class="hr-aviso">Esto baja tu inventario. No cambia lo que le debes al proveedor: si ya pagaste, pídele una nota de crédito.</p>
+      <p class="hr-error" id="hrDevError" style="display:none"></p>
+      <button type="button" class="hr-boton-devolver" id="hrDevConfirmar">Registrar devolución</button>
+     </div>
+    </div>`;
+
+   document.getElementById("hrDevConfirmar").onclick = async () => {
+    const lineas = [...modal.querySelectorAll(".hr-cant-devolver")].map(i => ({ itemId: Number(i.dataset.item), cantidad: Number(i.value) })).filter(l => l.cantidad > 0);
+    const error = document.getElementById("hrDevError");
+    if (!lineas.length) { error.textContent = "Escribe cuántas piezas devuelves de al menos un producto."; error.style.display = "block"; return; }
+
+    const boton = document.getElementById("hrDevConfirmar");
+    boton.disabled = true;
+
+    try {
+     const resp = await fetch(`/recepciones-mercancia/${Number(id)}/devolucion`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: lineas, motivo: document.getElementById("hrDevMotivo").value, nota: document.getElementById("hrDevNota").value })
+     });
+     const resultado = await resp.json().catch(() => ({}));
+     if (!resp.ok || !resultado.ok) throw new Error(resultado.error || "No se pudo registrar la devolución.");
+
+     if (typeof cargarProductos === "function") cargarProductos();
+     await alertaPOS(`Devolución registrada: ${resultado.piezas} pieza${resultado.piezas === 1 ? "" : "s"} por ${dinero(resultado.total)} a costo. Tu inventario ya bajó.`, "Devolución al proveedor", "exito");
+     verDetalleRecepcion(id);
+    } catch (e) {
+     error.textContent = e.message;
+     error.style.display = "block";
+     boton.disabled = false;
+    }
+   };
+  } catch (error) {
+   modal.innerHTML = `<div class="hr-card"><header class="hr-cab"><div><h2>Devolver al proveedor</h2></div>${HR_CERRAR}</header><p class="hr-vacio">${escaparPOS(error.message || "No se pudo cargar la recepcion.")}</p></div>`;
   }
  };
 

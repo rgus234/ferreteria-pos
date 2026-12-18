@@ -818,12 +818,171 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
             }
 
             const items = await pool.query(`
-                SELECT * FROM public.recepciones_mercancia_items WHERE recepcion_id = $1 ORDER BY id ASC
-            `, [req.params.id]);
+                SELECT i.*, COALESCE((SELECT SUM(d.cantidad) FROM public.devoluciones_proveedor_items d WHERE d.recepcion_item_id = i.id), 0) AS devuelto
+                FROM public.recepciones_mercancia_items i
+                WHERE i.recepcion_id = $1
+                ORDER BY i.id ASC
+            `, [req.params.id]).catch(async error => {
+                // La tabla de devoluciones nace con la primera devolucion: antes de eso, el detalle sale como siempre.
+                if (error.code !== "42P01") throw error;
+                return pool.query(`SELECT *, 0 AS devuelto FROM public.recepciones_mercancia_items WHERE recepcion_id = $1 ORDER BY id ASC`, [req.params.id]);
+            });
 
             res.json({ ok: true, recepcion: recepcion.rows[0], items: items.rows });
         } catch (error) {
             responderError(res, error);
+        }
+    });
+
+    // Devolucion al proveedor: se regresa mercancia que llego mal (danada, equivocada, de mas). Baja el inventario, deja el
+    // movimiento en ajustes (por eso sale en el kardex del producto) y guarda la devolucion ligada a la recepcion.
+    // No toca pagos ni deudas: si ya se pago, el monto sirve para pedir la nota de credito al proveedor.
+    const MOTIVOS_DEVOLUCION = { danado: "Dañado", equivocado: "Producto equivocado", de_mas: "Llegó de más", otro: "Otro" };
+
+    async function asegurarDevolucionesProveedor() {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS public.devoluciones_proveedor (
+                id SERIAL PRIMARY KEY,
+                negocio_id INTEGER NOT NULL REFERENCES public.negocios(id) ON DELETE CASCADE,
+                recepcion_id INTEGER NOT NULL REFERENCES public.recepciones_mercancia(id) ON DELETE CASCADE,
+                proveedor TEXT NOT NULL DEFAULT '',
+                motivo TEXT NOT NULL DEFAULT 'otro',
+                nota TEXT NOT NULL DEFAULT '',
+                total NUMERIC(12,2) NOT NULL DEFAULT 0,
+                usuario_nombre TEXT NOT NULL DEFAULT '',
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        `);
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS public.devoluciones_proveedor_items (
+                id SERIAL PRIMARY KEY,
+                devolucion_id INTEGER NOT NULL REFERENCES public.devoluciones_proveedor(id) ON DELETE CASCADE,
+                recepcion_item_id INTEGER NOT NULL REFERENCES public.recepciones_mercancia_items(id) ON DELETE CASCADE,
+                producto_id INTEGER REFERENCES public.productos(id) ON DELETE SET NULL,
+                nombre TEXT NOT NULL,
+                cantidad NUMERIC(12,3) NOT NULL,
+                costo NUMERIC(12,2) NOT NULL DEFAULT 0
+            )
+        `);
+    }
+
+    app.post("/recepciones-mercancia/:id/devolucion", requerirAccesoNegocio, requerirPermiso(PERMISOS.MODIFICAR_INVENTARIO), async (req, res) => {
+        const client = await pool.connect();
+
+        try {
+            await asegurar();
+            await asegurarDevolucionesProveedor();
+            const negocio = await negocioActual(req);
+            const recepcionId = Number(req.params.id);
+            const motivo = Object.prototype.hasOwnProperty.call(MOTIVOS_DEVOLUCION, req.body.motivo) ? req.body.motivo : "otro";
+            const nota = String(req.body.nota || "").trim().slice(0, 300);
+            const usuario = String(req.body.usuarioNombre || "").trim().slice(0, 120);
+            const pedidas = new Map();
+
+            for (const linea of Array.isArray(req.body.items) ? req.body.items : []) {
+                const itemId = Number(linea?.itemId);
+                const cantidad = Math.round(n(linea?.cantidad) * 1000) / 1000;
+                if (!Number.isInteger(itemId) || !(cantidad > 0)) continue;
+                pedidas.set(itemId, (pedidas.get(itemId) || 0) + cantidad);
+            }
+
+            if (!Number.isInteger(recepcionId) || !pedidas.size) {
+                res.status(400).json({ ok: false, error: "Elige al menos un producto y cuántas piezas devuelves." });
+                return;
+            }
+
+            await client.query("BEGIN");
+
+            const recepcion = await client.query(
+                `SELECT id, proveedor, referencia FROM public.recepciones_mercancia WHERE id = $1 AND negocio_id = $2 FOR UPDATE`,
+                [recepcionId, negocio.id]
+            );
+
+            if (!recepcion.rows.length) {
+                await client.query("ROLLBACK");
+                res.status(404).json({ ok: false, error: "Recepcion no encontrada" });
+                return;
+            }
+
+            const rechazar = async (mensaje) => {
+                await client.query("ROLLBACK");
+                res.status(400).json({ ok: false, error: mensaje });
+            };
+
+            const lineas = [];
+            let total = 0;
+
+            for (const [itemId, cantidad] of pedidas) {
+                const item = await client.query(
+                    `SELECT i.id, i.producto_id, i.nombre, i.cantidad, i.costo,
+                            COALESCE((SELECT SUM(d.cantidad) FROM public.devoluciones_proveedor_items d WHERE d.recepcion_item_id = i.id), 0) AS devuelto
+                     FROM public.recepciones_mercancia_items i
+                     WHERE i.id = $1 AND i.recepcion_id = $2`,
+                    [itemId, recepcionId]
+                );
+
+                if (!item.rows.length) return rechazar("Uno de los productos no es de esta recepcion.");
+
+                const fila = item.rows[0];
+                const disponible = Math.round((n(fila.cantidad) - n(fila.devuelto)) * 1000) / 1000;
+
+                if (cantidad > disponible) {
+                    return rechazar(`De ${fila.nombre} solo puedes devolver ${disponible} (llegaron ${n(fila.cantidad)}${n(fila.devuelto) > 0 ? `, ya devolviste ${n(fila.devuelto)}` : ""}).`);
+                }
+                if (!fila.producto_id) return rechazar(`${fila.nombre} ya no existe en tu inventario, no se puede devolver desde aqui.`);
+
+                const producto = await client.query(
+                    `SELECT id, nombre, codigo, stock, stock_resto FROM public.productos WHERE id = $1 AND negocio_id = $2 FOR UPDATE`,
+                    [fila.producto_id, negocio.id]
+                );
+
+                if (!producto.rows.length) return rechazar(`${fila.nombre} ya no existe en tu inventario, no se puede devolver desde aqui.`);
+
+                const p = producto.rows[0];
+                const antes = n(p.stock) + n(p.stock_resto);
+                const despues = Math.round((antes - cantidad) * 1000) / 1000;
+
+                if (despues < 0) return rechazar(`De ${p.nombre} solo tienes ${antes} en inventario, no puedes devolver ${cantidad}.`);
+
+                await client.query(
+                    `UPDATE public.productos SET stock = FLOOR($1::numeric)::int, stock_resto = $1::numeric - FLOOR($1::numeric) WHERE id = $2 AND negocio_id = $3`,
+                    [despues, p.id, negocio.id]
+                );
+
+                await client.query(
+                    `INSERT INTO public.ajustes_inventario
+                        (negocio_id, producto_id, producto_nombre, codigo, tipo, cantidad, stock_anterior, stock_nuevo, motivo, referencia, usuario_nombre, fecha_ajuste)
+                     VALUES ($1,$2,$3,$4,'salida',$5,$6,$7,$8,$9,$10,CURRENT_DATE)`,
+                    [negocio.id, p.id, p.nombre, p.codigo || "", cantidad, antes, despues,
+                        `Devolución al proveedor: ${MOTIVOS_DEVOLUCION[motivo]}`, String(recepcion.rows[0].referencia || recepcion.rows[0].proveedor || "").slice(0, 120), usuario]
+                );
+
+                total += cantidad * n(fila.costo);
+                lineas.push({ itemId, productoId: p.id, nombre: fila.nombre, cantidad, costo: n(fila.costo) });
+            }
+
+            total = Math.round(total * 100) / 100;
+
+            const devolucion = await client.query(
+                `INSERT INTO public.devoluciones_proveedor (negocio_id, recepcion_id, proveedor, motivo, nota, total, usuario_nombre)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+                [negocio.id, recepcionId, recepcion.rows[0].proveedor || "", motivo, nota, total, usuario]
+            );
+
+            for (const l of lineas) {
+                await client.query(
+                    `INSERT INTO public.devoluciones_proveedor_items (devolucion_id, recepcion_item_id, producto_id, nombre, cantidad, costo) VALUES ($1,$2,$3,$4,$5,$6)`,
+                    [devolucion.rows[0].id, l.itemId, l.productoId, l.nombre, l.cantidad, l.costo]
+                );
+            }
+
+            await client.query("COMMIT");
+            res.json({ ok: true, devolucionId: devolucion.rows[0].id, total, piezas: lineas.reduce((a, l) => a + l.cantidad, 0), productos: lineas.length });
+        } catch (error) {
+            await client.query("ROLLBACK").catch(() => {});
+            responderError(res, error);
+        } finally {
+            client.release();
         }
     });
 

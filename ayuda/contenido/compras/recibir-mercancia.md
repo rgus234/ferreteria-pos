@@ -46,6 +46,20 @@ Pediste **12 piezas** de un producto y el repartidor entrega **10**.
 - Si el producto tenía **5** en el sistema, queda en **15**.
 - Las 2 que faltan las reclamas al proveedor; Nexo guarda en el historial lo que sí llegó.
 
+## Si la mercancía llegó mal: devolver al proveedor
+Si algo llegó dañado, equivocado o de más, devuélvelo desde la recepción:
+
+1. Entra a **Recibir mercancía > Historial** y abre la recepción.
+2. Toca **Devolver al proveedor**.
+3. Escribe cuántas piezas regresas de cada producto, elige el **motivo** (Dañado, Producto equivocado, Llegó de más u Otro) y, si quieres, una nota.
+4. Toca **Registrar devolución**.
+
+Nexo baja esas piezas de tu inventario, muestra en la recepción cuántas ya devolviste y deja el movimiento en el [kárdex del producto](/ayuda/inventario/ver-y-buscar-productos). No puedes devolver más de lo que llegó ni más de lo que tienes en inventario.
+
+> Ojo: la devolución **no cambia lo que le debes al proveedor**. Nexo te dice el monto a costo para que le pidas su nota de crédito o descuentes la diferencia en tu pago.
+
+**Ejemplo:** llegaron 12 bolsas a $25. Dos venían rotas: registras una devolución de 2 por **Dañado**. Tu inventario baja 2, la recepción muestra "Devuelto 2" y Nexo te dice **$50** a costo para reclamar.
+
 ## Relacionado
 - [Recepción inteligente (facturas XML)](/ayuda/compras/recepcion-inteligente)
 - [Pedidos](/ayuda/compras/pedidos)

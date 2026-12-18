@@ -240,6 +240,15 @@
           "Usa **Sugerir pedido**: Nexo calcula lo que baja de tu mínimo, con foto y costo, separado por proveedor."
         ],
         "guia": "/ayuda/compras/pedido-sugerido"
+      },
+      {
+        "q": "Me llegó mercancía dañada o equivocada y la quiero regresar",
+        "pasos": [
+          "Abre **Recibir mercancía > Historial** y entra a esa recepción.",
+          "Toca **Devolver al proveedor**, escribe cuántas piezas regresas y el motivo.",
+          "Tu inventario baja solo. Pídele al proveedor su nota de crédito: Nexo no cambia lo que le debes."
+        ],
+        "guia": "/ayuda/compras/recibir-mercancia"
       }
     ]
   },
