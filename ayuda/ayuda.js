@@ -35,3 +35,15 @@
     });
     document.addEventListener("click", e => { if (!caja.contains(e.target) && e.target !== campo) caja.hidden = true; });
 })();
+
+// Abre la situacion de "Resolver un problema" que viene en el enlace (#grupo-n), tambien desde el buscador.
+(function () {
+    function abrirDesdeEnlace() {
+        var id = decodeURIComponent((location.hash || "").slice(1));
+        if (!id) return;
+        var d = document.getElementById(id);
+        if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({ block: "center" }); }
+    }
+    window.addEventListener("hashchange", abrirDesdeEnlace);
+    document.addEventListener("DOMContentLoaded", abrirDesdeEnlace);
+})();

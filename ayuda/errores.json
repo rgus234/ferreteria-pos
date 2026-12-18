@@ -14,7 +14,7 @@
   "patron": "correo o contrasena incorrectos",
   "significa": "Los datos que escribiste no coinciden con ninguna cuenta.",
   "porque": "El correo o la contraseña tienen un error de dedo, o la cuenta se creó con otro correo.",
-  "arreglo": "1. Revisa que el correo esté bien escrito y que no esté activada la tecla de mayúsculas.\n2. Si no recuerdas tu contraseña, usa **Olvidé mi contraseña** en la pantalla de entrada.\n3. Si entras con Google, usa el botón **Continuar con Google**.",
+  "arreglo": "1. Revisa que el correo esté bien escrito y que no esté activada la tecla de mayúsculas.\n2. Si no recuerdas tu contraseña, usa **¿Olvidaste tu contraseña?** en la pantalla de entrada.\n3. Si entras con Google, usa el botón **Continuar con Google**.",
   "guia": "/ayuda/primeros-pasos/crear-cuenta"
  },
  {
@@ -211,7 +211,7 @@
   "patron": "ya existe una cuenta con ese correo",
   "significa": "Ese correo ya está registrado en Nexo.",
   "porque": "Alguien (tú o tu equipo) ya creó una cuenta con él.",
-  "arreglo": "1. Inicia sesión en lugar de crear otra cuenta.\n2. Si no recuerdas tu contraseña, usa **Olvidé mi contraseña**.",
+  "arreglo": "1. Inicia sesión en lugar de crear otra cuenta.\n2. Si no recuerdas tu contraseña, usa **¿Olvidaste tu contraseña?**.",
   "guia": "/ayuda/primeros-pasos/crear-cuenta"
  },
  {
@@ -238,7 +238,7 @@
   "patron": "contrasena actual no es correcta",
   "significa": "Para cambiar la contraseña Nexo pide primero la actual.",
   "porque": "La contraseña actual se escribió mal.",
-  "arreglo": "Escribe tu contraseña actual con cuidado. Si no la recuerdas, cierra sesión y usa **Olvidé mi contraseña**.",
+  "arreglo": "Escribe tu contraseña actual con cuidado. Si no la recuerdas, cierra sesión y usa **¿Olvidaste tu contraseña?**.",
   "guia": "/ayuda/equipo-cuenta/cuenta"
  },
  {

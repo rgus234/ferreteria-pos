@@ -154,6 +154,8 @@ function main() {
     const modulos = leerJson(path.join(ORIGEN, "modulos.json"), []);
     const cobertura = leerJson(path.join(ORIGEN, "cobertura.json"), []);
     const errores = leerJson(path.join(ORIGEN, "errores.json"), []);
+    const roles = leerJson(path.join(ORIGEN, "inicio.json"), []);
+    const gruposProblemas = leerJson(path.join(ORIGEN, "problemas.json"), []);
     const problemas = [];
     const guias = [];
 
@@ -176,7 +178,9 @@ function main() {
     const sinGuia = cobertura.filter(c => !idsCubiertos.has(c.id) && c.estado !== "no-aplica");
 
     // enlaces internos entre guias
-    const rutasValidas = new Set(guias.map(g => `/ayuda/${g.modulo}/${g.slug}`).concat(errores.map(e => `/ayuda/errores/${e.codigo.toLowerCase()}`), ["/ayuda", "/ayuda/errores"], modulos.map(m => `/ayuda/${m.id}`)));
+    const rutasValidas = new Set(guias.map(g => `/ayuda/${g.modulo}/${g.slug}`).concat(errores.map(e => `/ayuda/errores/${e.codigo.toLowerCase()}`), ["/ayuda", "/ayuda/errores", "/ayuda/problemas"], roles.map(r => `/ayuda/empezar/${r.id}`), modulos.map(m => `/ayuda/${m.id}`)));
+    roles.forEach(r => r.pasos.forEach(p => { if (!rutasValidas.has(p.href)) problemas.push(`inicio.json ${r.id}: enlace roto ${p.href}`); }));
+    gruposProblemas.forEach(g => g.items.forEach(i => { if (i.guia && !rutasValidas.has(i.guia)) problemas.push(`problemas.json "${i.q}": enlace roto ${i.guia}`); if (i.codigo && !errores.some(e => e.codigo === i.codigo)) problemas.push(`problemas.json "${i.q}": codigo ${i.codigo} no existe`); }));
     guias.forEach(g => (g.texto.match(/\]\((\/ayuda[^)\s#]*)/g) || []).forEach(x => { const r = x.slice(2); if (!rutasValidas.has(r)) problemas.push(`${g.modulo}/${g.slug}: enlace roto ${r}`); }));
     errores.forEach(e => ["codigo", "titulo", "significa", "arreglo"].forEach(c => { if (!e[c]) problemas.push(`errores.json ${e.codigo || "?"}: falta "${c}"`); }));
 
@@ -221,6 +225,8 @@ function main() {
     escribir("index.html", pagina({
         titulo: "Centro de ayuda", descripcion: "Guías paso a paso de Nexo: ventas, inventario, caja, créditos, recargas, celular y más. Con el significado de cada error.", ruta: "/ayuda",
         contenido: `<section class="ay-portada"><span class="eyebrow">Centro de ayuda</span><h1>¿En qué te ayudamos?</h1><p>Guías paso a paso de todo Nexo, escritas para usarse en el mostrador.</p>${buscador}</section>
+${roles.length ? `<section class="ay-roles"><h2>¿Por dónde empiezo?</h2><div class="ay-tarjetas">${roles.map(r => `<a class="ay-tarjeta ay-rol" href="/ayuda/empezar/${r.id}"><strong>${esc(r.titulo)}</strong><span>${esc(r.frase)}</span></a>`).join("")}</div></section>` : ""}
+${gruposProblemas.length ? `<section class="ay-roles"><a class="ay-tarjeta ay-problema" href="/ayuda/problemas"><strong>Resolver un problema</strong><span>Busca lo que te pasa con tus propias palabras: &laquo;pedí doce y llegaron diez&raquo;, &laquo;me falta dinero en el corte&raquo;...</span><small>${gruposProblemas.reduce((n, g) => n + g.items.length, 0)} situaciones</small></a></section>` : ""}
 <section class="ay-tarjetas">${tarjetasModulos}${errores.length ? `<a class="ay-tarjeta" href="/ayuda/errores"><span class="ay-icono" aria-hidden="true">⚠</span><strong>Errores y avisos</strong><span>Qué significa cada código y cómo se arregla.</span><small>${errores.length} código${errores.length === 1 ? "" : "s"}</small></a>` : ""}</section>`
     }));
 
@@ -244,6 +250,21 @@ ${otras.length ? `<aside class="ay-mas"><h2>Más de ${esc(m.nombre)}</h2><ul>${o
         });
     });
 
+    // Rutas "¿Por dónde empiezo?" por rol
+    const porRuta = new Map(guias.map(g => [`/ayuda/${g.modulo}/${g.slug}`, g]));
+    roles.forEach(r => escribir(`empezar/${r.id}.html`, pagina({
+        titulo: r.titulo, descripcion: r.frase, ruta: `/ayuda/empezar/${r.id}`,
+        contenido: `${migas({ texto: "Ayuda", href: "/ayuda" }, { texto: "¿Por dónde empiezo?", href: "/ayuda" }, { texto: r.titulo })}<h1>${esc(r.titulo)}</h1><p class="ay-sub">${esc(r.intro || r.frase)}</p><ol class="ay-ruta">${r.pasos.map((p, i) => { const g = porRuta.get(p.href); return g ? `<li><a href="${p.href}"><strong>${esc(g.titulo)}</strong><span>${esc(g.resumen)}</span></a></li>` : ""; }).join("")}</ol><p><a href="/ayuda/problemas">¿Algo no sale como esperabas? Resolver un problema</a></p>`
+    })));
+    // "Resolver un problema": situaciones con las palabras del cliente
+    if (gruposProblemas.length) {
+        const total = gruposProblemas.reduce((n, g) => n + g.items.length, 0);
+        escribir("problemas/index.html", pagina({
+            titulo: "Resolver un problema", descripcion: "Qué hacer cuando algo no sale como esperabas en Nexo, contado con tus palabras.", ruta: "/ayuda/problemas",
+            contenido: `${migas({ texto: "Ayuda", href: "/ayuda" }, { texto: "Resolver un problema" })}<h1>Resolver un problema</h1><p class="ay-sub">Busca lo que te pasa. Si ves un código como NX-201, búscalo en <a href="/ayuda/errores">Errores y avisos</a>.</p>${buscador}${gruposProblemas.map(g => `<section class="ay-grupo" id="${g.id}"><h2>${esc(g.titulo)}</h2>${g.items.map((i, n) => `<details class="ay-problema-item" id="${g.id}-${n + 1}"><summary>${esc(i.q)}</summary><ol>${i.pasos.map(x => `<li>${enLinea(x)}</li>`).join("")}</ol><p class="ay-problema-links">${i.guia ? `<a href="${i.guia}">Ver la guía completa</a>` : ""}${i.codigo ? ` · <a href="/ayuda/errores/${i.codigo.toLowerCase()}">Código ${i.codigo}</a>` : ""}</p></details>`).join("")}</section>`).join("")}`
+        }));
+    }
+
     // Lista que usa la app para ponerle codigo a los avisos de error (public/js/codigos-error.js).
     fs.writeFileSync(path.join(__dirname, "..", "public", "js", "codigos-error.js"), "// GENERADO por scripts/ayuda-generar.js desde ayuda/errores.json. No editar a mano.\n(function () {\n var L = " + JSON.stringify(errores.filter(e => e.patron).map(e => [e.codigo, e.patron])) + ";\n function n(t) { return String(t || \"\").normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase(); }\n window.codigoDeError = function (m) { var t = n(m); for (var i = 0; i < L.length; i++) { if (new RegExp(L[i][1]).test(t)) return L[i][0]; } return null; };\n})();\n");
     if (errores.length) {
@@ -259,9 +280,10 @@ ${e.porque ? `<h2>Por qué pasa</h2><p>${enLinea(e.porque)}</p>` : ""}<h2>Cómo 
     }
 
     const indiceBusqueda = guias.map(g => ({ t: g.titulo, r: g.resumen, u: `/ayuda/${g.modulo}/${g.slug}`, m: (modulos.find(x => x.id === g.modulo) || {}).nombre, x: g.texto.replace(/[#>*`\[\]()!-]/g, " ").replace(/\s+/g, " ").slice(0, 600) }))
+        .concat(gruposProblemas.flatMap(g => g.items.map((i, n) => ({ t: i.q, r: i.pasos[0].replace(/\*/g, ""), u: `/ayuda/problemas#${g.id}-${n + 1}`, m: "Resolver un problema", x: i.pasos.join(" ").replace(/\*/g, "").slice(0, 400) }))))
         .concat(errores.map(e => ({ t: `${e.codigo} ${e.titulo}`, r: e.significa, u: `/ayuda/errores/${e.codigo.toLowerCase()}`, m: "Errores", x: `${e.porque || ""} ${e.arreglo}`.slice(0, 400) })));
     escribir("buscar.json", JSON.stringify(indiceBusqueda));
-    escribir("mapa.json", JSON.stringify(["/ayuda"].concat(modulos.filter(m => guias.some(g => g.modulo === m.id)).map(m => `/ayuda/${m.id}`), guias.map(g => `/ayuda/${g.modulo}/${g.slug}`), errores.length ? ["/ayuda/errores"].concat(errores.map(e => `/ayuda/errores/${e.codigo.toLowerCase()}`)) : [])));
+    escribir("mapa.json", JSON.stringify(["/ayuda"].concat(gruposProblemas.length ? ["/ayuda/problemas"] : [], roles.map(r => `/ayuda/empezar/${r.id}`), modulos.filter(m => guias.some(g => g.modulo === m.id)).map(m => `/ayuda/${m.id}`), guias.map(g => `/ayuda/${g.modulo}/${g.slug}`), errores.length ? ["/ayuda/errores"].concat(errores.map(e => `/ayuda/errores/${e.codigo.toLowerCase()}`)) : [])));
 
     fs.writeFileSync(path.join(ORIGEN, "COBERTURA.md"), lineasCobertura.join("\n"));
     console.log(`Ayuda generada: ${guias.length} guias, ${errores.length} errores, ${cobertura.length - sinGuia.length}/${cobertura.length} funciones cubiertas.`);

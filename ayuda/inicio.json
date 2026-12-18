@@ -1,0 +1,99 @@
+[
+  {
+    "id": "abrir-mi-negocio",
+    "titulo": "Voy a abrir mi negocio",
+    "frase": "Crea tu cuenta, deja lista la tienda y sube tus productos.",
+    "intro": "Sigue estos pasos en orden. Si ya tienes un negocio funcionando, salta directo a cargar tus productos.",
+    "pasos": [
+      { "href": "/ayuda/primeros-pasos/crear-cuenta" },
+      { "href": "/ayuda/primeros-pasos/asistente-de-inicio" },
+      { "href": "/ayuda/equipo-cuenta/configuracion" },
+      { "href": "/ayuda/inventario/cargar-inventario" },
+      { "href": "/ayuda/ventas/ticket-e-impresion" },
+      { "href": "/ayuda/equipo-cuenta/mi-equipo" },
+      { "href": "/ayuda/caja/abrir-turno" }
+    ]
+  },
+  {
+    "id": "estoy-en-caja",
+    "titulo": "Estoy en caja",
+    "frase": "Cobrar, dar cambio, devolver y cerrar el día.",
+    "intro": "Lo que necesitas en el mostrador, de la apertura al corte.",
+    "pasos": [
+      { "href": "/ayuda/caja/abrir-turno" },
+      { "href": "/ayuda/ventas/cobrar-una-venta" },
+      { "href": "/ayuda/ventas/metodos-de-pago" },
+      { "href": "/ayuda/ventas/hojas-de-venta" },
+      { "href": "/ayuda/ventas/descuentos" },
+      { "href": "/ayuda/ventas/cambios-y-devoluciones" },
+      { "href": "/ayuda/caja/entradas-y-salidas" },
+      { "href": "/ayuda/caja/corte-de-caja" }
+    ]
+  },
+  {
+    "id": "recibo-mercancia",
+    "titulo": "Recibo mercancía",
+    "frase": "Del pedido al proveedor hasta tener el producto en el anaquel.",
+    "intro": "El camino completo de una compra: a quién le pides, qué pides, qué llegó y cuánto debes.",
+    "pasos": [
+      { "href": "/ayuda/compras/proveedores" },
+      { "href": "/ayuda/compras/pedido-sugerido" },
+      { "href": "/ayuda/compras/pedidos" },
+      { "href": "/ayuda/compras/recibir-mercancia" },
+      { "href": "/ayuda/compras/recepcion-inteligente" },
+      { "href": "/ayuda/inventario/mapa-de-la-tienda" },
+      { "href": "/ayuda/compras/agenda-de-pagos" }
+    ]
+  },
+  {
+    "id": "administro-el-negocio",
+    "titulo": "Administro el negocio",
+    "frase": "Revisa cómo vas, quién te debe y qué te falta.",
+    "intro": "Lo que mira el dueño o el encargado para tomar decisiones.",
+    "pasos": [
+      { "href": "/ayuda/reportes/inicio" },
+      { "href": "/ayuda/reportes/reportes-de-ventas" },
+      { "href": "/ayuda/inventario/inventario-bajo" },
+      { "href": "/ayuda/inventario/por-vencer" },
+      { "href": "/ayuda/clientes-credito/creditos" },
+      { "href": "/ayuda/equipo-cuenta/perfiles-y-horario" },
+      { "href": "/ayuda/equipo-cuenta/planes-y-licencia" }
+    ]
+  },
+  {
+    "id": "quiero-facturar",
+    "titulo": "Quiero facturar",
+    "frase": "Activa la facturación y emite facturas a tus clientes.",
+    "intro": "Para negocios que facturan. Empieza por la guía de Facturación.",
+    "pasos": [
+      { "href": "/ayuda/facturacion/facturacion" },
+      { "href": "/ayuda/clientes-credito/clientes" },
+      { "href": "/ayuda/ventas/ticket-e-impresion" }
+    ]
+  },
+  {
+    "id": "vender-en-linea",
+    "titulo": "Quiero vender en línea",
+    "frase": "Tu página, Nexo Market y los pedidos de tus clientes.",
+    "intro": "Pon tu negocio en internet y atiende los pedidos que lleguen.",
+    "pasos": [
+      { "href": "/ayuda/market/sitio-web-del-negocio" },
+      { "href": "/ayuda/market/pedidos-de-market" },
+      { "href": "/ayuda/market/encargos" }
+    ]
+  },
+  {
+    "id": "usar-el-celular",
+    "titulo": "Quiero usar el celular",
+    "frase": "Vender, contar y revisar tu negocio desde el teléfono.",
+    "intro": "Instala la app, enlázala y úsala para lo que necesites.",
+    "pasos": [
+      { "href": "/ayuda/celular/instalar-en-el-celular" },
+      { "href": "/ayuda/celular/enlace-a-la-app" },
+      { "href": "/ayuda/celular/vender-desde-el-celular" },
+      { "href": "/ayuda/celular/caja-desde-el-celular" },
+      { "href": "/ayuda/celular/inventario-desde-el-celular" },
+      { "href": "/ayuda/celular/recibir-desde-el-celular" }
+    ]
+  }
+]
