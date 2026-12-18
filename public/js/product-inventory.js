@@ -4192,6 +4192,7 @@ function renderProductosCategoriaTabla() {
  <td><span class="estado-inventario ${estado.clase}">${estado.texto}</span></td>
  <td class="acciones-inventario">
  <button title="Ver detalles" onclick="verDetalleProducto(${producto.id})">${iconoUISVG("eye")}</button>
+ <button title="Movimientos (kárdex)" onclick="abrirKardexProducto(${producto.id})">${iconoUISVG("clipboard")}</button>
  <button title="Editar" onclick="editarProducto(${producto.id})">${iconoUISVG("edit")}</button>
  <button title="Eliminar" class="accion-peligro" onclick="eliminarProducto(${producto.id})">${iconoUISVG("trash")}</button>
  </td>
@@ -4751,6 +4752,7 @@ function cargarTablaInventario() {
  </td>
  <td class="acciones-inventario">
  <button title="Ver detalles" onclick="verDetalleProducto(${producto.id})">${iconoUISVG("eye")}</button>
+ <button title="Movimientos (kárdex)" onclick="abrirKardexProducto(${producto.id})">${iconoUISVG("clipboard")}</button>
  <button title="Editar" onclick="editarProducto(${producto.id})">${iconoUISVG("edit")}</button>
  <button title="Eliminar" class="accion-peligro" onclick="eliminarProducto(${producto.id})">${iconoUISVG("trash")}</button>
  </td>

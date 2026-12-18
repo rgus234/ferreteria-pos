@@ -1,0 +1,23 @@
+.kardex-card { width: min(760px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+.kardex-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 12px; }
+.kardex-resumen > div { border: 1px solid var(--borde, rgba(128,128,128,.25)); border-radius: 12px; padding: 10px 14px; }
+.kardex-resumen span { display: block; font-size: 13px; opacity: .7; }
+.kardex-resumen strong { font-size: 24px; }
+.kardex-entra { color: #1d7a43; }
+.kardex-sale { color: #c0392b; }
+.kardex-rango { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 14px; }
+.kardex-rango button { border: 1px solid var(--borde, rgba(128,128,128,.3)); background: transparent; color: inherit; border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit; }
+.kardex-rango button.activo { background: #1f62c4; border-color: #1f62c4; color: #fff; }
+.kardex-tabla { overflow: auto; min-height: 0; border: 1px solid var(--borde, rgba(128,128,128,.25)); border-radius: 12px; }
+.kardex-tabla table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kardex-tabla th, .kardex-tabla td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--borde, rgba(128,128,128,.18)); vertical-align: top; }
+.kardex-tabla th { position: sticky; top: 0; background: var(--fondo-tarjeta, #fff); font-size: 12px; text-transform: uppercase; opacity: .8; }
+.kardex-num { text-align: right !important; white-space: nowrap; }
+.kardex-tipo { font-weight: 700; font-size: 13px; }
+.kardex-quien, .kardex-tabla small { opacity: .7; }
+.kardex-vacio, .kardex-nota { font-size: 14px; opacity: .75; margin: 10px 0 0; }
+.modal-kardex { position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; padding: 18px; background: rgba(15, 23, 42, .38); backdrop-filter: blur(10px); }
+.kardex-card { background: var(--fondo-tarjeta, #fff); color: inherit; border-radius: 18px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+.kardex-card .modal-card-header { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 14px; margin-bottom: 12px; }
+.kardex-card .modal-card-header span { display: block; color: var(--brand-color, #1f62c4); font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.kardex-card .modal-card-header h3 { margin: 4px 0 0; }

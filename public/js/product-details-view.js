@@ -59,6 +59,7 @@ async function verDetalleProducto(id) {
     <span>Ver detalles</span>
     <h3>${escaparPOS(producto.nombre || "")}</h3>
    </div>
+   <button type="button" class="detalle-producto-cerrar" onclick="abrirKardexProducto(${producto.id})">Ver movimientos</button>
    <button type="button" class="detalle-producto-cerrar" data-accion="cerrar">Cerrar</button>
   </div>
 

@@ -24,9 +24,19 @@ Abajo puedes cambiar cuántos productos ves por página (**8, 10, 20 o 50**) y p
 ## Acciones sobre los productos
 - **+ Agregar producto:** abre el formulario para dar de alta uno nuevo. Ver [cómo agregar un producto](/ayuda/inventario/agregar-un-producto).
 - **Imprimir códigos:** abre el editor de etiquetas y códigos de barras. Ver [códigos de barras y etiquetas](/ayuda/inventario/codigos-de-barras-y-etiquetas).
-- En la columna **Acciones** de cada producto puedes editarlo.
+- En la columna **Acciones** de cada producto puedes ver sus detalles, **ver sus movimientos**, editarlo o eliminarlo.
 
 > Consejo: si tu lista es muy larga, usa el filtro **Bajo** para ver lo que se está acabando. También tienes la pantalla [Inventario bajo](/ayuda/inventario/inventario-bajo).
+
+## Ver los movimientos de un producto (kárdex)
+Toca el botón de **Movimientos** de un producto (o **Ver movimientos** dentro de sus detalles) para ver su historia: qué entró, qué salió, cuándo y quién.
+
+- Arriba ves **Hoy hay**, lo que **Entró** y lo que **Salió** en el periodo. Puedes elegir **30 días**, **90 días** o **1 año**.
+- La lista junta **ventas**, **cambios y devoluciones**, **recepciones de mercancía**, **ajustes** y **conteos**. En los ajustes y conteos verás también "de X a Y".
+- Las ventas canceladas no aparecen, porque no cambiaron nada.
+- Lo que se mueve con **Armar productos** todavía no se anota ahí.
+
+**Ejemplo:** un producto con 7 en existencia. En el periodo se registró una entrada de 10 (compra), una venta de 2 y un conteo que bajó de 10 a 7. Verás **Entró +10** y **Salió −5**, y cada renglón con su fecha.
 
 ## Relacionado
 - [Cargar inventario](/ayuda/inventario/cargar-inventario)

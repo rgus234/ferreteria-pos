@@ -131,6 +131,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./admin-cuenta").instalar(app, pool);
     });
 
+    cargarModuloPOS("kardex por producto (historia de entradas y salidas)", () => {
+        require("./kardex-server")(app, pool, requerirAccesoNegocio);
+    });
+
     cargarModuloPOS("venta rapida con favoritos (abarrotes)", () => {
         require("./favoritos-server")(app, pool, requerirAccesoNegocio);
     });
