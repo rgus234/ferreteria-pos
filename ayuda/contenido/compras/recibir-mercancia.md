@@ -56,9 +56,9 @@ Si algo llegó dañado, equivocado o de más, devuélvelo desde la recepción:
 
 Nexo baja esas piezas de tu inventario, muestra en la recepción cuántas ya devolviste y deja el movimiento en el [kárdex del producto](/ayuda/inventario/ver-y-buscar-productos). No puedes devolver más de lo que llegó ni más de lo que tienes en inventario.
 
-> Ojo: la devolución **no cambia lo que le debes al proveedor**. Nexo te dice el monto a costo para que le pidas su nota de crédito o descuentes la diferencia en tu pago.
+**Si le quedaste a deber esa mercancía:** en la misma ventana aparece **Bajar lo que le debo al proveedor** (marcado) con lo que debes de esa recepción. Al registrar, la devolución se resta de esa deuda en tu **Agenda de pagos**. Si ya le pagaste todo o parte, Nexo baja solo lo que faltaba por pagar y te avisa cuánto **te queda a favor**, para que le pidas su nota de crédito. Si desmarcas la casilla, la deuda no se mueve.
 
-**Ejemplo:** llegaron 12 bolsas a $25. Dos venían rotas: registras una devolución de 2 por **Dañado**. Tu inventario baja 2, la recepción muestra "Devuelto 2" y Nexo te dice **$50** a costo para reclamar.
+**Ejemplo:** llegaron 10 bolsas a $25 ($250) y te quedaste a deber. Devuelves 3 dañadas: tu inventario baja 3 y tu deuda pasa de $250 a **$175**. Si ya le habías pagado $200 y devuelves esas 3 ($75), la deuda baja $50 y te quedan **$25 a favor**.
 
 ## Relacionado
 - [Recepción inteligente (facturas XML)](/ayuda/compras/recepcion-inteligente)

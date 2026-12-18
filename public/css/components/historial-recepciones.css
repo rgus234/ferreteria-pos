@@ -65,3 +65,8 @@ body.oscuro .hr-datos b, :root.oscuro .hr-datos b { color: #f1f5f9; }
 .hr-aviso { font-size: 13px; opacity: .8; margin: 12px 0; }
 .hr-error { color: #c0392b; font-size: 14px; font-weight: 600; margin: 8px 0; }
 .hr-tabla td small { display: block; opacity: .7; }
+
+.hr-deuda { background: rgba(31,98,196,.08); border-radius: 12px; padding: 10px 12px; }
+.hr-deuda span { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+.hr-deuda input { width: auto; }
+.hr-deuda small { display: block; margin-top: 4px; font-weight: 400; opacity: .75; }

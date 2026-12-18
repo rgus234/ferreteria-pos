@@ -1491,6 +1491,7 @@
       ${HR_CERRAR}
      </header>
      ${pago ? `<p class="hr-nota"><strong>Pago al repartidor:</strong> ${escaparPOS(textoPagoRecepcion(r))}</p>` : ""}
+     ${datos.deuda ? `<p class="hr-nota"><strong>Hoy le debes por esta recepción:</strong> ${dinero(datos.deuda.saldo)} <small>(lo que va de tu agenda de pagos)</small></p>` : ""}
      ${items.some(item => Number(item.cantidad) - Number(item.devuelto || 0) > 0) ? `<p class="hr-nota hr-devolver"><button type="button" class="hr-boton-devolver" onclick="abrirDevolucionProveedor(${Number(id)})">Devolver al proveedor</button> <span>Para mercancía dañada, equivocada o que llegó de más.</span></p>` : ""}
      <div class="hr-lista">
       <table class="hr-tabla"><thead><tr><th>Producto</th><th>Piezas</th><th>Costo</th></tr></thead><tbody>
@@ -1542,7 +1543,8 @@
        <select id="hrDevMotivo"><option value="danado">Dañado</option><option value="equivocado">Producto equivocado</option><option value="de_mas">Llegó de más</option><option value="otro">Otro</option></select>
       </label>
       <label class="hr-campo">Nota (opcional)<input type="text" id="hrDevNota" maxlength="300" placeholder="Ej. cajas mojadas"></label>
-      <p class="hr-aviso">Esto baja tu inventario. No cambia lo que le debes al proveedor: si ya pagaste, pídele una nota de crédito.</p>
+      ${datos.deuda ? `<label class="hr-campo hr-deuda"><span><input type="checkbox" id="hrDevBajarDeuda" checked> Bajar lo que le debo al proveedor</span><small>De esta recepción le debes ${dinero(datos.deuda.saldo)}. Si marcas esto, la devolución se resta de esa deuda en tu agenda de pagos.</small></label>` : ""}
+      <p class="hr-aviso">Esto baja tu inventario. ${datos.deuda ? "Si ya le pagaste todo o parte, lo que sobre te queda a favor y le pides una nota de crédito." : "No cambia lo que le debes al proveedor: si ya pagaste, pídele una nota de crédito."}</p>
       <p class="hr-error" id="hrDevError" style="display:none"></p>
       <button type="button" class="hr-boton-devolver" id="hrDevConfirmar">Registrar devolución</button>
      </div>
@@ -1560,13 +1562,15 @@
      const resp = await fetch(`/recepciones-mercancia/${Number(id)}/devolucion`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: lineas, motivo: document.getElementById("hrDevMotivo").value, nota: document.getElementById("hrDevNota").value })
+      body: JSON.stringify({ items: lineas, motivo: document.getElementById("hrDevMotivo").value, nota: document.getElementById("hrDevNota").value, bajarDeuda: !!document.getElementById("hrDevBajarDeuda")?.checked })
      });
      const resultado = await resp.json().catch(() => ({}));
      if (!resp.ok || !resultado.ok) throw new Error(resultado.error || "No se pudo registrar la devolución.");
 
      if (typeof cargarProductos === "function") cargarProductos();
-     await alertaPOS(`Devolución registrada: ${resultado.piezas} pieza${resultado.piezas === 1 ? "" : "s"} por ${dinero(resultado.total)} a costo. Tu inventario ya bajó.`, "Devolución al proveedor", "exito");
+     const deudaTexto = resultado.deudaBajada > 0 ? ` Le debes ${dinero(resultado.deudaBajada)} menos en tu agenda de pagos.` : "";
+     const favorTexto = resultado.aFavor > 0 ? ` Te quedan ${dinero(resultado.aFavor)} a favor: pídele su nota de crédito.` : "";
+     await alertaPOS(`Devolución registrada: ${resultado.piezas} pieza${resultado.piezas === 1 ? "" : "s"} por ${dinero(resultado.total)} a costo. Tu inventario ya bajó.${deudaTexto}${favorTexto}`, "Devolución al proveedor", "exito");
      verDetalleRecepcion(id);
     } catch (e) {
      error.textContent = e.message;

@@ -828,15 +828,31 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
                 return pool.query(`SELECT *, 0 AS devuelto FROM public.recepciones_mercancia_items WHERE recepcion_id = $1 ORDER BY id ASC`, [req.params.id]);
             });
 
-            res.json({ ok: true, recepcion: recepcion.rows[0], items: items.rows });
+            let deuda = null;
+            try { const d = await deudaDeRecepcion(pool, negocio.id, Number(req.params.id), false); if (d) deuda = { cuentaId: d.id, saldo: Number(d.saldo) }; } catch (e) { /* sin agenda: el detalle sale igual */ }
+
+            res.json({ ok: true, recepcion: recepcion.rows[0], items: items.rows, deuda });
         } catch (error) {
             responderError(res, error);
         }
     });
 
+    // La deuda que dejo una recepcion (agenda de pagos): cuentas_pagar con origen 'recepcion'. null si no hay o ya esta pagada.
+    async function deudaDeRecepcion(db, negocioId, recepcionId, bloquear) {
+        const existe = await db.query(`SELECT to_regclass('public.cuentas_pagar') AS t`);
+        if (!existe.rows[0].t) return null;
+        const r = await db.query(
+            `SELECT id, monto_total, saldo, estado, notas FROM public.cuentas_pagar
+             WHERE negocio_id = $1 AND origen_tipo = 'recepcion' AND origen_id = $2 AND estado IN ('pendiente','parcial') AND saldo > 0
+             ORDER BY id DESC LIMIT 1${bloquear ? " FOR UPDATE" : ""}`,
+            [negocioId, recepcionId]
+        );
+        return r.rows[0] || null;
+    }
+
     // Devolucion al proveedor: se regresa mercancia que llego mal (danada, equivocada, de mas). Baja el inventario, deja el
     // movimiento en ajustes (por eso sale en el kardex del producto) y guarda la devolucion ligada a la recepcion.
-    // No toca pagos ni deudas: si ya se pago, el monto sirve para pedir la nota de credito al proveedor.
+    // Por defecto no toca pagos ni deudas (si ya se pago, el monto sirve para pedir la nota de credito); con bajarDeuda baja el saldo de la agenda.
     const MOTIVOS_DEVOLUCION = { danado: "Dañado", equivocado: "Producto equivocado", de_mas: "Llegó de más", otro: "Otro" };
 
     async function asegurarDevolucionesProveedor() {
@@ -853,6 +869,7 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
         `);
+        await pool.query(`ALTER TABLE public.devoluciones_proveedor ADD COLUMN IF NOT EXISTS deuda_bajada NUMERIC(12,2) NOT NULL DEFAULT 0`);
         await pool.query(`
             CREATE TABLE IF NOT EXISTS public.devoluciones_proveedor_items (
                 id SERIAL PRIMARY KEY,
@@ -976,8 +993,30 @@ module.exports = (app, pool, normalizarCodigo, requerirAccesoNegocio) => {
                 );
             }
 
+            // Si lo pidieron, la devolucion baja lo que se le debe al proveedor por esta recepcion (agenda de pagos).
+            // Solo baja hasta el saldo pendiente; lo que sobre (ya estaba pagado) se avisa como saldo a favor. Nunca cancela la cuenta.
+            let deudaBajada = 0;
+            let aFavor = 0;
+            if (req.body && req.body.bajarDeuda === true) {
+                const deuda = await deudaDeRecepcion(client, negocio.id, recepcionId, true);
+                if (deuda) {
+                    const saldo = n(deuda.saldo);
+                    deudaBajada = Math.round(Math.min(total, saldo) * 100) / 100;
+                    aFavor = Math.round((total - deudaBajada) * 100) / 100;
+                    const nuevoSaldo = Math.round((saldo - deudaBajada) * 100) / 100;
+                    const nuevoTotal = Math.max(Math.round((n(deuda.monto_total) - deudaBajada) * 100) / 100, 0);
+                    const estado = nuevoSaldo <= 0 ? "pagada" : (nuevoSaldo < nuevoTotal ? "parcial" : "pendiente");
+                    const renglon = `Devolución al proveedor -$${deudaBajada.toFixed(2)} (${new Date().toISOString().slice(0, 10)})`;
+                    await client.query(
+                        `UPDATE public.cuentas_pagar SET saldo = $1, monto_total = $2, estado = $3, notas = TRIM(BOTH E'\\n' FROM COALESCE(notas, '') || E'\\n' || $4::text), updated_at = NOW() WHERE id = $5 AND negocio_id = $6`,
+                        [nuevoSaldo, nuevoTotal, estado, renglon, deuda.id, negocio.id]
+                    );
+                    await client.query(`UPDATE public.devoluciones_proveedor SET deuda_bajada = $1 WHERE id = $2`, [deudaBajada, devolucion.rows[0].id]);
+                }
+            }
+
             await client.query("COMMIT");
-            res.json({ ok: true, devolucionId: devolucion.rows[0].id, total, piezas: lineas.reduce((a, l) => a + l.cantidad, 0), productos: lineas.length });
+            res.json({ ok: true, devolucionId: devolucion.rows[0].id, total, piezas: lineas.reduce((a, l) => a + l.cantidad, 0), productos: lineas.length, deudaBajada, aFavor: deudaBajada > 0 || aFavor > 0 ? aFavor : 0 });
         } catch (error) {
             await client.query("ROLLBACK").catch(() => {});
             responderError(res, error);

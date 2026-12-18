@@ -246,7 +246,7 @@
         "pasos": [
           "Abre **Recibir mercancía > Historial** y entra a esa recepción.",
           "Toca **Devolver al proveedor**, escribe cuántas piezas regresas y el motivo.",
-          "Tu inventario baja solo. Pídele al proveedor su nota de crédito: Nexo no cambia lo que le debes."
+          "Tu inventario baja solo. Si le quedaste a deber, deja marcada la casilla \"Bajar lo que le debo\" y la deuda baja en tu Agenda de pagos. Si ya pagaste, Nexo te dice cuánto te queda a favor para pedir la nota de crédito."
         ],
         "guia": "/ayuda/compras/recibir-mercancia"
       }
