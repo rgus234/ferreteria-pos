@@ -197,6 +197,8 @@ function htmlAccionesGestionProductoDueno() {
         botones.push(`<button type="button" class="dueno-boton-secundario" onclick="cambiarFotoProductoDueno()">${duenoProductoDetalleActual?.imagenUrl ? "Cambiar foto" : "Tomar foto"}</button>`);
     }
 
+    botones.push(`<button type="button" class="dueno-boton-secundario" onclick="abrirKardexProductoDueno()">Ver movimientos</button>`);
+
     // Cotizar es del dueño: un cajero no arma pedidos desde el inventario.
     if (duenoRolSesion !== "employee") {
         botones.push(`<button type="button" class="dueno-link" onclick="agregarDesdeDetalleDueno()">Agregar al pedido</button>`);

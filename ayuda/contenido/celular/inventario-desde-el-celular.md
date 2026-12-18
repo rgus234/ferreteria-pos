@@ -14,6 +14,7 @@ Si la computadora no está, el inventario no se congela: puedes dar de alta, edi
 - **Escanear** con la cámara (**"Apunta la cámara al código de barras"**) o escribir el código a mano si no lee.
 - **Editar producto:** nombre, precios, categoría y más. Toca **Guardar cambios**.
 - **Ajustar existencias:** corrige cuántas piezas hay.
+- **Ver movimientos:** la historia del producto (ventas, recepciones, ajustes y conteos): qué entró, qué salió, cuándo y quién. Abre el producto y toca **Ver movimientos**; arriba eliges 30 días, 90 días o 1 año.
 - **Dar de alta** un producto nuevo y ponerle **foto con la cámara**.
 - **Recibir mercancía** escaneando. Ver [recibir mercancía desde el celular](/ayuda/celular/recibir-desde-el-celular).
 - **Por vencer:** ver los productos que caducan pronto. Ver [por vencer](/ayuda/celular/por-vencer-en-el-celular).

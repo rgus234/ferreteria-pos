@@ -29,7 +29,9 @@ Abajo puedes cambiar cuántos productos ves por página (**8, 10, 20 o 50**) y p
 > Consejo: si tu lista es muy larga, usa el filtro **Bajo** para ver lo que se está acabando. También tienes la pantalla [Inventario bajo](/ayuda/inventario/inventario-bajo).
 
 ## Ver los movimientos de un producto (kárdex)
-Toca el botón de **Movimientos** de un producto (o **Ver movimientos** dentro de sus detalles) para ver su historia: qué entró, qué salió, cuándo y quién.
+También lo ves en el celular: abre el producto y toca **Ver movimientos**.
+
+En la computadora, toca el botón de **Movimientos** de un producto (o **Ver movimientos** dentro de sus detalles) para ver su historia: qué entró, qué salió, cuándo y quién.
 
 - Arriba ves **Hoy hay**, lo que **Entró** y lo que **Salió** en el periodo. Puedes elegir **30 días**, **90 días** o **1 año**.
 - La lista junta **ventas**, **cambios y devoluciones**, **recepciones de mercancía**, **ajustes** y **conteos**. En los ajustes y conteos verás también "de X a Y".
