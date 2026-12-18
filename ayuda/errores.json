@@ -274,5 +274,293 @@
   "significa": "El enlace de la imagen ya no sirve.",
   "porque": "Los enlaces de imagen duran poco tiempo.",
   "arreglo": "Vuelve a abrir la pantalla para que Nexo genere un enlace nuevo."
+ },
+ {
+  "codigo": "NX-501",
+  "titulo": "La recepción ya se procesó",
+  "patron": "esta recepcion ya fue procesada",
+  "significa": "Esa recepción de factura ya se confirmó o se rechazó antes.",
+  "porque": "Alguien ya la procesó, o tocaste dos veces el botón.",
+  "arreglo": "No hace falta hacer nada: el inventario ya se actualizó una vez. Revisa el historial de recepciones para confirmarlo.",
+  "guia": "/ayuda/compras/recepcion-inteligente"
+ },
+ {
+  "codigo": "NX-502",
+  "titulo": "Esa recepción no se puede rechazar",
+  "patron": "esta recepcion no se puede rechazar",
+  "significa": "Nexo no deja rechazar esta recepción.",
+  "porque": "La recepción ya no está en estado pendiente.",
+  "arreglo": "Actualiza la pantalla y revisa en qué estado quedó la recepción.",
+  "guia": "/ayuda/compras/recepcion-inteligente"
+ },
+ {
+  "codigo": "NX-503",
+  "titulo": "Falta el precio de venta",
+  "patron": "falta el precio de venta",
+  "significa": "Para dar de alta un producto nuevo desde la factura hace falta su precio de venta.",
+  "porque": "El producto de la factura es nuevo y se dejó sin precio.",
+  "arreglo": "Escribe el precio de venta del producto en la fila y confirma otra vez.",
+  "guia": "/ayuda/compras/recepcion-inteligente"
+ },
+ {
+  "codigo": "NX-504",
+  "titulo": "Falta relacionar el producto",
+  "patron": "falta el producto a relacionar",
+  "significa": "Nexo necesita saber con qué producto tuyo se relaciona ese renglón de la factura.",
+  "porque": "El renglón quedó sin producto elegido.",
+  "arreglo": "Busca y elige el producto de tu inventario para ese renglón (o crea uno nuevo) y confirma.",
+  "guia": "/ayuda/compras/recepcion-inteligente"
+ },
+ {
+  "codigo": "NX-505",
+  "titulo": "La remisión ya no está pendiente",
+  "patron": "remision indicada ya no esta pendiente",
+  "significa": "La remisión que quieres conciliar ya no está pendiente.",
+  "porque": "Ya se concilió con otra factura o se cerró antes.",
+  "arreglo": "Actualiza la pantalla y elige otra remisión pendiente, o sigue sin conciliar.",
+  "guia": "/ayuda/compras/recepcion-inteligente"
+ },
+ {
+  "codigo": "NX-506",
+  "titulo": "Conectar Gmail no está disponible",
+  "patron": "conectar gmail no esta configurado",
+  "significa": "La conexión con Gmail todavía no está lista en este servidor.",
+  "porque": "El servidor no tiene configurada la conexión con Google.",
+  "arreglo": "Mientras tanto sube tus facturas con **Subir factura** (archivo XML). Si lo necesitas, escríbenos.",
+  "guia": "/ayuda/compras/correo-de-facturas"
+ },
+ {
+  "codigo": "NX-507",
+  "titulo": "No se encontró el proveedor",
+  "patron": "proveedor no encontrado|ese proveedor no existe|proveedor no valido",
+  "significa": "El proveedor que intentas usar ya no existe o no es válido.",
+  "porque": "El proveedor se unió con otro, se borró o la pantalla está desactualizada.",
+  "arreglo": "1. Actualiza la pantalla.\n2. Busca al proveedor en **Proveedores**; si se unió con otro, usa el que se quedó.",
+  "guia": "/ayuda/compras/proveedores"
+ },
+ {
+  "codigo": "NX-508",
+  "titulo": "Día o frecuencia de visita no válidos",
+  "patron": "elige un dia de la semana|frecuencia va de 1 a 60",
+  "significa": "El día o cada cuánto te visita el proveedor no es válido.",
+  "porque": "Falta elegir el día de la semana o la frecuencia está fuera de 1 a 60 días.",
+  "arreglo": "Elige un día de la semana y una frecuencia de 1 a 60 días.",
+  "guia": "/ayuda/compras/pedido-sugerido"
+ },
+ {
+  "codigo": "NX-509",
+  "titulo": "Función solo para abarrotes",
+  "patron": "esto es para negocios de abarrotes",
+  "significa": "Esta pantalla es solo para negocios de abarrotes.",
+  "porque": "El giro de tu negocio no es abarrotes.",
+  "arreglo": "Si tu negocio es de abarrotes y no ves la opción, revisa el giro en **Configuración** o escríbenos.",
+  "guia": "/ayuda/compras/recibir-mercancia"
+ },
+ {
+  "codigo": "NX-801",
+  "titulo": "Las recargas aún no están disponibles",
+  "patron": "recargas todavia no estan disponibles|recargas propias no estan disponibles",
+  "significa": "Las recargas todavía no se pueden hacer en este negocio.",
+  "porque": "El servicio de recargas no está activado todavía para tu negocio.",
+  "arreglo": "Revisa la guía de Recargas y, si ya contrataste el servicio, escríbenos para activarlo.",
+  "guia": "/ayuda/recargas/recargas"
+ },
+ {
+  "codigo": "NX-802",
+  "titulo": "Recargas en modo demostración",
+  "patron": "recargas reales no estan activas",
+  "significa": "Tu negocio está en modo demostración: las recargas son de práctica, no reales.",
+  "porque": "Las recargas reales aún no se activan para este negocio.",
+  "arreglo": "Escríbenos para activar las recargas reales. Mientras tanto puedes practicar sin gastar saldo.",
+  "guia": "/ayuda/recargas/recargas"
+ },
+ {
+  "codigo": "NX-803",
+  "titulo": "Ya hay una operación en proceso",
+  "patron": "ya hay una recarga en proceso|ya hay un pago en proceso",
+  "significa": "Esa recarga o pago ya se está procesando.",
+  "porque": "Se tocó el botón dos veces o la operación anterior sigue en curso.",
+  "arreglo": "Espera unos segundos y revisa el **Historial** antes de repetir, para no cobrar dos veces.",
+  "guia": "/ayuda/recargas/recargas"
+ },
+ {
+  "codigo": "NX-804",
+  "titulo": "Monto no disponible",
+  "patron": "ese monto no esta disponible|monto lleva maximo 2 decimales",
+  "significa": "Ese monto no se puede recargar con esa compañía o tarjeta.",
+  "porque": "Cada compañía acepta solo ciertos montos.",
+  "arreglo": "Elige uno de los montos que Nexo muestra para esa compañía.",
+  "guia": "/ayuda/recargas/recargas"
+ },
+ {
+  "codigo": "NX-805",
+  "titulo": "Revisa el número",
+  "patron": "numero lleva 10 digitos|telefono lleva 10 digitos|falta el numero o el monto",
+  "significa": "El número no está completo o falta el monto.",
+  "porque": "El número no tiene 10 dígitos o se dejó el campo vacío.",
+  "arreglo": "Escribe el número a 10 dígitos, sin lada del país, y el monto.",
+  "guia": "/ayuda/recargas/recargas"
+ },
+ {
+  "codigo": "NX-806",
+  "titulo": "Elige quién hace la operación",
+  "patron": "elige quien hace",
+  "significa": "Con el control del equipo activo, cada recarga o pago se hace a nombre de una persona con su NIP.",
+  "porque": "No se eligió quién hace la operación o falta su NIP.",
+  "arreglo": "Elige tu nombre en la lista y escribe tu NIP.",
+  "guia": "/ayuda/recargas/control-del-equipo"
+ },
+ {
+  "codigo": "NX-807",
+  "titulo": "NIP incorrecto",
+  "patron": "nip incorrecto",
+  "significa": "El NIP que escribiste no es el de esa persona.",
+  "porque": "Se escribió mal el NIP.",
+  "arreglo": "Escribe otra vez tu NIP. Si no lo recuerdas, pregunta al dueño. Si fallas varias veces, Nexo te hace esperar unos minutos.",
+  "guia": "/ayuda/recargas/control-del-equipo"
+ },
+ {
+  "codigo": "NX-808",
+  "titulo": "Número restringido",
+  "patron": "numero esta restringido",
+  "significa": "Ese número solo lo puede recargar el dueño.",
+  "porque": "El dueño lo marcó como restringido en el control del equipo.",
+  "arreglo": "Pide al dueño que haga la recarga entrando como Dueño.",
+  "guia": "/ayuda/recargas/control-del-equipo"
+ },
+ {
+  "codigo": "NX-809",
+  "titulo": "Tu número no está verificado",
+  "patron": "numero todavia no esta verificado",
+  "significa": "Tu número de celular todavía no está verificado.",
+  "porque": "El dueño aún no verifica tu número en tu perfil.",
+  "arreglo": "Pide al dueño que lo verifique en **Mi equipo**.",
+  "guia": "/ayuda/recargas/control-del-equipo"
+ },
+ {
+  "codigo": "NX-810",
+  "titulo": "Elige la compañía",
+  "patron": "elige la compania",
+  "significa": "Falta elegir la compañía del chip.",
+  "porque": "Se intentó recargar sin elegir compañía.",
+  "arreglo": "Toca la compañía (Telcel, AT&T, etc.) y sigue con los pasos.",
+  "guia": "/ayuda/recargas/recargas"
+ },
+ {
+  "codigo": "NX-811",
+  "titulo": "Servicio no disponible",
+  "patron": "ese servicio no esta disponible",
+  "significa": "El servicio que quieres pagar no está disponible.",
+  "porque": "El servicio no está en la lista actual o está fuera de servicio.",
+  "arreglo": "Elige otro servicio de la lista o intenta más tarde.",
+  "guia": "/ayuda/recargas/pago-de-servicios"
+ },
+ {
+  "codigo": "NX-901",
+  "titulo": "Pedido no encontrado",
+  "patron": "pedido no encontrado",
+  "significa": "Nexo no encuentra ese pedido.",
+  "porque": "El pedido se borró, no es de tu tienda o el código está mal.",
+  "arreglo": "Actualiza la pantalla de Pedidos y búscalo de nuevo.",
+  "guia": "/ayuda/market/pedidos-de-market"
+ },
+ {
+  "codigo": "NX-902",
+  "titulo": "El pedido ya había cambiado",
+  "patron": "ese pedido ya habia cambiado",
+  "significa": "Otra persona (o tú desde otro equipo) ya movió ese pedido.",
+  "porque": "Dos personas lo atendieron al mismo tiempo.",
+  "arreglo": "Actualiza la pantalla para ver en qué paso quedó y sigue desde ahí.",
+  "guia": "/ayuda/market/pedidos-de-market"
+ },
+ {
+  "codigo": "NX-903",
+  "titulo": "El código no corresponde al producto",
+  "patron": "codigo escaneado no corresponde",
+  "significa": "El código que escaneaste no es el del producto que estás verificando.",
+  "porque": "Se escaneó otro producto.",
+  "arreglo": "Escanea el producto correcto del pedido, o revisa que el código esté bien registrado.",
+  "guia": "/ayuda/market/pedidos-de-market"
+ },
+ {
+  "codigo": "NX-904",
+  "titulo": "Este pedido ya no se puede cancelar en línea",
+  "patron": "ya no se puede cancelar en linea",
+  "significa": "El pedido ya avanzó y no se puede cancelar desde la página.",
+  "porque": "La tienda ya lo aceptó o lo está preparando.",
+  "arreglo": "Comunícate directamente con la tienda.",
+  "guia": "/ayuda/market/pedidos-de-market"
+ },
+ {
+  "codigo": "NX-905",
+  "titulo": "Faltan datos de tu tienda",
+  "patron": "completa el nombre, telefono y direccion",
+  "significa": "Para publicar tu tienda en Market faltan su nombre, teléfono o dirección.",
+  "porque": "Esos datos están incompletos.",
+  "arreglo": "Toca **Completar datos** en los pasos de Inicio y llena nombre, teléfono y dirección.",
+  "guia": "/ayuda/market/sitio-web-del-negocio"
+ },
+ {
+  "codigo": "NX-906",
+  "titulo": "Falta definir cómo entregas",
+  "patron": "elige como entregas|escribe cuanto cobras por llevarlo",
+  "significa": "Falta elegir cómo entregas, o cuánto cobras por llevar a domicilio.",
+  "porque": "No elegiste entrega o dejaste vacío el costo del envío.",
+  "arreglo": "Abre **Sitio web**, elige recoger en tienda o entrega a domicilio y, si es a domicilio, escribe cuánto cobras.",
+  "guia": "/ayuda/market/sitio-web-del-negocio"
+ },
+ {
+  "codigo": "NX-907",
+  "titulo": "Prende tu tienda en línea",
+  "patron": "prende tu tienda en linea",
+  "significa": "Para publicarte en Market, tu página debe estar prendida.",
+  "porque": "El sitio del negocio está apagado.",
+  "arreglo": "Abre **Sitio web** y marca **Sitio activado (visible al público)**.",
+  "guia": "/ayuda/market/sitio-web-del-negocio"
+ },
+ {
+  "codigo": "NX-908",
+  "titulo": "Esta cuenta no vende en Market",
+  "patron": "no vende en market",
+  "significa": "Esta cuenta no tiene activada la venta en Market.",
+  "porque": "La función de vendedor de Market no está encendida o el plan no la incluye.",
+  "arreglo": "Revisa **Funciones nuevas** y tu plan en **Cuenta**, o escríbenos.",
+  "guia": "/ayuda/market/sitio-web-del-negocio"
+ },
+ {
+  "codigo": "NX-909",
+  "titulo": "La tienda no tiene pagos en línea",
+  "patron": "no tiene pagos en linea activos",
+  "significa": "Esta tienda todavía no recibe pagos con tarjeta.",
+  "porque": "El dueño no ha activado los cobros en línea.",
+  "arreglo": "Si eres el cliente, elige pagar en la tienda. Si eres el dueño, activa los cobros desde los pasos de Inicio.",
+  "guia": "/ayuda/market/sitio-web-del-negocio"
+ },
+ {
+  "codigo": "NX-910",
+  "titulo": "Un producto ya no está disponible",
+  "patron": "carrito esta vacio|uno de los productos ya no esta disponible",
+  "significa": "El carrito está vacío o un producto ya no se vende.",
+  "porque": "El producto se agotó, se quitó o no tiene precio publicado.",
+  "arreglo": "Revisa tu carrito, quita ese producto y vuelve a intentar.",
+  "guia": "/ayuda/market/pedidos-de-market"
+ },
+ {
+  "codigo": "NX-911",
+  "titulo": "Encargo incompleto",
+  "patron": "agrega al menos un producto|escribe el nombre del cliente|escribe el nombre del producto|hay un producto con cantidad invalida\\.",
+  "significa": "Al encargo le falta un dato.",
+  "porque": "Falta el nombre del cliente, el nombre del producto o la cantidad es inválida.",
+  "arreglo": "Llena el nombre del cliente, agrega al menos un producto con nombre y una cantidad mayor a cero.",
+  "guia": "/ayuda/market/encargos"
+ },
+ {
+  "codigo": "NX-912",
+  "titulo": "Fecha o anticipo del encargo no válidos",
+  "patron": "fecha de entrega no es valida|anticipo no es valido",
+  "significa": "La fecha de entrega o el anticipo del encargo no se pudo leer.",
+  "porque": "La fecha tiene un formato incorrecto o el anticipo no es un número.",
+  "arreglo": "Elige la fecha con el calendario y escribe el anticipo solo con números.",
+  "guia": "/ayuda/market/encargos"
  }
 ]
