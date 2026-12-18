@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v210";
+const CACHE_NAME = "nexo-dueno-shell-v211";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -27,7 +27,8 @@ const ARCHIVOS_CASCARON = [
     "/js/recargas-quien.js?v=quien-20261216-03",
     "/dueno.css?v=celular-plan-b-20261105-19",
     "/js/nexo-whatsapp.js?v=wa-20261120-01",
-    "/dueno.js?v=recordatorios-20261215",
+    "/dueno.js?v=rapido-20261218-01",
+    "/js/codigos-error.js?v=20261217-01",
     "/js/seleccionar-cero.js?v=abono-20261204-01",
     "/dueno-instalar.js?v=instalar-20261126-03",
     "/dueno-lector.js?v=lector-20261207-01",
@@ -135,32 +136,37 @@ self.addEventListener("activate", evento => {
     self.clients.claim();
 });
 
-// La pagina se pide primero a la red, para que una publicacion se vea a la primera al abrir la app. Si no hay
-// internet, o tarda mas de 3 segundos, se abre con la copia guardada (y la nueva se guarda para la otra).
-const ESPERA_PAGINA_MS = 3000;
-
+// La pagina se abre AL INSTANTE con la copia guardada (antes esperaba hasta 3 s a internet y salia en blanco al despertar el celular).
+// Por detras se baja la version nueva; si cambio, la pagina avisa con una barrita "Hay una version nueva · Actualizar".
+// Sin copia guardada (primera vez) se pide a la red como siempre.
 function guardarEnCascaron(peticion, respuesta) {
     if (!respuesta.ok) return;
     const copia = respuesta.clone();
     caches.open(CACHE_NAME).then(cache => cache.put(peticion, copia));
 }
 
+async function avisarVersionNueva() {
+    const ventanas = await self.clients.matchAll({ type: "window" });
+    ventanas.forEach(ventana => ventana.postMessage({ tipo: "nexo-version-nueva" }));
+}
+
 function paginaMasNueva(evento) {
     const guardada = () => caches.match("/dueno");
-    const red = fetch(evento.request).then(respuesta => {
-        guardarEnCascaron("/dueno", respuesta);
+    const red = fetch(evento.request).then(async respuesta => {
+        if (respuesta.ok) {
+            const vieja = await guardada();
+            const textoViejo = vieja ? await vieja.clone().text() : null;
+            const textoNuevo = await respuesta.clone().text();
+            guardarEnCascaron("/dueno", respuesta.clone());
+            if (textoViejo !== null && textoViejo !== textoNuevo) await avisarVersionNueva();
+        }
         return respuesta;
     });
     evento.waitUntil(red.catch(() => {}));
 
-    const espera = new Promise(resolver => setTimeout(resolver, ESPERA_PAGINA_MS))
-        .then(guardada)
-        .then(copia => copia || red);
-
-    return Promise.race([
-        red.then(async respuesta => (respuesta.status >= 500 && await guardada()) || respuesta),
-        espera
-    ]).catch(async () => (await guardada()) || Response.error());
+    return guardada()
+        .then(copia => copia || red)
+        .catch(async () => (await guardada()) || red);
 }
 
 // Los demas archivos: la copia de ESA version; si es una version nueva se baja, y sin internet sirve la que haya.

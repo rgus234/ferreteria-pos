@@ -173,14 +173,34 @@ async function fetchAutenticado(url, opciones = {}) {
         ? { "x-dispositivo-token": dispositivoToken, "x-empleado-id": String(empleadoActivo.id) }
         : { Authorization: `Bearer ${tokenGuardado()}` };
 
-    const respuesta =
-    await fetch(url, {
-        ...opciones,
-        headers: {
-            ...(opciones.headers || {}),
-            ...headersSesion
+    // Las lecturas (GET) tienen tiempo limite y un reintento: con el celular recien despertado la conexion vieja se queda colgada.
+    // Las escrituras (ventas, abonos...) NUNCA se cortan ni se reintentan solas: podrian registrarse dos veces.
+    const { limiteMs: limiteOpcion, ...opcionesFetch } = opciones;
+    const esLectura = !opciones.method || String(opciones.method).toUpperCase() === "GET";
+    const limiteMs = limiteOpcion ?? (esLectura ? 8000 : 0);
+
+    const intentarFetch = async () => {
+        const peticion = { ...opcionesFetch, headers: { ...(opciones.headers || {}), ...headersSesion } };
+        if (!limiteMs) return fetch(url, peticion);
+        const control = new AbortController();
+        const reloj = setTimeout(() => control.abort(), limiteMs);
+        try {
+            return await fetch(url, { ...peticion, signal: control.signal });
+        } catch (error) {
+            if (error && error.name === "AbortError") throw new TypeError("Failed to fetch (tiempo agotado)");
+            throw error;
+        } finally {
+            clearTimeout(reloj);
         }
-    });
+    };
+
+    let respuesta;
+    try {
+        respuesta = await intentarFetch();
+    } catch (error) {
+        if (!esLectura || !limiteMs || !(error instanceof TypeError) || navigator.onLine === false) throw error;
+        respuesta = await intentarFetch();
+    }
 
     if (respuesta.status === 401) {
         if (equipoToken) {
@@ -1019,24 +1039,31 @@ function renderVentas(historial) {
             : `<div class="vacio">Todavia no hay ventas registradas.</div>`;
 }
 
-async function cargarPanelDueno() {
+// Catalogo completo: ya no se baja en cada vuelta. Los refrescos automaticos (cada minuto, al volver a la app) reusan lo que ya se bajo hace menos de 3 minutos.
+let duenoProductosMemoria = { ts: 0, datos: null };
+const DUENO_CATALOGO_VIGENTE_MS = 3 * 60 * 1000;
+
+async function cargarPanelDueno(suave = false) {
     const estado =
     document.getElementById("duenoEstado");
 
-    if (estado) estado.textContent = "Actualizando...";
+    if (estado && !suave) estado.textContent = "Actualizando...";
 
     try {
+        const reusar = suave && duenoProductosMemoria.datos && (Date.now() - duenoProductosMemoria.ts) < DUENO_CATALOGO_VIGENTE_MS;
         const [productos, historial, creditos] =
         await Promise.all([
-            fetchAutenticado("/productos"),
+            reusar ? duenoProductosMemoria.datos : fetchAutenticado("/productos"),
             fetchAutenticado("/historial"),
             fetchAutenticado("/creditos")
         ]);
 
+        if (!reusar) duenoProductosMemoria = { ts: Date.now(), datos: productos };
+
         renderVentas(historial);
         renderBajos(productos);
         renderCreditos(creditos);
-        guardarCatalogoLocal(productos);
+        if (!reusar) guardarCatalogoLocal(productos);
         cargarRecepcionPendienteDueno();
 
         if (estado) estado.textContent = "Datos en tiempo real del POS";
@@ -3441,7 +3468,10 @@ async function cargarPanelVenderDueno() {
     // Inicio), un empleado puede entrar directo a Vender sin haber
     // pasado nunca por ahi -- sin esto el buscador queda vacio.
     try {
+        // Si el catalogo se bajo hace poco (Inicio lo baja al abrir), no se vuelve a bajar entero.
+        if (duenoProductosMemoria.datos && (Date.now() - duenoProductosMemoria.ts) < DUENO_CATALOGO_VIGENTE_MS) return;
         const productos = await fetchAutenticado("/productos");
+        duenoProductosMemoria = { ts: Date.now(), datos: productos };
         await guardarCatalogoLocal(productos);
     } catch (error) {
         // Sin conexion se sigue usando lo que ya haya en el cache local.
@@ -4211,7 +4241,12 @@ async function iniciarCobroVenderDueno() {
 
     let productosFrescos;
     try {
-        productosFrescos = await fetchAutenticado("/productos");
+        // Solo se revisan los productos del carrito (antes se bajaba TODO el catalogo en cada cobro).
+        const idsCarrito = [...new Set(duenoVentaCarrito.filter(item => item.id > 0).map(item => item.id))];
+        productosFrescos = idsCarrito.length
+            ? await fetchAutenticado(`/productos-existencias?ids=${idsCarrito.join(",")}`, { limiteMs: 2500 })
+            : [];
+        if (!Array.isArray(productosFrescos)) throw new TypeError("Failed to fetch (respuesta invalida)");
     } catch (error) {
         // Sin internet se cobra con las existencias guardadas en el
         // telefono (Fase 3, ver dueno-ventas-offline.js). Un error del
@@ -6516,8 +6551,33 @@ window.addEventListener("load", async () => {
         sincronizarRolSesionDueno();
         actualizarNexoBurbujaDueno();
         aplicarDeepLinkDueno();
-        setInterval(() => { if (duenoRolSesion !== "employee") cargarPanelDueno(); }, 60000);
-        setInterval(actualizarNexoBurbujaDueno, 60000);
+        setInterval(() => { if (!document.hidden && duenoRolSesion !== "employee") cargarPanelDueno(true); }, 60000);
+        setInterval(() => { if (!document.hidden) actualizarNexoBurbujaDueno(); }, 60000);
+
+        // El servicio guardado avisa cuando ya bajo una version nueva: una barrita, sin recargar a la fuerza (no se pierde un cobro a medias).
+        navigator.serviceWorker?.addEventListener("message", evento => {
+            if (!evento.data || evento.data.tipo !== "nexo-version-nueva" || document.getElementById("duenoVersionNueva")) return;
+            const barra = document.createElement("button");
+            barra.id = "duenoVersionNueva";
+            barra.type = "button";
+            barra.textContent = "Hay una versión nueva · Toca para actualizar";
+            barra.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:99999;padding:12px 14px;border:0;border-radius:12px;background:#1f62c4;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);";
+            barra.onclick = () => location.reload();
+            document.body.appendChild(barra);
+        });
+
+        // Al regresar a la app (despues de tenerla en segundo plano) se refresca en silencio, sin pantalla en blanco.
+        let duenoSeFueEn = 0;
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) { duenoSeFueEn = Date.now(); return; }
+            if (!duenoSeFueEn || Date.now() - duenoSeFueEn < 60000) return;
+            duenoSeFueEn = 0;
+            if (!haySesionActivaDueno()) return;
+            try { navigator.serviceWorker?.getRegistration().then(r => r && r.update()).catch(() => {}); } catch (e) { /* sin SW */ }
+            if (duenoRolSesion !== "employee" && duenoTabActual === "inicio") cargarPanelDueno(true);
+            actualizarNexoBurbujaDueno();
+            actualizarBadgePedidosDueno();
+        });
     } else if (dispositivoTokenGuardado()) {
         // Celular ya vinculado pero sin un perfil elegido todavia (recien
         // abierto, o alguien "cambio de usuario") -- directo al selector

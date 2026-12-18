@@ -6436,6 +6436,23 @@ app.get("/productos", requerirAccesoNegocio, async (req, res) => {
     }
 });
 
+// Existencias de unos pocos productos (los del carrito) -- el cobro del celular antes bajaba TODO el catalogo solo para revisar esto.
+app.get("/productos-existencias", requerirAccesoNegocio, async (req, res) => {
+    try {
+        const negocio = await negocioActual(req);
+        const ids = [...new Set(String(req.query.ids || "").split(",").map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 200);
+        if (!ids.length) return res.json([]);
+        const r = await pool.query(
+            `SELECT id, stock FROM public.productos WHERE negocio_id = $1 AND id = ANY($2::int[])`,
+            [negocio.id, ids]
+        );
+        res.json(r.rows);
+    } catch (error) {
+        console.error("Error en existencias:", error);
+        res.status(500).json({ error: "No se pudieron revisar las existencias" });
+    }
+});
+
 app.get("/productos/:id", requerirAccesoNegocio, async (req, res) => {
     try {
         const negocio = await negocioActual(req);
