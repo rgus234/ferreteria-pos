@@ -5,6 +5,8 @@ funcion: pos-hojas
 donde: Punto de venta > pestañas de hojas, botón +
 orden: 30
 ---
+![Punto de venta con dos hojas de venta abiertas como pestañas](/site/ayuda/img/pos-hojas.webp)
+
 ## Para qué sirven
 Una hoja es una cuenta independiente, con su propio carrito, cliente, descuento, método de pago y nivel de precio. Sirve cuando un cliente se fue por algo y no quieres perder su cuenta, o cuando llegan dos personas al mismo tiempo.
 

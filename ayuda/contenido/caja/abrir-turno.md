@@ -5,6 +5,8 @@ funcion: caja-abrir
 donde: Menú lateral > Caja
 orden: 10
 ---
+![Pantalla Caja con la sesión activa y el resumen del turno](/site/ayuda/img/caja.webp)
+
 ## Para qué sirve
 El turno de caja es la "sesión" en la que Nexo cuenta el dinero que entra y sale. Si no hay turno abierto, Nexo te pide abrir uno antes de registrar movimientos de efectivo. Al final del día, el corte compara lo que Nexo calcula contra lo que tú cuentas.
 

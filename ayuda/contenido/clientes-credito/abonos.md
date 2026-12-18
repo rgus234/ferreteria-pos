@@ -5,6 +5,8 @@ funcion: credito-abonos
 donde: Créditos > cuenta del cliente > Registrar pago
 orden: 30
 ---
+![Ventana Registrar pago con el monto, el método y el cambio](/site/ayuda/img/abono-modal.webp)
+
 ## Para qué sirve
 Cuando un cliente paga, parte o todo, de lo que debe.
 

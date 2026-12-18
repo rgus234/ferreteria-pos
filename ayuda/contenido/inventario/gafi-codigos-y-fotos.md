@@ -5,6 +5,8 @@ funcion: inv-gafi
 donde: Inventario > Gafi: códigos y fotos
 orden: 120
 ---
+![Pantalla Gafi: códigos y fotos con el buscador](/site/ayuda/img/gafi.webp)
+
 ## Para qué sirve
 La lista de productos de Gafi no trae el código de barras del empaque. Aquí lo capturas una vez y, desde entonces, al escanear ese empaque en **Agregar producto** Nexo ya lo reconoce.
 

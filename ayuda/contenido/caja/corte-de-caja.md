@@ -5,6 +5,8 @@ funcion: caja-corte
 donde: Menú lateral > Caja > Hacer corte de caja
 orden: 30
 ---
+![Ventana para cerrar la sesión de caja contando el efectivo](/site/ayuda/img/caja-corte.webp)
+
 ## Para qué sirve
 El corte de caja cierra el turno. Nexo suma lo que **debería** haber en efectivo y lo compara contra lo que tú **cuentas**. La diferencia te dice si sobra o falta dinero.
 

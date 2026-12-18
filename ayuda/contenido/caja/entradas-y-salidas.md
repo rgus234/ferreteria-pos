@@ -5,6 +5,8 @@ funcion: caja-movimientos
 donde: Menú lateral > Caja > Movimiento de caja
 orden: 20
 ---
+![Formulario Movimiento de caja para registrar entradas y salidas](/site/ayuda/img/caja-movimiento.webp)
+
 ## Para qué sirve
 Cuando sacas o metes dinero del cajón y no es una venta (pagas al repartidor, compras algo, retiras para depositar), debes anotarlo. Así el corte de caja cuadra.
 

@@ -5,6 +5,8 @@ funcion: pos-articulo-rapido
 donde: Punto de venta > Sin código en el inventario / Artículo rápido
 orden: 70
 ---
+![Ventana de Artículo rápido con nombre, precio y cantidad](/site/ayuda/img/pos-rapido.webp)
+
 ## Para qué sirve
 Algunas veces vendes algo que no está dado de alta y no vale la pena registrarlo (un servicio, una pieza suelta, algo de una sola vez). El **artículo rápido** lo suma a la venta con solo un nombre y un precio.
 

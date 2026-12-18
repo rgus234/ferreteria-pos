@@ -5,6 +5,8 @@ funcion: pos-descuentos
 donde: Punto de venta > Agregar descuento (F5)
 orden: 40
 ---
+![Carrito con el panel Agregar descuento abierto para elegir porcentaje o monto](/site/ayuda/img/pos-descuento.webp)
+
 ## Pasos
 1. Agrega los productos al carrito.
 2. Toca **Agregar descuento** (o presiona **F5**).

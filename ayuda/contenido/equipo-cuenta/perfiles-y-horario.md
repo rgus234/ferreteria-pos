@@ -5,6 +5,8 @@ funcion: equipo-perfiles-horario
 donde: Configuración > Usuarios y permisos
 orden: 20
 ---
+![Pantalla Mi equipo en la pestaña Personas](/site/ayuda/img/equipo-personas.webp)
+
 ## Para qué sirve
 Cada persona entra con su propio **nombre y PIN** y solo puede hacer lo que tú le permitas.
 

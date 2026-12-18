@@ -5,6 +5,8 @@ funcion: compras-correo-facturas
 donde: Configuración > Correo de facturas
 orden: 30
 ---
+![Pantalla Correo de facturas para conectar Gmail](/site/ayuda/img/correo-facturas.webp)
+
 ## Para qué sirve
 Conecta el Gmail donde te llegan las facturas de tus proveedores y Nexo las trae solas a **Recibir con factura**, sin subirlas a mano.
 

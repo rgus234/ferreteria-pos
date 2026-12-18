@@ -5,6 +5,8 @@ funcion: recargas-servicios
 donde: Recargas > Pago de servicios
 orden: 20
 ---
+![Recargas, pestaña Servicios y tarjetas, con el saldo y los servicios](/site/ayuda/img/servicios.webp)
+
 ## Para qué sirve
 Además de tiempo aire, desde **Recargas** puedes cobrar **servicios del hogar** y vender **tarjetas de regalo**.
 

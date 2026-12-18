@@ -5,6 +5,8 @@ funcion: pos-metodos-pago
 donde: Punto de venta > Cobrar (F8)
 orden: 60
 ---
+![Ventana de cobro con los métodos de pago, lo recibido y el cambio](/site/ayuda/img/pos-cobrar.webp)
+
 ## Cómo elegir el método
 Al tocar **Cobrar** se abre la ventana **Método de pago**. Elige con el mouse o con las **flechas del teclado**. Los métodos son: **Efectivo**, **Tarjeta**, **Transferencia**, **Crédito** y **Mixto**.
 

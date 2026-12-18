@@ -5,6 +5,8 @@ funcion: mi-mercancia
 donde: Menú Nexo Mostrador > Mi mercancía
 orden: 200
 ---
+![Pantalla Mi mercancía con el escáner y la lista de lo que ya tienes](/site/ayuda/img/mi-mercancia.webp)
+
 ## Para qué sirve
 Es la forma **más sencilla** de meter productos. Solo existe en negocios con el menú simplificado **Nexo Mostrador**.
 

@@ -5,6 +5,8 @@ funcion: cel-inventario
 donde: App del dueño > Inventario
 orden: 40
 ---
+![Pantalla Inventario de la app en el celular](/site/ayuda/img/m-inventario.webp)
+
 ## Para qué sirve
 Si la computadora no está, el inventario no se congela: puedes dar de alta, editar y contar desde el celular.
 

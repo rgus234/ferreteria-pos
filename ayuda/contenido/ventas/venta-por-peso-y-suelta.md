@@ -5,6 +5,8 @@ funcion: pos-venta-suelta, pos-bascula
 donde: Punto de venta > al agregar un producto por kilo, litro, metro o suelto
 orden: 80
 ---
+![Ventana que pregunta cuántos kilos lleva el cliente, con botones rápidos](/site/ayuda/img/pos-peso.webp)
+
 ## Productos por kilo, litro, metro o gramo
 Cuando agregas un producto que se vende por unidad decimal, Nexo abre una ventana que pregunta la cantidad ("¿cuántos kilos?", "¿cuántos litros?").
 

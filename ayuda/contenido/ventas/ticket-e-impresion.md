@@ -5,6 +5,8 @@ funcion: pos-ticket
 donde: Configuración > Ticket
 orden: 100
 ---
+![Ajustes del ticket con la vista previa del comprobante](/site/ayuda/img/ticket-config.webp)
+
 ## Para qué sirve
 El ticket es el comprobante de la venta. Puedes imprimirlo en una impresora de tickets o, si no tienes, mostrar un **código QR** para que el cliente vea su ticket en su celular.
 

@@ -5,6 +5,8 @@ funcion: primeros-asistente
 donde: Se abre solo al crear tu negocio
 orden: 30
 ---
+![Asistente de inicio con la mascota de Nexo en el paso Cuéntanos de tu negocio](/site/ayuda/img/asistente.webp)
+
 ## Para qué sirve
 Se abre solo justo después de que un negocio nuevo crea su perfil de administrador. Hace **una pregunta por pantalla** y deja tu negocio listo para vender.
 
