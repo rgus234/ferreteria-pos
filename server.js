@@ -9430,6 +9430,133 @@ app.post("/ventas/:id/cancelar", requerirAccesoNegocio, async (req, res) => {
     }
 });
 
+// Cambiar la forma de pago de una venta ya cobrada (se equivoco al elegir: cobro con tarjeta y se anoto como efectivo).
+// Solo entre efectivo, tarjeta y transferencia, con la venta pagada por UN solo metodo, y solo mientras el turno de
+// caja de esa venta siga abierto (si ya hubo corte, las cifras cerradas no se tocan). Pide motivo y PIN de administrador
+// y deja la bitacora con lo que habia antes. No se permite en ventas a credito, mixtas, con monedero o ya facturadas.
+const METODOS_CAMBIABLES = ["efectivo", "tarjeta", "transferencia"];
+
+app.post("/ventas/:id/cambiar-metodo-pago", requerirAccesoNegocio, async (req, res) => {
+    const client = await pool.connect();
+
+    try {
+        const negocio = await negocioActual(req);
+        const historialId = Number(req.params.id);
+        const nuevoMetodo = String(req.body.metodoPago || "").toLowerCase();
+        const motivo = String(req.body.motivo || "").trim();
+
+        if (!METODOS_CAMBIABLES.includes(nuevoMetodo)) {
+            res.status(400).json({ ok: false, error: "Elige efectivo, tarjeta o transferencia." });
+            return;
+        }
+
+        if (!motivo) {
+            res.status(400).json({ ok: false, error: "Captura el motivo del cambio." });
+            return;
+        }
+
+        await client.query("BEGIN");
+
+        const ventaRow = await client.query(
+            `SELECT * FROM public.historial_ventas WHERE id = $1 AND negocio_id = $2 FOR UPDATE`,
+            [historialId, negocio.id]
+        );
+
+        if (!ventaRow.rows.length) {
+            await client.query("ROLLBACK");
+            res.status(404).json({ ok: false, error: "Venta no encontrada" });
+            return;
+        }
+
+        const venta = ventaRow.rows[0];
+        const rechazar = async mensaje => {
+            await client.query("ROLLBACK");
+            res.status(400).json({ ok: false, error: mensaje });
+        };
+
+        if (venta.estado !== "completada") return rechazar("Solo se puede cambiar la forma de pago de una venta cobrada.");
+
+        const pagos = {
+            efectivo: Number(venta.pago_efectivo || 0),
+            tarjeta: Number(venta.pago_tarjeta || 0),
+            transferencia: Number(venta.pago_transferencia || 0),
+            credito: Number(venta.pago_credito || 0)
+        };
+        const monederoUsado = Number((venta.pagos_json || {}).monedero || 0);
+        const creditoLigado = await client.query(`SELECT 1 FROM public.movimientos_credito WHERE historial_id = $1 LIMIT 1`, [historialId]);
+
+        if (pagos.credito > 0 || creditoLigado.rows.length || venta.metodo_pago === "credito") {
+            return rechazar("Una venta a credito no se puede cambiar aqui. Cancela la venta y cobrala de nuevo.");
+        }
+        if (monederoUsado > 0) return rechazar("Esta venta uso el monedero. Cancela la venta y cobrala de nuevo.");
+
+        const usados = ["efectivo", "tarjeta", "transferencia"].filter(m => pagos[m] > 0);
+        if (usados.length > 1) return rechazar("Esta venta se pago con varios metodos. Cancela la venta y cobrala de nuevo.");
+
+        const metodoActual = usados[0] || String(venta.metodo_pago || "efectivo").toLowerCase();
+        if (metodoActual === nuevoMetodo) return rechazar("La venta ya esta registrada con ese metodo de pago.");
+
+        if (!venta.turno_id) return rechazar("Esta venta no pertenece a un turno de caja, no se puede cambiar.");
+
+        const turno = await client.query(`SELECT estado FROM public.turnos_caja WHERE id = $1 AND negocio_id = $2`, [venta.turno_id, negocio.id]);
+        if (!turno.rows.length || turno.rows[0].estado !== "abierto") {
+            return rechazar("El turno de caja de esta venta ya tiene corte. Ya no se puede cambiar su forma de pago.");
+        }
+
+        const hayTablaFacturas = (await client.query("SELECT to_regclass('public.facturas_cfdi') AS t")).rows[0].t;
+        const factura = hayTablaFacturas
+            ? await client.query(
+                `SELECT 1 FROM public.facturas_cfdi WHERE historial_venta_id = $1 AND negocio_id = $2 AND estado <> 'cancelada' LIMIT 1`,
+                [historialId, negocio.id]
+            )
+            : { rows: [] };
+        if (factura.rows.length) return rechazar("Esta venta ya tiene una factura. Cancela la factura primero.");
+
+        const admin = await validarPinAdministrador(client, negocio.id, req.body.adminPin);
+        if (!admin) return rechazar("PIN de administrador invalido para cambiar la forma de pago");
+
+        const total = Number(venta.total || 0);
+        await client.query(
+            `UPDATE public.historial_ventas
+             SET metodo_pago = $2, pago_efectivo = $3, pago_tarjeta = $4, pago_transferencia = $5, pago_credito = 0,
+                 pago_recibido = $6, cambio = 0, pagos_json = $7::jsonb
+             WHERE id = $1`,
+            [
+                historialId,
+                nuevoMetodo,
+                nuevoMetodo === "efectivo" ? total : 0,
+                nuevoMetodo === "tarjeta" ? total : 0,
+                nuevoMetodo === "transferencia" ? total : 0,
+                total,
+                JSON.stringify({ [nuevoMetodo]: total })
+            ]
+        );
+
+        const empleadoId = Number(req.headers["x-empleado-id"]) || null;
+        await registrarBitacora(client, negocio.id, empleadoId, "venta_metodo_pago_cambiado", {
+            historialId,
+            folio: venta.folio,
+            total,
+            metodoAnterior: metodoActual,
+            metodoNuevo: nuevoMetodo,
+            recibidoAnterior: Number(venta.pago_recibido || 0),
+            cambioAnterior: Number(venta.cambio || 0),
+            motivo,
+            adminId: admin.id,
+            adminNombre: admin.usuario
+        });
+
+        await client.query("COMMIT");
+
+        res.json({ ok: true, folio: venta.folio, metodoAnterior: metodoActual, metodoNuevo: nuevoMetodo });
+    } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        responderError(res, error);
+    } finally {
+        client.release();
+    }
+});
+
 app.post("/ventas/:id/comprobantes", requerirAccesoNegocio, async (req, res) => {
     const client = await pool.connect();
 

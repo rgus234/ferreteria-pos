@@ -30,6 +30,24 @@ El movimiento de dinero queda en la **caja de hoy** (hay un botón **Ir a Caja**
 - Una venta cancelada ya no se puede cambiar.
 - Si ya se hicieron cambios en ese ticket, Nexo los muestra para que no pierdas el rastro.
 
+## Cambiar la forma de pago de una venta
+Si cobraste con un método y lo registraste con otro (por ejemplo, el cliente pagó con tarjeta y quedó como efectivo), puedes corregirlo sin cancelar la venta.
+
+1. Abre la venta en el historial y toca **Cambiar forma de pago**.
+2. Elige la forma correcta: **Efectivo**, **Tarjeta** o **Transferencia**.
+3. Escribe el **motivo** y el **PIN de un administrador**. Toca **Guardar**.
+
+Nexo mueve el total al método correcto, así el corte de caja cuadra, y deja anotado en la bitácora qué había antes, quién lo cambió y por qué.
+
+Solo se puede si:
+- La venta está cobrada (no cancelada) y se pagó con **un solo método**.
+- El **turno de caja de esa venta sigue abierto**. Si ya hiciste el corte, ya no se cambia.
+- No es una venta a **crédito**, no usó **monedero** y no tiene una **factura** activa.
+
+En esos casos, la salida segura es **cancelar la venta** y cobrarla de nuevo con el método correcto.
+
+**Ejemplo:** una venta de $100 se registró en efectivo y en realidad fue con tarjeta. Al cambiarla, el efectivo esperado en el corte baja $100 y la tarjeta sube $100.
+
 ## Cancelar una venta completa
 Para cancelar toda una venta (regresa todo el inventario y deja la venta como cancelada) se necesita el **motivo** y el **PIN de un administrador**. Se hace desde **Reportes** (la venta) o, si fue a crédito, desde la cuenta del cliente: ahí quita también el cargo del saldo.
 

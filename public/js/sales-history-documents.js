@@ -509,6 +509,7 @@ function renderDetalleVentaPOS(venta) {
    <button type="button" disabled>${iconoDetalleVentaPOS("chat")} WhatsApp</button>
    <button type="button" disabled>${iconoDetalleVentaPOS("correo")} Correo</button>
    <button type="button" onclick="abrirModalFacturarVenta(${id})">${iconoDetalleVentaPOS("documento")} Factura CFDI</button>
+   ${venta.estado === "cancelada" ? "" : `<button type="button" onclick="cambiarMetodoPagoVentaPOS(${id})">${iconoDetalleVentaPOS("documento")} Cambiar forma de pago</button>`}
    ${venta.estado === "cancelada" ? "" : `<button type="button" class="detalle-boton-cancelar-venta-pos" onclick="cancelarVentaPOS(${id})">${iconoDetalleVentaPOS("alerta")} Cancelar venta</button>`}
   </div>
  </div>`;
@@ -527,6 +528,51 @@ function cerrarDetalleVentaPOS() {
 // Cierra el modal de detalle primero: su z-index (9999) es mayor que
 // el del formulario generico (2000), asi que dejarlo abierto tapa por
 // completo el formulario sin ningun aviso visible.
+// Cambiar la forma de pago de una venta ya cobrada (POST /ventas/:id/cambiar-metodo-pago). El servidor decide si se puede
+// (turno abierto, un solo metodo, sin credito ni factura) y explica el motivo si no.
+async function cambiarMetodoPagoVentaPOS(id) {
+ cerrarDetalleVentaPOS();
+
+ const datos =
+ await abrirFormularioCredito({
+  titulo: "Cambiar forma de pago",
+  subtitulo: "Para cuando se registro con un metodo equivocado. Solo mientras la caja de esa venta siga abierta. Necesitas el PIN de un administrador.",
+  campos: [
+   { nombre: "metodoPago", etiqueta: "Forma de pago correcta", tipo: "select", opciones: [
+    { valor: "efectivo", etiqueta: "Efectivo" },
+    { valor: "tarjeta", etiqueta: "Tarjeta" },
+    { valor: "transferencia", etiqueta: "Transferencia" }
+   ] },
+   { nombre: "motivo", etiqueta: "Motivo del cambio", tipo: "text", requerido: true },
+   { nombre: "adminPin", etiqueta: "PIN de administrador", tipo: "password", requerido: true }
+  ]
+ });
+
+ if (!datos) return;
+
+ try {
+  const respuesta =
+  await fetch(`/ventas/${Number(id)}/cambiar-metodo-pago`, {
+   method: "POST",
+   headers: { "Content-Type": "application/json" },
+   body: JSON.stringify({ metodoPago: datos.metodoPago, motivo: datos.motivo, adminPin: datos.adminPin })
+  });
+
+  const resultado =
+  await respuesta.json().catch(() => ({}));
+
+  if (!respuesta.ok || !resultado.ok) {
+   await alertaPOS(resultado.error || "No se pudo cambiar la forma de pago.", "Cambiar forma de pago", "peligro");
+   return;
+  }
+
+  await alertaPOS(`Venta ${resultado.folio}: ahora esta registrada como ${resultado.metodoNuevo}.`, "Forma de pago cambiada", "exito");
+  await intentarRefrescarNubePOS(() => cargarHistorial(), "historial");
+ } catch (error) {
+  await alertaPOS("Error de conexion, intenta de nuevo.", "Cambiar forma de pago", "peligro");
+ }
+}
+
 async function cancelarVentaPOS(id) {
  cerrarDetalleVentaPOS();
 

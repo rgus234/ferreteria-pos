@@ -66,11 +66,11 @@
       {
         "q": "Cobré con un método y lo registré con otro (por ejemplo, tarjeta como efectivo)",
         "pasos": [
-          "Hoy Nexo no tiene un botón para cambiar la forma de pago de una venta ya cobrada.",
-          "La salida segura es cancelar esa venta (con el PIN de un administrador y el motivo) y cobrarla de nuevo con el método correcto."
+          "Abre la venta en el historial y toca **Cambiar forma de pago**.",
+          "Elige el método correcto, escribe el motivo y el PIN de un administrador.",
+          "Solo funciona mientras el turno de caja siga abierto. Si ya hiciste el corte, o es una venta a crédito o con factura, cancela la venta y cóbrala de nuevo."
         ],
-        "guia": "/ayuda/ventas/cambios-y-devoluciones",
-        "codigo": "NX-209"
+        "guia": "/ayuda/ventas/cambios-y-devoluciones"
       },
       {
         "q": "El cliente devuelve una pieza o quiere cambiar un producto",
