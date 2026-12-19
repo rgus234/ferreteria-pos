@@ -7,7 +7,19 @@ const { normalizarSlug, SUBDOMINIOS_RESERVADOS } = require("./tenant");
 const { hashPassword } = require("./password-utils");
 const correos = require("./email");
 const invitaciones = require("./invitaciones-server");
-const { PLANES_UNICOS, PRECIO_RENOVACION, DIAS_AVISO_RENOVACION, DIAS_SIN_COBRO_RENTA } = require("./compra-condiciones");
+const { PLANES_UNICOS, PRECIO_RENOVACION, DIAS_AVISO_RENOVACION, DIAS_SIN_COBRO_RENTA, PRECIO_MOSTRADOR, LLAVE_PRECIO_MOSTRADOR } = require("./compra-condiciones");
+
+// Precio mensual de Nexo Mostrador: se busca por su lookup_key y, si no existe en este modo de Stripe, se crea una sola vez (igual que el del piloto).
+let precioMostradorId = null;
+async function asegurarPrecioMostrador(stripe) {
+    if (precioMostradorId) return precioMostradorId;
+    const existentes = await stripe.prices.list({ lookup_keys: [LLAVE_PRECIO_MOSTRADOR], active: true, limit: 1 });
+    if (existentes.data[0]) return (precioMostradorId = existentes.data[0].id);
+    const producto = await stripe.products.create({ name: "Nexo Mostrador", description: "Renta mensual de Nexo Mostrador: mostrador de precios, mercancía y recargas.", metadata: { tipo: "mostrador" } });
+    const precio = await stripe.prices.create({ product: producto.id, currency: "mxn", unit_amount: PRECIO_MOSTRADOR * 100, recurring: { interval: "month" }, lookup_key: LLAVE_PRECIO_MOSTRADOR, nickname: "Mostrador mensual" });
+    return (precioMostradorId = precio.id);
+}
+const esRenta = tipo => tipo === "mensual" || tipo === "mostrador";
 const { cuotaDeNegocio } = require("./piloto-condiciones");
 
 const URL_SITIO = (process.env.PUBLIC_SITE_URL || "https://nexoposoficial.com").replace(/\/$/, "");
@@ -108,11 +120,11 @@ async function activarDesdeSesion(pool, stripe, sesion) {
 
         let negocioId = (await client.query("SELECT id FROM public.negocios WHERE LOWER(correo) = $1 ORDER BY id LIMIT 1", [compra.correo])).rows[0]?.id;
 
-        if (compra.tipo === "mensual" && negocioId) {
+        if (esRenta(compra.tipo) && negocioId) {
             // La cuenta apareció mientras pagaba: no se toca y se cancela esa suscripción para no cobrar doble.
             suscripcionAnterior = typeof sesion.subscription === "string" ? sesion.subscription : null;
             await correos.enviarCorreoAvisoPiloto({ asunto: `Renta repetida: ${compra.correo}`, titulo: "Contrató la renta alguien que ya tenía cuenta", lineas: [["Correo", compra.correo], ["Qué se hizo", "Se canceló la suscripción nueva; su cuenta no cambió."]] }).catch(() => {});
-        } else if (compra.tipo === "mensual") {
+        } else if (esRenta(compra.tipo)) {
             negocioId = await crearNegocio(client, compra);
             cuentaNueva = true;
             const sub = stripe && typeof sesion.subscription === "string" ? await stripe.subscriptions.retrieve(sesion.subscription).catch(() => null) : null;
@@ -122,6 +134,13 @@ async function activarDesdeSesion(pool, stripe, sesion) {
                      notas = 'Renta mensual en linea' WHERE negocio_id = $1`,
                 [negocioId, fin, sesion.customer || null, sesion.subscription || null]
             );
+
+            if (compra.tipo === "mostrador") {
+                // Nexo Mostrador es la version sencilla: se enciende "solo_mostrador" y el negocio nace ya con esa pantalla.
+                await client.query(`ALTER TABLE public.negocios ADD COLUMN IF NOT EXISTS funciones_beta JSONB NOT NULL DEFAULT '{}'::jsonb`);
+                await client.query(`UPDATE public.negocios SET funciones_beta = COALESCE(funciones_beta, '{}'::jsonb) || '{"solo_mostrador": true}'::jsonb WHERE id = $1`, [negocioId]);
+                await client.query("UPDATE public.licencias SET monto_mensual = $2, notas = 'Nexo Mostrador mensual en linea' WHERE negocio_id = $1", [negocioId, PRECIO_MOSTRADOR]);
+            }
         } else if (compra.tipo === "renovacion") {
             // El año se suma a partir de donde terminaba el anterior (o desde hoy si ya había vencido).
             await client.query(
@@ -250,6 +269,7 @@ async function crearSesion(stripe, compraId, concepto, monto, correo, regreso) {
 module.exports = (app, pool, dependencias = {}) => {
     const obtenerStripe = dependencias.obtenerStripe || (() => require("./stripe-server").obtenerStripe());
     const asegurarPrecio = dependencias.asegurarPrecio || ((stripe) => require("./prueba-piloto-server").asegurarPrecioPiloto(stripe));
+    const asegurarPrecioMostradorDe = dependencias.asegurarPrecioMostrador || asegurarPrecioMostrador;
     const intentos = new Map();
     const excedido = (ip) => {
         const recientes = (intentos.get(ip) || []).filter(t => Date.now() - t < 60 * 60 * 1000);
@@ -311,55 +331,63 @@ module.exports = (app, pool, dependencias = {}) => {
         }
     });
 
-    app.post("/api/contratar-renta", async (req, res) => {
-        const stripe = preparar(req, res);
-        if (!stripe) return;
+    // Renta mensual con la tarjeta guardada y sin cobro los primeros dias: Nexo POS completo ("mensual") o Nexo Mostrador ("mostrador").
+    function rutaSuscripcion(ruta, { tipo, pagina, plan, precioDe, respetaCuotaAcordada }) {
+        app.post(ruta, async (req, res) => {
+            const stripe = preparar(req, res);
+            if (!stripe) return;
 
-        const datos = leerDatos(req.body);
-        const password = String(req.body?.password || "");
-        const falta = faltante(datos, password, req.body);
-        if (falta) {
-            res.status(400).json({ ok: false, error: falta });
-            return;
-        }
-
-        try {
-            await asegurarTabla(pool);
-            const yaExiste = await pool.query("SELECT 1 FROM public.negocios WHERE LOWER(correo) = $1 LIMIT 1", [datos.correo]);
-            if (yaExiste.rows.length) {
-                res.status(409).json({ ok: false, error: "Ese correo ya tiene una cuenta. Entra a Nexo y suscríbete desde Cuenta" });
+            const datos = leerDatos(req.body);
+            const password = String(req.body?.password || "");
+            const falta = faltante(datos, password, req.body);
+            if (falta) {
+                res.status(400).json({ ok: false, error: falta });
                 return;
             }
 
-            const { cuota } = cuotaDeNegocio(null, datos.correo);
-            if (cuota !== cuotaDeNegocio(null).cuota) {
-                res.status(409).json({ ok: false, error: "Tienes un precio acordado: usa el enlace de tu invitación o escríbenos" });
-                return;
+            try {
+                await asegurarTabla(pool);
+                const yaExiste = await pool.query("SELECT 1 FROM public.negocios WHERE LOWER(correo) = $1 LIMIT 1", [datos.correo]);
+                if (yaExiste.rows.length) {
+                    res.status(409).json({ ok: false, error: "Ese correo ya tiene una cuenta. Entra a Nexo y suscríbete desde Cuenta" });
+                    return;
+                }
+
+                if (respetaCuotaAcordada) {
+                    const { cuota } = cuotaDeNegocio(null, datos.correo);
+                    if (cuota !== cuotaDeNegocio(null).cuota) {
+                        res.status(409).json({ ok: false, error: "Tienes un precio acordado: usa el enlace de tu invitación o escríbenos" });
+                        return;
+                    }
+                }
+
+                const precio = await precioDe(stripe);
+                const id = (await pool.query(
+                    `INSERT INTO public.compras_licencia (tipo, nombre, negocio, correo, telefono, giro, password_hash, monto)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, 0) RETURNING id`,
+                    [tipo, datos.nombre, datos.negocio, datos.correo, datos.telefono, datos.giro, hashPassword(password)]
+                )).rows[0].id;
+
+                const sesion = await stripe.checkout.sessions.create({
+                    mode: "subscription",
+                    customer_email: datos.correo,
+                    payment_method_collection: "always",
+                    line_items: [{ price: precio, quantity: 1 }],
+                    subscription_data: { trial_period_days: DIAS_SIN_COBRO_RENTA },
+                    metadata: { tipo: "licencia", compra_id: String(id) },
+                    success_url: `${URL_SITIO}/site/compra-lista.html?plan=${plan}`,
+                    cancel_url: `${URL_SITIO}/site/${pagina}`
+                });
+                await pool.query("UPDATE public.compras_licencia SET stripe_session_id = $2 WHERE id = $1", [id, sesion.id]);
+                res.json({ ok: true, url: sesion.url });
+            } catch (error) {
+                responderError(res, error);
             }
+        });
+    }
 
-            const precio = await asegurarPrecio(stripe);
-            const id = (await pool.query(
-                `INSERT INTO public.compras_licencia (tipo, nombre, negocio, correo, telefono, giro, password_hash, monto)
-                 VALUES ('mensual', $1, $2, $3, $4, $5, $6, 0) RETURNING id`,
-                [datos.nombre, datos.negocio, datos.correo, datos.telefono, datos.giro, hashPassword(password)]
-            )).rows[0].id;
-
-            const sesion = await stripe.checkout.sessions.create({
-                mode: "subscription",
-                customer_email: datos.correo,
-                payment_method_collection: "always",
-                line_items: [{ price: precio, quantity: 1 }],
-                subscription_data: { trial_period_days: DIAS_SIN_COBRO_RENTA },
-                metadata: { tipo: "licencia", compra_id: String(id) },
-                success_url: `${URL_SITIO}/site/compra-lista.html?plan=renta`,
-                cancel_url: `${URL_SITIO}/site/plan-mensual.html`
-            });
-            await pool.query("UPDATE public.compras_licencia SET stripe_session_id = $2 WHERE id = $1", [id, sesion.id]);
-            res.json({ ok: true, url: sesion.url });
-        } catch (error) {
-            responderError(res, error);
-        }
-    });
+    rutaSuscripcion("/api/contratar-renta", { tipo: "mensual", pagina: "plan-mensual.html", plan: "renta", precioDe: asegurarPrecio, respetaCuotaAcordada: true });
+    rutaSuscripcion("/api/contratar-mostrador", { tipo: "mostrador", pagina: "nexo-mostrador.html", plan: "mostrador", precioDe: asegurarPrecioMostradorDe, respetaCuotaAcordada: false });
 
     app.post("/api/renovar-licencia", async (req, res) => {
         const stripe = preparar(req, res);
@@ -396,3 +424,4 @@ module.exports.activarDesdeSesion = activarDesdeSesion;
 module.exports.avisarReembolso = avisarReembolso;
 module.exports.revisarRenovaciones = revisarRenovaciones;
 module.exports.asegurarTabla = asegurarTabla;
+module.exports.asegurarPrecioMostrador = asegurarPrecioMostrador;

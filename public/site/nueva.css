@@ -470,3 +470,11 @@
 .nv-telefonos figcaption { font-size: 14px; color: #5b6576; }
 .nv-telefonos figcaption b { display: block; color: #131a26; font-size: 15px; margin-bottom: 2px; }
 @media (max-width: 860px) { .nv-telefonos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.nv-compus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0 8px; }
+.nv-compus figure { margin: 0; text-align: center; }
+.nv-compus img { display: block; width: 100%; height: auto; border: 6px solid #0f141d; border-radius: 12px; box-sizing: border-box; margin-bottom: 10px; }
+.nv-compus figcaption { font-size: 14px; color: #5b6576; }
+.nv-compus figcaption b { display: block; color: #131a26; font-size: 15px; margin-bottom: 2px; }
+.nv-h2-sec { margin-top: 38px; }
+@media (max-width: 860px) { .nv-compus { grid-template-columns: 1fr; } }
