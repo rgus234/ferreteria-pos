@@ -451,3 +451,13 @@
 .equipo-inicio-precio strong { font-size: 40px; font-weight: 650; line-height: 1.05; }
 .equipo-inicio-precio small { opacity: .85; font-size: 13.5px; }
 .equipo-inicio-kit .nv-btn { align-self: flex-start; margin-top: 8px; }
+
+/* Elige como usar Nexo */
+.nv-pronto { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 99px; background: #fff1dc; color: #b45309; font-size: 12px; font-style: normal; font-weight: 700; vertical-align: middle; }
+.nv-quiero { margin-top: auto; }
+.nv-quiero > summary { list-style: none; cursor: pointer; text-align: center; }
+.nv-quiero > summary::-webkit-details-marker { display: none; }
+.nv-quiero[open] > summary { display: none; }
+.nv-quiero .nv-contacto { margin: 0; }
+.nv-aviso { margin: 0; font-size: 13px; color: #5b6576; min-height: 1em; }
+.nv-sube { margin-top: 22px; text-align: center; }
