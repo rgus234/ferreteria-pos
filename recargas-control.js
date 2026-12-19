@@ -14,6 +14,8 @@ const { enviarPushADuenoDelNegocio } = require("./push-server");
 const equipo = require("./equipo-miembros");
 
 const MINUTOS_PASE = 5;
+const SALDO_MINIMO_DEFECTO = 300; // aviso de saldo bajo si el dueño no puso otro
+const HORAS_ENTRE_AVISOS_SALDO = 6;
 const REPETIDO_DESDE = 3; // mismo numero tantas veces en 7 dias: se le avisa al dueño
 
 const limpiarNumero = v => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 40);
@@ -52,7 +54,69 @@ async function asegurarTablas(pool) {
         negocio_id INTEGER PRIMARY KEY REFERENCES public.negocios(id) ON DELETE CASCADE,
         control BOOLEAN NOT NULL
     )`);
+    // Cierre de turno: cada quien cierra lo suyo y queda cuanto debia entregar y cuanto entrego.
+    await pool.query(`CREATE TABLE IF NOT EXISTS public.recargas_turnos (
+        id SERIAL PRIMARY KEY,
+        negocio_id INTEGER NOT NULL REFERENCES public.negocios(id) ON DELETE CASCADE,
+        miembro_id INTEGER,
+        quien TEXT NOT NULL,
+        desde TIMESTAMPTZ NOT NULL,
+        hasta TIMESTAMPTZ NOT NULL,
+        operaciones INTEGER NOT NULL,
+        vendido NUMERIC(12, 2) NOT NULL,
+        ganancia NUMERIC(12, 2) NOT NULL DEFAULT 0,
+        contado NUMERIC(12, 2),
+        diferencia NUMERIC(12, 2),
+        nota TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS recargas_turnos_idx ON public.recargas_turnos (negocio_id, quien, hasta DESC)`);
+    // Saldo bajo: el minimo lo pone el dueño; el aviso no se repite en unas horas.
+    await pool.query(`CREATE TABLE IF NOT EXISTS public.recargas_saldo_aviso (
+        negocio_id INTEGER PRIMARY KEY REFERENCES public.negocios(id) ON DELETE CASCADE,
+        minimo NUMERIC(10, 2) NOT NULL,
+        aviso_at TIMESTAMPTZ
+    )`);
     tablasListas = true;
+}
+
+// Aviso al dueño cuando el saldo de recargas baja del minimo (300 si no puso otro; 0 lo apaga). Una vez cada pocas horas.
+async function avisarSaldoBajo(pool, negocioId, saldo) {
+    const monto = Number(saldo);
+    if (!Number.isFinite(monto)) return false;
+    await asegurarTablas(pool);
+    const fila = (await pool.query(`SELECT minimo, aviso_at FROM public.recargas_saldo_aviso WHERE negocio_id = $1`, [negocioId])).rows[0];
+    const minimo = fila ? Number(fila.minimo) : SALDO_MINIMO_DEFECTO;
+    if (!(minimo > 0) || monto >= minimo) return false;
+    if (fila?.aviso_at && Date.now() - new Date(fila.aviso_at).getTime() < HORAS_ENTRE_AVISOS_SALDO * 3600 * 1000) return false;
+    await pool.query(
+        `INSERT INTO public.recargas_saldo_aviso (negocio_id, minimo, aviso_at) VALUES ($1, $2, NOW())
+         ON CONFLICT (negocio_id) DO UPDATE SET aviso_at = NOW()`,
+        [negocioId, minimo]
+    );
+    await enviarPushADuenoDelNegocio(pool, negocioId, { titulo: "Saldo de recargas bajo", cuerpo: `Te quedan $${monto.toFixed(2)}. Agrega saldo para no quedarte sin recargar.`, url: "/dueno" }).catch(() => {});
+    return true;
+}
+
+const DIA_MEXICO_INICIO = `(date_trunc('day', NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City')`;
+
+// Lo que lleva una persona desde su ultimo cierre (o desde el inicio de hoy): operaciones, lo que cobro y su ganancia.
+// "Debe entregar" = lo que pago el cliente (monto mas cargo del servicio). Las operaciones fallidas no cuentan; las de practica si.
+async function resumenDeTurno(pool, negocioId, quien, hasta = null) {
+    const ultimo = (await pool.query(`SELECT hasta FROM public.recargas_turnos WHERE negocio_id = $1 AND quien = $2 ORDER BY hasta DESC LIMIT 1`, [negocioId, quien])).rows[0];
+    const desde = ultimo?.hasta || (await pool.query(`SELECT ${DIA_MEXICO_INICIO} AS d`)).rows[0].d;
+    const corte = hasta || (await pool.query(`SELECT NOW() AS h`)).rows[0].h;
+    const r = (await pool.query(
+        `SELECT COUNT(*)::int AS n, COALESCE(SUM(monto + cargo), 0) AS vendido, COALESCE(SUM(comision), 0) AS ganancia FROM (
+            SELECT t.monto, COALESCE(t.cargo, 0) AS cargo, COALESCE(t.comision, 0) AS comision FROM public.recargas_transacciones t
+             WHERE t.negocio_id = $1 AND t.usuario_nombre = $2 AND t.created_at > $3 AND t.created_at <= $4 AND t.estado <> 'fallida'
+            UNION ALL
+            SELECT c.monto, 0, 0 FROM public.recargas_control c
+             WHERE c.negocio_id = $1 AND c.quien = $2 AND c.modo = 'demostracion' AND c.created_at > $3 AND c.created_at <= $4
+         ) x`,
+        [negocioId, quien, desde, corte]
+    )).rows[0];
+    return { quien, desde, hasta: corte, operaciones: r.n, vendido: Number(r.vendido), ganancia: Number(r.ganancia) };
 }
 
 // true / false segun lo que eligio el dueño; null si nunca lo ha decidido (apagado).
@@ -203,6 +267,63 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
         }
     });
 
+    // Quien es la persona (mismas reglas que /recargas/autorizar: sin equipo es el cajero; con equipo, su perfil y su NIP; o el dueño con su NIP).
+    async function identificar(req, res, id, b) {
+        if (!(await conEquipo(pool, id))) {
+            const cajero = Number(req.headers["x-empleado-id"]) || 0;
+            const nombre = (await pool.query(`SELECT nombre FROM public.empleados WHERE id = $1 AND negocio_id = $2`, [cajero, id])).rows[0]?.nombre || "Caja";
+            return { quien: nombre, miembro: null };
+        }
+        if (b.quien === "dueno" && !req.equipoMiembro) {
+            if (!fallosAdmin.puede(id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return null; }
+            if (!(await adminConPin(pool, id, b.nip))) { fallosAdmin.fallo(id); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return null; }
+            return { quien: "Dueño", miembro: null };
+        }
+        const idMiembro = req.equipoMiembro?.id || Number(b.quien) || 0;
+        const miembro = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2 AND estado = 'activo'`, [idMiembro, id])).rows[0];
+        if (!miembro) { res.status(400).json({ ok: false, error: "Elige quién eres." }); return null; }
+        if (!fallosNip.puede(miembro.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return null; }
+        if (!equipo.pinCorrecto(b.nip, miembro.pin_hash)) { fallosNip.fallo(miembro.id); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return null; }
+        return { quien: miembro.nombre, miembro };
+    }
+
+    // Cierre de turno: { accion: "ver" } muestra lo que lleva; { accion: "cerrar", contado?, nota? } lo cierra y le avisa al dueño.
+    app.post("/recargas/turno", requerirAccesoNegocio, permiso, async (req, res) => {
+        try {
+            const id = negocioId(req);
+            await asegurarTablas(pool);
+            await asegurarTransacciones(pool);
+            const b = req.body || {};
+            const persona = await identificar(req, res, id, b);
+            if (!persona) return;
+
+            const r = await resumenDeTurno(pool, id, persona.quien);
+            const base = { ok: true, quien: persona.quien, desde: r.desde, operaciones: r.operaciones, aEntregar: r.vendido };
+            if (b.accion !== "cerrar") { res.json(base); return; }
+            if (r.operaciones === 0) { res.status(400).json({ ok: false, error: "No tienes operaciones en este turno." }); return; }
+
+            let contado = null;
+            if (b.contado !== undefined && b.contado !== null && String(b.contado).trim() !== "") {
+                contado = Math.round(Number(b.contado) * 100) / 100;
+                if (!Number.isFinite(contado) || contado < 0 || contado > 1000000) { res.status(400).json({ ok: false, error: "Escribe cuánto entregaste." }); return; }
+            }
+            const diferencia = contado === null ? null : Math.round((contado - r.vendido) * 100) / 100;
+            const nota = String(b.nota || "").trim().slice(0, 200);
+            const fila = (await pool.query(
+                `INSERT INTO public.recargas_turnos (negocio_id, miembro_id, quien, desde, hasta, operaciones, vendido, ganancia, contado, diferencia, nota)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+                [id, persona.miembro?.id || null, persona.quien, r.desde, r.hasta, r.operaciones, r.vendido, r.ganancia, contado, diferencia, nota]
+            )).rows[0];
+
+            const dinero = n => "$" + Number(n).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const detalle = contado === null ? "no contó lo que entregó" : diferencia === 0 ? "entregó lo justo" : diferencia < 0 ? `faltan ${dinero(-diferencia)}` : `sobran ${dinero(diferencia)}`;
+            avisar(id, diferencia !== null && diferencia < 0 ? "Turno de recargas cerrado: faltante" : "Turno de recargas cerrado", `${persona.quien}: ${r.operaciones} operaciones, debía entregar ${dinero(r.vendido)} (${detalle})`);
+            res.json({ ...base, cerrado: true, id: fila.id, contado, diferencia });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
     // Todo lo del dueño en una sola ruta, siempre con su NIP (la computadora de la tienda esta abierta para todos).
     app.post("/recargas/panel", requerirAccesoNegocio, permiso, async (req, res) => {
         try {
@@ -219,6 +340,10 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                 if (numero.length !== 10) { res.status(400).json({ ok: false, error: "El número lleva 10 dígitos." }); return; }
                 await pool.query(`INSERT INTO public.recargas_numeros_bloqueados (negocio_id, numero, nota, con_nip) VALUES ($1, $2, $3, $4) ON CONFLICT (negocio_id, numero) DO UPDATE SET nota = EXCLUDED.nota, con_nip = EXCLUDED.con_nip`,
                     [id, numero, String(req.body?.nota || "").trim().slice(0, 60), req.body?.conNip === true]);
+            } else if (req.body?.accion === "saldo_minimo") {
+                const minimo = Math.round(Number(req.body?.minimo) * 100) / 100;
+                if (!Number.isFinite(minimo) || minimo < 0 || minimo > 100000) { res.status(400).json({ ok: false, error: "Escribe un monto entre 0 y 100,000 (0 apaga el aviso)." }); return; }
+                await pool.query(`INSERT INTO public.recargas_saldo_aviso (negocio_id, minimo, aviso_at) VALUES ($1, $2, NULL) ON CONFLICT (negocio_id) DO UPDATE SET minimo = EXCLUDED.minimo, aviso_at = NULL`, [id, minimo]);
             } else if (req.body?.accion === "desbloquear") {
                 await pool.query(`DELETE FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1 AND numero = $2`, [id, numero]);
             }
@@ -233,11 +358,21 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                 [id]
             )).rows.map(m => ({ ...m, monto: Number(m.monto) }));
             const bloqueados = (await pool.query(`SELECT numero, nota, con_nip FROM public.recargas_numeros_bloqueados WHERE negocio_id = $1 ORDER BY nota, numero`, [id])).rows;
-            res.json({ ok: true, activo: await activo(pool, id), movimientos, bloqueados });
+            // Turnos: quien lleva operaciones sin cerrar (y cuanto debe entregar) y los ultimos cierres.
+            const nombres = (await pool.query(
+                `SELECT DISTINCT usuario_nombre AS n FROM public.recargas_transacciones WHERE negocio_id = $1 AND usuario_nombre IS NOT NULL AND created_at > NOW() - INTERVAL '3 days'
+                 UNION SELECT DISTINCT quien FROM public.recargas_control WHERE negocio_id = $1 AND modo = 'demostracion' AND created_at > NOW() - INTERVAL '3 days'`, [id]
+            )).rows.map(f => f.n);
+            const abiertos = [];
+            for (const nombre of nombres) { const t = await resumenDeTurno(pool, id, nombre); if (t.operaciones > 0) abiertos.push({ quien: t.quien, desde: t.desde, operaciones: t.operaciones, aEntregar: t.vendido }); }
+            const cierres = (await pool.query(`SELECT quien, hasta, operaciones, vendido, contado, diferencia, nota FROM public.recargas_turnos WHERE negocio_id = $1 ORDER BY hasta DESC LIMIT 15`, [id])).rows
+                .map(f => ({ ...f, vendido: Number(f.vendido), contado: f.contado === null ? null : Number(f.contado), diferencia: f.diferencia === null ? null : Number(f.diferencia) }));
+            const minimoFila = (await pool.query(`SELECT minimo FROM public.recargas_saldo_aviso WHERE negocio_id = $1`, [id])).rows[0];
+            res.json({ ok: true, activo: await activo(pool, id), movimientos, bloqueados, turnos: { abiertos, cierres }, saldoMinimo: minimoFila ? Number(minimoFila.minimo) : SALDO_MINIMO_DEFECTO });
         } catch (error) {
             responderError(res, error);
         }
     });
 }
 
-module.exports = { rutas, activo, usarPase, ligarTransaccion, adminConPin, limpiarNumero };
+module.exports = { rutas, activo, usarPase, ligarTransaccion, adminConPin, limpiarNumero, avisarSaldoBajo, resumenDeTurno, asegurarTablas };

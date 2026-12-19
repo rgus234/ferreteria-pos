@@ -32,6 +32,13 @@
 .rq-cuenta button{padding:6px 10px;font-size:13px}
 .rq-boton{width:100%;margin:10px 0 0;padding:11px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:none}
 html:not(.rq-admin) [data-rq-panel]{display:none!important}
+html:not(.rq-activo) [data-rq-turno]{display:none!important}
+.rq-turno{margin-top:8px}
+.rq-resumen{margin:6px 0 12px;padding:14px;border-radius:16px;background:#eef2f7;text-align:center}
+.rq-resumen strong{display:block;font-size:30px;color:#0f172a}
+.rq-resumen small{color:#64748b}
+.rq-bien{color:#15803d;font-weight:800}
+.rq-mal{color:#b91c1c;font-weight:800}
 html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!important}
 :is(html,body).oscuro .rq-hoja{background:#111a2c;color:#f1f5f9;color-scheme:dark}
 :is(html,body).oscuro .rq-hoja h2{color:#f1f5f9}
@@ -40,7 +47,11 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
 :is(html,body).oscuro .rq-hoja button.rq-si{background:#2563ff;color:#fff}
 :is(html,body).oscuro .rq-hoja input{border-color:#33415c;background:#0f172a;color:#f1f5f9}
 :is(html,body).oscuro .rq-cuenta{border-color:#2a3852}
-:is(html,body).oscuro .rq-hoja .rq-error{color:#fca5a5}`;
+:is(html,body).oscuro .rq-hoja .rq-error{color:#fca5a5}
+:is(html,body).oscuro .rq-resumen{background:#1b2740}
+:is(html,body).oscuro .rq-resumen strong{color:#f1f5f9}
+:is(html,body).oscuro .rq-bien{color:#4ade80}
+:is(html,body).oscuro .rq-mal{color:#fca5a5}`;
     document.head.appendChild(estilo);
 
     let pedir = null;
@@ -55,6 +66,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
         try { control = await pedir("/recargas/control"); } catch (error) { control = { activo: false }; }
         document.documentElement.classList.toggle("rq-control", Boolean(control.activo && control.equipo));
         document.documentElement.classList.toggle("rq-admin", Boolean(control.puedeConfigurar && !control.yo));
+        document.documentElement.classList.toggle("rq-activo", Boolean(control.activo));
         document.querySelectorAll("[data-rq-panel]").forEach(b => { b.textContent = textoBoton(); });
         return control;
     }
@@ -162,6 +174,73 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
         hoja.querySelector("[data-si]").addEventListener("click", () => { c.remove(); abrirPanel("encender"); });
     }
 
+    // Cierre de turno: cada quien cierra lo suyo (con su NIP si hay equipo), dice cuanto entrega y el dueño recibe el aviso.
+    function abrirTurno() {
+        if (document.querySelector(".rq-capa")) return;
+        const { c, hoja } = capa(() => c.remove());
+        const hora = t => new Date(t).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+        let quien = control.equipo ? (control.yo || null) : "caja";
+        let nipPersona = "";
+
+        const cerrarCapa = () => c.remove();
+
+        const elegir = () => {
+            hoja.innerHTML = `<h2>Cerrar mi turno</h2><p>¿Quién eres?</p>
+                <div class="rq-quienes">${control.quienes.map(m => `<button type="button" class="rq-persona" data-quien="${m.id}"><span class="rq-foto">${m.foto ? `<img src="${esc(m.foto)}" alt="">` : esc(String(m.nombre).charAt(0).toUpperCase())}</span>${esc(m.nombre)}</button>`).join("")}
+                <button type="button" class="rq-persona" data-quien="dueno"><span class="rq-foto">★</span>Soy el dueño</button></div>
+                <div class="rq-fila"><button type="button" data-cerrar>Cancelar</button></div>`;
+            hoja.querySelectorAll("[data-quien]").forEach(b => b.addEventListener("click", () => { quien = b.dataset.quien; pedirNip(); }));
+            hoja.querySelector("[data-cerrar]").addEventListener("click", cerrarCapa);
+        };
+
+        const pedirNip = mensaje => {
+            const persona = control.quienes?.find(m => String(m.id) === String(quien));
+            hoja.innerHTML = `<h2>${esc(persona ? persona.nombre : "Dueño")}</h2><p>Pon tu NIP para ver tu turno.</p>
+                <form>${campoNip("nip", "Tu NIP")}<p class="rq-error" ${mensaje ? "" : "hidden"}>${esc(mensaje || "")}</p>
+                <div class="rq-fila"><button type="button" data-atras>${control.yo ? "Cancelar" : "Atrás"}</button><button type="submit" class="rq-si">Ver mi turno</button></div></form>`;
+            hoja.querySelector("[data-atras]").addEventListener("click", () => control.yo ? cerrarCapa() : elegir());
+            const forma = hoja.querySelector("form");
+            forma.elements.nip.focus();
+            forma.addEventListener("submit", e => { e.preventDefault(); nipPersona = forma.elements.nip.value; resumen(); });
+        };
+
+        const resumen = async () => {
+            let d;
+            try { d = await post("/recargas/turno", { accion: "ver", quien, nip: nipPersona }); }
+            catch (error) { if (control.equipo) pedirNip(error.message || "No se pudo."); else { hoja.innerHTML = `<h2>No se pudo</h2><p>${esc(error.message || "Revisa tu internet.")}</p><div class="rq-fila"><button type="button" data-cerrar>Cerrar</button></div>`; hoja.querySelector("[data-cerrar]").addEventListener("click", cerrarCapa); } return; }
+
+            if (!d.operaciones) {
+                hoja.innerHTML = `<h2>${esc(d.quien)}</h2><p>No llevas operaciones en este turno.</p><div class="rq-fila"><button type="button" data-cerrar>Cerrar</button></div>`;
+                hoja.querySelector("[data-cerrar]").addEventListener("click", cerrarCapa);
+                return;
+            }
+            hoja.innerHTML = `<h2>Cerrar turno de ${esc(d.quien)}</h2><p>${d.operaciones} ${d.operaciones === 1 ? "operación" : "operaciones"} desde las ${hora(d.desde)}</p>
+                <div class="rq-resumen"><small>Debes entregar</small><strong>${pesos(d.aEntregar)}</strong></div>
+                <form><input name="contado" inputmode="decimal" placeholder="¿Cuánto entregas? (opcional)"><input name="nota" maxlength="200" placeholder="Nota (opcional)"><p class="rq-error" hidden></p>
+                <div class="rq-fila"><button type="button" data-cerrar>Ahora no</button><button type="submit" class="rq-si">Cerrar turno</button></div></form>`;
+            hoja.querySelector("[data-cerrar]").addEventListener("click", cerrarCapa);
+            const forma = hoja.querySelector("form"), aviso = hoja.querySelector(".rq-error");
+            forma.addEventListener("submit", async e => {
+                e.preventDefault();
+                const boton = forma.querySelector(".rq-si");
+                boton.disabled = true;
+                aviso.hidden = true;
+                try {
+                    const r = await post("/recargas/turno", { accion: "cerrar", quien, nip: nipPersona, contado: forma.elements.contado.value.replace(/[$,\s]/g, ""), nota: forma.elements.nota.value });
+                    const detalle = r.diferencia === null ? "No dijiste cuánto entregaste." : r.diferencia === 0 ? `<span class="rq-bien">Entregaste lo justo.</span>` : r.diferencia < 0 ? `<span class="rq-mal">Faltan ${pesos(-r.diferencia)}.</span>` : `<span class="rq-bien">Sobran ${pesos(r.diferencia)}.</span>`;
+                    hoja.innerHTML = `<h2>Turno cerrado</h2><p>${r.operaciones} operaciones · debías entregar ${pesos(r.aEntregar)}</p><p>${detalle}</p><p>Le avisamos al dueño.</p><div class="rq-fila"><button type="button" class="rq-si" data-cerrar>Listo</button></div>`;
+                    hoja.querySelector("[data-cerrar]").addEventListener("click", cerrarCapa);
+                } catch (error) {
+                    boton.disabled = false;
+                    aviso.textContent = error.message || "No se pudo. Revisa tu internet.";
+                    aviso.hidden = false;
+                }
+            });
+        };
+
+        if (!control.equipo) resumen(); else if (control.yo) pedirNip(); else elegir();
+    }
+
     function abrirPanel(alEntrar) {
         const { c, hoja } = capa(() => c.remove());
         let nipDueno = "";
@@ -184,9 +263,18 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             const hora = t => new Date(t).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
 
             await cargar();
+            const fechaCorta = t => new Date(t).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+            const diferenciaTexto = f => f.contado === null ? "no contó" : f.diferencia === 0 ? "justo" : f.diferencia < 0 ? `faltan ${pesos(-f.diferencia)}` : `sobran ${pesos(f.diferencia)}`;
+            const turnosHtml = d.turnos ? `<h3>Turnos</h3>
+                ${d.turnos.abiertos.length ? d.turnos.abiertos.map(t => `<div class="rq-cuenta"><span><b>${esc(t.quien)}</b><small>Sin cerrar · ${t.operaciones} ${t.operaciones === 1 ? "operación" : "operaciones"} desde ${fechaCorta(t.desde)}</small></span><strong>${pesos(t.aEntregar)}</strong></div>`).join("") : `<p>Nadie tiene operaciones sin cerrar.</p>`}
+                ${d.turnos.cierres.length ? `<p>Últimos cierres</p>` + d.turnos.cierres.map(f => `<div class="rq-cuenta"><span><b>${esc(f.quien)}</b><small>${fechaCorta(f.hasta)} · ${f.operaciones} ops · ${diferenciaTexto(f)}${f.nota ? ` · ${esc(f.nota)}` : ""}</small></span><strong class="${f.diferencia !== null && f.diferencia < 0 ? "rq-mal" : ""}">${pesos(f.contado === null ? f.vendido : f.contado)}</strong></div>`).join("") : ""}` : "";
+            const saldoHtml = `<h3>Aviso de saldo bajo</h3><p>Te avisamos en el celular cuando tu saldo de recargas baje de este monto (0 lo apaga).</p>
+                <form data-saldo><input name="minimo" inputmode="decimal" value="${esc(String(d.saldoMinimo ?? 300))}" aria-label="Saldo mínimo"><div class="rq-fila"><button type="submit" class="rq-si">Guardar</button></div></form>`;
+            const ligarSaldo = () => hoja.querySelector("[data-saldo]")?.addEventListener("submit", e => { e.preventDefault(); ver({ accion: "saldo_minimo", minimo: e.target.elements.minimo.value.replace(/[$,\s]/g, "") }); });
             if (!d.activo) {
-                hoja.innerHTML = `<h2>Seguridad de recargas</h2>${EXPLICACION}<p><b>Ahora está apagada.</b></p>
+                hoja.innerHTML = `<h2>Seguridad de recargas</h2>${EXPLICACION}<p><b>Ahora está apagada.</b></p>${saldoHtml}
                     <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="button" class="rq-si" data-encender>Prender</button></div>`;
+                ligarSaldo();
                 hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
                 hoja.querySelector("[data-encender]").addEventListener("click", () => ver({ accion: "encender" }));
                 return;
@@ -195,17 +283,20 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             hoja.innerHTML = `<h2>Hoy</h2><p>Lo que debe entregar cada quien${d.movimientos.some(m => m.modo === "demostracion") ? " (incluye práctica)" : ""}.</p>
                 ${[...porPersona].map(([quien, lista]) => `<details><summary class="rq-cuenta"><span><b>${esc(quien)}</b><small>${lista.length} ${lista.length === 1 ? "operación" : "operaciones"} · tocar para ver</small></span><strong>${pesos(lista.reduce((s, m) => s + m.monto, 0))}</strong></summary>
                     ${lista.map(m => `<div class="rq-cuenta"><span><b>${esc(m.compania)} · ${esc(m.numero)}</b><small>${hora(m.created_at)} · ${esc(m.origen)}${m.autorizo ? ` · autorizó ${esc(m.autorizo)}` : ""}${m.modo === "demostracion" ? " · práctica" : ""}</small></span><strong>${pesos(m.monto)}</strong></div>`).join("")}</details>`).join("") || "<p>Todavía no hay movimientos hoy.</p>"}
+                ${turnosHtml}
+                ${saldoHtml}
                 <h3>Números restringidos</h3>
                 <p>Los celulares del equipo ya están restringidos: solo tú los puedes recargar. Agrega otros (familia, pareja).</p>
                 ${d.bloqueados.map(b => `<div class="rq-cuenta"><span><b>${esc(b.numero)}</b><small>${esc(b.nota)} · ${b.con_nip ? "pasa con NIP" : "solo el dueño"}</small></span><button type="button" data-quitar="${esc(b.numero)}">Quitar</button></div>`).join("")}
-                <form><input name="numero" inputmode="tel" maxlength="10" placeholder="Número (10 dígitos)"><input name="nota" maxlength="60" placeholder="De quién es">
+                <form data-restringir><input name="numero" inputmode="tel" maxlength="10" placeholder="Número (10 dígitos)"><input name="nota" maxlength="60" placeholder="De quién es">
                 <label class="rq-check"><input type="checkbox" name="conNip"> Dejar que pase con el NIP del dueño o del encargado</label>
                 <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="submit" class="rq-si">Restringir</button></div></form>
                 <button type="button" class="rq-boton" data-apagar>Apagar la seguridad de recargas</button>`;
             hoja.querySelector("[data-apagar]").addEventListener("click", () => ver({ accion: "apagar" }));
             hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
             hoja.querySelectorAll("[data-quitar]").forEach(b => b.addEventListener("click", () => ver({ accion: "desbloquear", numero: b.dataset.quitar })));
-            hoja.querySelector("form").addEventListener("submit", e => {
+            ligarSaldo();
+            hoja.querySelector("[data-restringir]").addEventListener("submit", e => {
                 e.preventDefault();
                 const numero = e.target.elements.numero.value.replace(/\D/g, "");
                 if (numero.length === 10) ver({ accion: "bloquear", numero, nota: e.target.elements.nota.value, conNip: e.target.elements.conNip.checked });
@@ -215,7 +306,10 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
         pedirNip();
     }
 
-    document.addEventListener("click", e => { if (e.target.closest?.("[data-rq-panel]")) abrirPanel(); });
+    document.addEventListener("click", e => {
+        if (e.target.closest?.("[data-rq-panel]")) abrirPanel();
+        else if (e.target.closest?.("[data-rq-turno]")) abrirTurno();
+    });
 
     window.nexoRecargasControl = { cargar, firmar, preguntar, texto: textoBoton, activo: () => Boolean(control.activo && control.equipo) };
 })();

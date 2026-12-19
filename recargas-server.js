@@ -560,6 +560,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             if (estado === "fallida") await cupo.devolver(pool, actualizada);
 
             cachesSaldo.delete(real.id);
+            if (estado === "exitosa") control.avisarSaldoBajo(pool, real.id, cobro ? cobro.saldoDespues : actualizada.saldo_final).catch(() => {});
             res.json({ ok: estado === "exitosa", pendiente: estado === "pendiente", error: estado === "exitosa" ? undefined : mensaje, recarga: paraQuien(req, filaPublica(actualizada)) });
         } catch (error) {
             responderError(res, error);

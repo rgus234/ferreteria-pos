@@ -406,7 +406,7 @@
                 <div class="rc-barra" aria-hidden="true"><i style="width:${porcentaje}%"></i></div>
                 <small>${bajo ? `⚠ Tu saldo está bajo: agrega para no quedarte sin ${deServicios ? "pagar" : "recargar"}.` : `Saldo suficiente para varios ${deServicios ? "pagos" : "recargas"}.`}</small>
             </div>
-            <div class="rc-saldo-der">${minis}<button type="button" class="rq-boton" data-rq-panel>${window.nexoRecargasControl?.texto() || "Seguridad de recargas"}</button></div>
+            <div class="rc-saldo-der">${minis}<button type="button" class="rq-boton" data-rq-panel>${window.nexoRecargasControl?.texto() || "Seguridad de recargas"}</button><button type="button" class="rq-boton rq-turno" data-rq-turno>Cerrar mi turno</button></div>
             <button type="button" class="rc-agregar" data-rc="saldo">+ Agregar saldo</button>
         </section>`;
     }
