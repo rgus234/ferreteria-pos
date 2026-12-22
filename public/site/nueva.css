@@ -478,3 +478,5 @@
 .nv-compus figcaption b { display: block; color: #131a26; font-size: 15px; margin-bottom: 2px; }
 .nv-h2-sec { margin-top: 38px; }
 @media (max-width: 860px) { .nv-compus { grid-template-columns: 1fr; } }
+
+.nv-mp .nv-mas { color: #fff; text-decoration: underline; }
