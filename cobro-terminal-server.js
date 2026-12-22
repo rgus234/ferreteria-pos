@@ -1,11 +1,13 @@
 // Cobro con terminal. Tres modos, ninguno activo en produccion si faltan sus variables:
 //  - simulada  (COBRO_TERMINAL_SIMULADO=1): terminal de mentira, sin Mercado Pago.
 //  - prueba    (MP_PRUEBA=1 + MP_ACCESS_TOKEN_PRUEBA): Mercado Pago de pruebas con su terminal virtual, sin dinero.
+//  Las operaciones del cobro pasan por terminal-proveedores.js (hoy solo Mercado Pago; ahi se suman otras marcas).
 //  - real      (MP_CLIENT_ID + MP_CLIENT_SECRET): cada negocio autoriza a Nexo y escoge su terminal.
 //              MP_NEGOCIOS="1,3" limita quien lo ve mientras se prueba.
 
 const crypto = require("crypto");
 const mp = require("./mercado-pago");
+const { proveedor } = require("./terminal-proveedores");
 
 const MINUTOS_ORDEN = 2;
 const redireccion = () => process.env.MP_REDIRECT_URI || "https://nexoposoficial.com/mercadopago/callback";
@@ -71,7 +73,7 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
         const modo = modoGlobal();
         if (modo === "simulada") return { modo };
         if (!modo || !permitido(negocioId)) return null;
-        if (modo === "prueba") return { modo, token: process.env.MP_ACCESS_TOKEN_PRUEBA, terminalId: mp.TERMINAL_VIRTUAL };
+        if (modo === "prueba") return { modo, proveedor: "mercadopago", token: process.env.MP_ACCESS_TOKEN_PRUEBA, terminalId: mp.TERMINAL_VIRTUAL };
 
         const f = await fila(negocioId);
         if (!f?.access_token || !f.terminal_id) return null;
@@ -82,7 +84,7 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
             await guardarTokens(negocioId, nuevo);
             token = nuevo.access_token;
         }
-        return { modo, token, terminalId: f.terminal_id };
+        return { modo, proveedor: "mercadopago", token, terminalId: f.terminal_id };
     }
 
     const vista = o => ({ ok: true, id: o.id, monto: o.monto, estado: o.estado });
@@ -96,7 +98,7 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
         if (con.modo === "simulada") {
             if (Date.now() - orden.creada > MINUTOS_ORDEN * 60 * 1000) orden.estado = "vencido";
         } else {
-            orden.estado = mp.estadoNexo((await mp.verOrden(con.token, orden.mpId)).status);
+            orden.estado = await proveedor(con.proveedor).ver(con.token, orden.externoId);
         }
         return orden;
     }
@@ -141,8 +143,8 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
 
         const orden = { id: crypto.randomUUID(), negocioId, monto, referencia, estado: "esperando", creada: Date.now() };
         if (con.modo !== "simulada") {
-            // Cada intento lleva su propia referencia (Mercado Pago no deja repetirla).
-            orden.mpId = (await mp.crearOrden(con.token, { monto, referencia: `${referencia}-${orden.id.slice(0, 7)}`, terminalId: con.terminalId })).id;
+            // Cada intento lleva su propia referencia (algunas marcas no dejan repetirla).
+            orden.externoId = (await proveedor(con.proveedor).crear({ token: con.token, monto, referencia: `${referencia}-${orden.id.slice(0, 7)}`, terminalId: con.terminalId })).id;
         }
         ordenes.set(orden.id, orden);
         res.json(vista(orden));
@@ -160,7 +162,7 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
         if (orden.estado === "esperando") {
             if (con.modo === "simulada") orden.estado = "cancelado";
             else {
-                await mp.cancelarOrden(con.token, orden.mpId).catch(error => { if (error.estatus !== 409) throw error; });
+                await proveedor(con.proveedor).cancelar(con.token, orden.externoId).catch(error => { if (error.estatus !== 409) throw error; });
                 await actualizar(orden, con);
             }
         }
@@ -174,7 +176,7 @@ function registrarRutas(app, { requerirAccesoNegocio, negocioIdDeRequest, pool, 
         if (!["aprobado", "rechazado"].includes(resultado) || con.modo === "real") return res.status(400).json({ ok: false, error: "Resultado no valido" });
         if (orden.estado === "esperando") {
             if (con.modo === "simulada") orden.estado = resultado;
-            else await mp.simularOrden(con.token, orden.mpId, resultado);
+            else await proveedor(con.proveedor).simular(con.token, orden.externoId, resultado);
         }
         res.json(vista(orden));
     }));
