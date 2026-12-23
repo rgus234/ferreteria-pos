@@ -69,33 +69,35 @@
         return capa;
     }
 
-    function bienvenida(negocio) {
-        const c = pantalla(`<i class="deq-ok" aria-hidden="true">✓</i><h1>Ya estás en ${esc(negocio)}</h1><p>Crea tu perfil para que te aprueben.</p>
+    function bienvenida(negocio, soloRecargas) {
+        const c = pantalla(soloRecargas
+            ? `<i class="deq-ok" aria-hidden="true">✓</i><h1>Recargas de ${esc(negocio)}</h1><p>Pon tus datos y el dueño te da acceso.</p><button type="button" class="deq-si">Empezar</button>`
+            : `<i class="deq-ok" aria-hidden="true">✓</i><h1>Ya estás en ${esc(negocio)}</h1><p>Crea tu perfil para que te aprueben.</p>
             <button type="button" class="deq-si">Soy nuevo</button><button type="button" class="deq-link">Soy el dueño: entrar con mi cuenta</button>`);
-        c.querySelector(".deq-si").addEventListener("click", () => formulario(negocio));
-        c.querySelector(".deq-link").addEventListener("click", () => { guardar(INVITACION, ""); history.replaceState(null, "", "/dueno"); capa.remove(); capa = null; });
+        c.querySelector(".deq-si").addEventListener("click", () => formulario(negocio, soloRecargas));
+        c.querySelector(".deq-link")?.addEventListener("click", () => { guardar(INVITACION, ""); history.replaceState(null, "", "/dueno"); capa.remove(); capa = null; });
     }
 
-    function formulario(negocio) {
+    function formulario(negocio, soloRecargas) {
         let foto = "";
         const ui = window.nexoEquipoUi;
-        const c = pantalla(`<h1>Tu perfil</h1><p>${esc(negocio)} lo revisará antes de darte acceso.</p>
-            <label class="deq-foto"><span data-vista>+<small>Tu foto</small></span><input type="file" accept="image/*" hidden></label>
+        const c = pantalla(`<h1>${soloRecargas ? "Tus datos" : "Tu perfil"}</h1><p>${esc(negocio)} lo revisará antes de darte acceso.</p>
+            ${soloRecargas ? "" : `<label class="deq-foto"><span data-vista>+<small>Tu foto</small></span><input type="file" accept="image/*" hidden></label>`}
             <form>
                 <input name="nombre" placeholder="Tu nombre" autocomplete="name">
                 <input name="telefono" placeholder="Tu celular (10 dígitos)" inputmode="tel" autocomplete="tel" required>
-                <input name="area" placeholder="Tu área (abarrotes, cremería…)">
+                ${soloRecargas ? "" : `<input name="area" placeholder="Tu área (abarrotes, cremería…)">
                 <h2>Qué días y a qué hora trabajas</h2>
-                <div class="deq-horario">${ui.horarioHtml({})}</div>
+                <div class="deq-horario">${ui.horarioHtml({})}</div>`}
                 <h2>Crea tu PIN</h2>
                 <input name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4 números" autocomplete="off">
                 <input name="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="Repite tu PIN" autocomplete="off">
                 <p class="deq-error" hidden></p>
-                <button type="submit" class="deq-si">Enviar mi perfil</button>
+                <button type="submit" class="deq-si">${soloRecargas ? "Pedir acceso" : "Enviar mi perfil"}</button>
             </form>`);
-        ui.enlazarHorario(c);
+        if (!soloRecargas) ui.enlazarHorario(c);
 
-        c.querySelector("input[type=file]").addEventListener("change", async e => {
+        c.querySelector("input[type=file]")?.addEventListener("change", async e => {
             const archivo = e.target.files && e.target.files[0];
             if (!archivo || typeof redimensionarImagenCanvasDueno !== "function") return;
             try { foto = await redimensionarImagenCanvasDueno(archivo, 320); c.querySelector("[data-vista]").innerHTML = `<img src="${foto}" alt="Tu foto">`; } catch (error) { /* sigue sin foto */ }
@@ -110,7 +112,7 @@
             if (campo("pin") !== campo("pin2")) return fallar("Los dos PIN no son iguales.");
             boton.disabled = true;
             try {
-                const d = await pedir("/unirse/solicitud", { method: "POST", body: JSON.stringify({ invitacion: leer(INVITACION), nombre: campo("nombre"), telefono: campo("telefono"), area: campo("area"), horario: ui.leerHorario(c), pin: campo("pin"), foto }) });
+                const d = await pedir("/unirse/solicitud", { method: "POST", body: JSON.stringify({ invitacion: leer(INVITACION), nombre: campo("nombre"), telefono: campo("telefono"), area: soloRecargas ? "" : campo("area"), horario: soloRecargas ? {} : ui.leerHorario(c), pin: campo("pin"), foto }) });
                 guardar(TOKEN, d.token);
                 revisar();
             } catch (x) { fallar(x.message); }
@@ -119,7 +121,7 @@
 
     function esperando(d) {
         const c = pantalla(`<h1>Listo, ${esc(d.nombre)}</h1><p>Esperando que te aprueben en ${esc(d.negocio)}.</p>
-            <p class="deq-caja">Avísale al dueño o al encargado. Esta pantalla cambia sola cuando te acepten.</p><button type="button" class="deq-link">Revisar ahora</button>`);
+            <p class="deq-caja">${d.soloRecargas ? "El dueño te aprueba en la computadora de la tienda:<br><b>Recargas → Seguridad de recargas → Celulares</b><br>" : "Avísale al dueño o al encargado. "}Esta pantalla cambia sola cuando te acepten.</p><button type="button" class="deq-link">Revisar ahora</button>`);
         c.querySelector(".deq-link").addEventListener("click", revisar);
         reloj = setTimeout(revisar, 6000);
     }
@@ -213,7 +215,8 @@
             if (r.status === 404) { guardar(INVITACION, ""); return; }
             if (!r.ok) return;
             guardar(INVITACION, codigo);
-            bienvenida((await r.json()).negocio);
+            const info = await r.json();
+            bienvenida(info.negocio, info.soloRecargas);
         } catch (error) { /* sin internet: se intenta la siguiente vez */ }
     }
 

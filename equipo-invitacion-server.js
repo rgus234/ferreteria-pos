@@ -116,6 +116,8 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             res.set("Cache-Control", "no-store").status(tienda ? 200 : 404).type("html").send(plantilla
                 .replaceAll("__CODIGO__", tienda ? req.query.i : "")
                 .replaceAll("__ESTADO__", tienda ? "valida" : "vencida")
+                .replaceAll("__TITULO__", tienda?.solo_recargas ? "Recargas de" : "Únete a")
+                .replaceAll("__SEGUIR__", tienda?.solo_recargas ? "No puedo instalarla: seguir en el navegador" : "Continuar sin instalar")
                 .replaceAll("__APP__", tienda?.solo_recargas ? "Recargas" : "Nexo")
                 .replaceAll("__NEGOCIO__", () => esc(tienda ? tienda.nombre : "")));
         } catch (error) {

@@ -155,7 +155,7 @@ async function ajuste(pool, negocioId) {
 
 const activo = async (pool, negocioId) => (await ajuste(pool, negocioId)) === true;
 
-const conEquipo = async (pool, negocioId) => (await pool.query(`SELECT 1 FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' LIMIT 1`, [negocioId])).rowCount > 0;
+const conEquipo = async (pool, negocioId) => (await pool.query(`SELECT 1 FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' AND NOT solo_recargas LIMIT 1`, [negocioId])).rowCount > 0;
 
 async function adminConPin(pool, negocioId, pin) {
     const limpio = String(pin || "").trim();
@@ -204,13 +204,14 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             const puedeConfigurar = !req.equipoMiembro;
             const solo = Boolean(req.equipoMiembro?.soloRecargas); // su perfil siempre pide NIP, prendida o no la seguridad
             if (eligio !== true && !solo) { res.json({ ok: true, activo: false, puedeConfigurar, preguntar: puedeConfigurar && eligio === null }); return; }
-            const miembros = (await pool.query(
-                `SELECT id, nombre, foto, rol, telefono_verificado_at IS NOT NULL AS verificado FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'activo' ORDER BY nombre`,
-                [id]
-            )).rows;
-            // En el celular de un empleado solo puede firmar el mismo.
+            // En el celular de alguien solo puede firmar esa persona. En la caja de la tienda salen solo los del equipo, no los de "solo recargas".
             const yo = req.equipoMiembro?.id || null;
-            res.json({ ok: true, activo: true, puedeConfigurar, soloRecargas: solo, equipo: miembros.length > 0, yo, quienes: yo ? miembros.filter(m => m.id === yo) : miembros });
+            const miembros = (await pool.query(
+                `SELECT id, nombre, foto, rol, telefono_verificado_at IS NOT NULL AS verificado FROM public.equipo_miembros
+                  WHERE negocio_id = $1 AND estado = 'activo' AND (id = $2 OR ($2::int IS NULL AND NOT solo_recargas)) ORDER BY nombre`,
+                [id, yo]
+            )).rows;
+            res.json({ ok: true, activo: true, puedeConfigurar, soloRecargas: solo, equipo: miembros.length > 0, yo, quienes: miembros });
         } catch (error) {
             responderError(res, error);
         }
@@ -232,7 +233,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             if (!numero || !(monto > 0)) { res.status(400).json({ ok: false, error: "Falta el número o el monto." }); return; }
 
             let miembro = null, quien;
-            if (!(await conEquipo(pool, id))) {
+            if (!req.equipoMiembro && !(await conEquipo(pool, id))) {
                 // Sin perfiles de equipo no se pregunta quien: queda el cajero que entro a la caja.
                 const cajero = Number(req.headers["x-empleado-id"]) || 0;
                 quien = (await pool.query(`SELECT nombre FROM public.empleados WHERE id = $1 AND negocio_id = $2`, [cajero, id])).rows[0]?.nombre || "Caja";
@@ -243,7 +244,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                 quien = "Dueño";
             } else {
                 const idMiembro = req.equipoMiembro?.id || Number(b.quien) || 0;
-                miembro = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2 AND estado = 'activo'`, [idMiembro, id])).rows[0];
+                miembro = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2 AND estado = 'activo' AND (NOT solo_recargas OR $3::boolean)`, [idMiembro, id, Boolean(req.equipoMiembro)])).rows[0];
                 if (!miembro) { res.status(400).json({ ok: false, error: "Elige quién hace la operación." }); return; }
                 if (!fallosNip.puede(miembro.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
                 if (!equipo.pinCorrecto(b.nip, miembro.pin_hash)) { fallosNip.fallo(miembro.id); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return; }
@@ -269,7 +270,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             let autorizo = null;
             const restriccion = personal ? null : await restriccionDe(pool, id, numero);
             if (quien === "Dueño" && restriccion) avisar(id, "Recarga a número restringido hecha como Dueño", `Se hizo $${monto} al ${numero} entrando como Dueño (${req.get("user-agent") && /Mobi|Android|iPhone/i.test(req.get("user-agent")) ? "celular" : "computadora"})`);
-            if (quien !== "Dueño" && restriccion === "total") {
+            if (quien !== "Dueño" && (restriccion === "total" || (solo && restriccion))) {
                 avisar(id, "Recarga a número restringido", `${quien} intentó $${monto} al ${numero}`);
                 res.status(403).json({ ok: false, bloqueado: true, total: true, error: solo ? "Número restringido. Si es para ti o tu familia, marca esa casilla." : "Este número está restringido. Solo el dueño puede recargarlo." });
                 return;
@@ -303,7 +304,8 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CASE WHEN $10 = 'demostracion' THEN NOW() END)`,
                 [id, miembro?.id || null, quien, autorizo, tipo, compania, numero, monto, origen, modo, pase, personal]
             );
-            if (solo && miembro && !equipo.dentroDeHorario(miembro.horario)) avisar(id, "Recarga fuera de horario", `${quien}: $${monto} al ${numero}${personal ? " (para sí o su familia)" : ""}`);
+            const horaMx = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Mexico_City", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+            if (solo && (horaMx < 7 || horaMx >= 22)) avisar(id, "Recarga de noche", `${quien}: $${monto} al ${numero}${personal ? " (para sí o su familia)" : ""}`);
 
             if (quien !== "Dueño" && /^\d{10}$/.test(numero)) {
                 const veces = (await pool.query(`SELECT COUNT(*)::int AS n FROM public.recargas_control WHERE negocio_id = $1 AND numero = $2 AND miembro_id IS NOT NULL AND created_at > NOW() - INTERVAL '7 days'`, [id, numero])).rows[0].n;
@@ -320,7 +322,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
 
     // Quien es la persona (mismas reglas que /recargas/autorizar: sin equipo es el cajero; con equipo, su perfil y su NIP; o el dueño con su NIP).
     async function identificar(req, res, id, b) {
-        if (!(await conEquipo(pool, id))) {
+        if (!req.equipoMiembro && !(await conEquipo(pool, id))) {
             const cajero = Number(req.headers["x-empleado-id"]) || 0;
             const nombre = (await pool.query(`SELECT nombre FROM public.empleados WHERE id = $1 AND negocio_id = $2`, [cajero, id])).rows[0]?.nombre || "Caja";
             return { quien: nombre, miembro: null };
@@ -331,7 +333,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
             return { quien: "Dueño", miembro: null };
         }
         const idMiembro = req.equipoMiembro?.id || Number(b.quien) || 0;
-        const miembro = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2 AND estado = 'activo'`, [idMiembro, id])).rows[0];
+        const miembro = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2 AND estado = 'activo' AND (NOT solo_recargas OR $3::boolean)`, [idMiembro, id, Boolean(req.equipoMiembro)])).rows[0];
         if (!miembro) { res.status(400).json({ ok: false, error: "Elige quién eres." }); return null; }
         if (!fallosNip.puede(miembro.id)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return null; }
         if (!equipo.pinCorrecto(b.nip, miembro.pin_hash)) { fallosNip.fallo(miembro.id); res.status(400).json({ ok: false, error: "NIP incorrecto" }); return null; }
@@ -402,7 +404,7 @@ function rutas(app, pool, requerirAccesoNegocio, { permiso, negocioId, modoDe, a
                 await pool.query(`UPDATE public.equipo_miembros SET tope_diario = NULLIF($3, 0) WHERE id = $2 AND negocio_id = $1 AND solo_recargas`, [id, Number(req.body?.miembro) || 0, tope]);
             } else if (req.body?.accion === "aprobar") {
                 // Al aprobar, el dueño ve el numero que escribio: queda verificado.
-                await pool.query(`UPDATE public.equipo_miembros SET estado = 'activo', aprobado_at = NOW(), telefono_verificado_at = NOW() WHERE id = $2 AND negocio_id = $1 AND solo_recargas AND estado = 'pendiente'`, [id, Number(req.body?.miembro) || 0]);
+                await pool.query(`UPDATE public.equipo_miembros SET estado = 'activo', aprobado_at = NOW(), telefono_verificado_at = NOW(), tope_diario = CASE WHEN $3::boolean THEN NULL ELSE tope_diario END WHERE id = $2 AND negocio_id = $1 AND solo_recargas AND estado = 'pendiente'`, [id, Number(req.body?.miembro) || 0, req.body?.sinTope === true]);
             } else if (req.body?.accion === "baja") {
                 await pool.query(`UPDATE public.equipo_miembros SET estado = 'baja' WHERE id = $2 AND negocio_id = $1 AND solo_recargas`, [id, Number(req.body?.miembro) || 0]);
             } else if (req.body?.accion === "pagado") {

@@ -38,13 +38,21 @@ test("el QR de recargas crea un perfil que solo abre Recargas, aun en una tienda
     assert.equal((await pedir(`/unirse/info?i=${invitacion}`, {})).soloRecargas, true);
     assert.equal((await pedir(`/unirse/manifest.json?i=${invitacion}`, {})).short_name, "Recargas");
 
-    const { token } = await pedir("/unirse/solicitud", { "Content-Type": "application/json" }, { invitacion, nombre: "Tia", telefono: "4425550009", pin: "1234", horario });
+    const { token } = await pedir("/unirse/solicitud", { "Content-Type": "application/json" }, { invitacion, nombre: "Tia", telefono: "4425550009", pin: "1234" });
     const pendiente = (await panel()).soloRecargas[0];
     assert.equal(pendiente.estado, "pendiente");
     assert.equal(pendiente.tope_diario, 500);
     assert.equal((await pedir("/recargas/control", conEquipo(token))).status, 401, "sin aprobar no entra");
     await panel({ accion: "aprobar", miembro: pendiente.id });
     tia = { id: pendiente.id, token };
+
+    // No se mezcla con la tienda: ni en Mi equipo ni en "quien hace la recarga" de la caja.
+    assert.equal((await pedir("/equipo-miembros", conDueno())).miembros.length, 0);
+    await panel({ accion: "encender" });
+    const caja = await pedir("/recargas/control", conDueno());
+    assert.equal(caja.equipo, false);
+    assert.equal(caja.quienes.length, 0);
+    await panel({ accion: "apagar" });
 
     const control = await pedir("/recargas/control", conEquipo(token));
     assert.equal(control.soloRecargas, true);

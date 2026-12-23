@@ -5,6 +5,7 @@
 // (todo lo demas se niega). Dar de baja a alguien corta el acceso en el siguiente toque.
 const crypto = require("crypto");
 const { responderError } = require("./error-utils");
+const { enviarPushADuenoDelNegocio } = require("./push-server");
 
 const RUTAS_EMPLEADO = [
     ["GET", /^\/(productos|funciones-beta|negocio-actual|etiquetas-codigos-propios|explorar-nexo\/buscar|explorar-nexo\/fotos)$/],
@@ -169,7 +170,6 @@ function rutas(app, pool, requerirAccesoNegocio) {
 
             if (!nombre) { res.status(400).json({ ok: false, error: "Escribe tu nombre." }); return; }
             if (!/^\d{4}$/.test(pin)) { res.status(400).json({ ok: false, error: "El PIN son 4 números." }); return; }
-            if (!Object.keys(horario).length) { res.status(400).json({ ok: false, error: "Marca al menos un día con su horario." }); return; }
             const telefono = String(b.telefono || "").replace(/\D/g, "").slice(-10);
             if (telefono.length !== 10) { res.status(400).json({ ok: false, error: "Escribe tu número de celular a 10 dígitos." }); return; }
             if (!puedeSolicitar(req.ip)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
@@ -177,6 +177,8 @@ function rutas(app, pool, requerirAccesoNegocio) {
             const codigo = String(b.invitacion || "");
             const tienda = await require("./equipo-invitacion-server").buscarInvitacion(pool, codigo);
             if (!tienda) { res.status(404).json({ ok: false, error: "Esta invitación ya no sirve. Pide el código nuevo en la tienda." }); return; }
+            // "Solo recargas" no es empleado: no lleva horario, area ni foto.
+            if (!tienda.solo_recargas && !Object.keys(horario).length) { res.status(400).json({ ok: false, error: "Marca al menos un día con su horario." }); return; }
 
             await asegurarTabla(pool);
             const pendientes = (await pool.query(`SELECT COUNT(*)::int AS n FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'pendiente'`, [tienda.negocio_id])).rows[0].n;
@@ -188,6 +190,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
                 [tienda.negocio_id, nombre, telefono, String(b.area || "").trim().slice(0, 40), JSON.stringify(horario), foto, hashPin(pin), sha256(token), tienda.solo_recargas, tienda.solo_recargas ? TOPE_DIARIO_INICIAL : null]
             );
+            if (tienda.solo_recargas) enviarPushADuenoDelNegocio(pool, tienda.negocio_id, { titulo: "Alguien quiere recargar", cuerpo: `${nombre} espera que lo apruebes en Recargas → Seguridad de recargas → Celulares`, url: "/dueno" }).catch(() => {});
             res.json({ ok: true, token });
         } catch (error) {
             responderError(res, error);
@@ -253,7 +256,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
             await asegurarTabla(pool);
             const miembros = (await pool.query(
                 `SELECT id, nombre, telefono, telefono_verificado_at IS NOT NULL AS verificado, area, horario, foto, estado, rol, CASE WHEN extra_hasta > NOW() THEN extra_hasta END AS extra_hasta FROM public.equipo_miembros
-                 WHERE negocio_id = $1 AND estado IN ('pendiente', 'activo') ORDER BY (estado = 'pendiente') DESC, nombre`,
+                 WHERE negocio_id = $1 AND estado IN ('pendiente', 'activo') AND NOT solo_recargas ORDER BY (estado = 'pendiente') DESC, nombre`,
                 [negocioDe(req)]
             )).rows;
             res.json({ ok: true, quien, yo: req.equipoMiembro?.id || null, miembros });
@@ -269,7 +272,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
             await asegurarTabla(pool);
 
             const id = Number(req.params.id) || 0;
-            const actual = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2`, [id, negocioDe(req)])).rows[0];
+            const actual = (await pool.query(`SELECT * FROM public.equipo_miembros WHERE id = $1 AND negocio_id = $2 AND NOT solo_recargas`, [id, negocioDe(req)])).rows[0];
             if (!actual) { res.status(404).json({ ok: false, error: "Esa persona ya no está." }); return; }
 
             const accion = String(req.body?.accion || "");

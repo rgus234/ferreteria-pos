@@ -76,7 +76,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
 .rq-hoja.rq-grande details summary{list-style:none;cursor:pointer}
 .rq-hoja.rq-grande details>.rq-cuenta{margin-left:28px}
 .rq-hoja.rq-grande .rq-bolita{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:#e6eefb;color:#1f62c4;font-weight:800}
-.rq-hoja.rq-grande .rq-acciones{display:flex;align-items:center;gap:8px}
+.rq-hoja.rq-grande .rq-acciones{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
 .rq-hoja.rq-grande .rq-vacio{margin:0;padding:18px;border:1px dashed #cbd5e1;border-radius:14px;text-align:center}
 .rq-hoja.rq-grande .rq-cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rq-hoja.rq-grande .rq-cifras div{padding:14px;border-radius:16px;background:#eef2f7}
@@ -368,7 +368,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                     </div>
                     <h3>Personas</h3>
                     ${personas.map(p => p.estado === "pendiente"
-                        ? fila(inicial(p.nombre), esc(p.nombre), `${esc(p.telefono)} · quiere entrar`, `<span class="rq-acciones"><button type="button" class="rq-si" data-aprobar="${p.id}">Aprobar</button><button type="button" data-baja="${p.id}">No</button></span>`)
+                        ? fila(inicial(p.nombre), esc(p.nombre), `${esc(p.telefono)} · quiere entrar`, `<span class="rq-acciones"><button type="button" class="rq-si" data-aprobar="${p.id}">Aprobar con tope</button><button type="button" data-aprobar="${p.id}" data-sin-tope>De confianza (sin tope)</button><button type="button" data-baja="${p.id}">No</button></span>`)
                         : fila(inicial(p.nombre), esc(p.nombre), p.tope_diario ? `Tope ${pesos(p.tope_diario)} al día` : "Sin tope", `<span class="rq-acciones"><button type="button" data-tope="${p.id}" data-actual="${p.tope_diario}">Cambiar tope</button><button type="button" data-baja="${p.id}">Quitar</button></span>`)).join("") || vacio("Todavía no hay nadie.")}
                     ${deudas.length ? `<h3>Lo personal que deben</h3>` + deudas.map(x => fila(inicial(x.quien), esc(x.quien), ops(x.operaciones), `<span class="rq-acciones"><strong>${pesos(x.total)}</strong><button type="button" data-pagado="${x.miembroId}">Ya pagó</button></span>`)).join("") : ""}`,
 
@@ -403,7 +403,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             al("[data-seccion]:not(.rq-cuerpo)", "click", b => { seccion = b.dataset.seccion; pintar(d); });
             al("[data-qr]", "click", () => ver({ accion: "qr" }));
             al("[data-actualizar]", "click", () => ver());
-            al("[data-aprobar]", "click", b => ver({ accion: "aprobar", miembro: b.dataset.aprobar }));
+            al("[data-aprobar]", "click", b => ver({ accion: "aprobar", miembro: b.dataset.aprobar, sinTope: b.hasAttribute("data-sin-tope") }));
             al("[data-baja]", "click", b => { if (confirm("¿Quitarle el acceso?")) ver({ accion: "baja", miembro: b.dataset.baja }); });
             al("[data-tope]", "click", b => { const v = prompt("Tope por día (0 = sin tope)", b.dataset.actual); if (v !== null) ver({ accion: "tope", miembro: b.dataset.tope, tope: v.replace(/[$,\s]/g, "") }); });
             al("[data-pagado]", "click", b => { if (confirm("¿Ya te pagó todo lo personal?")) ver({ accion: "pagado", miembro: b.dataset.pagado }); });
