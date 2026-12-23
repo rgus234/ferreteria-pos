@@ -328,7 +328,7 @@
         return capa;
     }
 
-    window.cerrarRecargasDueno = function () { cerrarLector(); capa?.classList.remove("abierta"); refrescarTarjeta(); };
+    window.cerrarRecargasDueno = function () { if (window.nexoSoloRecargas) return; cerrarLector(); capa?.classList.remove("abierta"); refrescarTarjeta(); };
 
     window.abrirRecargasDueno = async function () {
         obtenerCapa();
@@ -690,7 +690,7 @@
             : `<section class="drc-historial"><div class="drc-historial-cab"><h3>Historial</h3><small>${datos.historial.length} movimiento${datos.historial.length === 1 ? "" : "s"}</small></div>${datos.historial.length ? datos.historial.map(filaHistorial).join("") : `<p class="drc-nota">Todavía no hay movimientos.</p>`}</section>`;
 
         capa.innerHTML = `<div class="drc-marco">
-            <header class="drc-cabecera"><button type="button" class="drc-atras" data-drc="atras" aria-label="Atrás">&larr;</button><div class="drc-titulo"><h2>Recargas y servicios</h2><small>Tiempo aire, recibos y tarjetas</small></div><span class="drc-atras drc-vacio"></span></header>
+            <header class="drc-cabecera"><button type="button" class="drc-atras" data-drc="atras" aria-label="Atrás">&larr;</button><div class="drc-titulo"><h2>Recargas y servicios</h2><small>Tiempo aire, recibos y tarjetas</small></div>${window.nexoSoloRecargas ? `<button type="button" class="drc-atras" onclick="nexoEquipoSalir()" aria-label="Bloquear"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>` : `<span class="drc-atras drc-vacio"></span>`}</header>
             <nav class="drc-tabs" role="tablist">${[["recargar", "Recargar"], ["servicios", "Servicios"], ["historial", "Historial"]].map(([id, n]) => `<button type="button" role="tab" aria-selected="${pestana === id}" class="${pestana === id ? "drc-tab-activa" : ""}" data-drc="tab" data-id="${id}">${n}</button>`).join("")}</nav>
             <main class="drc-cuerpo">${contenido}</main>
             ${hojaResultado()}

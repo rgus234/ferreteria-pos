@@ -113,7 +113,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             const nip = quien => {
                 const persona = control.quienes.find(m => String(m.id) === String(quien));
                 hoja.innerHTML = `<h2>${esc(persona ? persona.nombre : "Dueño")}</h2><p>${resumen}</p>
-                    <form>${campoNip("nip", "Tu NIP")}<div data-extra></div><p class="rq-error" hidden></p>
+                    <form>${control.soloRecargas ? `<label class="rq-check"><input type="checkbox" name="personal"> Es para mí o mi familia (lo pago yo después)</label>` : ""}${campoNip("nip", "Tu NIP")}<div data-extra></div><p class="rq-error" hidden></p>
                     <div class="rq-fila"><button type="button" data-atras>${control.yo ? "Cancelar" : "Atrás"}</button><button type="submit" class="rq-si">Confirmar</button></div></form>`;
                 const forma = hoja.querySelector("form"), aviso = hoja.querySelector(".rq-error");
                 hoja.querySelector("[data-atras]").addEventListener("click", () => control.yo ? terminar(null) : elegir());
@@ -124,7 +124,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                     boton.disabled = true;
                     aviso.hidden = true;
                     try {
-                        const r = await post("/recargas/autorizar", { ...datos, quien, nip: forma.elements.nip.value, autorizacion: forma.elements.autorizacion?.value || "" });
+                        const r = await post("/recargas/autorizar", { ...datos, quien, nip: forma.elements.nip.value, autorizacion: forma.elements.autorizacion?.value || "", personal: Boolean(forma.elements.personal?.checked) });
                         terminar({ pase: r.pase });
                     } catch (error) {
                         boton.disabled = false;
@@ -215,7 +215,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                 return;
             }
             hoja.innerHTML = `<h2>Cerrar turno de ${esc(d.quien)}</h2><p>${d.operaciones} ${d.operaciones === 1 ? "operación" : "operaciones"} desde las ${hora(d.desde)}</p>
-                <div class="rq-resumen"><small>Debes entregar</small><strong>${pesos(d.aEntregar)}</strong></div>
+                <div class="rq-resumen"><small>Debes entregar</small><strong>${pesos(d.aEntregar)}</strong>${d.debePersonal ? `<small>Aparte, lo tuyo por pagar: ${pesos(d.debePersonal)}</small>` : ""}</div>
                 <form><input name="contado" inputmode="decimal" placeholder="¿Cuánto entregas? (opcional)"><input name="nota" maxlength="200" placeholder="Nota (opcional)"><p class="rq-error" hidden></p>
                 <div class="rq-fila"><button type="button" data-cerrar>Ahora no</button><button type="submit" class="rq-si">Cerrar turno</button></div></form>`;
             hoja.querySelector("[data-cerrar]").addEventListener("click", cerrarCapa);
@@ -270,11 +270,25 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
                 ${d.turnos.cierres.length ? `<p>Últimos cierres</p>` + d.turnos.cierres.map(f => `<div class="rq-cuenta"><span><b>${esc(f.quien)}</b><small>${fechaCorta(f.hasta)} · ${f.operaciones} ops · ${diferenciaTexto(f)}${f.nota ? ` · ${esc(f.nota)}` : ""}</small></span><strong class="${f.diferencia !== null && f.diferencia < 0 ? "rq-mal" : ""}">${pesos(f.contado === null ? f.vendido : f.contado)}</strong></div>`).join("") : ""}` : "";
             const saldoHtml = `<h3>Aviso de saldo bajo</h3><p>Te avisamos en el celular cuando tu saldo de recargas baje de este monto (0 lo apaga).</p>
                 <form data-saldo><input name="minimo" inputmode="decimal" value="${esc(String(d.saldoMinimo ?? 300))}" aria-label="Saldo mínimo"><div class="rq-fila"><button type="submit" class="rq-si">Guardar</button></div></form>`;
+            const personasHtml = `<h3>Celulares solo para recargar</h3><p>Para tu familia o quien te ayuda: escanean el código, hacen su perfil y tú los apruebas. No ven ventas ni inventario.</p>
+                ${d.qr ? `<div style="max-width:220px;margin:0 auto 6px">${d.qr.qrSvg}</div><p>Que lo escaneen con la cámara de su celular. Luego vuelve a entrar aquí para aprobarlos.</p>` : `<button type="button" class="rq-boton" data-qr>Mostrar el código QR</button>`}
+                ${(d.soloRecargas || []).map(p => p.estado === "pendiente"
+                    ? `<div class="rq-cuenta"><span><b>${esc(p.nombre)}</b><small>${esc(p.telefono)} · quiere entrar</small></span><span><button type="button" data-aprobar="${p.id}">Aprobar</button> <button type="button" data-baja="${p.id}">No</button></span></div>`
+                    : `<div class="rq-cuenta"><span><b>${esc(p.nombre)}</b><small>${p.tope_diario ? `Tope ${pesos(p.tope_diario)} al día` : "Sin tope"}</small></span><span><button type="button" data-tope="${p.id}" data-actual="${p.tope_diario}">Tope</button> <button type="button" data-baja="${p.id}">Quitar</button></span></div>`).join("")}
+                ${(d.deudas || []).length ? `<h3>Lo personal que deben</h3>` + d.deudas.map(x => `<div class="rq-cuenta"><span><b>${esc(x.quien)}</b><small>${x.operaciones} ${x.operaciones === 1 ? "operación" : "operaciones"}</small></span><span><strong>${pesos(x.total)}</strong> <button type="button" data-pagado="${x.miembroId}">Ya pagó</button></span></div>`).join("") : ""}`;
+            const ligarPersonas = () => {
+                hoja.querySelector("[data-qr]")?.addEventListener("click", () => ver({ accion: "qr" }));
+                hoja.querySelectorAll("[data-aprobar]").forEach(b => b.addEventListener("click", () => ver({ accion: "aprobar", miembro: b.dataset.aprobar })));
+                hoja.querySelectorAll("[data-baja]").forEach(b => b.addEventListener("click", () => { if (confirm("¿Quitarle el acceso?")) ver({ accion: "baja", miembro: b.dataset.baja }); }));
+                hoja.querySelectorAll("[data-tope]").forEach(b => b.addEventListener("click", () => { const v = prompt("Tope por día (0 = sin tope)", b.dataset.actual); if (v !== null) ver({ accion: "tope", miembro: b.dataset.tope, tope: v.replace(/[$,\s]/g, "") }); }));
+                hoja.querySelectorAll("[data-pagado]").forEach(b => b.addEventListener("click", () => { if (confirm("¿Ya te pagó todo lo personal?")) ver({ accion: "pagado", miembro: b.dataset.pagado }); }));
+            };
             const ligarSaldo = () => hoja.querySelector("[data-saldo]")?.addEventListener("submit", e => { e.preventDefault(); ver({ accion: "saldo_minimo", minimo: e.target.elements.minimo.value.replace(/[$,\s]/g, "") }); });
             if (!d.activo) {
-                hoja.innerHTML = `<h2>Seguridad de recargas</h2>${EXPLICACION}<p><b>Ahora está apagada.</b></p>${saldoHtml}
+                hoja.innerHTML = `<h2>Seguridad de recargas</h2>${EXPLICACION}<p><b>Ahora está apagada.</b></p>${personasHtml}${saldoHtml}
                     <div class="rq-fila"><button type="button" data-cerrar>Cerrar</button><button type="button" class="rq-si" data-encender>Prender</button></div>`;
                 ligarSaldo();
+                ligarPersonas();
                 hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
                 hoja.querySelector("[data-encender]").addEventListener("click", () => ver({ accion: "encender" }));
                 return;
@@ -282,8 +296,9 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
 
             hoja.innerHTML = `<h2>Hoy</h2><p>Lo que debe entregar cada quien${d.movimientos.some(m => m.modo === "demostracion") ? " (incluye práctica)" : ""}.</p>
                 ${[...porPersona].map(([quien, lista]) => `<details><summary class="rq-cuenta"><span><b>${esc(quien)}</b><small>${lista.length} ${lista.length === 1 ? "operación" : "operaciones"} · tocar para ver</small></span><strong>${pesos(lista.reduce((s, m) => s + m.monto, 0))}</strong></summary>
-                    ${lista.map(m => `<div class="rq-cuenta"><span><b>${esc(m.compania)} · ${esc(m.numero)}</b><small>${hora(m.created_at)} · ${esc(m.origen)}${m.autorizo ? ` · autorizó ${esc(m.autorizo)}` : ""}${m.modo === "demostracion" ? " · práctica" : ""}</small></span><strong>${pesos(m.monto)}</strong></div>`).join("")}</details>`).join("") || "<p>Todavía no hay movimientos hoy.</p>"}
+                    ${lista.map(m => `<div class="rq-cuenta"><span><b>${esc(m.compania)} · ${esc(m.numero)}</b><small>${hora(m.created_at)} · ${esc(m.origen)}${m.autorizo ? ` · autorizó ${esc(m.autorizo)}` : ""}${m.modo === "demostracion" ? " · práctica" : ""}${m.personal ? " · personal" : ""}</small></span><strong>${pesos(m.monto)}</strong></div>`).join("")}</details>`).join("") || "<p>Todavía no hay movimientos hoy.</p>"}
                 ${turnosHtml}
+                ${personasHtml}
                 ${saldoHtml}
                 <h3>Números restringidos</h3>
                 <p>Los celulares del equipo ya están restringidos: solo tú los puedes recargar. Agrega otros (familia, pareja).</p>
@@ -296,6 +311,7 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             hoja.querySelector("[data-cerrar]").addEventListener("click", () => c.remove());
             hoja.querySelectorAll("[data-quitar]").forEach(b => b.addEventListener("click", () => ver({ accion: "desbloquear", numero: b.dataset.quitar })));
             ligarSaldo();
+            ligarPersonas();
             hoja.querySelector("[data-restringir]").addEventListener("submit", e => {
                 e.preventDefault();
                 const numero = e.target.elements.numero.value.replace(/\D/g, "");

@@ -10,7 +10,7 @@ const RUTAS_EMPLEADO = [
     ["GET", /^\/(productos|funciones-beta|negocio-actual|etiquetas-codigos-propios|explorar-nexo\/buscar|explorar-nexo\/fotos)$/],
     ["GET", /^\/(explorar-nexo\/foto|fotos-producto-existe)\/[^/]+$/],
     ["GET", /^\/recargas\/(modo|saldo|productos|historial|control|\d+)$/],
-    ["POST", /^\/(agregar-producto|ajustes-inventario|recargas\/recargar|recargas\/pagar|recargas\/autorizar)$/],
+    ["POST", /^\/(agregar-producto|ajustes-inventario|recargas\/recargar|recargas\/pagar|recargas\/autorizar|recargas\/turno)$/],
     ["POST", /^\/productos\/\d+\/generar-codigo$/],
     ["POST", /^\/fotos-producto\/[^/]+\/principal$/],
     ["PATCH", /^\/productos\/\d+\/edicion-rapida$/],
@@ -24,6 +24,13 @@ const RUTAS_EMPLEADO = [
     ["DELETE", /^\/lugares\/\d+(\/productos\/\d+)?$/],
     ["PATCH", /^\/lugares\/\d+$/]
 ];
+// Perfil "solo recargas" (entro con el QR de recargas, p. ej. la familia del dueño): nada de productos, precios ni inventario.
+const RUTAS_SOLO_RECARGAS = [
+    ["GET", /^\/(funciones-beta|negocio-actual)$/],
+    ["GET", /^\/recargas\/(modo|saldo|productos|historial|control|\d+)$/],
+    ["POST", /^\/recargas\/(recargar|pagar|autorizar|turno)$/]
+];
+const TOPE_DIARIO_INICIAL = 500; // tope por persona de un perfil solo recargas; el dueño lo cambia en Seguridad de recargas
 const RUTAS_ENCARGADO = [["GET", /^\/equipo-miembros$/], ["POST", /^\/equipo-miembros\/\d+$/]];
 
 // ---- Horario (hora de Mexico) ----
@@ -88,6 +95,7 @@ async function asegurarTabla(pool) {
     )`);
     await pool.query(`ALTER TABLE public.equipo_miembros ADD COLUMN IF NOT EXISTS extra_hasta TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS extra_por TEXT`);
     await pool.query(`ALTER TABLE public.equipo_miembros ADD COLUMN IF NOT EXISTS telefono_verificado_at TIMESTAMPTZ`);
+    await pool.query(`ALTER TABLE public.equipo_miembros ADD COLUMN IF NOT EXISTS solo_recargas BOOLEAN NOT NULL DEFAULT FALSE, ADD COLUMN IF NOT EXISTS tope_diario NUMERIC(10, 2)`);
     tablaLista = true;
 }
 
@@ -121,13 +129,14 @@ async function autorizar(pool, req, res, next) {
             return;
         }
 
-        const permitidas = miembro.rol === "encargado" ? [...RUTAS_EMPLEADO, ...RUTAS_ENCARGADO] : RUTAS_EMPLEADO;
+        const permitidas = miembro.solo_recargas ? RUTAS_SOLO_RECARGAS : miembro.rol === "encargado" ? [...RUTAS_EMPLEADO, ...RUTAS_ENCARGADO] : RUTAS_EMPLEADO;
         if (!permitidas.some(([metodo, patron]) => metodo === req.method && patron.test(req.path))) {
             res.status(403).json({ ok: false, error: "Tu cuenta no tiene permiso para esto." });
             return;
         }
 
-        if (req.method !== "GET" && fueraDeHorario(miembro)) {
+        // Solo recargas puede recargar desde su casa: fuera de horario no se bloquea, se le avisa al dueño (recargas-control.js).
+        if (req.method !== "GET" && !miembro.solo_recargas && fueraDeHorario(miembro)) {
             res.status(403).json({ ok: false, fueraHorario: true, error: "Estás fuera de tu horario: solo puedes consultar. Pide tiempo extra al encargado." });
             return;
         }
@@ -135,7 +144,7 @@ async function autorizar(pool, req, res, next) {
         delete req.headers["x-empleado-id"];
         delete req.headers["x-dispositivo-token"];
         delete req.headers.authorization;
-        req.equipoMiembro = { id: miembro.id, nombre: miembro.nombre, rol: miembro.rol };
+        req.equipoMiembro = { id: miembro.id, nombre: miembro.nombre, rol: miembro.rol, soloRecargas: miembro.solo_recargas };
         req.negocioDispositivo = { negocio_id: miembro.negocio_id, dispositivo_id: null, slug: miembro.slug, nombre: miembro.negocio_nombre };
         next();
     } catch (error) {
@@ -166,9 +175,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
             if (!puedeSolicitar(req.ip)) { res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }); return; }
 
             const codigo = String(b.invitacion || "");
-            const tienda = /^[a-f0-9]{24}$/.test(codigo)
-                ? (await pool.query(`SELECT negocio_id FROM public.equipo_invitaciones WHERE codigo = $1`, [codigo])).rows[0]
-                : null;
+            const tienda = await require("./equipo-invitacion-server").buscarInvitacion(pool, codigo);
             if (!tienda) { res.status(404).json({ ok: false, error: "Esta invitación ya no sirve. Pide el código nuevo en la tienda." }); return; }
 
             await asegurarTabla(pool);
@@ -177,9 +184,9 @@ function rutas(app, pool, requerirAccesoNegocio) {
 
             const token = crypto.randomBytes(32).toString("hex");
             await pool.query(
-                `INSERT INTO public.equipo_miembros (negocio_id, nombre, telefono, area, horario, foto, pin_hash, token_hash)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-                [tienda.negocio_id, nombre, telefono, String(b.area || "").trim().slice(0, 40), JSON.stringify(horario), foto, hashPin(pin), sha256(token)]
+                `INSERT INTO public.equipo_miembros (negocio_id, nombre, telefono, area, horario, foto, pin_hash, token_hash, solo_recargas, tope_diario)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+                [tienda.negocio_id, nombre, telefono, String(b.area || "").trim().slice(0, 40), JSON.stringify(horario), foto, hashPin(pin), sha256(token), tienda.solo_recargas, tienda.solo_recargas ? TOPE_DIARIO_INICIAL : null]
             );
             res.json({ ok: true, token });
         } catch (error) {
@@ -191,7 +198,7 @@ function rutas(app, pool, requerirAccesoNegocio) {
         try {
             const m = await miembroDeToken(pool, req.headers["x-equipo-token"]);
             if (!m) { res.status(404).json({ ok: false, error: "No encontramos tu solicitud." }); return; }
-            res.json({ ok: true, estado: m.estado, nombre: m.nombre, rol: m.rol, negocio: m.negocio_nombre, fueraHorario: m.estado === "activo" && fueraDeHorario(m), extraHasta: conTiempoExtra(m) ? m.extra_hasta : null });
+            res.json({ ok: true, soloRecargas: m.solo_recargas, estado: m.estado, nombre: m.nombre, rol: m.rol, negocio: m.negocio_nombre, fueraHorario: m.estado === "activo" && !m.solo_recargas && fueraDeHorario(m), extraHasta: conTiempoExtra(m) ? m.extra_hasta : null });
         } catch (error) {
             responderError(res, error);
         }

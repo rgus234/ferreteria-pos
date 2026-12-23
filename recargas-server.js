@@ -456,7 +456,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
         try {
             await asegurarTabla(pool);
             const id = negocioId(req);
-            const filas = req.equipoMiembro && await control.activo(pool, id)
+            const filas = req.equipoMiembro && (req.equipoMiembro.soloRecargas || await control.activo(pool, id))
                 ? await pool.query(`SELECT t.* FROM public.recargas_transacciones t JOIN public.recargas_control c ON c.transaccion_id = t.id
                       WHERE t.negocio_id = $1 AND c.miembro_id = $2 AND (t.created_at AT TIME ZONE 'America/Mexico_City')::date = (NOW() AT TIME ZONE 'America/Mexico_City')::date
                       ORDER BY t.created_at DESC LIMIT 60`, [id, req.equipoMiembro.id])
@@ -510,7 +510,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             let fila;
 
             try {
-                if (await control.activo(pool, real.id)) {
+                if (req.equipoMiembro?.soloRecargas || await control.activo(pool, real.id)) {
                     firma = await control.usarPase(pool, real.id, req.body?.pase, numero, monto);
                     if (!firma) { if (cobro) await cupo.liberar(pool, real.id, cobro.importe); res.status(403).json({ ok: false, error: "Elige quién hace la recarga y pon tu NIP." }); return; }
                 }
@@ -651,7 +651,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             let fila;
 
             try {
-                if (await control.activo(pool, real.id)) {
+                if (req.equipoMiembro?.soloRecargas || await control.activo(pool, real.id)) {
                     firma = await control.usarPase(pool, real.id, req.body?.pase, referencia, monto);
                     if (!firma) { if (cobro) await cupo.liberar(pool, real.id, cobro.importe); res.status(403).json({ ok: false, error: "Elige quién hace el pago y pon tu NIP." }); return; }
                 }

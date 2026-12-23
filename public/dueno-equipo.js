@@ -171,6 +171,14 @@
         c.querySelector(".deq-link").addEventListener("click", () => { huella.rechazar(); seguir(); });
     }
 
+    // Perfil de solo recargas: la app es la pantalla de Recargas y nada mas (el servidor tampoco le da otra cosa).
+    function abrirSoloRecargas() {
+        if (window.nexoSoloRecargas || typeof window.abrirRecargasDueno !== "function") return;
+        window.nexoSoloRecargas = true;
+        document.documentElement.classList.add("solo-recargas");
+        window.abrirRecargasDueno();
+    }
+
     async function revisar() {
         if (conCuentaDeDueno()) { guardar(INVITACION, ""); return; } // el celular del dueño no cambia en nada
 
@@ -180,6 +188,7 @@
                 if (d.estado === "activo") {
                     if (!leer(ABIERTO, sessionStorage)) { pedirPin(d); return; }
                     guardar(ROL, d.rol);
+                    if (d.soloRecargas) abrirSoloRecargas();
                     bloqueado = Boolean(d.fueraHorario);
                     pintarAviso();
                     // Se vuelve a revisar: el horario termina o empieza con la app abierta
@@ -217,6 +226,7 @@
 .deq-capa .deq-minutos button{flex:1;margin:0;padding:13px 4px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:transparent;color:#fff;font-weight:800}
 .deq-capa .deq-minutos button.activo{border-color:transparent;background:#2563ff}
 html.nexo-equipo #duenoMas button[id$="Entrada"]{display:none!important}
+html.solo-recargas #duenoApp,html.solo-recargas #duenoMas{visibility:hidden!important}
 .deq-capa{position:fixed;inset:0;z-index:2147482000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#071530 radial-gradient(ellipse 100% 45% at 50% 0%,#14387f,rgba(7,21,48,0)) no-repeat;color:#fff;text-align:center}
 .deq-dentro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;min-height:100%;max-width:420px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(32px + env(safe-area-inset-bottom))}
 .deq-dentro>*{flex:none}
