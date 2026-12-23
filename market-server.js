@@ -885,7 +885,7 @@ const ESTILOS_MARKET = `
 .market-header{ position:sticky; top:0; z-index:30; background:linear-gradient(180deg,#101826,#0b1220); border-bottom:1px solid rgba(255,255,255,.08); box-shadow:0 10px 30px rgba(6,10,18,.28); }
 .market-header-top{ display:flex; align-items:center; gap:18px; padding:14px clamp(18px,4vw,48px); max-width:1680px; margin:0 auto; }
 .market-logo{ display:inline-flex; align-items:center; gap:10px; font-weight:950; font-size:18px; flex:0 0 auto; color:#fff; }
-.market-logo img{ width:38px; height:38px; border-radius:11px; object-fit:cover; }
+.market-logo img{ width:38px; height:38px; border-radius:11px; object-fit:contain; background:#fff; }
 .market-search-wrap{ position:relative; flex:1; min-width:0; }
 .market-search-bar{ display:flex; width:100%; min-width:0; border:1px solid rgba(255,255,255,.14); border-radius:999px; overflow:hidden; background:#fff; box-shadow:0 10px 26px rgba(4,8,16,.32); }
 .market-search-bar select{ border:none; background:var(--paper); padding:0 14px; font:inherit; font-size:13px; color:var(--muted); max-width:170px; border-right:1px solid var(--line); }

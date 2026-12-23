@@ -20,7 +20,7 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
 
  const logoHtml =
  config.logo && config.mostrarLogoTicket !== false
- ? `<img src="${config.logo}" style="width:58px;height:58px;object-fit:cover;border-radius:10px;margin-bottom:8px;">`
+ ? `<img src="${config.logo}" style="width:58px;height:58px;object-fit:contain;border-radius:10px;margin-bottom:8px;">`
  : "";
 
  const nombreHtml =

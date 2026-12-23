@@ -648,7 +648,7 @@ function estilosBaseTenant(color, selectorRaiz = ":root") {
 ${selectorRaiz}{ --blue:${colorFinal}; --blue-dark:${colorFinal}; }
 .tenant-header{ position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:16px clamp(20px,5vw,64px); background:rgba(247,249,252,.78); backdrop-filter:blur(22px) saturate(160%); border-bottom:1px solid var(--line); }
 .tenant-header-marca{ display:flex; align-items:center; gap:12px; }
-.tenant-header-marca img{ width:44px; height:44px; border-radius:12px; object-fit:cover; }
+.tenant-header-marca img{ width:44px; height:44px; border-radius:12px; object-fit:contain; background:#fff; }
 .tenant-header-marca strong{ font-size:19px; }
 .tenant-nav{ display:flex; align-items:center; gap:4px; padding:6px; border-radius:999px; background:var(--glass); border:1px solid var(--line); }
 .tenant-nav a{ padding:8px 16px; border-radius:999px; color:var(--muted); font-weight:600; font-size:14px; }

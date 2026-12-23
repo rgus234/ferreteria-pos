@@ -23,7 +23,7 @@ function htmlDatosTransferencia(datos, total) {
 
  return `
  <div style="width:300px;font-family:monospace;padding:12px 8px;color:#000;text-align:center;">
-  ${config.logo && config.mostrarLogoTicket !== false ? `<img src="${config.logo}" style="width:58px;height:58px;object-fit:cover;border-radius:10px;margin-bottom:8px;">` : ""}
+  ${config.logo && config.mostrarLogoTicket !== false ? `<img src="${config.logo}" style="width:58px;height:58px;object-fit:contain;border-radius:10px;margin-bottom:8px;">` : ""}
   <h2 style="margin:0;font-size:18px;text-transform:uppercase;">${escaparPOS(config.ticketNombre || config.nombre || "")}</h2>
   <div style="font-size:12px;font-weight:bold;margin-top:4px;">DATOS PARA TRANSFERENCIA</div>
   <hr>

@@ -155,7 +155,7 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  object-fit: cover;
+  object-fit:contain; background:#fff;
 }
 
 .rn-escena {

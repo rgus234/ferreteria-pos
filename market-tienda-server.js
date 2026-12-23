@@ -59,7 +59,7 @@ const ESTILOS_TIENDA_MARKET = `
 .market-tienda-franja{ display:flex; flex-wrap:wrap; align-items:center; gap:16px 24px; padding:20px clamp(18px,4vw,48px); border-bottom:1px solid var(--line); background:var(--paper); }
 .market-tienda-franja-marca{ display:flex; align-items:center; gap:12px; flex:0 0 auto; }
 .market-tienda-franja-logo{ width:48px; height:48px; border-radius:12px; overflow:hidden; background:var(--glass); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-.market-tienda-franja-logo img{ width:100%; height:100%; object-fit:cover; }
+.market-tienda-franja-logo img{ width:100%; height:100%; object-fit:contain; background:#fff; }
 .market-tienda-franja-inicial{ font-weight:900; font-size:20px; color:var(--blue); }
 .market-tienda-franja-info{ display:flex; flex-direction:column; gap:2px; }
 .market-tienda-franja-nombre{ font-size:18px; }
