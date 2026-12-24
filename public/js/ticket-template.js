@@ -26,23 +26,16 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
  const nombreHtml =
  config.mostrarNombreTicket === false
  ? ""
- : `<h2 style="margin:0;font-size:22px;text-transform:uppercase;">${escaparPOS(config.ticketNombre || config.nombre || "")}</h2>`;
+ : `<h2 style="margin:0;font-size:18px;letter-spacing:2px;text-transform:uppercase;">${escaparPOS(config.ticketNombre || config.nombre || "")}</h2>`;
 
  const subtituloHtml =
  config.ticketSubtitulo
  ? `<div style="font-size:12px;">${escaparPOS(config.ticketSubtitulo)}</div>`
  : "";
 
- const etiquetaTipo =
- tipo === "credito"
- ? "VENTA A CREDITO"
- : tipo === "nota"
- ? "NOTA DE VENTA"
- : "TICKET";
-
- const insigniaHtml = `
-  <div style="display:inline-block;background:#000;color:#fff;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:bold;letter-spacing:1px;margin-top:4px;">
-   ${etiquetaTipo}
+ const insigniaHtml = tipo === "venta" ? "" : `
+  <div style="display:inline-block;border:2px solid #000;padding:1px 10px;font-size:11px;font-weight:bold;letter-spacing:1px;margin-top:4px;">
+   ${tipo === "credito" ? "VENTA A CREDITO" : "NOTA DE VENTA"}
   </div>
  `;
 
@@ -70,28 +63,23 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
  Array.isArray(datos.productos) ? datos.productos : [];
 
  const filasProductos =
- productos.map(p => `
+ productos.map(p => {
+  const unidad = String(p.unidadVenta || "pieza").toLowerCase();
+  const detalle = Number(p.cantidad) === 1 && (unidad === "pieza" || unidad === "pza")
+   ? ""
+   : `${escaparPOS(formatearCantidad(p.cantidad, p.unidadVenta))} × ${dinero(p.precio || 0)}`;
+  const envase = p.envaseDevuelto && Number(p.envaseImporte) > 0 ? `Envase devuelto (-${dinero(p.envaseImporte)} c/u)` : "";
+
+  return `
   <tr>
-   <td colspan="4" style="padding-top:5px;font-weight:bold;">${escaparPOS(p.nombre || "")}${p.envaseDevuelto && Number(p.envaseImporte) > 0 ? `<div style="font-weight:normal;font-size:10px;">Envase devuelto (-${dinero(p.envaseImporte)} c/u)</div>` : ""}</td>
+   <td style="padding-top:5px;vertical-align:top;">${escaparPOS(p.nombre || "")}${detalle ? `<div style="font-size:10px;">${detalle}</div>` : ""}${envase ? `<div style="font-size:10px;">${envase}</div>` : ""}</td>
+   <td style="padding-top:5px;padding-left:6px;vertical-align:top;text-align:right;white-space:nowrap;">${dinero(p.importe || 0)}</td>
   </tr>
-  <tr>
-   <td style="padding-bottom:4px;">${escaparPOS(formatearCantidad(p.cantidad, p.unidadVenta))}</td>
-   <td style="padding-bottom:4px;text-align:right;">${dinero(p.precio || 0)}</td>
-   <td style="padding-bottom:4px;"></td>
-   <td style="padding-bottom:4px;text-align:right;">${dinero(p.importe || 0)}</td>
-  </tr>
- `).join("");
+ `;
+ }).join("");
 
  const tablaProductosHtml = `
   <table style="width:100%;border-collapse:collapse;font-size:11px;">
-   <thead>
-    <tr style="border-bottom:1px dashed #000;">
-     <td style="padding-bottom:4px;">Cant.</td>
-     <td style="padding-bottom:4px;text-align:right;">Precio</td>
-     <td></td>
-     <td style="padding-bottom:4px;text-align:right;">Total</td>
-    </tr>
-   </thead>
    <tbody>
     ${filasProductos}
    </tbody>
@@ -259,21 +247,25 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
  // solo un <img> con una URL, no depende de ninguna libreria del lado
  // del cliente.
  let qrHtml = "";
- if (config.mostrarQrTicket !== false && datos.codigoPublico) {
-  const urlRecibo = `nexoposoficial.com/ticket/${datos.codigoPublico}`;
-  qrHtml = `
+ if (datos.codigoPublico) {
+  const conQr = config.mostrarQrTicket !== false;
+  const conFactura = typeof funcionBeta === "function" && funcionBeta("autofactura");
+  const codigo = escaparPOS(datos.codigoPublico);
+
+  if (conQr) {
+   qrHtml = `
    <div style="margin-top:10px;text-align:center;">
-    <img class="ticket-qr-img" src="https://nexoposoficial.com/ticket/${encodeURIComponent(datos.codigoPublico)}/qr.png" alt="Codigo QR del recibo" style="width:24mm;height:24mm;">
-    <div style="font-size:10px;margin-top:2px;">Ver tu recibo: ${escaparPOS(urlRecibo)}</div>
-   </div>
-  `;
-  // Autofactura: el cliente factura su compra solo con este codigo y el total del ticket.
-  if (typeof funcionBeta === "function" && funcionBeta("autofactura")) {
-   qrHtml += `
-   <div style="margin-top:8px;text-align:center;border-top:1px dashed #000;padding-top:6px;">
+    <div style="font-size:11px;font-weight:bold;">${conFactura ? "Escanea: tu recibo y tu factura" : "Escanea para ver tu recibo"}</div>
+    <div style="height:25mm;overflow:hidden;"><img class="ticket-qr-img" src="https://nexoposoficial.com/ticket/${encodeURIComponent(datos.codigoPublico)}/qr.png" alt="Codigo QR del recibo" style="width:24mm;height:24mm;"></div>
+    <div style="font-size:10px;">${conFactura ? "o factura en" : "o entra a"} nexoposoficial.com/${conFactura ? "facturar" : "ticket"}/${codigo}</div>
+    ${conFactura ? `<div style="font-size:10px;">Ten a la mano el total de este ticket.</div>` : ""}
+   </div>`;
+  } else if (conFactura) {
+   qrHtml = `
+   <div style="margin-top:8px;text-align:center;">
     <div style="font-size:11px;font-weight:bold;">¿Necesitas factura?</div>
     <div style="font-size:10px;">Factúrala tú mismo en:</div>
-    <div style="font-size:11px;font-weight:bold;">nexoposoficial.com/facturar/${escaparPOS(datos.codigoPublico)}</div>
+    <div style="font-size:11px;font-weight:bold;">nexoposoficial.com/facturar/${codigo}</div>
     <div style="font-size:10px;">Ten a la mano el total de este ticket.</div>
    </div>`;
   }
@@ -307,14 +299,15 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
   ${subtotalHtml}
   ${ivaHtml}
 
-  <div style="display:flex;justify-content:space-between;font-weight:bold;">
-   <span>TOTAL</span>
-   <span>${dinero(datos.total || 0)}</span>
+  <div style="text-align:center;border-top:2px solid #000;border-bottom:2px solid #000;margin:6px 0;padding:4px 0;">
+   <div style="font-size:11px;letter-spacing:2px;">TOTAL</div>
+   <div style="font-size:26px;font-weight:bold;line-height:1.15;">${dinero(datos.total || 0)}</div>
   </div>
 
   ${pagoHtml}
   ${firmaHtml}
   ${observacionesHtml}
+  ${codigoBarrasHtml}
 
   <hr>
 
@@ -330,10 +323,9 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
    ${redesHtml}
   </div>
 
-  ${codigoBarrasHtml}
   ${qrHtml}
 
-  <div style="margin-top:12px;font-size:9px;color:#999;text-align:center;">Con la tecnologia de Nexo</div>
+  <div style="margin-top:12px;font-size:9px;color:#000;text-align:center;">Con la tecnologia de Nexo</div>
  </div>
  `;
 }
