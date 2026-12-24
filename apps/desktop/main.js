@@ -759,6 +759,10 @@ async function printTicketDesktop(payload = {}) {
         deviceName: printerName || undefined,
         copies: Math.max(1, Number(payload.copies || 1) || 1),
         printBackground: true,
+        // Papel del largo del ticket (en micras): sin esto se usa el de la impresora y sale largo o partido.
+        ...(Number(payload.anchoMm) > 0 && Number(payload.altoMm) > 0
+          ? { pageSize: { width: Math.round(payload.anchoMm * 1000), height: Math.round(payload.altoMm * 1000) } }
+          : {}),
         margins: {
           marginType: "none"
         }

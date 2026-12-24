@@ -1690,6 +1690,18 @@ function abrirCajonSinTicketPOS(pago) {
  window.nexoDesktop.openCashDrawer({ printerName: negocio.impresoraNombre || "" }).catch(error => console.warn("No se pudo abrir cajon", error));
 }
 
+// Largo del ticket en milimetros, ya con sus imagenes (logo y QR) cargadas; 0 si no se pudo medir.
+async function medirTicketPOS(documento) {
+ const imagenes = [...documento.images].filter(img => !img.complete);
+ await Promise.race([
+  Promise.all(imagenes.map(img => new Promise(listo => { img.onload = img.onerror = listo; }))),
+  new Promise(listo => setTimeout(listo, 2500))
+ ]);
+ const hoja = documento.querySelector(".ticket-print-page");
+ const px = hoja ? hoja.getBoundingClientRect().height : 0;
+ return px > 0 ? Math.ceil(px * 25.4 / 96) + 2 : 0;
+}
+
 async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
  try {
   const abrirCajon =
@@ -1712,7 +1724,7 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    return true;
   }
 
-  const htmlTicket = `
+  const htmlTicket = `<!DOCTYPE html>
    <html>
    <head>
    <title>Ticket</title>
@@ -1745,8 +1757,13 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    .ticket-print-page {
     width: ${anchoMm}mm;
     min-height: auto;
-    padding: 3mm 3mm 5mm;
+    padding: 3mm 3mm 12mm; /* lo que hay entre la cabeza de impresion y la cuchilla: que el corte no caiga sobre el codigo */
     background: #fff;
+   }
+
+   .ticket-print-page > div > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
    }
 
    .ticket-print-page > div {
@@ -1805,22 +1822,8 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    </html>
   `;
 
-  if (
-   negocio.impresionSilenciosa === true &&
-   window.nexoDesktop &&
-   typeof window.nexoDesktop.printTicket === "function"
-  ) {
-   const resultado =
-   await window.nexoDesktop.printTicket({
-    html: htmlTicket,
-    ...opcionesImpresionPOS(negocio),
-    // Sin cajon tampoco se manda el corte: la app de escritorio abre el cajon al mandarlo.
-    ...(abrirCajon ? {} : { openCashDrawer: false, cutPaper: false })
-   });
-
-   return Boolean(resultado?.ok);
-  }
-
+  // Primero se arma fuera de la vista para saber cuanto mide: el papel se pide de ese largo exacto. Sin eso la impresora usa
+  // el largo que tenga configurado y el ticket sale larguisimo o partido (con el codigo de barras cortado a la mitad).
   const iframe =
   document.createElement("iframe");
 
@@ -1841,6 +1844,35 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
   documento.open();
   documento.write(htmlTicket);
   documento.close();
+
+  const altoMm = await medirTicketPOS(documento);
+
+  if (altoMm) {
+   const papel = documento.createElement("style");
+   papel.textContent = `@page { size: ${anchoMm}mm ${altoMm}mm; margin: 0; }`;
+   documento.head.appendChild(papel);
+  }
+
+  if (
+   negocio.impresionSilenciosa === true &&
+   window.nexoDesktop &&
+   typeof window.nexoDesktop.printTicket === "function"
+  ) {
+   const html = "<!DOCTYPE html>" + documento.documentElement.outerHTML;
+   iframe.remove();
+
+   const resultado =
+   await window.nexoDesktop.printTicket({
+    html,
+    anchoMm,
+    altoMm,
+    ...opcionesImpresionPOS(negocio),
+    // Sin cajon tampoco se manda el corte: la app de escritorio abre el cajon al mandarlo.
+    ...(abrirCajon ? {} : { openCashDrawer: false, cutPaper: false })
+   });
+
+   return Boolean(resultado?.ok);
+  }
 
   setTimeout(() => {
    iframe.contentWindow.focus();
