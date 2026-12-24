@@ -642,44 +642,80 @@
         </section></div>`;
     }
 
+    function confeti() {
+        const colores = ["#fde047", "#ffffff", "#a7f3d0", "#34d399", "#fb7185", "#60a5fa"];
+        return Array.from({ length: 36 }, (_, i) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * 0.9).toFixed(2)}s;--t:${(2.4 + Math.random() * 1.8).toFixed(2)}s;--r:${Math.floor(Math.random() * 720 - 360)}deg;--c:${colores[i % colores.length]};--w:${6 + Math.floor(Math.random() * 7)}px"></i>`).join("");
+    }
+
+    // Pantalla completa del resultado, igual que en la computadora: enviando, verde, ambar o roja.
     function hojaResultado() {
         const sv = enServicios() ? svcServicio() : null;
         const o = enServicios() ? null : operadora(eleg.operadora);
-        const color = enServicios() ? "#0f766e" : o?.color || "#1d5fd1";
+        const pago = enServicios();
 
         if (confirma && fase === "captura") return hojaConfirma();
 
         if (fase === "enviando") {
-            const detalle = enServicios() ? `${sv?.nombre || ""} · ${dinero(svcMonto())}` : `${o?.nombre || ""} · ${formatoNumero(eleg.numero)} · ${entero(eleg.monto)}`;
-            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-enviando" style="--drc-color:${color}"><div class="drc-spinner" aria-hidden="true"></div><h3>${enServicios() ? "Enviando pago…" : "Enviando recarga…"}</h3><p>${esc(detalle)}</p><small>No cierres esta pantalla</small></section></div>`;
+            const quien = pago ? sv?.nombre || "el servicio" : o?.nombre || "la compañía";
+            const detalle = pago ? `<strong>${dinero(svcMonto())}</strong> · ${esc(sv?.nombre || "")}` : `<strong>${entero(eleg.monto)}</strong> · ${esc(o?.nombre || "")} · ${esc(formatoNumero(eleg.numero))}`;
+            return `<div class="rc-capa rc-capa-envia" style="--rc-color:${pago ? "#0f766e" : o?.color || "#1d5fd1"};--rc-tinta:${pago ? "#fff" : o?.tinta || "#fff"}"><div class="rc-cap-cont">
+                <div class="rc-ondas" aria-hidden="true"><i></i><i></i><i></i><b>📲</b></div>
+                <h2>${pago ? "Enviando pago…" : "Enviando recarga…"}</h2>
+                <p class="rc-cap-detalle">${detalle}</p>
+                <div class="rc-carga" aria-hidden="true"><i></i></div>
+                <small>Hablando con ${esc(quien)}…</small>
+                <small>No cierres esta pantalla</small>
+            </div></div>`;
         }
 
-        if (fase === "listo" && resultado?.pendiente) {
-            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-pendiente"><div class="drc-reloj" aria-hidden="true">⏳</div><h3>Por confirmar</h3><p>Taecel todavía no confirma esta operación de ${entero(resultado.registro.monto)}. Puede que ya se haya hecho: <b>no la repitas</b> hasta confirmar.</p><div class="drc-acciones"><button type="button" class="drc-principal" data-drc="consultar" data-id="${esc(resultado.registro.id)}">Consultar de nuevo</button><button type="button" data-drc="nueva">Hacer otra</button></div></section></div>`;
+        if (fase !== "listo" || !resultado) return "";
+
+        if (resultado.pendiente) {
+            return `<div class="rc-capa rc-capa-pend"><div class="rc-cap-cont">
+                <div class="rc-gran-reloj" aria-hidden="true">⏳</div>
+                <h2>Por confirmar</h2>
+                <p class="rc-cap-detalle">Taecel todavía no confirma esta operación de ${entero(resultado.registro.monto)}. Puede que ya se haya hecho: <b>no la repitas</b> hasta confirmar.</p>
+                <div class="rc-acciones"><button type="button" class="rc-principal" data-drc="consultar" data-id="${esc(resultado.registro.id)}">Consultar de nuevo</button><button type="button" data-drc="nueva">Hacer otra</button></div>
+            </div></div>`;
         }
 
-        if (fase === "listo" && resultado?.ok) {
-            const r = resultado.registro;
-            const pago = enServicios();
-            const nombre = pago ? sv?.nombre || "Servicio" : (operadora(r.operadora) || OPERADORAS[0]).nombre;
+        if (!resultado.ok) {
+            return `<div class="rc-capa rc-capa-fallo"><div class="rc-cap-cont">
+                <div class="rc-gran-x" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M17 17l18 18M35 17L17 35"/></svg></div>
+                <h2>${pago ? "No se pudo pagar" : "No se pudo recargar"}</h2>
+                <p class="rc-cap-detalle">${esc(resultado.error || "No se pudo completar.")}</p>
+                <div class="rc-acciones"><button type="button" class="rc-principal" data-drc="entendido">Entendido</button></div>
+            </div></div>`;
+        }
 
-            return `<div class="drc-hoja-fondo"><section class="drc-hoja drc-listo" style="--drc-color:${color};--drc-tinta:${pago ? "#fff" : o?.tinta || "#fff"}">
-                <svg class="drc-palomita" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>
-                <h3>${pago ? (r.tipo === "giftcard" ? "¡Tarjeta lista!" : "¡Pago exitoso!") : "¡Recarga exitosa!"}</h3>
-                <div class="drc-ticket">
-                    <div><span>${pago ? "Servicio" : "Compañía"}</span><b>${esc(nombre)}</b></div>
-                    <div><span>Número</span><b>${esc(pago ? refBonita(sv, r.numero) : formatoNumero(r.numero))}</b></div>
-                    <div><span>Monto</span><b>${dinero(r.monto)}</b></div>
-                    ${r.cargo ? `<div><span>Cobrado al cliente</span><b>${dinero(redondear(Number(r.monto) + Number(r.cargo)))}</b></div>` : ""}
-                    ${r.pin ? `<div><span>Código</span><b class="drc-mono">${esc(r.pin)}</b></div>` : ""}
-                    <div><span>Folio</span><b class="drc-mono">${esc(r.folio || "—")}</b></div>
-                    ${pago ? "" : `<div class="drc-gana"><span>Tu ganancia</span><b>+${dinero(r.comision)}</b></div>`}
+        const r = resultado.registro;
+        const nombre = pago ? sv?.nombre || "Servicio" : (operadora(r.operadora) || OPERADORAS[0]).nombre;
+        const dato = (titulo, valor, clase = "") => `<div class="${clase}"><span>${titulo}</span><b>${valor}</b></div>`;
+
+        return `<div class="rc-capa rc-capa-exito"><div class="rc-confeti" aria-hidden="true">${confeti()}</div>
+            <div class="rc-cap-cont" role="alertdialog" aria-live="assertive">
+                <div class="rc-gran-check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg></div>
+                <h2>${pago ? (r.tipo === "giftcard" ? "¡Tarjeta lista!" : "¡Pago exitoso!") : "¡Recarga exitosa!"}</h2>
+                <p class="rc-exito-monto"><span id="drcCuenta" data-hasta="${Number(r.monto)}">${Number.isInteger(Number(r.monto)) ? entero(r.monto) : dinero(r.monto)}</span> ${pago ? `a ${esc(nombre)}` : `para ${esc(formatoNumero(r.numero))}`}</p>
+                <div class="rc-ticket">
+                    ${dato(pago ? "Número" : "Compañía", esc(pago ? refBonita(sv, r.numero) : nombre))}
+                    ${r.cargo ? dato("Cobrado al cliente", dinero(redondear(Number(r.monto) + Number(r.cargo)))) : ""}
+                    ${r.pin ? dato("Código", esc(r.pin)) : ""}
+                    ${dato("Folio", esc(r.folio || "—"))}
+                    ${pago || window.nexoRecargasControl?.activo() ? "" : dato("Tu ganancia", `+${dinero(r.comision)}`, "rc-gana")}
                 </div>
-                <div class="drc-acciones"><button type="button" class="drc-principal" data-drc="nueva">${pago ? "Nuevo pago" : "Nueva recarga"}</button><button type="button" data-drc="whatsapp">Enviar por WhatsApp</button></div>
-            </section></div>`;
-        }
+                <div class="rc-acciones"><button type="button" class="rc-principal" data-drc="nueva">${pago ? "Nuevo pago" : "Nueva recarga"}</button><button type="button" data-drc="whatsapp" style="grid-column:1/-1">Enviar por WhatsApp</button></div>
+            </div></div>`;
+    }
 
-        return "";
+    // El monto "sube" como en la computadora.
+    function contarMonto() {
+        const cuenta = capa.querySelector("#drcCuenta");
+        const hasta = Number(cuenta?.dataset.hasta) || 0;
+        if (!cuenta || !hasta || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const t0 = performance.now(), formato = Number.isInteger(hasta) ? entero : dinero;
+        const cuadro = ahora => { const k = Math.max(0, Math.min(1, (ahora - t0) / 900)); cuenta.textContent = formato(k < 1 ? Math.round(hasta * (1 - Math.pow(1 - k, 3))) : hasta); if (k < 1 && cuenta.isConnected) requestAnimationFrame(cuadro); };
+        requestAnimationFrame(cuadro);
     }
 
     function pintar() {
@@ -690,13 +726,14 @@
             : `<section class="drc-historial"><div class="drc-historial-cab"><h3>Historial</h3><small>${datos.historial.length} movimiento${datos.historial.length === 1 ? "" : "s"}</small></div>${datos.historial.length ? datos.historial.map(filaHistorial).join("") : `<p class="drc-nota">Todavía no hay movimientos.</p>`}</section>`;
 
         capa.innerHTML = `<div class="drc-marco">
-            <header class="drc-cabecera"><button type="button" class="drc-atras" data-drc="atras" aria-label="Atrás">&larr;</button><div class="drc-titulo"><h2>Recargas y servicios</h2><small>Tiempo aire, recibos y tarjetas</small></div>${window.nexoSoloRecargas ? `<button type="button" class="drc-atras" onclick="nexoEquipoSalir()" aria-label="Bloquear"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>` : `<span class="drc-atras drc-vacio"></span>`}</header>
+            <header class="drc-cabecera">${window.nexoSoloRecargas ? `<span class="drc-atras drc-vacio"></span>` : `<button type="button" class="drc-atras" data-drc="atras" aria-label="Atrás">&larr;</button>`}<div class="drc-titulo"><h2>Recargas y servicios</h2><small>Tiempo aire, recibos y tarjetas</small></div>${window.nexoSoloRecargas ? `<button type="button" class="drc-atras" onclick="nexoEquipoSalir()" aria-label="Bloquear"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>` : `<span class="drc-atras drc-vacio"></span>`}</header>
             <nav class="drc-tabs" role="tablist">${[["recargar", "Recargar"], ["servicios", "Servicios"], ["historial", "Historial"]].map(([id, n]) => `<button type="button" role="tab" aria-selected="${pestana === id}" class="${pestana === id ? "drc-tab-activa" : ""}" data-drc="tab" data-id="${id}">${n}</button>`).join("")}</nav>
             <main class="drc-cuerpo">${contenido}</main>
             ${hojaResultado()}
         </div>`;
 
         enlazar();
+        contarMonto();
     }
 
     // ------------------------------------------------------------------
@@ -781,7 +818,7 @@
 
         if (respuesta.ok || respuesta.pendiente) datos = await adaptador.estado();
         if (respuesta.ok && navigator.vibrate) navigator.vibrate([60, 40, 60]);
-        if (!respuesta.ok && !respuesta.pendiente) { error = respuesta.error || "No se pudo completar."; fase = "captura"; resultado = null; }
+        if (!respuesta.ok && !respuesta.pendiente && navigator.vibrate) navigator.vibrate(300);
 
         pintar();
     }
@@ -845,6 +882,7 @@
         const accion = el.dataset.drc;
 
         if (accion === "atras") return atras();
+        if (accion === "entendido") { error = resultado?.error || "No se pudo completar."; resultado = null; fase = "captura"; return pintar(); }
         if (accion === "escanear") return escanear();
         if (accion === "si-numero") return irPaso(3);
         if (accion === "corregir") { confirma = false; pintar(); capa.querySelector("#drcNumero, #drcRef")?.focus(); return; }
