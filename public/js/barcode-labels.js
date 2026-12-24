@@ -188,6 +188,7 @@ function plantillaHtmlEsqueletoWizardEtiquetas() {
  <h2>Códigos de barras</h2>
  <p>Arma tu lista, diseña tus etiquetas e imprime en minutos.</p>
  </div>
+ <button type="button" class="etl-entrada" onclick="abrirEtiquetaSoloLogo()">Solo logo</button>
  <div class="etiqueta-wizard-dots">
  ${ETAPAS_ETIQUETAS.map((etapa, indice) => `
  <button type="button" class="etiqueta-dot" data-etiqueta-dot="${indice}" onclick="irEtapaEtiquetasSiValida(${indice})">
@@ -987,6 +988,10 @@ function renderPlantillasPredisenoEtiquetas() {
  <button type="button" class="etiqueta-plantilla-card etiqueta-plantilla-card-personalizada ${esPersonalizada ? "activa" : ""}" onclick="document.querySelector('.etiqueta-seccion-colapsable .etiqueta-seccion-header')?.click()">
  <span class="etiqueta-plantilla-card-preview etiqueta-plantilla-card-preview-personalizada">${iconoUISVG("edit")}</span>
  <strong>Personalizada</strong>
+ </button>
+ <button type="button" class="etiqueta-plantilla-card" onclick="abrirEtiquetaSoloLogo()">
+ <span class="etiqueta-plantilla-card-preview etiqueta-plantilla-card-preview-personalizada">${negocioParaEtiqueta().logo ? `<img src="${escaparPOS(negocioParaEtiqueta().logo)}" alt="" style="max-width:80px;max-height:44px;object-fit:contain;">` : "Logo"}</span>
+ <strong>Solo logo</strong>
  </button>
  `;
 }
