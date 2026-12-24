@@ -226,7 +226,7 @@ function paginaTicketPublicoHtml(venta) {
 
     const color = colorSeguro(venta.negocio_color);
     const productos = productosVenta(venta);
-    const fecha = venta.fecha ? new Date(venta.fecha).toLocaleString("es-MX") : "";
+    const fecha = venta.fecha ? new Date(venta.fecha).toLocaleString("es-MX", { timeZone: "America/Mexico_City" }) : "";
     const cliente = venta.cliente_nombre || "Publico general";
     const subtotal = Number(venta.subtotal || venta.total || 0);
     const descuento = Number(venta.descuento || 0);
