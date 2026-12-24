@@ -97,6 +97,7 @@
                 <label class="mm-scan"><span aria-hidden="true">▮▮▯▮</span>
                     <input id="mmScan" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escanea un producto (o escribe su nombre) y presiona Enter" aria-label="Escanear producto">
                 </label>
+                <button type="button" id="mmSinCodigo" class="mm-sin-codigo"><b>+ Producto sin código</b><small>Queso, a granel, lo que preparan</small></button>
                 <div id="mmSugerencias" class="mm-sugerencias" hidden></div>
             </section>
             <section id="mmFicha" class="mm-zona-ficha"></section>
@@ -135,7 +136,9 @@
             return;
         }
 
-        const titulos = { existe: "Ya lo tienes", catalogo: "Nexo lo reconoce", nuevo: "Producto nuevo" };
+        const titulos = { existe: "Ya lo tienes", catalogo: "Nexo lo reconoce", nuevo: "Producto nuevo", propio: "Producto sin código" };
+        const esPropio = ficha.tipo === "propio";
+        const porKilo = esPropio && ficha.unidad === "kilo";
         const p = ficha.producto;
         const precio = p ? precioDe(p) : "";
         const stock = p ? Number(p.stock || 0) : "";
@@ -147,9 +150,10 @@
                 <div class="mm-foto-fila"><button type="button" class="mm-cancelar" id="mmFotoBoton"><span id="mmFotoTexto">${ficha.fotoNueva ? "Cambiar foto" : (ficha.foto ? "Poner mi propia foto" : "Poner foto")}</span></button><input type="file" id="mmFotoArchivo" accept="image/*" hidden></div>
                 <input class="mm-nombre" id="mmNombre" value="${esc(ficha.nombre)}" placeholder="¿Cómo se llama?" aria-label="Nombre del producto" autocomplete="off">
                 <small class="mm-codigo">${esc([ficha.marca, ficha.codigo].filter(Boolean).join(" · ") || "Sin código: Nexo le pondrá uno")}</small>
+                ${esPropio ? `<div class="mm-unidad"><button type="button" data-unidad="kilo" class="${porKilo ? "activo" : ""}">Por kilo</button><button type="button" data-unidad="pieza" class="${porKilo ? "" : "activo"}">Por pieza</button></div>` : ""}
                 <div class="mm-campos">
-                    <label><span>Precio de venta</span><div class="mm-caja"><i>$</i><input id="mmPrecio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${precio === "" ? "" : esc(precio)}"></div></label>
-                    ${sinConteo() ? "" : `<label><span>${ficha.tipo === "existe" ? "Cuántas tienes" : "¿Cuántas tienes? (si no sabes, déjalo vacío)"}</span><div class="mm-caja"><input id="mmStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>`}
+                    <label><span id="mmPrecioTitulo">${porKilo ? "Precio por kilo" : "Precio de venta"}</span><div class="mm-caja"><i>$</i><input id="mmPrecio" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${precio === "" ? "" : esc(precio)}"></div></label>
+                    ${sinConteo() ? "" : `<label id="mmStockCampo" ${porKilo ? "hidden" : ""}><span>${ficha.tipo === "existe" ? "Cuántas tienes" : "¿Cuántas tienes? (si no sabes, déjalo vacío)"}</span><div class="mm-caja"><input id="mmStock" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${stock === "" ? "" : esc(stock)}"></div></label>`}
                 </div>
                 <div class="mm-acciones">
                     <button type="button" class="mm-guardar" id="mmGuardar">${ficha.tipo === "existe" ? "Guardar cambios" : "Agregar a mi mercancía"}</button>
@@ -160,6 +164,12 @@
             </div>
         </div>`;
 
+        zona.querySelectorAll("[data-unidad]").forEach(b => b.addEventListener("click", () => {
+            ficha.unidad = b.dataset.unidad;
+            zona.querySelectorAll("[data-unidad]").forEach(x => x.classList.toggle("activo", x === b));
+            el("mmPrecioTitulo").textContent = ficha.unidad === "kilo" ? "Precio por kilo" : "Precio de venta";
+            if (el("mmStockCampo")) el("mmStockCampo").hidden = ficha.unidad === "kilo";
+        }));
         el("mmGuardar").addEventListener("click", guardar);
         el("mmFotoBoton").addEventListener("click", () => el("mmFotoArchivo").click());
         el("mmFotoArchivo").addEventListener("change", async evento => {
@@ -429,7 +439,8 @@
 
         const nombre = String(el("mmNombre")?.value || "").trim();
         const precio = Number(el("mmPrecio")?.value);
-        const stockTexto = String(el("mmStock")?.value || "").trim();
+        const porKilo = ficha.tipo === "propio" && ficha.unidad === "kilo";
+        const stockTexto = porKilo ? "" : String(el("mmStock")?.value || "").trim();
 
         if (!nombre) { mostrarError("Escribe cómo se llama el producto."); el("mmNombre")?.focus(); return; }
         if (!(precio > 0)) { mostrarError("Escribe el precio de venta."); el("mmPrecio")?.focus(); return; }
@@ -454,7 +465,7 @@
                     await llamar("/ajustes-inventario", { method: "POST", body: JSON.stringify({ productoId: p.id, tipo: "conteo", cantidad: Number(stockTexto), motivo: "Conteo desde Mi mercancía" }) });
                 }
             } else {
-                const cuerpo = { nombre, precio, precioPublico: precio, stock: stockTexto === "" ? 0 : Number(stockTexto), stockMinimo: 3, codigo: ficha.codigo || "", unidadVenta: "pieza" };
+                const cuerpo = { nombre, precio, precioPublico: precio, stock: stockTexto === "" ? 0 : Number(stockTexto), stockMinimo: 3, codigo: ficha.codigo || "", unidadVenta: porKilo ? "kilo" : "pieza" };
                 if (ficha.marca) cuerpo.marca = ficha.marca;
                 if (ficha.catalogoMaestroId) cuerpo.catalogoMaestroId = ficha.catalogoMaestroId;
 
@@ -497,6 +508,12 @@
         });
 
         el("mmBuscar").addEventListener("input", pintarLista);
+        el("mmSinCodigo").addEventListener("click", () => {
+            ficha = { tipo: "propio", unidad: "kilo", codigo: "", nombre: "", marca: "", catalogoMaestroId: null, foto: "" };
+            limpiarSugerencias();
+            mostrarError("");
+            pintarFicha();
+        });
     }
 
     window.mostrarMiMercancia = async function () {

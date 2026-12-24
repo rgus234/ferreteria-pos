@@ -222,3 +222,11 @@ body.oscuro .mm-hoja-menu button { color: #e8eefc; }
 .mm-hoja-botones .mm-guardar { width: 100% !important; }
 @media (max-width: 640px) { .mm-fila-envoltura { grid-template-columns: 1fr; } .mm-fila-editar { justify-self: end; margin: 0 6px 8px; } }
 .mm-hoja-botones .mm-guardar { background: linear-gradient(135deg, #0f766e, #14b8a6) !important; color: #fff !important; box-shadow: none !important; }
+
+.mm-sin-codigo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: auto; margin: 10px 0 0; padding: 12px 18px; border: 1px solid #1f62c4; border-radius: 14px; background: #1f62c4; color: #fff; cursor: pointer; text-align: left; box-shadow: none; }
+.mm-sin-codigo b { font-size: 15px; }
+.mm-sin-codigo small { color: #dbe8ff; font-size: 12px; }
+.mm-unidad { display: flex; gap: 8px; margin: 8px 0; }
+.mm-unidad button { width: auto; margin: 0; padding: 9px 18px; border: 1px solid #cbd5e1; border-radius: 12px; background: transparent; color: inherit; font-weight: 700; cursor: pointer; box-shadow: none; }
+.mm-unidad button.activo { border-color: #1f62c4; background: #1f62c4; color: #fff; }
+.mm-ficha [hidden] { display: none !important; }
