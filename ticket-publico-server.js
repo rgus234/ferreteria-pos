@@ -269,7 +269,7 @@ function paginaTicketPublicoHtml(venta) {
    ${seccionPagoHtml(venta)}
   </div>
 
-  ${venta.estado !== "cancelada" && venta.negocio_autofactura ? `<a class="ticket-publico-boton-imprimir" style="display:block;text-align:center;text-decoration:none;margin-top:14px;" href="/facturar/${encodeURIComponent(venta.codigo_publico)}">Facturar esta compra</a>` : ""}
+  ${venta.estado !== "cancelada" && venta.negocio_autofactura ? `<a class="ticket-publico-boton-imprimir" style="display:block;text-align:center;text-decoration:none;margin-top:14px;" href="/facturar/${encodeURIComponent(venta.codigo_publico)}?total=${Number(venta.total || 0).toFixed(2)}">Facturar esta compra</a>` : ""}
   <button type="button" class="ticket-publico-boton-imprimir" onclick="window.print()">Imprimir</button>
 
   <div class="ticket-publico-pie">Recibo digital -- con la tecnologia de Nexo</div>
