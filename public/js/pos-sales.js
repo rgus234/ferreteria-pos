@@ -1690,16 +1690,13 @@ function abrirCajonSinTicketPOS(pago) {
  window.nexoDesktop.openCashDrawer({ printerName: negocio.impresoraNombre || "" }).catch(error => console.warn("No se pudo abrir cajon", error));
 }
 
-// Largo del ticket en milimetros, ya con sus imagenes (logo y QR) cargadas; 0 si no se pudo medir.
-async function medirTicketPOS(documento) {
+// Espera a que carguen el logo y el QR antes de imprimir.
+async function esperarImagenesTicketPOS(documento) {
  const imagenes = [...documento.images].filter(img => !img.complete);
  await Promise.race([
   Promise.all(imagenes.map(img => new Promise(listo => { img.onload = img.onerror = listo; }))),
   new Promise(listo => setTimeout(listo, 2500))
  ]);
- const hoja = documento.querySelector(".ticket-print-page");
- const px = hoja ? hoja.getBoundingClientRect().height : 0;
- return px > 0 ? Math.ceil(px * 25.4 / 96) + 2 : 0;
 }
 
 async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
@@ -1822,8 +1819,7 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    </html>
   `;
 
-  // Primero se arma fuera de la vista para saber cuanto mide: el papel se pide de ese largo exacto. Sin eso la impresora usa
-  // el largo que tenga configurado y el ticket sale larguisimo o partido (con el codigo de barras cortado a la mitad).
+  // El largo del papel lo pone la impresora: pedirle uno exacto hacia que algunas sacaran papel en blanco sin parar.
   const iframe =
   document.createElement("iframe");
 
@@ -1845,13 +1841,7 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
   documento.write(htmlTicket);
   documento.close();
 
-  const altoMm = await medirTicketPOS(documento);
-
-  if (altoMm) {
-   const papel = documento.createElement("style");
-   papel.textContent = `@page { size: ${anchoMm}mm ${altoMm}mm; margin: 0; }`;
-   documento.head.appendChild(papel);
-  }
+  await esperarImagenesTicketPOS(documento);
 
   if (
    negocio.impresionSilenciosa === true &&
@@ -1865,7 +1855,6 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    await window.nexoDesktop.printTicket({
     html,
     anchoMm,
-    altoMm,
     ...opcionesImpresionPOS(negocio),
     // Sin cajon tampoco se manda el corte: la app de escritorio abre el cajon al mandarlo.
     ...(abrirCajon ? {} : { openCashDrawer: false, cutPaper: false })
