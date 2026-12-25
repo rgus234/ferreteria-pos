@@ -311,7 +311,13 @@ async function escanearQrEnlaceDueno() {
             let token = null;
             let codigo = null;
 
-            try { token = new URL(bruto).searchParams.get("enlace"); } catch (error) { /* no era una direccion */ }
+            // QR de la tienda para "solo recargas" o para sumarse al equipo (/unirse?i=...): la app instalada desde Play no lo abre sola.
+            try {
+                const direccion = new URL(bruto);
+                const invitacion = direccion.pathname === "/unirse" ? direccion.searchParams.get("i") : direccion.searchParams.get("equipo");
+                if (invitacion && /^[a-f0-9]{16,64}$/i.test(invitacion)) { location.assign(`/dueno?equipo=${invitacion}`); return; }
+                token = direccion.searchParams.get("enlace");
+            } catch (error) { /* no era una direccion */ }
             if (!token && /^[a-f0-9]{64}$/i.test(bruto)) token = bruto.toLowerCase();
             if (!token) { const limpio = bruto.replace(/[^a-zA-Z0-9]/g, ""); if (limpio.length === 8) codigo = limpio; }
 
