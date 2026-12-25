@@ -2634,3 +2634,9 @@ button.fila-dueno:disabled{
 
 /* En línea (Mi sitio web y Nexo Market) está oculto mientras se termina. Para volver a mostrarlo: quitar data-en-linea-oculto / descomentar. */
 [data-en-linea-oculto] { display: none !important; }
+
+/* Billetes rapidos: tres por renglon y marcado el elegido */
+.dueno-monto-rapido-fila{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.dueno-monto-rapido-boton{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:12px;font-size:17px;font-weight:800;}
+.dueno-monto-rapido-boton small{font-size:11px;font-weight:600;opacity:.65;}
+.dueno-monto-rapido-boton.activo{background:#1f62c4;border-color:#1f62c4;color:#fff;}

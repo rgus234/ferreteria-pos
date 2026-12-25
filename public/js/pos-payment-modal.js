@@ -1,3 +1,11 @@
+// Billetes rapidos al cobrar en efectivo: el total exacto y los montos redondos con los que normalmente pagan.
+function montosBilletesPOS(total) {
+ const exacto = Math.round(Number(total || 0) * 100) / 100;
+ const arriba = paso => Math.ceil(exacto / paso) * paso;
+ const montos = [arriba(50), arriba(100), arriba(100) + 100, arriba(500), arriba(1000)].filter(monto => monto > exacto);
+ return [exacto, ...[...new Set(montos)].sort((a, b) => a - b)];
+}
+
 /* Modal de confirmacion de metodo de pago (Efectivo/Tarjeta/Transferencia/Credito/Mixto),
    navegable con las flechas del teclado. Reemplaza al viejo fase7-pagos.js (que
    interceptaba window.fetch/window.cobrar desde afuera y causaba el bug del doble
@@ -233,6 +241,7 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  if (metodos[indice] === "efectivo") {
  const cambioEl = modal.querySelector("#modalPagoCambioEfectivo");
  if (cambioEl) cambioEl.textContent = dinero(Math.max(0, num(recibidoEfectivo) - total));
+ modal.querySelectorAll("[data-billete]").forEach(boton => boton.classList.toggle("activo", Number(boton.dataset.billete) === num(recibidoEfectivo)));
  }
 
  if (metodos[indice] === "mixto") {
@@ -313,6 +322,11 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  </div>
 
  ${esEfectivo ? `
+ <div class="metodo-pago-billetes">
+ ${montosBilletesPOS(total).map((monto, i) => `
+ <button type="button" data-billete="${monto}" class="${num(recibidoEfectivo) === monto ? "activo" : ""}">${i === 0 ? `Exacto<small>${dinero(monto)}</small>` : `$${monto.toLocaleString("es-MX")}`}</button>
+ `).join("")}
+ </div>
  <div class="metodo-pago-efectivo-campos">
  <label>Recibido
  <input type="number" step="0.01" min="0" id="modalPagoRecibido" value="${recibidoEfectivo}" placeholder="0.00">
@@ -380,6 +394,14 @@ async function pedirMetodoPagoPOS(total, opciones = {}) {
  campo.oninput = () => {
  const clave = id.replace("pagoMixto", "").toLowerCase();
  pagosMixtos[clave] = campo.value;
+ actualizarVistaEnVivo();
+ };
+ });
+
+ modal.querySelectorAll("[data-billete]").forEach(boton => {
+ boton.onclick = () => {
+ recibidoEfectivo = boton.dataset.billete;
+ if (inputRecibido) { inputRecibido.value = recibidoEfectivo; inputRecibido.focus(); }
  actualizarVistaEnVivo();
  };
  });

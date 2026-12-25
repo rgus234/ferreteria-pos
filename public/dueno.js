@@ -4393,9 +4393,8 @@ function renderSubpanelMetodoPagoVenderDueno() {
         montosRapidosSugeridosVenderDueno(total);
 
         const botonesMontoRapido = [
-            `<button type="button" class="dueno-monto-rapido-boton" onclick="aplicarMontoRapidoVenderDueno(${montoExacto})">${dinero(montoExacto)} exacto</button>`,
-            ...montosArriba.map(monto => `<button type="button" class="dueno-monto-rapido-boton" onclick="aplicarMontoRapidoVenderDueno(${monto})">${dinero(monto)}</button>`),
-            `<button type="button" class="dueno-monto-rapido-boton" onclick="document.getElementById('duenoVenderRecibido')?.focus()">Personalizado</button>`
+            `<button type="button" class="dueno-monto-rapido-boton" data-monto="${montoExacto}" onclick="aplicarMontoRapidoVenderDueno(${montoExacto})">Exacto<small>${dinero(montoExacto)}</small></button>`,
+            ...montosArriba.map(monto => `<button type="button" class="dueno-monto-rapido-boton" data-monto="${monto}" onclick="aplicarMontoRapidoVenderDueno(${monto})">$${monto.toLocaleString("es-MX")}</button>`)
         ].join("");
 
         subpanel.innerHTML = `
@@ -4456,32 +4455,12 @@ function renderSubpanelMetodoPagoVenderDueno() {
     }
 }
 
-// Antes eran botones fijos ($50/$100/$200) sin importar el total --
-// inutiles para cualquier venta de mas de $200 (comun en una
-// ferreteria: una herramienta sola facil pasa de $1,000). Ahora se
-// calculan sobre el total real: el monto exacto, mas los 1-2 billetes
-// "redondos" mas cercanos arriba de ese total, usando denominaciones
-// distintas segun que tan grande es la venta.
+// Mismos billetes que la computadora (pos-payment-modal.js): el total exacto y los montos redondos con los que pagan.
 function montosRapidosSugeridosVenderDueno(total) {
-    const exacto =
-    Math.max(1, Math.ceil(total));
-
-    const denominaciones =
-    exacto <= 100 ? [10, 20, 50]
-    : exacto <= 500 ? [50, 100, 200]
-    : exacto <= 2000 ? [100, 500, 1000]
-    : [500, 1000, 2000];
-
-    const montosArriba =
-    [...new Set(
-        denominaciones
-        .map(billete => Math.ceil(exacto / billete) * billete)
-        .filter(monto => monto > exacto)
-    )]
-    .sort((a, b) => a - b)
-    .slice(0, 2);
-
-    return [exacto, ...montosArriba];
+    const exacto = Math.round(Number(total || 0) * 100) / 100;
+    const arriba = paso => Math.ceil(exacto / paso) * paso;
+    const montos = [arriba(50), arriba(100), arriba(100) + 100, arriba(500), arriba(1000)].filter(monto => monto > exacto);
+    return [exacto, ...[...new Set(montos)].sort((a, b) => a - b)];
 }
 
 function aplicarMontoRapidoVenderDueno(monto) {
@@ -4504,6 +4483,7 @@ function actualizarCambioVenderDueno() {
     // Verde con el cambio cuando alcanza, ambar con lo que falta cuando no, gris mientras no se escribe nada.
     const caja = document.getElementById("duenoVenderCambio");
     const falta = recibido > 0 && recibido < total;
+    document.querySelectorAll(".dueno-monto-rapido-boton[data-monto]").forEach(boton => boton.classList.toggle("activo", Number(boton.dataset.monto) === recibido));
 
     caja.className = "dvc-cambio " + (!recibido ? "dvc-cambio-vacio" : falta ? "dvc-cambio-falta" : "dvc-cambio-ok");
     caja.innerHTML = `<span>${falta ? "Faltan" : "Cambio"}</span><strong>${dinero(falta ? total - recibido : Math.max(recibido - total, 0))}</strong>`;
