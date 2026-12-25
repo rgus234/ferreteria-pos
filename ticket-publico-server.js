@@ -312,6 +312,8 @@ async function servirQrTicketPublico(pool, req, res) {
     }
 
     const buffer = await generarQrTicketBuffer(venta.codigo_publico);
+    // La caja vive en app.nexoposoficial.com y pide esta imagen al dominio principal: sin esto el navegador la bloquea.
+    res.set("Cross-Origin-Resource-Policy", "cross-origin");
     res.set("Content-Type", "image/png").send(buffer);
 }
 

@@ -2277,7 +2277,7 @@ const ticket = construirTicketVentaHTML({
 
 // Sin impresora (ticket apagado en Configuracion): se ensena un QR grande para que el cliente vea su ticket en su celular.
 if (typeof debeMostrarQrTicketPOS === "function" && debeMostrarQrTicketPOS(negocio) && codigoPublico) {
- await mostrarQrTicketPOS({ codigoPublico, folio: folioTicket, total, cambio, ventaOffline });
+ await mostrarQrTicketPOS({ codigoPublico, folio: folioTicket, total, cambio, ventaOffline, imprimir: () => imprimirTicketPOS(ticket, null, { manual: true, abrirCajon: false }) });
 }
 
 // "Ticket: No" en la ventana de cobro: no se imprime, pero con efectivo el cajon abre igual.

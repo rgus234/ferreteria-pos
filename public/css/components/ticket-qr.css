@@ -12,6 +12,7 @@
 .tqr-aviso { margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: #fff7ed; color: #9a3412; font-size: 13.5px; }
 .tqr-listo { width: 100%; height: 50px; border: none; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; color: #fff; background: linear-gradient(120deg, var(--brand-color, #0d6efd), color-mix(in srgb, var(--brand-color, #0d6efd) 62%, #7c3aed)); }
 .tqr-listo:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand-color, #0d6efd) 50%, transparent); outline-offset: 3px; }
+.tqr-imprimir { width: 100%; height: 46px; margin-bottom: 10px; border: 2px solid #d5deea; border-radius: 14px; background: #fff; color: #0f1b33; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 body.oscuro .tqr-caja { background: #162032; color: #f8fafc; }
 body.oscuro .tqr-caja h2, body.oscuro .tqr-datos b { color: #f8fafc !important; }
 body.oscuro .tqr-sub, body.oscuro .tqr-enlace, body.oscuro .tqr-datos { color: #cbd5e1; }

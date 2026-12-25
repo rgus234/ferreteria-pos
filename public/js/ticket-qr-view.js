@@ -8,7 +8,7 @@
     const dinero = valor => "$" + Number(valor || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // Devuelve una promesa que se cumple cuando se cierra el cuadro (para no empezar otra venta encima).
-    window.mostrarQrTicketPOS = function ({ codigoPublico, folio, total, cambio, ventaOffline } = {}) {
+    window.mostrarQrTicketPOS = function ({ codigoPublico, folio, total, cambio, ventaOffline, imprimir } = {}) {
         if (!codigoPublico) return Promise.resolve();
 
         document.getElementById("ticketQrFondo")?.remove();
@@ -35,6 +35,7 @@
                     ${Number(cambio) > 0 ? `<span>Cambio <b>${dinero(cambio)}</b></span>` : ""}
                 </div>
                 ${ventaOffline ? `<p class="tqr-aviso">Esta venta se hizo sin internet: el ticket se podrá ver cuando se sincronice.</p>` : ""}
+                ${imprimir ? `<button type="button" class="tqr-imprimir" id="tqrImprimir">Imprimir ticket</button>` : ""}
                 <button type="button" class="tqr-listo" id="tqrListo">Listo</button>
             </div>`;
 
@@ -54,6 +55,8 @@
 
             const imagen = fondo.querySelector("#tqrImagen");
             imagen.addEventListener("error", () => { imagen.hidden = true; fondo.querySelector("#tqrSinImagen").hidden = false; });
+
+            fondo.querySelector("#tqrImprimir")?.addEventListener("click", () => imprimir());
 
             const boton = fondo.querySelector("#tqrListo");
             boton.addEventListener("click", cerrar);
