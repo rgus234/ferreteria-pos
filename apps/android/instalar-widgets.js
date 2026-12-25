@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const PROYECTO = process.argv[2] || require("os").homedir();
-const VERSION = 6;
+const VERSION = 7;
 const URL_BASE = "https://app.nexoposoficial.com/dueno?atajo=";
 const main = path.join(PROYECTO, "app/src/main");
 
@@ -145,10 +145,13 @@ const gradle = path.join(PROYECTO, "app/build.gradle");
 editar(gradle, /shortcuts: \[\],/, `shortcuts: [\n${atajos.map(a => `        [name: '${a.name}', short_name: '${a.short_name}', url: '${URL_BASE}${a.id}', icon: 'atajo_${a.id}'],`).join("\n")}\n    ],`, /atajo_recarga/);
 editar(gradle, /versionCode \d+/, `versionCode ${VERSION}`);
 editar(gradle, /versionName "\d+"/, `versionName "${VERSION}"`);
+// Play (proteccion automatica) exige Android 7 o mas nuevo.
+editar(gradle, /minSdkVersion \d+/, "minSdkVersion 24");
 
 const twaRuta = path.join(PROYECTO, "twa-manifest.json");
 const twa = JSON.parse(fs.readFileSync(twaRuta, "utf8"));
 twa.appVersionCode = VERSION;
+twa.minSdkVersion = 24;
 twa.appVersionName = twa.appVersion = String(VERSION);
 fs.writeFileSync(twaRuta, JSON.stringify(twa, null, 2));
 console.log("Widgets y atajos puestos; versión " + VERSION);
