@@ -1,5 +1,5 @@
 /* Etiquetas "Solo logo" (js/etiquetas-solo-logo.js) */
-.etl-fondo { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 16px; background: rgba(8, 15, 30, .6); }
+.etl-fondo { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 16px; background: rgba(8, 15, 30, .6); }
 .etl-fondo *, .etl-fondo *::before, .etl-fondo *::after { box-sizing: border-box; }
 .etl-ventana { display: flex; flex-direction: column; width: min(1080px, 100%); height: min(760px, 100%); border-radius: 18px; overflow: hidden; background: #fff; color: #0f172a; }
 .etl-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #e2e8f0; }

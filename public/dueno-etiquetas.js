@@ -157,12 +157,16 @@
         capa.id = "dteCapa";
         capa.className = "dte-capa";
         capa.innerHTML = `<div class="dte-marco">
-            <header class="dte-cab"><button type="button" class="dte-atras" id="dteAtras" aria-label="Volver">‹</button><div class="dte-tit"><h2>Etiquetas</h2><small id="dteSub"></small></div><span></span></header>
+            <header class="dte-cab"><button type="button" class="dte-atras" id="dteAtras" aria-label="Volver">‹</button><div class="dte-tit"><h2>Etiquetas</h2><small id="dteSub"></small></div><button type="button" class="etl-entrada" id="dteSoloLogo">Solo logo</button></header>
             <nav class="dte-tabs" id="dteTabs"><button type="button" data-t="0">1 · Productos</button><button type="button" data-t="1">2 · Diseño</button><button type="button" data-t="2">3 · Mandar</button></nav>
             <main class="dte-cuerpo" id="dteCuerpo"></main>
             <div class="dte-aviso" id="dteAviso"></div></div>`;
         document.body.appendChild(capa);
         el("dteAtras").addEventListener("click", cerrar);
+        el("dteSoloLogo").addEventListener("click", async () => {
+            if (!estado.logo) await cargarDatos();
+            window.abrirEtiquetaSoloLogo({ logo: estado.logo, mandar: true, llamar });
+        });
         el("dteTabs").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) irA(Number(b.dataset.t)); });
     }
 

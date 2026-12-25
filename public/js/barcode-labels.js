@@ -2221,6 +2221,14 @@ async function imprimirTrabajoColaEtiquetas(id) {
  if (!trabajo) return;
  const p = trabajo.payload || {};
 
+ if (p.soloLogo) {
+  if (!window.imprimirEtiquetaSoloLogo(p.soloLogo)) return;
+  try { await fetch(`/etiquetas-cola/${id}/impreso`, { method: "POST" }); } catch (error) { /* si falla, vuelve a salir el aviso */ }
+  trabajosColaEtiquetas = trabajosColaEtiquetas.filter(t => t.id !== id);
+  pintarAvisoColaEtiquetas();
+  return;
+ }
+
  const guardado = { items: itemsCodigosBarras, diseno: disenoActualEtiquetas, papel: tamanoPapelActual, forzados: productosForzadosEtiquetas, agrupacion: agrupacionEtiquetas };
  const abrirOriginal = window.open;
  let seAbrio = false;

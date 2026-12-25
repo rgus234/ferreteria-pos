@@ -9,10 +9,12 @@
 
     let cfg = null;
     let imagen = null; // { src, w, h } ya sin orillas en blanco (si asi se pide)
+    let opciones = {}; // desde el celular: { logo, mandar: true }
 
     const limitar = (v, min, max) => Math.min(max, Math.max(min, Number(v) || 0));
     const redondear = v => Math.round(v * 10) / 10;
-    const logoNegocio = () => { try { return (typeof configuracionNegocio === "function" && configuracionNegocio()?.logo) || ""; } catch (error) { return ""; } };
+    const logoNegocio = () => { try { return opciones.logo || (typeof configuracionNegocio === "function" && configuracionNegocio()?.logo) || ""; } catch (error) { return ""; } };
+    const avisar = (texto, titulo) => typeof alertaPOS === "function" ? alertaPOS(texto, titulo, "alerta") : window.alert(texto);
 
     function leerGuardado() {
         let g = {};
@@ -146,14 +148,57 @@
     }
 
     function imprimir() {
-        if (!imagen) return alertaPOS("Primero elige una imagen.", "Falta el logo", "alerta");
-        if (problema()) return alertaPOS(problema(), "No cabe", "alerta");
+        if (!imagen) return avisar("Primero elige una imagen.", "Falta el logo");
+        if (problema()) return avisar(problema(), "No cabe");
         const ventana = window.open("", "_blank", "width=900,height=720");
-        if (!ventana) return alertaPOS("Tu navegador bloqueó la ventana de impresión. Permite ventanas emergentes para Nexo POS e intenta de nuevo.", "Ventana bloqueada", "alerta");
+        if (!ventana) return avisar("Tu navegador bloqueó la ventana de impresión. Permite ventanas emergentes para Nexo POS e intenta de nuevo.", "Ventana bloqueada");
         ventana.document.write(documentoImpresion());
         ventana.document.close();
         const lista = [...ventana.document.images].map(img => img.complete ? null : new Promise(ok => { img.onload = img.onerror = ok; }));
         Promise.all(lista).then(() => setTimeout(() => { ventana.focus(); ventana.print(); }, 150));
+        return true;
+    }
+
+    // La computadora del negocio imprime lo que se mando del celular (ver imprimirTrabajoColaEtiquetas).
+    window.imprimirEtiquetaSoloLogo = function (trabajo) {
+        const antes = { cfg, imagen };
+        try {
+            cfg = { ...leerGuardado(), ...trabajo };
+            imagen = trabajo.imagen;
+            return imprimir() === true;
+        } finally { cfg = antes.cfg; imagen = antes.imagen; }
+    };
+
+    // Del celular a la cola de impresion. La imagen va achicada para que el envio sea ligero.
+    async function mandar(boton) {
+        if (!imagen) return avisar("Primero elige una imagen.", "Falta el logo");
+        if (problema()) return avisar(problema(), "No cabe");
+        boton.disabled = true;
+        const aviso = caja().querySelector(".etl-aviso");
+        aviso.textContent = "Mandando…";
+        try {
+            const img = await cargarImagen(imagen.src);
+            let lado = 700, src = "";
+            do {
+                const k = Math.min(1, lado / Math.max(img.width, img.height));
+                const lienzo = document.createElement("canvas");
+                lienzo.width = Math.max(1, Math.round(img.width * k)); lienzo.height = Math.max(1, Math.round(img.height * k));
+                lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+                src = lienzo.toDataURL("image/png");
+                lado = Math.round(lado * 0.7);
+            } while (src.length > 300000 && lado > 100);
+            const { ancho, alto, papel, copias, escala, dx, dy } = cfg;
+            // El celular manda con su propia sesion (opciones.llamar ya regresa los datos y falla si el servidor dice que no).
+            const datos = await opciones.llamar("/etiquetas-cola", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ soloLogo: { ancho, alto, papel, copias, escala, dx, dy, imagen: { src, w: imagen.w, h: imagen.h } }, enviadoPor: "El celular" })
+            });
+            if (!datos?.ok) throw new Error(datos?.error || "No se pudo mandar.");
+            aviso.textContent = `Mandado: ${datos.total} etiqueta(s). En la computadora del negocio sale el aviso para imprimir.`;
+        } catch (error) {
+            aviso.textContent = error.message || "No se pudo mandar. Revisa tu internet.";
+        } finally { boton.disabled = false; }
     }
 
     // ---- Pantalla ----
@@ -283,6 +328,7 @@
 
         if (accion === "cerrar") return cerrar();
         if (accion === "imprimir") return imprimir();
+        if (accion === "mandar") return mandar(el);
         if (accion === "mio") { cfg.propia = ""; guardar(); return refrescarImagen(); }
         if (accion === "medida") Object.assign(cfg, { ancho: Number(el.dataset.a), alto: Number(el.dataset.b), dx: 0, dy: 0 });
         else if (accion === "ajustar") Object.assign(cfg, { escala: 100, dx: 0, dy: 0 });
@@ -321,8 +367,9 @@
         document.removeEventListener("keydown", alTeclear);
     }
 
-    window.abrirEtiquetaSoloLogo = function () {
+    window.abrirEtiquetaSoloLogo = function (conOpciones = {}) {
         cerrar();
+        opciones = conOpciones;
         cfg = leerGuardado();
         const fondo = document.createElement("div");
         fondo.id = "etlFondo";
@@ -336,7 +383,10 @@
                     <p class="etl-pie-medida"></p>
                     <p class="etl-nota">Arrastra el logo para acomodarlo. Así sale impreso.</p>
                     <p class="etl-aviso" aria-live="polite"></p>
-                    <button type="button" class="etl-imprimir" data-etl-accion="imprimir">Imprimir etiquetas</button>
+                    ${opciones.mandar
+                        ? `<button type="button" class="etl-imprimir" data-etl-accion="mandar">Mandar a la computadora del negocio</button>
+                    <button type="button" class="etl-boton" data-etl-accion="imprimir">Imprimir desde este celular</button>`
+                        : `<button type="button" class="etl-imprimir" data-etl-accion="imprimir">Imprimir etiquetas</button>`}
                     <p class="etl-nota">En el cuadro de impresión usa escala 100 % (sin «ajustar a página»).</p>
                 </div>
             </div>

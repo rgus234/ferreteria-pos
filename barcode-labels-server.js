@@ -303,6 +303,33 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             await asegurarTablaCola();
 
             const texto = (valor, max) => String(valor ?? "").slice(0, max);
+
+            // Etiquetas "Solo logo": no llevan productos, solo la imagen y sus medidas.
+            if (req.body?.soloLogo) {
+                const s = req.body.soloLogo;
+                const num = (v, min, max) => Math.min(max, Math.max(min, Number(v) || 0));
+                const src = String(s.imagen?.src || "");
+                if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src) || src.length > 350000) {
+                    res.status(400).json({ ok: false, error: "La imagen no es válida o es muy grande." });
+                    return;
+                }
+                const copias = Math.round(num(s.copias, 1, Math.min(500, MAX_ETIQUETAS_COLA)));
+                const soloLogo = {
+                    ancho: num(s.ancho, 10, 200), alto: num(s.alto, 10, 200),
+                    papel: ["una", "cinta", "carta", "a4"].includes(s.papel) ? s.papel : "una",
+                    copias, escala: num(s.escala, 20, 200), dx: num(s.dx, -100, 100), dy: num(s.dy, -100, 100),
+                    imagen: { src, w: num(s.imagen.w, 1, 5000), h: num(s.imagen.h, 1, 5000) }
+                };
+                await pool.query(`DELETE FROM public.etiquetas_cola WHERE negocio_id = $1 AND creado_en < now() - interval '7 days'`, [negocio.id]);
+                const creado = await pool.query(
+                    `INSERT INTO public.etiquetas_cola (negocio_id, resumen, total_etiquetas, enviado_por, payload)
+                     VALUES ($1,$2,$3,$4,$5::jsonb) RETURNING id`,
+                    [negocio.id, "Solo logo", copias, texto(req.body?.enviadoPor, 80), JSON.stringify({ soloLogo })]
+                );
+                res.json({ ok: true, id: creado.rows[0].id, total: copias });
+                return;
+            }
+
             const productos = Array.isArray(req.body?.productos) ? req.body.productos : [];
             const items = Array.isArray(req.body?.items) ? req.body.items : [];
 
