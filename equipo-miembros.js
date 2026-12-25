@@ -184,6 +184,8 @@ function rutas(app, pool, requerirAccesoNegocio) {
             const pendientes = (await pool.query(`SELECT COUNT(*)::int AS n FROM public.equipo_miembros WHERE negocio_id = $1 AND estado = 'pendiente'`, [tienda.negocio_id])).rows[0].n;
             if (pendientes >= 30) { res.status(429).json({ ok: false, error: "Hay demasiadas solicitudes pendientes. Avisa en la tienda." }); return; }
 
+            if (!tienda.solo_recargas && await require("./perfiles-mostrador").nipOcupado(pool, tienda.negocio_id, pin)) { res.status(400).json({ ok: false, error: "Elige otro NIP." }); return; }
+
             const token = crypto.randomBytes(32).toString("hex");
             await pool.query(
                 `INSERT INTO public.equipo_miembros (negocio_id, nombre, telefono, area, horario, foto, pin_hash, token_hash, solo_recargas, tope_diario)

@@ -42,7 +42,10 @@
         try { return (typeof configuracionNegocio === "function" && configuracionNegocio()?.nombre) || "tu negocio"; } catch (error) { return "tu negocio"; }
     }
 
+    const saludo = () => { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; };
+
     function pintar(raiz, numeros) {
+        const persona = typeof usuarioActual !== "undefined" ? usuarioActual : null;
         const sinProductos = numeros && numeros.total === 0;
         const hoy = window.nexoMiMercancia ? window.nexoMiMercancia.hoy() : 0;
 
@@ -54,12 +57,13 @@
             { icono: ICONOS.recargas, titulo: "Recargas y servicios", texto: "Tiempo aire, luz, teléfono y tarjetas de regalo.", accion: "recargas" },
             { icono: ICONOS.proveedores, titulo: "Mis proveedores", texto: "A quién le compras y cuándo viene.", accion: "proveedores" },
             ...(conteo ? [{ icono: ICONOS.acabando, titulo: "Se está acabando", texto: "Lo que ya casi no tienes y conviene pedir.", accion: "acabando", etiqueta: numeros && numeros.acabando ? `${numeros.acabando} por pedir` : "" }] : []),
-            { icono: ICONOS.equipo, titulo: "Mi equipo", texto: "Invita con un código y aprueba quién entra.", accion: "equipo" }
+            // Invitar y aprobar es cosa del dueño o administrador.
+            ...(!persona || persona.rol === "Administrador" ? [{ icono: ICONOS.equipo, titulo: "Mi equipo", texto: "Invita con un código y aprueba quién entra.", accion: "equipo" }] : [])
         ];
 
         raiz.innerHTML = `<div class="si-shell">
             <section class="si-hero">
-                <h2>Hola, ${esc(nombreNegocio())}</h2>
+                <h2>${persona ? `${saludo()}, ${esc(String(persona.nombre).split(" ")[0])}` : `Hola, ${esc(nombreNegocio())}`}</h2>
                 <p>Aquí tienes lo que necesitas, sin complicaciones.</p>
                 <div class="si-numeros">${numeros ? `<span>${numeros.total} ${numeros.total === 1 ? "producto" : "productos"}</span>${hoy ? `<span>${hoy} ${hoy === 1 ? "metido" : "metidos"} hoy</span>` : ""}` : ""}</div>
             </section>
@@ -229,6 +233,15 @@
     function instalar() {
         if (instalado) return;
         instalado = true;
+
+        // El Inicio se pinta antes de saber quien entro: al entrar se repinta para saludar por su nombre.
+        const sesion = window.aplicarSesionUsuario;
+        if (typeof sesion === "function") window.aplicarSesionUsuario = function (...argumentos) {
+            const resultado = sesion.apply(this, argumentos);
+            const raiz = document.getElementById("pantallaSoloInicio");
+            if (modoSencillo() && raiz && raiz.style.display !== "none") window.mostrarSoloInicio();
+            return resultado;
+        };
 
         const anterior = window.mostrarInicio;
 

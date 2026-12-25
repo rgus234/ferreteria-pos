@@ -2311,8 +2311,10 @@ app.post("/cuenta/empleados", requerirSesionCuenta, requerirPermiso(PERMISOS.ADM
         const empleadosPin = await funcionDelPlan(req.negocioAutenticado.negocio_id, "multiusuario.empleados_pin");
 
         if (empleadosPin.limite !== null) {
+            // Los perfiles que vienen de "Mi equipo" no cuentan para el limite del plan.
+            await require("./perfiles-mostrador").asegurar(pool);
             const activos = await pool.query(
-                `SELECT COUNT(*) FROM public.empleados WHERE negocio_id = $1 AND activo = true`,
+                `SELECT COUNT(*) FROM public.empleados WHERE negocio_id = $1 AND activo = true AND equipo_miembro_id IS NULL`,
                 [req.negocioAutenticado.negocio_id]
             );
 
@@ -2703,6 +2705,9 @@ app.post("/cuenta/empleados/importar-locales", requerirSesionCuenta, requerirPer
 
 app.get("/dispositivo/empleados", requerirDispositivoVinculado, async (req, res) => {
     try {
+        // Nexo Mostrador: los perfiles de "Mi equipo" tambien entran aqui, con su NIP.
+        const soloMostrador = await require("./perfiles-mostrador").sincronizar(pool, req.negocioDispositivo.negocio_id);
+
         const filas = await pool.query(
             `
             SELECT * FROM public.empleados
@@ -2712,7 +2717,7 @@ app.get("/dispositivo/empleados", requerirDispositivoVinculado, async (req, res)
             [req.negocioDispositivo.negocio_id]
         );
 
-        res.json({ ok: true, empleados: filas.rows.map(f => empleadoParaDispositivo(f, req.negocioDispositivo)) });
+        res.json({ ok: true, soloMostrador, empleados: filas.rows.map(f => empleadoParaDispositivo(f, req.negocioDispositivo)) });
     } catch (error) {
         responderError(res, error);
     }
@@ -2739,7 +2744,7 @@ app.post("/dispositivo/empleados/verificar-pin", requerirDispositivoVinculado, a
             [empleadoId, req.negocioDispositivo.negocio_id]
         );
 
-        const valido = fila.rows.length > 0 && verificarPassword(pin, fila.rows[0].pin_hash);
+        const valido = fila.rows.length > 0 && await require("./perfiles-mostrador").nipCorrecto(pool, fila.rows[0], pin);
 
         if (!valido) {
             limitadorPinEmpleado.registrarFallo(clave);
@@ -2750,6 +2755,48 @@ app.post("/dispositivo/empleados/verificar-pin", requerirDispositivoVinculado, a
         limitadorPinEmpleado.registrarExito(clave);
 
         res.json({ ok: true, empleado: empleadoParaDispositivo(fila.rows[0], req.negocioDispositivo) });
+    } catch (error) {
+        responderError(res, error);
+    }
+});
+
+// Nexo Mostrador: se escribe solo el NIP (sin escoger perfil) y se reconoce a la persona.
+app.post("/dispositivo/empleados/entrar-nip", requerirDispositivoVinculado, async (req, res) => {
+    const pin = String(req.body?.pin || "");
+    const clave = `${req.negocioDispositivo.dispositivo_id}:nip`;
+
+    if (limitadorPinEmpleado.bloqueado(clave)) {
+        res.status(429).json({ ok: false, error: "Demasiados intentos. Espera unos minutos e intenta de nuevo." });
+        return;
+    }
+
+    try {
+        const perfiles = require("./perfiles-mostrador");
+        const negocioId = req.negocioDispositivo.negocio_id;
+
+        if (!(await perfiles.sincronizar(pool, negocioId))) {
+            res.status(404).json({ ok: false, error: "Esta función todavía no está disponible para tu negocio." });
+            return;
+        }
+
+        const hallados = validarPin(pin) ? await perfiles.porNip(pool, negocioId, pin) : [];
+
+        if (hallados.length !== 1) {
+            limitadorPinEmpleado.registrarFallo(clave);
+            res.status(401).json({ ok: false, error: hallados.length ? "Dos personas tienen ese NIP. Cambien el de una en Usuarios." : "NIP incorrecto" });
+            return;
+        }
+
+        limitadorPinEmpleado.registrarExito(clave);
+
+        // Para poder entrar sin internet la proxima vez.
+        const offline = generarVerificadorPinOffline(pin);
+        const fila = (await pool.query(
+            `UPDATE public.empleados SET pin_verificador_offline = $2, pin_salt_offline = $3 WHERE id = $1 RETURNING *`,
+            [hallados[0].id, offline.verificador, offline.salt]
+        )).rows[0];
+
+        res.json({ ok: true, empleado: empleadoParaDispositivo(fila, req.negocioDispositivo) });
     } catch (error) {
         responderError(res, error);
     }

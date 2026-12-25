@@ -26,7 +26,8 @@ after(async () => {
     await pool.end();
 });
 
-const solicitar = async nombre => (await (await pedir("/unirse/solicitud", { "Content-Type": "application/json" }, { invitacion, nombre, telefono: "4420000000", pin: "4821", horario: { 6: { de: "09:00", a: "15:00" } } })).json()).token;
+const NIPS = { Ana: "4821", Eva: "3050", Luis: "6172", Pepe: "7394" }; // en Mostrador el NIP no se repite
+const solicitar = async nombre => (await (await pedir("/unirse/solicitud", { "Content-Type": "application/json" }, { invitacion, nombre, telefono: "4420000000", pin: NIPS[nombre], horario: { 6: { de: "09:00", a: "15:00" } } })).json()).token;
 const idDe = async nombre => (await (await pedir("/equipo-miembros", conDueno(dueno))).json()).miembros.find(m => m.nombre === nombre).id;
 
 test("pendiente no ve nada; aprobado solo lo permitido; dado de baja se corta", async () => {
@@ -92,7 +93,7 @@ test("fuera de horario solo se consulta, hasta que el encargado o el dueño dan 
 
     // Eva es la encargada de la prueba anterior
     assert.equal((await pedir("/unirse/tiempo-extra", conEquipo(pepe), { pin: "0000", minutos: 60 })).status, 400);
-    assert.equal((await pedir("/unirse/tiempo-extra", conEquipo(pepe), { pin: "4821", minutos: 60 })).status, 200);
+    assert.equal((await pedir("/unirse/tiempo-extra", conEquipo(pepe), { pin: NIPS.Eva, minutos: 60 })).status, 200);
     assert.notEqual((await guardar()).status, 403);
 
     await pool.query(`UPDATE public.equipo_miembros SET extra_hasta = NOW() - INTERVAL '1 minute' WHERE id = $1`, [idPepe]);

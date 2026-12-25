@@ -127,8 +127,10 @@
     }
 
     function pedirPin(d) {
-        const c = pantalla(`<h1>Hola, ${esc(d.nombre)}</h1><p>${esc(d.negocio)} · pon tu PIN</p>
-            <input class="deq-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN"><p class="deq-error" hidden></p>`);
+        const h = new Date().getHours();
+        const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+        const c = pantalla(`<p>${saludo},</p><h1>${esc(String(d.nombre).split(" ")[0])}</h1><p>${esc(d.negocio)} · pon tu NIP</p>
+            <input class="deq-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="NIP"><p class="deq-error" hidden></p>`);
         const campo = c.querySelector(".deq-pin"), error = c.querySelector(".deq-error");
         const huella = window.nexoHuella;
         const entrar = rol => {

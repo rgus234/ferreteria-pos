@@ -1100,6 +1100,9 @@ async function mostrarPantallaDeEntradaPOS() {
  if (panelClasico) panelClasico.style.display = "none";
  if (panelCrearPerfilInicial) panelCrearPerfilInicial.style.display = "none";
 
+ const panelPin = document.getElementById("loginPinPerfil");
+ if (panelPin) { panelPin.style.display = "none"; panelPin.classList.remove("modo-nip"); }
+
  if (!dispositivoTokenActual()) {
  if (panelVincular) panelVincular.style.display = "block";
  return;
@@ -1137,6 +1140,9 @@ async function mostrarPantallaDeEntradaPOS() {
  }
  return;
  }
+
+ // Nexo Mostrador: sin lista de perfiles, solo el NIP (ver js/mostrador-nip.js).
+ if (window.nexoMostradorNip?.activo() && window.nexoMostradorNip.mostrar()) return;
 
  if (panelPerfiles) panelPerfiles.style.display = "block";
  renderSeleccionPerfilPOS();
@@ -2563,6 +2569,7 @@ async function sincronizarEmpleadosDispositivo() {
  if (!datos.ok) return false;
 
  guardarEmpleadosCache(datos.empleados);
+ window.nexoMostradorNip?.marcarModo(datos.soloMostrador === true);
  return true;
  } catch (error) {
  return false;
@@ -3245,8 +3252,11 @@ async function confirmarPinPerfilPOS() {
  if (error) error.style.display = "none";
  if (boton) boton.disabled = true;
 
- const resultado =
- await verificarPinEmpleado(empleadoSeleccionadoPinPOS.id, bufferPinPerfilPOS);
+ const modoNip = document.getElementById("loginPinPerfil")?.classList.contains("modo-nip");
+
+ const resultado = modoNip
+ ? await window.nexoMostradorNip.verificar(bufferPinPerfilPOS)
+ : await verificarPinEmpleado(empleadoSeleccionadoPinPOS.id, bufferPinPerfilPOS);
 
  if (!resultado.ok) {
  if (error) {
@@ -3263,6 +3273,8 @@ async function confirmarPinPerfilPOS() {
  empleadoSeleccionadoPinPOS = null;
 
  guardarSesionPersistente(resultado.empleado);
+
+ if (modoNip) await window.nexoMostradorNip.saludar(resultado.empleado.nombre);
 
  window.animarEntradaNexo?.();
  await entrarAlSistemaConUsuario(resultado.empleado);
