@@ -626,7 +626,8 @@ function quitarDescuentoCarrito() {
 }
 
 function aplicarNivelPrecioAItem(item, nivel) {
- if (!item) return;
+ // Precio apartado por una cotizacion vigente: no cambia al elegir cliente o nivel.
+ if (!item || item.precioCotizado) return;
 
  // Un cambio de nivel arranca de cero: el precio por cantidad se vuelve a aplicar en actualizarCarrito().
  delete item.precioAntesEscalon;
@@ -716,73 +717,6 @@ function recalcularPreciosPorNivel(nivel) {
  });
 
  actualizarCarrito();
-}
-
-async function cotizarVentaPOS() {
- if (carrito.length === 0) {
-  await alertaPOS("Agrega productos al carrito antes de cotizar.", "Carrito vacio", "alerta");
-  return;
- }
-
- const resumen =
- resumenCarritoPOS();
-
- const negocio =
- configuracionNegocio() || {};
-
- const fecha =
- new Date().toLocaleString("es-MX");
-
- const cliente =
- clienteVentaActual?.nombre || "Publico general";
-
- let itemsHtml = "";
-
- carrito.forEach(p => {
-  const importe =
-  Number(p.precio || 0) * Number(p.cantidad || 1);
-
-  itemsHtml += `
-  <div style="display:flex;justify-content:space-between;margin:6px 0;">
-  <span>
-  ${escaparPOS(p.nombre)}<br>
-  <small>${formatearCantidad(p.cantidad, p.unidadVenta)} x $${Number(p.precio || 0).toFixed(2)}</small>
-  </span>
-  <span>$${importe.toFixed(2)}</span>
-  </div>
-  `;
- });
-
- const ticket = `
- <div style="width:300px;font-family:monospace;padding:20px;color:black;">
- <div style="text-align:center;margin-bottom:12px;">
- <h2 style="margin:0;font-size:20px;">${escaparPOS(negocio.ticketNombre || negocio.nombre || "Mi negocio")}</h2>
- <div style="font-weight:bold;margin-top:6px;">COTIZACION</div>
- <div style="font-size:11px;">No es un comprobante fiscal</div>
- <div>${fecha}</div>
- <div>Cliente: ${escaparPOS(cliente)}</div>
- </div>
- <hr>
- ${itemsHtml}
- <hr>
- ${resumen.descuento > 0 ? `<div style="display:flex;justify-content:space-between;"><span>SUBTOTAL</span><span>$${resumen.subtotal.toFixed(2)}</span></div><div style="display:flex;justify-content:space-between;"><span>DESCUENTO</span><span>-$${resumen.descuento.toFixed(2)}</span></div>` : ""}
- <div style="display:flex;justify-content:space-between;font-weight:bold;">
- <span>TOTAL</span>
- <span>$${resumen.total.toFixed(2)}</span>
- </div>
- <hr>
- <div style="text-align:center;margin-top:12px;font-size:12px;">
- Precios sujetos a cambio sin previo aviso
- </div>
- </div>
- `;
-
- const enviado =
- await imprimirTicketPOS(ticket, null, { abrirCajon: false, manual: true });
-
- if (!enviado) {
-  await alertaPOS("No se pudo enviar la cotizacion a la impresora.", "Cotizacion", "alerta");
- }
 }
 
 const VENTAS_EN_ESPERA_POS_KEY = "ventasEnEsperaFerreteriaPOS";
@@ -2308,6 +2242,7 @@ if (ventaOffline) {
   });
  }
 
+ if (typeof marcarCotizacionesVendidasPOS === "function") marcarCotizacionesVendidasPOS(carrito, ventaRegistrada?.historialId);
  carrito = [];
  descuentoCarrito = {
  tipo: "ninguno",
@@ -2710,6 +2645,7 @@ async function cobrarCreditoInternoPOS(total) {
 
  await imprimirTicketPOS(ticketCredito, null, { abrirCajon: false });
 
+ if (typeof marcarCotizacionesVendidasPOS === "function") marcarCotizacionesVendidasPOS(carrito, creditoRegistrado?.historialId);
  carrito = [];
  descuentoCarrito = {
  tipo: "ninguno",

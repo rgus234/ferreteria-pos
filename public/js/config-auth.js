@@ -1471,6 +1471,7 @@ function ocultarPantallasPrincipales() {
  "pantallaNexoIA",
  "pantallaBuscarTicket",
  "pantallaEncargos",
+ "pantallaCotizaciones",
  "pantallaListasProducto",
  "pantallaExhibidores",
  "pantallaArmado",

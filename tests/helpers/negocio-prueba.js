@@ -122,6 +122,8 @@ async function crearSesionCuentaPrueba(negocioId) {
 }
 
 async function borrarNegocioPrueba(negocioId) {
+    await pool.query("DELETE FROM public.cotizaciones_pendientes_items WHERE negocio_id = $1", [negocioId]);
+    await pool.query("DELETE FROM public.cotizaciones_pendientes WHERE negocio_id = $1", [negocioId]);
     if (!negocioId) return;
 
     // acuerdos_credito y clientes_credito se apuntan uno a otro

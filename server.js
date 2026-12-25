@@ -6021,6 +6021,15 @@ app.get("/market/pedido/:codigo/barcode.png", async (req, res) => {
 // publico de solo lectura por venta, sin sesion, para "a todos" los
 // compradores -- mismo patron de acceso por codigo, sin autenticacion,
 // que las rutas de seguimiento de pedido de arriba.
+app.get("/c/:token", async (req, res) => {
+    if (slugDesdeSubdominio((req.hostname || "").toLowerCase())) { res.status(404).send("No encontrado"); return; }
+    try {
+        await require("./cotizaciones-pos-server").servirCotizacionPublica(pool, req, res);
+    } catch (error) {
+        responderError(res, error);
+    }
+});
+
 app.get("/ticket/:codigo", async (req, res) => {
     if (slugDesdeSubdominio((req.hostname || "").toLowerCase())) { res.status(404).send("No encontrado"); return; }
     await asegurarColumnasHistorialVentas(pool);
@@ -6232,6 +6241,7 @@ app.post("/market/:slug/catalogo/:codigo/pedido", async (req, res) => {
 // que registra este mismo modulo no tienen ese conflicto (prefijos
 // distintos), se quedan aqui tambien para no partir el modulo en dos.
 require("./banners-market-server")(app, pool);
+require("./cotizaciones-pos-server").registrarRutas(app, pool, { requerirAccesoNegocio, requerirPermiso, permisoVender: PERMISOS.HACER_VENTAS, negocioActual });
 require("./listas-proveedor-server").registrarRutasListasProveedor(app, pool, { requerirAccesoNegocio, requerirPermiso, permisoInventario: PERMISOS.MODIFICAR_INVENTARIO, negocioActual });
 
 app.get("/market/:slug", redirigirMarketTiendaLegacy(() => ""));

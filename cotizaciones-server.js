@@ -1,4 +1,5 @@
 const { responderError } = require("./error-utils");
+const { asegurarColumnas } = require("./cotizaciones-pos-server");
 
 // Cotizaciones/pedidos que el dueño toma sin internet desde /dueno.
 // Todas las rutas usan requerirSesionCuenta (solo login de correo +
@@ -94,7 +95,8 @@ module.exports = (app, pool, requerirSesionCuenta) => {
         const estado = String(req.query?.estado || "").trim();
 
         try {
-            const filtroEstado = estado ? " AND estado = $2" : "";
+            await asegurarColumnas(pool);
+            const filtroEstado = (estado ? " AND estado = $2" : "") + (estado === "pendiente" ? " AND vendida_at IS NULL" : "");
             const parametros = estado ? [negocioId, estado] : [negocioId];
 
             const cotizaciones = await pool.query(

@@ -84,6 +84,7 @@
   <link rel="stylesheet" href="css/components/support-reminders.css?v=notif-contraste-fix-20260706-01">
   <link rel="stylesheet" href="css/components/centro-notificaciones.css?v=centro-20261215b">
   <link rel="stylesheet" href="css/components/ticket-lookup-view.css?v=cambios-20261207-02">
+  <link rel="stylesheet" href="css/components/cotizaciones.css?v=cot-20261225">
   <link rel="stylesheet" href="css/components/encargos-clientes.css?v=encargos-rediseno-20260828-01">
   <link rel="stylesheet" href="css/components/exhibidores.css?v=exhibidores-20261105-17">
   <link rel="stylesheet" href="css/components/catalogos-tienda.css?v=catalogos-20261213-10">
@@ -667,6 +668,9 @@
  <button data-shell-module="reportes" onclick="mostrarGraficas()">
  Reportes / Ventas
  </button>
+ <button data-shell-module="cotizaciones" onclick="mostrarCotizaciones()">
+ Cotizaciones
+ </button>
  </div>
 
  <button data-shell-module="clientes" onclick="mostrarClientes()">
@@ -755,6 +759,7 @@
  <section id="pantallaPedidosMarket" style="display:none;"></section>
  <section id="pantallaBuscarTicket" style="display:none;"></section>
  <section id="pantallaEncargos" style="display:none;"></section>
+<section id="pantallaCotizaciones" style="display:none;"></section>
  <section id="pantallaFacturacion" style="display:none;"></section>
  <section id="pantallaListasProducto" style="display:none;"></section>
  <section id="pantallaExhibidores" style="display:none;"></section>
@@ -1968,7 +1973,7 @@
   <script src="js/computadoras.js?v=computadoras-20261211-03"></script>
   <script src="js/recorrido-nexo.js?v=recorrido-20261209-01"></script>
   <script src="js/perfil-negocio.js?v=perfil-20261111-13"></script>
-  <script src="js/config-auth.js?v=nip-20261224"></script>
+  <script src="js/config-auth.js?v=cot-20261225"></script>
   <script src="js/mostrador-nip.js?v=nip-20261224"></script>
   <script src="js/ajustes-impresion-equipo.js?v=ancho58-20261215"></script>
   <script src="js/entrada-reloj.js?v=subir-20261214"></script>
@@ -2000,7 +2005,8 @@
 <script src="js/precios-sugeridos.js?v=sugeridos-20261213-01"></script>
     <script src="js/lista-bimbo.js?v=lista-20261213-01"></script>
     <script src="js/alta-en-caja.js?v=lista-20261213-01"></script>
-<script src="js/pos-sales.js?v=ticket-20261225"></script>
+<script src="js/pos-sales.js?v=cot-20261225"></script>
+<script src="js/cotizaciones-pos.js?v=cot-20261225"></script>
 <script src="js/pos-hojas-venta.js?v=hojas-venta-20260819-01"></script>
 <script src="js/pos-search-flyout.js?v=flyout-20261103-03"></script>
   <script src="js/sales-history-documents.js?v=logo-entero-20261223"></script>
@@ -2015,7 +2021,7 @@
   <script src="js/pricing-apply-view.js?v=reglas-precio-20260709-02"></script>
   <script src="js/app-bootstrap.js?v=subir-20261214"></script>
   <script src="js/reports.js?v=grafica-20261215"></script>
-  <script src="js/shell-topbar.js?v=subir-20261214"></script>
+  <script src="js/shell-topbar.js?v=cot-20261225"></script>
   <script src="js/centro-notificaciones.js?v=centro-20261215"></script>
   <script src="js/account-view.js?v=prueba-20261025-04"></script>
   <script src="js/pedidos-market-view.js?v=wa-20261120-01"></script>
@@ -2026,7 +2032,7 @@
  <script src="js/exhibidores.js?v=exhibidores-20261105-15"></script>
  <script src="js/catalogos-tienda.js?v=catalogos-20261213-10"></script>
  <script src="js/funciones-beta.js?v=plano-20261209-01"></script>
- <script src="js/menu-simple.js?v=etiquetas-20261215-01"></script>
+ <script src="js/menu-simple.js?v=cot-20261225"></script>
  <script src="js/mi-equipo-view.js?v=equipo-20261103-02"></script>
  <script src="js/mapa-tienda-view.js?v=mapa-tienda-20261118-05"></script>
  <script src="js/recibir-marca-view.js?v=escaneo-20261213-01"></script>

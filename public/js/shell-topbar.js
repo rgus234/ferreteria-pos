@@ -131,7 +131,7 @@ function iconoUISVG(nombre) {
 }
 
 function moduloDesdeEtiquetaPOS(etiqueta) { const texto = limpiarTextoUI(etiqueta).toLowerCase(); if (texto.includes("inicio")) return "inicio"; if (texto.includes("punto")) return "venta"; if (texto === "inventario") return "inventario"; if (texto.includes("productos")) return "productos"; if (texto.includes("categorias")) return "categorias"; if (texto.includes("bajo")) return "inventario-bajo"; if (texto.includes("reporte") || texto.includes("ventas")) return "reportes"; if (texto.includes("credito")) return "creditos"; if (texto.includes("clientes")) return "clientes"; if (texto.includes("proveedores")) return "proveedores"; if (texto.includes("catalogo")) return "catalogo"; if (texto.includes("recepcion")) return "recepcion"; if (texto.includes("caja")) return "caja"; if (texto.includes("finanzas")) return "finanzas"; if (texto.includes("pedidos")) return "pedidos"; if (texto.includes("ajustes")) return "ajustes"; if (texto.includes("configuracion")) return "configuracion"; if (texto.includes("dueno")) return "dueno"; return texto.replace(/[^a-z0-9]+/g, "-") || "modulo"; }
-function iconoModuloPOS(modulo) { return { inicio:"home", venta:"cart", inventario:"inventory", productos:"inventory", "agregar-producto":"plus", categorias:"layers", "inventario-bajo":"alert", reportes:"chart", creditos:"credit", clientes:"users", proveedores:"truck", catalogo:"file", recepcion:"truck", caja:"zap", finanzas:"chart", pedidos:"file", ajustes:"settings", configuracion:"settings", dueno:"chart", cuenta:"wallet", "nexo-ia":"sparkle", "buscar-ticket":"file", encargos:"clipboard", "sitio-web":"globe" }[modulo] || "zap"; }
+function iconoModuloPOS(modulo) { return { cotizaciones:"file", inicio:"home", venta:"cart", inventario:"inventory", productos:"inventory", "agregar-producto":"plus", categorias:"layers", "inventario-bajo":"alert", reportes:"chart", creditos:"credit", clientes:"users", proveedores:"truck", catalogo:"file", recepcion:"truck", caja:"zap", finanzas:"chart", pedidos:"file", ajustes:"settings", configuracion:"settings", dueno:"chart", cuenta:"wallet", "nexo-ia":"sparkle", "buscar-ticket":"file", encargos:"clipboard", "sitio-web":"globe" }[modulo] || "zap"; }
 function datosSidebarPOS(boton) {
  const etiqueta = limpiarTextoUI(boton.dataset.navLabel || boton.textContent);
  const modulo = boton.dataset.shellModule || moduloDesdeEtiquetaPOS(etiqueta) || boton.dataset.modulo;
@@ -174,7 +174,7 @@ function asegurarBotonSidebarPOS(modulo, etiqueta, handler) {
    nada de los grupos -- el reacomodo central los recoge de aqui. */
 const GRUPOS_SIDEBAR_POS = {
  inventario: { contenedor: "submenuInventario", modulos: ["inventario", "carga-inventario", "agregar-producto", "inventario-bajo", "por-vencer", "categorias", "listas-producto", "exhibidores", "catalogos-tienda", "pedido-sugerido", "fotos-sugeridas", "codigos-barras"] },
- "ventas-caja": { contenedor: "submenuVentasCaja", modulos: ["reportes", "caja", "finanzas"] },
+ "ventas-caja": { contenedor: "submenuVentasCaja", modulos: ["reportes", "cotizaciones", "caja", "finanzas"] },
  compras: { contenedor: "submenuCompras", modulos: ["proveedores", "catalogo", "recepcion", "pedidos", "ajustes"] },
  nexo: { contenedor: "submenuNexo", modulos: ["nexo-ia", "pedidos-market", "sitio-web", "encargos", "buscar-ticket"] }
 };

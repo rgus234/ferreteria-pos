@@ -86,6 +86,7 @@
             grupos: [
                 { tam: "g", cards: [
                     { modulo: "reportes", icono: "chart", titulo: "Reportes", texto: "Ventas del día, semana y mes" },
+                    { modulo: "cotizaciones", icono: "file", titulo: "Cotizaciones", texto: "Lo que cotizaste y sigue por venderse" },
                     { modulo: "buscar-ticket", icono: "receipt", titulo: "Buscar un ticket", texto: "Por folio, cliente o día" },
                     { modulo: "facturacion", icono: "file", titulo: "Facturación", texto: "Facturas a tus clientes" }
                 ] },
