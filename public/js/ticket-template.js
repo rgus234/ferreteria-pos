@@ -62,18 +62,25 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
  const productos =
  Array.isArray(datos.productos) ? datos.productos : [];
 
+ // Lo rebajado en cada producto (precioAntes = lo que costaba). Se calcula con la cantidad del renglon.
+ const rebaja = p => Number(p.precioAntes) > Number(p.precio)
+  ? Math.round((Number(p.precioAntes) - Number(p.precio)) * Number(p.cantidad || 1) * 100) / 100
+  : 0;
+ const ahorro = Math.round((productos.reduce((s, p) => s + rebaja(p), 0) + Number(datos.descuento || 0)) * 100) / 100;
+
  const filasProductos =
  productos.map(p => {
+  const menos = rebaja(p);
   const unidad = String(p.unidadVenta || "pieza").toLowerCase();
   const detalle = Number(p.cantidad) === 1 && (unidad === "pieza" || unidad === "pza")
    ? ""
-   : `${escaparPOS(formatearCantidad(p.cantidad, p.unidadVenta))} × ${dinero(p.precio || 0)}`;
+   : `${escaparPOS(formatearCantidad(p.cantidad, p.unidadVenta))} × ${dinero((menos ? p.precioAntes : p.precio) || 0)}`;
   const envase = p.envaseDevuelto && Number(p.envaseImporte) > 0 ? `Envase devuelto (-${dinero(p.envaseImporte)} c/u)` : "";
 
   return `
   <tr>
-   <td style="padding-top:5px;vertical-align:top;">${escaparPOS(p.nombre || "")}${detalle ? `<div style="font-size:10px;">${detalle}</div>` : ""}${envase ? `<div style="font-size:10px;">${envase}</div>` : ""}</td>
-   <td style="padding-top:5px;padding-left:6px;vertical-align:top;text-align:right;white-space:nowrap;">${dinero(p.importe || 0)}</td>
+   <td style="padding-top:5px;vertical-align:top;">${escaparPOS(p.nombre || "")}${detalle ? `<div style="font-size:10px;">${detalle}</div>` : ""}${envase ? `<div style="font-size:10px;">${envase}</div>` : ""}${menos ? `<div style="font-size:11px;font-weight:bold;">Descuento -${dinero(menos)}</div>` : ""}</td>
+   <td style="padding-top:5px;padding-left:6px;vertical-align:top;text-align:right;white-space:nowrap;">${menos ? `<div style="font-size:10px;text-decoration:line-through;">${dinero(Number(p.importe || 0) + menos)}</div><strong>${dinero(p.importe || 0)}</strong>` : dinero(p.importe || 0)}</td>
   </tr>
  `;
  }).join("");
@@ -303,6 +310,7 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
    <div style="font-size:11px;letter-spacing:2px;">TOTAL</div>
    <div style="font-size:26px;font-weight:bold;line-height:1.15;">${dinero(datos.total || 0)}</div>
   </div>
+  ${ahorro > 0 ? `<div style="text-align:center;font-weight:bold;font-size:13px;margin-bottom:4px;">AHORRASTE ${dinero(ahorro)}</div>` : ""}
 
   ${pagoHtml}
   ${firmaHtml}

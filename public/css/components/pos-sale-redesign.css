@@ -871,3 +871,10 @@ body.oscuro .pos-referencia .pos-reference-search {
   .pos-cart-table th:nth-child(5),
   .pos-cart-table td.pos-cart-price { display: none; }
 }
+
+/* Descuento a un solo producto */
+.pos-cart-descuento{display:block;margin:3px 0 0 auto;padding:2px 8px;border:1px solid currentColor;border-radius:999px;background:transparent !important;color:inherit;opacity:.6;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pos-cart-descuento:hover{opacity:1}
+.pos-cart-descuento.activo{opacity:1;color:#047857;border-color:#047857}
+.pos-cart-antes{display:block;font-size:11px;opacity:.6}
+.pos-ahorro-productos{color:#047857}

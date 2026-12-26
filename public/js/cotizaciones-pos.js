@@ -102,7 +102,7 @@
             productoId: Number(p.id) > 0 ? Number(p.id) : null,
             codigo: p.codigo || "",
             nombre: p.nombre,
-            precioUnitario: Number(p.precio || 0),
+            precioUnitario: Math.round((typeof precioNetoPOS === "function" ? precioNetoPOS(p) : Number(p.precio || 0)) * 100) / 100,
             cantidad: Number(p.cantidad || 1),
             modoVenta: p.modoVenta || "bolsa",
             unidad: p.unidadVenta || "pieza"

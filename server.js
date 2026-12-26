@@ -8157,6 +8157,12 @@ function calcularResumenVentaServidor(productos, descuentoTipo, descuentoValor) 
         return suma + cantidad * precio;
     }, 0);
 
+    // Descuento por producto: el precio ya viene rebajado y precioAntes dice cuanto costaba.
+    const descuentoLineas = redondear((productos || []).reduce((suma, producto) => {
+        const menos = Number(producto?.precioAntes || 0) - Number(producto?.precio || 0);
+        return menos > 0 ? suma + menos * Number(producto?.cantidad || 1) : suma;
+    }, 0));
+
     const valorDescuento = Math.max(0, Number(descuentoValor || 0));
 
     const descuentoBruto =
@@ -8171,6 +8177,7 @@ function calcularResumenVentaServidor(productos, descuentoTipo, descuentoValor) 
     return {
         subtotal: subtotalRedondeado,
         descuento,
+        descuentoLineas,
         total,
         descuentoTipo: descuentoTipo === "porcentaje" || descuentoTipo === "monto" ? descuentoTipo : "ninguno",
         descuentoValor: valorDescuento
@@ -8184,9 +8191,14 @@ function calcularResumenVentaServidor(productos, descuentoTipo, descuentoValor) 
 // si el negocio prefiere otro umbral.
 const UMBRAL_DESCUENTO_REQUIERE_PIN = 0.20;
 
+function porcentajeDescontado(resumen) {
+    const antes = Number(resumen.subtotal || 0) + Number(resumen.descuentoLineas || 0);
+    return antes > 0 ? (Number(resumen.descuento || 0) + Number(resumen.descuentoLineas || 0)) / antes : 0;
+}
+
 function descuentoRequierePinAdmin(resumen) {
     if (!resumen.subtotal || resumen.subtotal <= 0) return false;
-    return (resumen.descuento / resumen.subtotal) >= UMBRAL_DESCUENTO_REQUIERE_PIN;
+    return porcentajeDescontado(resumen) >= UMBRAL_DESCUENTO_REQUIERE_PIN;
 }
 
 // Respuesta reconocible por el cliente (requierePinAdmin:true) para
@@ -8197,7 +8209,7 @@ async function exigirPinAdminSiAplica(client, res, negocioId, resumen, adminPin,
     if (!descuentoRequierePinAdmin(resumen)) return true;
 
     const admin = await validarPinAdministrador(client, negocioId, adminPin);
-    const porcentaje = Math.round(resumen.descuento / resumen.subtotal * 100);
+    const porcentaje = Math.round(porcentajeDescontado(resumen) * 100);
 
     if (!admin) {
         res.status(400).json({
@@ -8211,6 +8223,7 @@ async function exigirPinAdminSiAplica(client, res, negocioId, resumen, adminPin,
     await registrarBitacora(client, negocioId, empleadoIdCajero, "descuento_autorizado", {
         porcentaje,
         descuento: resumen.descuento,
+        descuentoProductos: resumen.descuentoLineas || 0,
         subtotal: resumen.subtotal,
         adminId: admin.id,
         adminNombre: admin.usuario
@@ -10972,7 +10985,7 @@ app.post("/creditos/clientes/:id/cargos", requerirAccesoNegocio, requerirPermiso
 
         const empleadoIdCajero = Number(req.headers["x-empleado-id"]) || null;
 
-        if (!(await exigirPinAdminSiAplica(client, res, negocio.id, { subtotal: subtotalFinal, descuento: descuentoFinal }, adminPin, empleadoIdCajero))) {
+        if (!(await exigirPinAdminSiAplica(client, res, negocio.id, { subtotal: subtotalFinal, descuento: descuentoFinal, descuentoLineas: calcularResumenVentaServidor(productosLista).descuentoLineas }, adminPin, empleadoIdCajero))) {
             await client.query("ROLLBACK");
             return;
         }

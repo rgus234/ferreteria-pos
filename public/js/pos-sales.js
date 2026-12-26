@@ -40,7 +40,7 @@ const UMBRAL_DESCUENTO_REQUIERE_PIN_POS = 0.20;
 
 function descuentoRequierePinAdminPOS(resumen) {
  if (!resumen.subtotal || resumen.subtotal <= 0) return false;
- return (resumen.descuento / resumen.subtotal) >= UMBRAL_DESCUENTO_REQUIERE_PIN_POS;
+ return porcentajeDescuentoPOS(resumen) >= UMBRAL_DESCUENTO_REQUIERE_PIN_POS;
 }
 
 // Pide el PIN de un administrador antes de cobrar un descuento grande.
@@ -570,13 +570,73 @@ async function limpiarCarrito() {
  actualizarCarrito();
 }
 
+// Descuento a un solo producto: item.descuento = { tipo: "monto" | "porcentaje", valor }. El precio del renglon no se toca (cambiar
+// cantidad o nivel de precio sigue igual); al cobrar se manda el precio ya rebajado y el de antes (precioAntes) para el ticket.
+function descuentoLineaPOS(item) {
+ const d = item?.descuento;
+ if (!d || item.promocionAuto) return 0;
+ const importe = Number(item.cantidad || 1) * Number(item.precio || 0);
+ const valor = Math.max(0, Number(d.valor || 0));
+ const bruto = d.tipo === "porcentaje" ? importe * Math.min(valor, 100) / 100 : Math.min(valor, importe);
+ return Math.round((bruto + Number.EPSILON) * 100) / 100;
+}
+
+function precioNetoPOS(item) {
+ const precio = Number(item?.precio || 0);
+ const descuento = descuentoLineaPOS(item);
+ if (!(descuento > 0)) return precio;
+ const cantidad = Number(item.cantidad || 1);
+ return Math.round((cantidad * precio - descuento) / cantidad * 1000000) / 1000000;
+}
+
+// Lo rebajado en total (productos + toda la venta) contra lo que costaba sin descuentos.
+function porcentajeDescuentoPOS(resumen) {
+ const antes = resumen.subtotal + (resumen.descuentoLineas || 0);
+ return antes > 0 ? (resumen.descuento + (resumen.descuentoLineas || 0)) / antes : 0;
+}
+
+async function descuentoProductoPOS(index) {
+ const item = carrito[index];
+ if (!item) return;
+ const actual = item.descuento ? (item.descuento.tipo === "porcentaje" ? `${item.descuento.valor}%` : String(item.descuento.valor)) : "";
+ const importe = Number(item.cantidad || 1) * Number(item.precio || 0);
+ const texto = await pedirTextoPOS(
+  `${item.nombre} (${dinero(importe)}). Escribe cuánto le quitas: en pesos (15) o en porcentaje (10%). Pon 0 para quitar el descuento.`,
+  actual,
+  "Descuento a este producto"
+ );
+ if (texto === null || texto === undefined || carrito[index] !== item) return;
+
+ const limpio = String(texto).replace(/[$\s]/g, "").replace(",", ".");
+ const partes = limpio.match(/^(\d*\.?\d+)(%?)$/);
+
+ if (limpio && !partes) {
+  await alertaPOS("Escribe solo un número, por ejemplo 15 o 10%.", "Descuento", "alerta");
+  return;
+ }
+
+ const valor = partes ? Number(partes[1]) : 0;
+ const tipo = partes && partes[2] ? "porcentaje" : "monto";
+
+ if (tipo === "porcentaje" ? valor >= 100 : valor >= importe) {
+  await alertaPOS("El descuento no puede ser igual o mayor que lo que cuesta el producto.", "Descuento", "alerta");
+  return;
+ }
+
+ if (valor > 0) item.descuento = { tipo, valor };
+ else delete item.descuento;
+ actualizarCarrito();
+}
+
 function resumenCarritoPOS() {
  const subtotal =
  carrito.reduce((suma, producto) => {
   const cantidad = Number(producto.cantidad || 1);
-  const precio = Number(producto.precio || 0);
-  return suma + cantidad * precio;
+  return suma + cantidad * precioNetoPOS(producto);
  }, 0);
+
+ const descuentoLineas =
+ Math.round(carrito.reduce((suma, producto) => suma + descuentoLineaPOS(producto), 0) * 100) / 100;
 
  const valorDescuento =
  Math.max(0, Number(descuentoCarrito.valor || 0));
@@ -603,6 +663,7 @@ function resumenCarritoPOS() {
  return {
  subtotal: subtotalRedondeado,
  descuento,
+ descuentoLineas,
  total,
  descuentoTipo: descuentoCarrito.tipo,
  descuentoValor: valorDescuento
@@ -1229,8 +1290,11 @@ function renderCarritoTablaPOS() {
  const cantidad =
  Number(p.cantidad || 1);
 
+ const descuentoLinea =
+ descuentoLineaPOS(p);
+
  const importe =
- Number(p.precio || 0) * cantidad;
+ Number(p.precio || 0) * cantidad - descuentoLinea;
 
  const codigo =
  p.codigoInterno || p.codigo || `PROD-${p.id}`;
@@ -1274,8 +1338,10 @@ function renderCarritoTablaPOS() {
  </button>
  ` : ""}
  </td>
- <td class="pos-cart-price">$${Number(p.precio).toFixed(2)}</td>
- <td class="pos-cart-total"><strong>$${importe.toFixed(2)}</strong></td>
+ <td class="pos-cart-price">$${Number(p.precio).toFixed(2)}
+ ${p.promocionAuto ? "" : `<button type="button" class="pos-cart-descuento${descuentoLinea > 0 ? " activo" : ""}" onclick="descuentoProductoPOS(${index})">${descuentoLinea > 0 ? `−$${descuentoLinea.toFixed(2)}${p.descuento.tipo === "porcentaje" ? ` (${p.descuento.valor}%)` : ""}` : "Descuento"}</button>`}
+ </td>
+ <td class="pos-cart-total">${descuentoLinea > 0 ? `<s class="pos-cart-antes">$${(importe + descuentoLinea).toFixed(2)}</s>` : ""}<strong>$${importe.toFixed(2)}</strong></td>
  <td class="pos-cart-actions">
  <button type="button" class="pos-cart-remove" onclick="eliminarConAnimacion(${index}, ${p.id})" aria-label="Quitar producto">
  &times;
@@ -1396,6 +1462,7 @@ function renderResumenCobroPOS() {
  <span>Subtotal</span>
  <strong>$${resumen.subtotal.toFixed(2)}</strong>
  </div>
+ ${resumen.descuentoLineas > 0 ? `<div class="resumen-linea pos-ahorro-productos"><span>Ya rebajado en productos</span><strong>−$${resumen.descuentoLineas.toFixed(2)}</strong></div>` : ""}
 
  <div class="resumen-descuento${resumenDescuentoAbierto ? " abierto" : ""}">
  <label>
@@ -1580,7 +1647,7 @@ function productosCarritoAgrupados() {
  Number(producto.cantidad || 1);
 
  const precio =
- Number(producto.precio || 0);
+ precioNetoPOS(producto);
 
  const base = {
  id: producto.id,
@@ -1592,6 +1659,12 @@ function productosCarritoAgrupados() {
  modoVenta: producto.modoVenta || "bolsa",
  importe: cantidad * precio
  };
+
+ // Descuento a este producto: precio ya viene rebajado; precioAntes es lo que costaba (ticket y "Ahorraste").
+ if (descuentoLineaPOS(producto) > 0) {
+  base.precioAntes = Number(producto.precio || 0);
+  base.importe = Math.round(base.importe * 100) / 100;
+ }
 
  // costo solo se incluye cuando de verdad se conoce (Fase "Finanzas
  // avanzadas real", ver plan) -- el calculo de margen en el servidor
@@ -1893,7 +1966,7 @@ async function cobrarInternoPOS(total) {
 
  if (descuentoRequierePinAdminPOS(resumen)) {
  const porcentaje =
- Math.round(resumen.descuento / resumen.subtotal * 100);
+ Math.round(porcentajeDescuentoPOS(resumen) * 100);
 
  adminPin =
  await pedirPinAdministradorParaDescuentoPOS(porcentaje);
@@ -2379,7 +2452,7 @@ async function cobrarCreditoInternoPOS(total) {
 
  if (descuentoRequierePinAdminPOS(resumen)) {
  const porcentaje =
- Math.round(resumen.descuento / resumen.subtotal * 100);
+ Math.round(porcentajeDescuentoPOS(resumen) * 100);
 
  adminPin =
  await pedirPinAdministradorParaDescuentoPOS(porcentaje);
