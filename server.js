@@ -612,6 +612,8 @@ app.put("/negocio-actual/hora-cierre", requerirAccesoNegocio, async (req, res) =
 // limpiaba, sin forma de recuperarlos). Guardarlos aqui permite que
 // intentarReconexionAutomaticaNegocio() (config-auth.js) los traiga de
 // vuelta igual que el resto de la configuracion del negocio.
+require("./ajustes-negocio-server")({ app, pool, requerirAccesoNegocio, negocioActual, responderError });
+
 app.put("/negocio-actual/marca", requerirAccesoNegocio, async (req, res) => {
     try {
         const negocio = await negocioActual(req);

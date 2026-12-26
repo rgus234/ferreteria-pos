@@ -1,4 +1,4 @@
-// Reloj de la pantalla de entrada: se elige el estilo, el color y el fondo, y cada computadora guarda lo suyo.
+// Reloj de la pantalla de entrada: se elige el estilo, el color y el fondo; es del negocio (ajustes-negocio.js lo comparte).
 // No toca la logica de entrada (config-auth.js); solo pinta la hora, el saludo y la hoja "Personalizar".
 (() => {
     const login = document.getElementById("login");
@@ -75,7 +75,18 @@
         elegido[boton.parentElement.dataset.grupo] = boton.dataset.v;
         try { localStorage.setItem(LLAVE, JSON.stringify(elegido)); } catch (error) { /* sin espacio: se usa sin guardar */ }
         aplicar();
+        window.nexoAjustes?.guardar();
     }));
+
+    // Lo que llego del servidor (se cambio en otra computadora).
+    window.nexoEntrada = {
+        recargar() {
+            let nuevo = {};
+            try { nuevo = JSON.parse(localStorage.getItem(LLAVE)) || {}; } catch (error) { return; }
+            Object.entries(OPCIONES).forEach(([grupo, valores]) => { if (valores.includes(nuevo[grupo])) elegido[grupo] = nuevo[grupo]; });
+            aplicar();
+        }
+    };
 
     const abrirHoja = abierta => hoja.classList.toggle("abierta", abierta);
     document.getElementById("entPersonalizar").addEventListener("click", () => abrirHoja(!hoja.classList.contains("abierta")));

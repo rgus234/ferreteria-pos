@@ -529,6 +529,8 @@ function guardarConfiguracionNegocioDesdeServidor(negocio) {
  JSON.stringify(typeof aplicarAjustesImpresionEquipo === "function" ? aplicarAjustesImpresionEquipo(configuracionReconstruida) : configuracionReconstruida)
  );
 
+ // Lo guardado desde otra computadora manda sobre esta copia recien armada.
+ setTimeout(() => window.nexoAjustes?.sincronizar(), 800);
  guardarNegocioActivo(negocio.slug);
 
  return configuracionReconstruida;
@@ -2276,6 +2278,8 @@ function guardarConfiguracionSistema() {
  JSON.stringify(nuevaConfig)
  );
  if (typeof respaldarAjustesImpresionEquipo === "function") respaldarAjustesImpresionEquipo(nuevaConfig);
+ // Al servidor, para que las demas computadoras lo vean (ajustes-negocio.js).
+ window.nexoAjustes?.guardar();
 
  logoConfiguracionTemporal = null;
  aplicarConfiguracionNegocio(nuevaConfig);
