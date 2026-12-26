@@ -379,11 +379,58 @@
         if (pie && chip.parentElement !== pie) pie.insertBefore(chip, pie.firstChild);
     }
 
+    // La computadora de un negocio con "Solo lo necesario" prende directo en el mostrador, listo para escanear.
+    const conSesion = () => typeof usuarioActual !== "undefined" && Boolean(usuarioActual);
+    const alPrender = setInterval(() => {
+        if (window.innerWidth < 900 || !conSesion() || !window.funcionBeta?.("solo_mostrador") || !window.funcionBeta("mostrador")) return;
+        clearInterval(alPrender);
+        abrir();
+    }, 300);
+
     function alCambiarFunciones() {
         pintarChip();
         if (typeof window.funcionBeta === "function" && window.funcionBeta("mostrador") && guardado(CLAVE_MODO, "0") === "1") abrir();
         else if (abierto && !window.funcionBeta?.("mostrador")) cerrar(true);
     }
+
+    // Escanear desde otra pantalla (Recargas, Inicio...) brinca al mostrador con ese producto. Se sabe que fue el lector
+    // porque "teclea" todo de corrido y termina con Enter; una persona no escribe tan rapido.
+    let rafaga = "", ultimaTecla = 0, campo = null, valorAntes = "";
+
+    // Donde el lector ya sirve para otra cosa no se brinca: Mi mercancia, ventanas abiertas y campos de codigo.
+    function lectorOcupado() {
+        if (document.getElementById("mmScan")?.offsetParent) return true;
+        if ([...document.querySelectorAll('.eb-fondo, #altaEnCaja, [aria-modal="true"]')].some(v => v.getClientRects().length)) return true;
+        const f = document.activeElement;
+        return Boolean(f && f.matches("input, textarea") && /scan|escan|c[oó]digo/i.test(`${f.id} ${f.name} ${f.placeholder}`));
+    }
+
+    window.addEventListener("keydown", e => {
+        if (abierto || !conSesion() || !solo() || !window.funcionBeta?.("mostrador")) return;
+        const ahora = e.timeStamp;
+        if (ahora - ultimaTecla > 60) rafaga = "";
+        ultimaTecla = ahora;
+
+        if (e.key === "Enter") {
+            const codigo = rafaga;
+            rafaga = "";
+            // Solo codigos de producto: el de un recibo de luz o de telefono es mas largo y se queda en Recargas.
+            const deProducto = porCodigo.has(codigoNorm(codigo)) || /^(\d{8}|\d{12,13}|NX-?\w+)$/i.test(codigo);
+            if (codigo.length < 6 || !deProducto || lectorOcupado()) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (campo) { campo.value = valorAntes; campo.dispatchEvent(new Event("input", { bubbles: true })); campo.blur(); }
+            abrir().then(() => procesarEntrada(codigo));
+            return;
+        }
+
+        if (e.key.length !== 1) return;
+        if (!rafaga) {
+            campo = e.target.matches?.("input, textarea") ? e.target : null;
+            valorAntes = campo ? campo.value : "";
+        }
+        rafaga += e.key;
+    }, true);
 
     // Para que el menu y el inicio sencillo (solo-mostrador.js) lo puedan abrir.
     // Un codigo que llega del celular usado como escaner (escaner-remoto.js) entra como si se hubiera escrito y dado Enter.
