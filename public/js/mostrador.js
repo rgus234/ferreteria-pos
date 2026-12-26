@@ -324,6 +324,8 @@
 
     function nuevaCuenta() {
         cuenta = [];
+        actual = null;
+        actualEtiqueta = null;
         pintarCuenta();
         pintarEscena();
         raiz.querySelector("#mosEntrada").focus();

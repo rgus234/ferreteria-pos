@@ -9,6 +9,10 @@
 
     const vencido = () => activo() && Date.now() - Number(leer(ACTIVIDAD) || 0) > LIMITE_MS;
 
+    // El mostrador de precios tapa toda la pantalla: ahi el lector debe funcionar siempre. Si ya paso el tiempo no se
+    // bloquea por debajo (no se veia y se quedaba con lo escaneado); el NIP se pide al salir del mostrador.
+    const enMostrador = () => window.nexoMostrador?.estaAbierto?.() === true;
+
     // Antes de que la app restaure la sesion guardada: si ya paso el tiempo, se pide el NIP otra vez.
     if (vencido()) { try { if (typeof SESION_POS_KEY !== "undefined") localStorage.removeItem(SESION_POS_KEY); } catch (error) { /* nada */ } poner("usuarioActualSistema", ""); }
 
@@ -76,12 +80,12 @@
     let marcado = 0;
     const marcar = () => {
         if (!activo() || typeof usuarioActual === "undefined" || !usuarioActual || Date.now() - marcado < 5000) return;
-        if (vencido()) return bloquear();
+        if (vencido()) return enMostrador() ? undefined : bloquear();
         marcado = Date.now();
         poner(ACTIVIDAD, String(marcado));
     };
     ["pointerdown", "keydown", "wheel"].forEach(tipo => document.addEventListener(tipo, marcar, true));
-    setInterval(() => { if (typeof usuarioActual !== "undefined" && usuarioActual && vencido()) bloquear(); }, 30000);
+    setInterval(() => { if (typeof usuarioActual !== "undefined" && usuarioActual && vencido() && !enMostrador()) bloquear(); }, 1000);
 
     // Teclado de la computadora. El lector de codigos tambien "teclea": sus digitos llegan en rafaga y no son un NIP
     // (contaban como intentos fallidos y bloqueaban la pantalla). Se juntan las teclas y se revisan al haber una pausa.
@@ -102,7 +106,7 @@
     }
     document.addEventListener("keydown", evento => {
         const caja = panel();
-        if (!caja?.classList.contains("modo-nip") || !caja.offsetParent) return;
+        if (enMostrador() || !caja?.classList.contains("modo-nip") || !caja.offsetParent) return;
         if (!/^(\d|Backspace|Enter)$/.test(evento.key)) return;
         evento.preventDefault();
         evento.stopImmediatePropagation();
