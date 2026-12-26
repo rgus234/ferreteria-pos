@@ -11,6 +11,27 @@
 //   ventaOffline
 // }
 // opciones: { tipo: "venta" | "credito" | "nota" }
+
+// El QR del recibo se dibuja aqui mismo (como el codigo de barras): antes era una imagen que se bajaba de internet y con internet
+// lento o caido salia un cuadro roto. Si el dibujador no cargo, se usa la imagen de siempre.
+function qrTicketHTML(codigoPublico) {
+ const ruta = encodeURIComponent(codigoPublico);
+ try {
+  const { size, data } = window.nexoQR(`https://nexoposoficial.com/ticket/${ruta}`);
+  const margen = 2;
+  let trazo = "";
+  for (let y = 0; y < size; y++) {
+   for (let x = 0; x < size; x++) {
+    if (data[y * size + x]) trazo += `M${x + margen} ${y + margen}h1v1h-1z`;
+   }
+  }
+  const lado = size + margen * 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="ticket-qr-img" viewBox="0 0 ${lado} ${lado}" shape-rendering="crispEdges" role="img" aria-label="Codigo QR del recibo" style="width:24mm;height:24mm;display:inline-block;"><path fill="#000" d="${trazo}"/></svg>`;
+ } catch (error) {
+  return `<img class="ticket-qr-img" src="https://nexoposoficial.com/ticket/${ruta}/qr.png" alt="Codigo QR del recibo" style="width:24mm;height:24mm;">`;
+ }
+}
+
 function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
  const tipo =
  opciones.tipo || "venta";
@@ -263,7 +284,7 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
    qrHtml = `
    <div style="margin-top:10px;text-align:center;">
     <div style="font-size:11px;font-weight:bold;">${conFactura ? "Escanea: tu recibo y tu factura" : "Escanea para ver tu recibo"}</div>
-    <div style="height:25mm;overflow:hidden;"><img class="ticket-qr-img" src="https://nexoposoficial.com/ticket/${encodeURIComponent(datos.codigoPublico)}/qr.png" alt="Codigo QR del recibo" style="width:24mm;height:24mm;"></div>
+    <div style="height:25mm;overflow:hidden;">${qrTicketHTML(datos.codigoPublico)}</div>
     <div style="font-size:10px;">${conFactura ? "o factura en" : "o entra a"} nexoposoficial.com/${conFactura ? "facturar" : "ticket"}/${codigo}</div>
     ${conFactura ? `<div style="font-size:10px;">Ten a la mano el total de este ticket.</div>` : ""}
    </div>`;
