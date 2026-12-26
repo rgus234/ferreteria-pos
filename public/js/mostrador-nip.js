@@ -83,16 +83,32 @@
     ["pointerdown", "keydown", "wheel"].forEach(tipo => document.addEventListener(tipo, marcar, true));
     setInterval(() => { if (typeof usuarioActual !== "undefined" && usuarioActual && vencido()) bloquear(); }, 30000);
 
-    // Teclado de la computadora.
+    // Teclado de la computadora. El lector de codigos tambien "teclea": sus digitos llegan en rafaga y no son un NIP
+    // (contaban como intentos fallidos y bloqueaban la pantalla). Se juntan las teclas y se revisan al haber una pausa.
+    let teclas = [], espera = 0;
+    function procesar() {
+        const juntas = teclas;
+        teclas = [];
+        if (juntas.length >= 4) {
+            const error = document.getElementById("pinPerfilError");
+            if (error) { error.textContent = "Para escanear, primero entra con tu NIP."; error.style.display = "block"; }
+            return;
+        }
+        for (const tecla of juntas) {
+            if (tecla === "Backspace") borrarPinPerfilPOS();
+            else if (tecla === "Enter") confirmarPinPerfilPOS();
+            else tecleoPinPerfilPOS(tecla);
+        }
+    }
     document.addEventListener("keydown", evento => {
         const caja = panel();
         if (!caja?.classList.contains("modo-nip") || !caja.offsetParent) return;
-        if (/^\d$/.test(evento.key)) tecleoPinPerfilPOS(evento.key);
-        else if (evento.key === "Backspace") borrarPinPerfilPOS();
-        else if (evento.key === "Enter") confirmarPinPerfilPOS();
-        else return;
+        if (!/^(\d|Backspace|Enter)$/.test(evento.key)) return;
         evento.preventDefault();
         evento.stopImmediatePropagation();
+        teclas.push(evento.key);
+        clearTimeout(espera);
+        espera = setTimeout(procesar, 70);
     }, true);
 
     const estilo = document.createElement("style");
