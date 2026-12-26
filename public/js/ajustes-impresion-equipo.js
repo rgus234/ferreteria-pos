@@ -38,6 +38,17 @@
  // Primera vez: lo que esta computadora ya tenia elegido se anota en la copia.
  try { if (!localStorage.getItem(CLAVE_COPIA) && typeof configuracionNegocio === "function") window.respaldarAjustesImpresionEquipo(configuracionNegocio()); } catch (error) { /* sin configuracion todavia */ }
 
+ // Ferreteria Olimpico pidio codigo de barras y QR en el ticket (26-dic-2026). La casilla vive en cada computadora, asi que
+ // se prende UNA vez al abrir; si despues la apagan en Configuracion, se queda apagada.
+ try {
+  const config = typeof configuracionNegocio === "function" ? configuracionNegocio() : null;
+  const HECHO = "ticketDosCodigosOlimpico";
+  if (config && config.negocioSlug === "ferreteria-olimpico" && !localStorage.getItem(HECHO)) {
+   localStorage.setItem(typeof CONFIG_NEGOCIO_KEY !== "undefined" ? CONFIG_NEGOCIO_KEY : "configuracionNegocioPOS", JSON.stringify({ ...config, mostrarBarcodeTicket: true, mostrarQrTicket: true }));
+   localStorage.setItem(HECHO, "1");
+  }
+ } catch (error) { /* sin almacenamiento */ }
+
  window.cambiarAnchoTicketPOS = function (valor) {
   const ancho = String(valor) === "58" ? "58" : "80";
   const actual = (typeof configuracionNegocio === "function" ? configuracionNegocio() : null) || {};

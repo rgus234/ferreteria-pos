@@ -285,7 +285,7 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
    <div style="margin-top:10px;text-align:center;">
     <div style="font-size:11px;font-weight:bold;">${conFactura ? "Escanea: tu recibo y tu factura" : "Escanea para ver tu recibo"}</div>
     <div style="height:25mm;overflow:hidden;">${qrTicketHTML(datos.codigoPublico)}</div>
-    <div style="font-size:10px;">${conFactura ? "o factura en" : "o entra a"} nexoposoficial.com/${conFactura ? "facturar" : "ticket"}/${codigo}</div>
+    <div style="font-size:10px;overflow-wrap:anywhere;">${conFactura ? "o factura en" : "o entra a"}<br>nexoposoficial.com/<wbr>${conFactura ? "facturar" : "ticket"}/<wbr>${codigo}</div>
     ${conFactura ? `<div style="font-size:10px;">Ten a la mano el total de este ticket.</div>` : ""}
    </div>`;
   } else if (conFactura) {
@@ -293,7 +293,7 @@ function construirTicketVentaHTML(datos, config = {}, opciones = {}) {
    <div style="margin-top:8px;text-align:center;">
     <div style="font-size:11px;font-weight:bold;">¿Necesitas factura?</div>
     <div style="font-size:10px;">Factúrala tú mismo en:</div>
-    <div style="font-size:11px;font-weight:bold;">nexoposoficial.com/facturar/${codigo}</div>
+    <div style="font-size:11px;font-weight:bold;overflow-wrap:anywhere;">nexoposoficial.com/<wbr>facturar/<wbr>${codigo}</div>
     <div style="font-size:10px;">Ten a la mano el total de este ticket.</div>
    </div>`;
   }
