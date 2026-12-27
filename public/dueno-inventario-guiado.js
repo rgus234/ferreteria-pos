@@ -15,6 +15,10 @@
 
     let capa = null, lector = null, productos = [], porCodigo = new Map(), proveedores = [], estado = null, espacio = null, lineas = [], turno = 0;
 
+    let hayGafi = false;
+    // La lista de Gafi trae clave y precio pero no codigo de barras: se busca por nombre y el codigo se le queda guardado.
+    const buscarGafi = async texto => { try { return (await llamar(`/gafi-captura/buscar?q=${encodeURIComponent(texto)}`))?.productos || []; } catch (x) { return []; } };
+
     const q = s => capa.querySelector(s);
     const recordado = () => { try { return Number(localStorage.getItem(LLAVE_PROVEEDOR)) || 0; } catch (e) { return 0; } };
     const recordar = id => { try { localStorage.setItem(LLAVE_PROVEEDOR, String(id)); } catch (e) { /* sin almacenamiento */ } };
@@ -243,7 +247,12 @@
         const ya = cat && ([cat.codigo, cat.codigoFabricante, cat.ean].map(c => porCodigo.get(codigoNorm(c))).find(Boolean)
             || productos.find(p => cat.catalogoMaestroId && Number(p.catalogo_maestro_id) === Number(cat.catalogoMaestroId)));
         if (ya) return revisarNombre(ya, codigo);
-        nuevoProducto(codigo, "", cat);
+        let gafi = null;
+        if (!cat && hayGafi) {
+            gafi = (await buscarGafi(codigo)).find(g => codigoNorm(g.codigoBarras) === codigoNorm(codigo)) || null;
+            if (mio !== turno) return;
+        }
+        nuevoProducto(codigo, "", cat, gafi);
     }
 
     // Dos o mas productos guardados con el mismo codigo: se elige cual se esta contando (no se cambia nada).
@@ -413,13 +422,14 @@
     }
 
     // ---- Producto nuevo ----
-    function nuevoProducto(codigo, nombre, cat) {
-        let foto = "", venta = "pieza";
+    function nuevoProducto(codigo, nombre, cat, gafiLeido) {
+        let foto = "", venta = "pieza", gafi = null;
         const precioDe = v => (Number(v) > 0 ? Number(v) : "");
         pantalla("Producto nuevo", () => escanear(), `${cat ? `<p class="ig-ok">Está en el catálogo de Nexo. Revisa los precios (son de lista) y pon cuántos hay.</p>` : ""}
             <div class="ig-imagen" id="igImagen" hidden></div>
             ${codigo ? `<p class="ig-gris">Código ${esc(codigo)}${cat?.marca ? " · " + esc(cat.marca) : ""}</p>` : ""}
             <div class="ig-fotos"><label class="ig-foto">📷 Tomar foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="ig-foto">🖼️ Elegir de la galería<input type="file" accept="image/*" hidden></label></div>
+            ${!cat && hayGafi ? `<label>¿Es de Gafi? Búscalo y se llena</label><input id="igGafi" type="search" autocomplete="off" placeholder="Ej. acrilastic 140 blanco"><div id="igGafiLista"></div>` : ""}
             <label>Nombre</label><input id="igNombreProducto" maxlength="160" autocomplete="off" value="${esc(cat?.nombre || nombre)}">
             <div id="igProveedores"></div>
             <label>Precio público</label><input id="igPrecio" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaPublico)}">
@@ -433,6 +443,36 @@
 
         pintarProveedores(q("#igProveedores"), sugerirProveedor(cat?.marca));
         if (cat) pintarFoto(q("#igImagen"), "", [codigo, cat.codigoFabricante, cat.codigo, cat.ean]);
+        const tomarGafi = g => {
+            // Si ya lo tienes dado de alta con la clave de Gafi, se cuenta ese en vez de duplicarlo.
+            const ya = porCodigo.get(codigoNorm(g.codigo));
+            if (ya) return contar(ya);
+            gafi = g;
+            q("#igNombreProducto").value = g.nombre;
+            if (g.precio > 0) { q("#igDistribuidor").value = g.precio; q("#igDistribuidor").closest("details").open = true; }
+            const deGafi = proveedores.find(p => /gafi/i.test(p.nombre));
+            if (deGafi && q("#igProveedor")) q("#igProveedor").value = String(deGafi.id);
+            const lista = q("#igGafiLista");
+            if (lista) lista.innerHTML = `<p class="ig-ok">Tomado de la lista de Gafi (clave ${esc(g.codigo)})${g.precio > 0 ? ", Gafi lo da en $" + cuantos(g.precio) : ""}. Pon tu precio público.</p>`;
+        };
+        const buscaGafi = q("#igGafi");
+        if (buscaGafi) {
+            let espera = null, consulta = 0;
+            buscaGafi.addEventListener("input", () => {
+                clearTimeout(espera);
+                const texto = buscaGafi.value.trim(), mia = ++consulta;
+                if (texto.length < 3) { q("#igGafiLista").innerHTML = ""; return; }
+                espera = setTimeout(async () => {
+                    const hallados = (await buscarGafi(texto)).slice(0, 8);
+                    const lista = q("#igGafiLista");
+                    if (mia !== consulta || !lista) return;
+                    lista.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.codigo)}${g.precio > 0 ? " · $" + cuantos(g.precio) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré. Prueba con menos palabras.</p>`;
+                    lista.querySelectorAll("[data-gafi]").forEach(b => b.addEventListener("click", () => tomarGafi(hallados[Number(b.dataset.gafi)])));
+                }, 350);
+            });
+        }
+        if (gafiLeido) tomarGafi(gafiLeido);
+
         capa.querySelectorAll("[data-venta]").forEach(b => b.addEventListener("click", () => {
             venta = b.dataset.venta;
             capa.querySelectorAll("[data-venta]").forEach(x => x.classList.toggle("activo", x === b));
@@ -469,6 +509,7 @@
                     marca: cat.marca || "", catalogoMaestroId: cat.catalogoMaestroId || undefined,
                     codigosRelacionados: [cat.codigoFabricante, cat.ean].filter(c => c && codigoNorm(c) !== codigoNorm(codigo))
                 } : {}),
+                ...(gafi ? { marca: gafi.marca || "", codigosRelacionados: [gafi.codigo].filter(c => c && !/\s/.test(c) && codigoNorm(c) !== codigoNorm(codigo)) } : {}),
                 precioMayoreo: Number(q("#igMayoreo").value) || undefined,
                 precioDistribuidor: Number(q("#igDistribuidor").value) || undefined,
                 ...(venta === "bolsa" ? { permiteVentaPieza: true, piezasPorBolsa: porBolsa, factorConversion: porBolsa, unidadSuelta: "pieza", precioPieza: Number(q("#igPrecioPieza").value) || undefined, precioPiezaPublico: Number(q("#igPrecioPieza").value) || undefined } : {})
@@ -481,6 +522,8 @@
             lineas = [{ productoId: producto.id, nombre: nom, cantidad: Number(cantidad) || 0, sueltas }, ...lineas];
 
             let nota = "";
+            // El codigo de barras se le queda a la lista de Gafi: la proxima vez se llena solo.
+            if (gafi && /^\d{8,14}$/.test(codigo)) { try { await mandar(`/gafi-captura/${gafi.id}/codigo-barras`, "POST", { codigoBarras: codigo }); } catch (x) { /* sin permiso o ya es de otro: el producto se guarda igual */ } }
             if (foto) {
                 try {
                     const codigoFoto = producto.codigo || (await mandar(`/productos/${producto.id}/generar-codigo`, "POST"))?.codigo;
@@ -522,6 +565,7 @@
         capa.className = "ig";
         document.body.appendChild(capa);
         pantalla("Mi inventario", null, `<p class="ig-gris">Cargando…</p>`);
+        llamar("/gafi-captura/resumen").then(d => { hayGafi = Number(d?.total) > 0; }).catch(() => { hayGafi = false; });
         try { await Promise.all([cargarProductos(), cargarProveedores()]); }
         catch (x) { return pantalla("Mi inventario", null, `<p class="ig-error">${esc(falla(x))}</p>`); }
         await inicio();
