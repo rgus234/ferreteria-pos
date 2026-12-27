@@ -17,8 +17,10 @@
 
     let hayGafi = false;
     // La regla del negocio (se guarda en el servidor): que precio se cobra en caja y como se calculan los de Gafi, que solo da un precio.
-    let reglas = { margen: 30, publico: 10 };
-    const guardarReglas = () => mandar("/negocio-actual/ajustes", "PUT", { ajustes: { precios: { gafi: { margen: reglas.margen, publico: reglas.publico } } } }).catch(() => {});
+    let reglas = { margen: 30, sumaBarato: 15, sumaCaro: 10, corte: 100 };
+    // Lo que se le suma al medio mayoreo para el publico: en pesos, mas a lo barato que a lo caro.
+    const sumaDe = mm => (mm <= reglas.corte ? reglas.sumaBarato : reglas.sumaCaro);
+    const guardarReglas = () => mandar("/negocio-actual/ajustes", "PUT", { ajustes: { precios: { gafi: { ...reglas } } } }).catch(() => {});
     // La caja cobra segun el nivel de precio del negocio (se elige al configurarlo): el precio guardado va igual.
     const cobra = () => (window.duenoNivelPrecio === "publico" ? "publico" : "mayoreo");
     const LISTAS = { gafi: "Gafi", diprofer: "Diprofer" };
@@ -28,7 +30,7 @@
     const conMargen = (costo, pct) => Math.ceil(Math.round(costo * (100 + pct)) / 100);
     // Medio mayoreo sugerido y, arriba de el, el publico.
     const mayoreoDe = (lista, g) => (lista === "diprofer" ? Number(g.precioMedioMayoreo) || 0 : costoDe(lista, g) > 0 ? conMargen(costoDe(lista, g), reglas.margen) : 0);
-    const publicoDe = (lista, g) => (lista === "diprofer" ? Number(g.precio) || mayoreoDe(lista, g) : mayoreoDe(lista, g) > 0 ? conMargen(mayoreoDe(lista, g), reglas.publico) : 0);
+    const publicoDe = (lista, g) => (lista === "diprofer" ? Number(g.precio) || mayoreoDe(lista, g) : mayoreoDe(lista, g) > 0 ? mayoreoDe(lista, g) + sumaDe(mayoreoDe(lista, g)) : 0);
     // La lista de Gafi trae clave y precio pero no codigo de barras: se busca por nombre y el codigo se le queda guardado.
     const buscarGafi = async texto => { try { return (await llamar(`/gafi-captura/buscar?q=${encodeURIComponent(texto)}`))?.productos || []; } catch (x) { return []; } };
 
@@ -480,15 +482,18 @@
             if (!publico) return;
             if (elegida === "diprofer") { caja.innerHTML = `<p class="ig-aviso">Precios de la lista de Diprofer${costo ? ". Te cuesta $" + cuantos(costo) : ""}. Revísalos.</p>`; return; }
             caja.innerHTML = `<label>Regla de Gafi: medio mayoreo, arriba de lo que da Gafi (%)</label><input id="igMargen" type="number" inputmode="decimal" min="0" max="500" step="any" value="${reglas.margen}">
-                <label>Público, arriba del medio mayoreo (%)</label><input id="igRecargo" type="number" inputmode="decimal" min="0" max="500" step="any" value="${reglas.publico}"><p class="ig-aviso" id="igCuenta"></p>`;
+                <label>Público: pesos que se suman si el medio mayoreo llega hasta</label><input id="igCorte" type="number" inputmode="decimal" min="0" step="any" value="${reglas.corte}">
+                <label>Sumar a lo barato ($)</label><input id="igBarato" type="number" inputmode="decimal" min="0" step="any" value="${reglas.sumaBarato}">
+                <label>Sumar a lo caro ($)</label><input id="igCaro" type="number" inputmode="decimal" min="0" step="any" value="${reglas.sumaCaro}"><p class="ig-aviso" id="igCuenta"></p>`;
             const cuenta = () => {
                 reglas.margen = Math.min(500, Math.max(0, Number(q("#igMargen").value) || 0));
-                reglas.publico = Math.min(500, Math.max(0, Number(q("#igRecargo").value) || 0));
+                const leer = id => Math.min(100000, Math.max(0, Number(q(id).value) || 0));
+                reglas.corte = leer("#igCorte"); reglas.sumaBarato = leer("#igBarato"); reglas.sumaCaro = leer("#igCaro");
                 const mm = mayoreoDe("gafi", g), pub = publicoDe("gafi", g);
                 q("#igMayoreo").value = mm; q("#igPrecio").value = pub;
-                q("#igCuenta").textContent = `Gafi $${cuantos(costo)} + ${cuantos(reglas.margen)}% = medio mayoreo $${cuantos(mm)}. + ${cuantos(reglas.publico)}% = público $${cuantos(pub)}. La regla se guarda para los siguientes.`;
+                q("#igCuenta").textContent = `Gafi $${cuantos(costo)} + ${cuantos(reglas.margen)}% = medio mayoreo $${cuantos(mm)}. + $${cuantos(sumaDe(mm))} (${mm <= reglas.corte ? "barato" : "caro"}) = público $${cuantos(pub)}. La regla se guarda para los siguientes.`;
             };
-            ["#igMargen", "#igRecargo"].forEach(id => { q(id).addEventListener("input", cuenta); q(id).addEventListener("change", guardarReglas); });
+            ["#igMargen", "#igCorte", "#igBarato", "#igCaro"].forEach(id => { q(id).addEventListener("input", cuenta); q(id).addEventListener("change", guardarReglas); });
             cuenta();
         };
         capa.querySelectorAll("[data-lista]").forEach(b => b.addEventListener("click", () => {
@@ -611,7 +616,7 @@
         pantalla("Mi inventario", null, `<p class="ig-gris">Cargando…</p>`);
         llamar("/negocio-actual/ajustes").then(async d => {
             const p = d?.ajustes?.precios || {};
-            if (p.gafi) { reglas.margen = p.gafi.margen; reglas.publico = p.gafi.publico; return; }
+            if (p.gafi) { reglas = { ...reglas, ...p.gafi }; return; }
             const m = Number((await llamar("/reglas-precios/Gafi"))?.regla?.margen_general);
             if (m > 0) reglas.margen = m;
         }).catch(() => {});
