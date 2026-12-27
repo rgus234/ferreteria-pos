@@ -5,6 +5,10 @@
     const LLAVE_PROVEEDOR = "nexoInvProveedor";
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const norm = v => String(v ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+    // Los codigos se comparan sin guiones ni espacios, como los guarda el servidor.
+    const codigoNorm = v => String(v ?? "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+    // Marcas de la familia Truper: se suelen surtir con el mismo proveedor.
+    const FAMILIA_TRUPER = ["truper", "truper expert", "expert", "truper pro", "pretul", "volteck", "foset", "hermex", "fiero", "klintek"];
     const cuantos = v => String(Math.round((Number(v) || 0) * 1000) / 1000);
     const llamar = (ruta, opciones = {}) => fetchAutenticado(ruta, { headers: { "Content-Type": "application/json" }, ...opciones });
     const mandar = (ruta, metodo, cuerpo) => llamar(ruta, { method: metodo, body: JSON.stringify(cuerpo || {}) });
@@ -45,7 +49,7 @@
     function indexar() {
         porCodigo = new Map();
         productos.forEach(p => [p.codigo, ...(p.codigos_relacionados || []).map(c => c.codigo)].forEach(c => {
-            const clave = norm(c);
+            const clave = codigoNorm(c);
             if (clave && !porCodigo.has(clave)) porCodigo.set(clave, p);
         }));
     }
@@ -145,7 +149,11 @@
             lista.innerHTML = hallados.map(p => `<button type="button" class="ig-fila" data-producto="${p.id}"><span><b>${esc(p.nombre)}</b></span></button>`).join("")
                 + `<button type="button" class="ig-secundario" data-nuevo>No está: agregarlo</button>`;
             lista.querySelectorAll("[data-producto]").forEach(b => b.addEventListener("click", () => contar(productos.find(p => p.id === Number(b.dataset.producto)))));
-            lista.querySelector("[data-nuevo]").addEventListener("click", () => nuevoProducto("", buscar.value.trim()));
+            lista.querySelector("[data-nuevo]").addEventListener("click", () => {
+                const texto = buscar.value.trim();
+                // Si escribieron un codigo, se busca en el catalogo como si se hubiera escaneado.
+                if (/^(?=.*\d)[\w-]{4,}$/.test(texto)) codigoLeido(texto); else nuevoProducto("", texto);
+            });
         });
         buscar.addEventListener("keydown", ev => {
             // Lector de mostrador conectado al celular: manda el codigo y Enter.
@@ -162,20 +170,47 @@
         alTocar(q("#igTermine"), async () => { await mandar(`/inventario-guiado/espacios/${espacio.id}`, "PATCH", { terminado: true }); await inicio(); });
     }
 
-    function codigoLeido(codigo) {
-        const producto = porCodigo.get(norm(codigo));
-        if (producto) contar(producto); else nuevoProducto(codigo, "");
+    async function codigoLeido(codigo) {
+        const producto = porCodigo.get(codigoNorm(codigo));
+        if (producto) return contar(producto);
+
+        pantalla(espacio.nombre, () => escanear(), `<p class="ig-gris">Buscando ${esc(codigo)} en el catálogo…</p>`);
+        const mio = turno;
+        let cat = null;
+        try {
+            const d = await llamar(`/explorar-nexo/buscar?q=${encodeURIComponent(codigo)}`);
+            if (d?.coincidenciaPorCodigo?.nombre) cat = d.coincidenciaPorCodigo;
+        } catch (x) { /* sin catalogo: se llena a mano */ }
+        if (mio !== turno) return;
+
+        // El codigo de barras y el codigo del fabricante son el mismo producto: si ya lo tienes con el otro, no se duplica.
+        const ya = cat && ([cat.codigo, cat.codigoFabricante, cat.ean].map(c => porCodigo.get(codigoNorm(c))).find(Boolean)
+            || productos.find(p => cat.catalogoMaestroId && Number(p.catalogo_maestro_id) === Number(cat.catalogoMaestroId)));
+        if (ya) return contar(ya);
+        nuevoProducto(codigo, "", cat);
     }
 
-    // Proveedor: se elige tocando, nunca se escribe suelto. "Otro" crea uno (o reutiliza el que ya exista con ese nombre).
+    // El proveedor que mas usas para esa marca (y si no hay, el de la familia Truper); al final, el ultimo que elegiste.
+    function sugerirProveedor(marca) {
+        const masUsado = esDeLaMarca => {
+            const votos = new Map();
+            productos.forEach(p => { if (p.proveedor_id && esDeLaMarca(norm(p.marca))) votos.set(Number(p.proveedor_id), (votos.get(Number(p.proveedor_id)) || 0) + 1); });
+            return [...votos].sort((a, b) => b[1] - a[1])[0]?.[0] || 0;
+        };
+        const m = norm(marca);
+        if (!m) return recordado();
+        return masUsado(x => x === m) || (FAMILIA_TRUPER.includes(m) && masUsado(x => FAMILIA_TRUPER.includes(x))) || recordado();
+    }
+
+    // Proveedor: lista desplegable, nunca texto suelto. "Otro" crea uno (o reutiliza el que ya exista con ese nombre).
     function pintarProveedores(zona, elegido) {
-        const orden = [...proveedores].sort((a, b) => (b.id === elegido) - (a.id === elegido) || Number(b.productos) - Number(a.productos));
+        const orden = [...proveedores].sort((a, b) => Number(b.productos) - Number(a.productos));
         const sinFijo = proveedores.some(p => norm(p.nombre) === "sin proveedor fijo");
-        zona.innerHTML = `<label>Proveedor</label><div class="ig-chips">${orden.map(p => `<button type="button" data-proveedor="${p.id}" class="${p.id === elegido ? "activo" : ""}">${esc(p.nombre)}</button>`).join("")}
-            ${sinFijo ? "" : `<button type="button" data-sinfijo>Sin proveedor fijo</button>`}<button type="button" data-otro>Otro…</button></div>
+        zona.innerHTML = `<label>Proveedor</label><select id="igProveedor"><option value="">Elige el proveedor…</option>
+            ${orden.map(p => `<option value="${p.id}" ${p.id === elegido ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}
+            ${sinFijo ? "" : `<option value="sinfijo">Sin proveedor fijo</option>`}<option value="otro">+ Otro proveedor…</option></select>
             <div class="ig-otro" hidden><input maxlength="80" placeholder="Nombre del proveedor"><button type="button">Agregar</button></div>`;
 
-        const marcar = id => zona.querySelectorAll("[data-proveedor]").forEach(b => b.classList.toggle("activo", Number(b.dataset.proveedor) === id));
         const crear = async nombre => {
             let id;
             try {
@@ -192,19 +227,34 @@
             pintarProveedores(zona, id);
         };
 
-        zona.querySelectorAll("[data-proveedor]").forEach(b => b.addEventListener("click", () => marcar(Number(b.dataset.proveedor))));
-        zona.querySelector("[data-otro]").addEventListener("click", () => { zona.querySelector(".ig-otro").hidden = false; zona.querySelector(".ig-otro input").focus(); });
-        zona.querySelector("[data-sinfijo]")?.addEventListener("click", ev => alguno(ev.target, () => crear("Sin proveedor fijo")));
-        const agregar = zona.querySelector(".ig-otro button");
-        agregar.addEventListener("click", () => { const nombre = zona.querySelector(".ig-otro input").value.trim(); if (nombre) alguno(agregar, () => crear(nombre)); });
-
-        async function alguno(boton, hacer) {
-            boton.disabled = true;
-            try { await hacer(); } catch (x) { aviso(falla(x)); boton.disabled = false; }
-        }
+        const lista = zona.querySelector("select"), otro = zona.querySelector(".ig-otro"), agregar = otro.querySelector("button");
+        lista.addEventListener("change", async () => {
+            otro.hidden = lista.value !== "otro";
+            if (lista.value === "otro") otro.querySelector("input").focus();
+            if (lista.value === "sinfijo") { try { await crear("Sin proveedor fijo"); } catch (x) { aviso(falla(x)); } }
+        });
+        agregar.addEventListener("click", async () => {
+            const nombre = otro.querySelector("input").value.trim();
+            if (!nombre) return;
+            agregar.disabled = true;
+            try { await crear(nombre); } catch (x) { aviso(falla(x)); agregar.disabled = false; }
+        });
     }
 
-    const proveedorElegido = () => Number(q("[data-proveedor].activo")?.dataset.proveedor) || 0;
+    const proveedorElegido = () => Number(q("#igProveedor")?.value) || 0;
+
+    // La foto del producto: la propia o la del banco, buscando con cualquiera de sus codigos.
+    async function pintarFoto(zona, propia, codigos) {
+        const poner = url => { zona.innerHTML = `<img src="${esc(url)}" alt="">`; zona.hidden = false; zona.querySelector("img").addEventListener("error", () => { zona.hidden = true; }); };
+        if (propia) return poner(propia);
+        for (const codigo of [...new Set(codigos.filter(Boolean))]) {
+            try {
+                const d = await llamar(`/explorar-nexo/foto/${encodeURIComponent(codigo)}`);
+                if (!zona.isConnected) return;
+                if (d?.url) return poner(d.url);
+            } catch (x) { return; }
+        }
+    }
 
     function guardado(mensaje, antes, ahora) {
         escanear(mensaje + (Number(antes) !== Number(ahora) ? ` Nexo tenía ${cuantos(antes)}.` : ""));
@@ -216,7 +266,7 @@
         const sinProveedor = !producto.proveedor_id && !String(producto.proveedor || "").trim();
         const unidad = enBolsa ? "Bolsas o cajas cerradas" : { kg: "Kilos", metro: "Metros", litro: "Litros" }[producto.unidad_venta] || "Cuántos hay aquí";
 
-        pantalla(espacio.nombre, () => escanear(), `<h3>${esc(producto.nombre)}</h3>
+        pantalla(espacio.nombre, () => escanear(), `<div class="ig-imagen" id="igImagen" hidden></div><h3>${esc(producto.nombre)}</h3>
             <p class="ig-gris">${producto.codigo ? esc(producto.codigo) + " · " : ""}$${cuantos(producto.precio_publico || producto.precio)}</p>
             <p class="ig-gris" id="igOtros"></p>
             <label>${unidad}</label>
@@ -226,7 +276,8 @@
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar y seguir</button>
             ${lineas.some(l => l.productoId === producto.id) ? `<button type="button" class="ig-texto" id="igQuitar">Quitar de este espacio</button>` : ""}`);
 
-        if (sinProveedor) pintarProveedores(q("#igProveedores"), recordado());
+        pintarFoto(q("#igImagen"), producto.imagenUrl, [producto.codigo, ...(producto.codigos_relacionados || []).map(c => c.codigo)]);
+        if (sinProveedor) pintarProveedores(q("#igProveedores"), sugerirProveedor(producto.marca));
         const campo = q("#igCantidad");
         const aqui = lineas.find(l => l.productoId === producto.id);
         if (aqui) { campo.value = aqui.cantidad; if (enBolsa) q("#igSueltas").value = aqui.sueltas; }
@@ -264,22 +315,26 @@
     }
 
     // ---- Producto nuevo ----
-    function nuevoProducto(codigo, nombre) {
+    function nuevoProducto(codigo, nombre, cat) {
         let foto = "", venta = "pieza";
-        pantalla("Producto nuevo", () => escanear(), `${codigo ? `<p class="ig-gris">Código ${esc(codigo)}</p>` : ""}
+        const precioDe = v => (Number(v) > 0 ? Number(v) : "");
+        pantalla("Producto nuevo", () => escanear(), `${cat ? `<p class="ig-ok">Está en el catálogo de Nexo. Revisa los precios (son de lista) y pon cuántos hay.</p>` : ""}
+            <div class="ig-imagen" id="igImagen" hidden></div>
+            ${codigo ? `<p class="ig-gris">Código ${esc(codigo)}${cat?.marca ? " · " + esc(cat.marca) : ""}</p>` : ""}
             <label class="ig-foto">📷 <span>Tomar foto</span><input type="file" accept="image/*" capture="environment" hidden></label>
-            <label>Nombre</label><input id="igNombreProducto" maxlength="160" autocomplete="off" value="${esc(nombre)}">
+            <label>Nombre</label><input id="igNombreProducto" maxlength="160" autocomplete="off" value="${esc(cat?.nombre || nombre)}">
             <div id="igProveedores"></div>
-            <label>Precio público</label><input id="igPrecio" type="number" inputmode="decimal" min="0" step="any">
-            <label>Medio mayoreo (si lo manejas)</label><input id="igMayoreo" type="number" inputmode="decimal" min="0" step="any">
+            <label>Precio público</label><input id="igPrecio" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaPublico)}">
+            <label>Medio mayoreo (si lo manejas)</label><input id="igMayoreo" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaMedioMayoreo)}">
             <label>¿Cómo se vende?</label><div class="ig-chips">${VENTAS.map(([id, t], i) => `<button type="button" data-venta="${id}" class="${i ? "" : "activo"}">${t}</button>`).join("")}</div>
             <div id="igBolsa" hidden><label>Piezas por bolsa o caja</label><input id="igPorBolsa" type="number" inputmode="numeric" min="1"><label>Precio por pieza suelta</label><input id="igPrecioPieza" type="number" inputmode="decimal" min="0" step="any"></div>
             <label id="igEtiquetaCuantos">Cuántos hay aquí</label><input id="igCuantos" type="number" inputmode="decimal" min="0" step="any">
             <div id="igSueltasNuevo" hidden><label>Piezas sueltas aquí</label><input id="igSueltas" type="number" inputmode="numeric" min="0"></div>
-            <details><summary>Más datos</summary><label>Precio distribuidor</label><input id="igDistribuidor" type="number" inputmode="decimal" min="0" step="any"></details>
+            <details><summary>Más datos</summary><label>Precio distribuidor</label><input id="igDistribuidor" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaDistribuidor)}"></details>
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar y seguir</button>`);
 
-        pintarProveedores(q("#igProveedores"), recordado());
+        pintarProveedores(q("#igProveedores"), sugerirProveedor(cat?.marca));
+        if (cat) pintarFoto(q("#igImagen"), "", [codigo, cat.codigoFabricante, cat.codigo, cat.ean]);
         capa.querySelectorAll("[data-venta]").forEach(b => b.addEventListener("click", () => {
             venta = b.dataset.venta;
             capa.querySelectorAll("[data-venta]").forEach(x => x.classList.toggle("activo", x === b));
@@ -308,12 +363,16 @@
             const cuerpo = {
                 nombre: nom, codigo, proveedorId, proveedor: proveedores.find(p => p.id === proveedorId)?.nombre || "",
                 precio, precioPublico: precio, stock: 0, unidadVenta: venta,
+                ...(cat ? {
+                    marca: cat.marca || "", catalogoMaestroId: cat.catalogoMaestroId || undefined,
+                    codigosRelacionados: [cat.codigoFabricante, cat.ean].filter(c => c && codigoNorm(c) !== codigoNorm(codigo))
+                } : {}),
                 precioMayoreo: Number(q("#igMayoreo").value) || undefined,
                 precioDistribuidor: Number(q("#igDistribuidor").value) || undefined,
                 ...(venta === "bolsa" ? { permiteVentaPieza: true, piezasPorBolsa: porBolsa, factorConversion: porBolsa, unidadSuelta: "pieza", precioPieza: Number(q("#igPrecioPieza").value) || undefined, precioPiezaPublico: Number(q("#igPrecioPieza").value) || undefined } : {})
             };
             const d = await mandar("/agregar-producto", "POST", cuerpo);
-            const producto = { ...d.producto, id: d.productoId, precio_publico: precio, unidad_venta: venta, permite_venta_pieza: venta === "bolsa", proveedor_id: proveedorId, codigos_relacionados: [] };
+            const producto = { ...d.producto, marca: cuerpo.marca || "", catalogo_maestro_id: cuerpo.catalogoMaestroId, id: d.productoId, precio_publico: precio, unidad_venta: venta, permite_venta_pieza: venta === "bolsa", proveedor_id: proveedorId, codigos_relacionados: (cuerpo.codigosRelacionados || []).map(c => ({ codigo: c })) };
             productos.push(producto); indexar(); recordar(proveedorId);
 
             await mandar(`/inventario-guiado/espacios/${espacio.id}/productos/${producto.id}`, "PUT", { cantidad: Number(cantidad) || 0, sueltas, proveedorId });
@@ -393,6 +452,9 @@
 .ig .ig-cant input{text-align:center;font-size:30px!important;font-weight:800}
 .ig .ig-foto{padding:15px;border:2px dashed rgba(31,98,196,.45);border-radius:13px;text-align:center;opacity:1;cursor:pointer}
 .ig details{margin-top:14px}.ig summary{font-weight:700;cursor:pointer}
+.ig .ig-imagen{display:grid;place-items:center;height:170px;margin:4px 0 12px;padding:10px;box-sizing:border-box;border:1px solid var(--line,#e3e6ec);border-radius:14px;background:#fff}
+.ig .ig-imagen img{max-width:100%;max-height:148px;object-fit:contain}
+.ig select{box-sizing:border-box;width:100%;margin:0 0 8px;padding:13px;border:1px solid var(--line,#cbd5e1);border-radius:12px;background:var(--surface,#fff);color:inherit;font-size:16px}
 .ig .ig-ok{padding:11px 13px;border-radius:12px;background:rgba(4,120,87,.13);color:#047857;font-weight:700}
 .ig .ig-error{color:#dc2626;font-weight:700}.ig .ig-gris{opacity:.65}`;
     document.head.appendChild(estilo);
