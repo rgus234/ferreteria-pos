@@ -33,6 +33,58 @@
         capa.scrollTop = 0;
     }
 
+    // ---- Foto chiquita junto a cada producto; al tocarla se ve en grande con sus datos ----
+    const fotos = new Map();
+    const porId = id => productos.find(p => p.id === Number(id));
+    const mini = id => `<span class="ig-mini" data-foto="${id}">📦</span>`;
+
+    function fotoDe(p) {
+        if (p.imagenUrl) return Promise.resolve(p.imagenUrl);
+        if (!fotos.has(p.id)) fotos.set(p.id, (async () => {
+            for (const codigo of [...new Set([p.codigo, ...(p.codigos_relacionados || []).map(c => c.codigo)].filter(Boolean))]) {
+                const d = await llamar(`/explorar-nexo/foto/${encodeURIComponent(codigo)}`);
+                if (d?.url) return d.url;
+            }
+            return "";
+        })().catch(() => { fotos.delete(p.id); return ""; }));
+        return fotos.get(p.id);
+    }
+
+    // Solo se pide la foto de lo que se alcanza a ver.
+    function ponerMinis(zona) {
+        const cargar = async hueco => {
+            const p = porId(hueco.dataset.foto);
+            const url = p && await fotoDe(p);
+            if (!url) return;
+            const img = new Image();
+            img.alt = "";
+            img.onload = () => { if (hueco.isConnected) hueco.replaceChildren(img); };
+            img.src = url;
+        };
+        const vista = "IntersectionObserver" in window ? new IntersectionObserver(entradas => entradas.forEach(e => { if (e.isIntersecting) { vista.unobserve(e.target); cargar(e.target); } })) : null;
+        zona.querySelectorAll(".ig-mini").forEach(hueco => {
+            if (vista) vista.observe(hueco); else cargar(hueco);
+            // Tocar la foto la agranda, sin abrir el renglon.
+            hueco.addEventListener("click", ev => { ev.stopPropagation(); verProducto(porId(hueco.dataset.foto)); });
+        });
+    }
+
+    async function verProducto(p) {
+        if (!p) return;
+        const dato = (titulo, valor) => (valor ? `<div><span>${titulo}</span><b>${esc(valor)}</b></div>` : "");
+        const dinero = v => (Number(v) > 0 ? "$" + cuantos(v) : "");
+        const ver = document.createElement("div");
+        ver.className = "ig-ver";
+        ver.innerHTML = `<div class="ig-ver-caja"><div class="ig-ver-foto">📦</div><h3>${esc(p.nombre)}</h3>
+            ${dato("Código", p.codigo)}${dato("Marca", p.marca)}${dato("Precio público", dinero(p.precio_publico || p.precio))}${dato("Medio mayoreo", dinero(p.precio_mayoreo))}
+            ${dato("Proveedor", p.proveedor)}${dato("Ubicación", p.ubicacion)}
+            <button type="button" class="ig-principal">Cerrar</button></div>`;
+        ver.addEventListener("click", ev => { if (ev.target === ver || ev.target.closest("button")) ver.remove(); });
+        capa.appendChild(ver);
+        const url = await fotoDe(p);
+        if (url) ver.querySelector(".ig-ver-foto").innerHTML = `<img src="${esc(url)}" alt="">`;
+    }
+
     const aviso = mensaje => { const p = q(".ig-error"); if (p) { p.textContent = mensaje; p.hidden = false; p.scrollIntoView({ block: "nearest" }); } };
     const falla = x => (x && x.message) || "No se pudo. Revisa tu internet.";
 
@@ -125,7 +177,7 @@
             <div id="igResultados"></div>
             <p class="ig-error" hidden></p>
             <h3>Contado aquí (${lineas.length})</h3>
-            ${lineas.map(l => `<button type="button" class="ig-fila" data-linea="${l.productoId}"><span><b>${esc(l.nombre)}</b>${l.sueltas ? `<small>+ ${cuantos(l.sueltas)} sueltas</small>` : ""}</span><em>${cuantos(l.cantidad)}</em></button>`).join("") || `<p class="ig-gris">Todavía nada.</p>`}
+            ${lineas.map(l => `<button type="button" class="ig-fila" data-linea="${l.productoId}">${mini(l.productoId)}<span><b>${esc(l.nombre)}</b>${l.sueltas ? `<small>+ ${cuantos(l.sueltas)} sueltas</small>` : ""}</span><em>${cuantos(l.cantidad)}</em></button>`).join("") || `<p class="ig-gris">Todavía nada.</p>`}
             <button type="button" class="ig-secundario" id="igTermine">Terminé este espacio</button>`);
 
         const video = q("video"), encender = q("#igCamara");
@@ -146,8 +198,9 @@
             const palabras = norm(buscar.value).split(" ").filter(Boolean);
             if (!palabras.length) { lista.innerHTML = ""; return; }
             const hallados = productos.filter(p => { const t = norm(`${p.nombre} ${p.codigo} ${p.marca}`); return palabras.every(w => t.includes(w)); }).slice(0, 8);
-            lista.innerHTML = hallados.map(p => `<button type="button" class="ig-fila" data-producto="${p.id}"><span><b>${esc(p.nombre)}</b></span></button>`).join("")
+            lista.innerHTML = hallados.map(p => `<button type="button" class="ig-fila" data-producto="${p.id}">${mini(p.id)}<span><b>${esc(p.nombre)}</b></span></button>`).join("")
                 + `<button type="button" class="ig-secundario" data-nuevo>No está: agregarlo</button>`;
+            ponerMinis(lista);
             lista.querySelectorAll("[data-producto]").forEach(b => b.addEventListener("click", () => contar(productos.find(p => p.id === Number(b.dataset.producto)))));
             lista.querySelector("[data-nuevo]").addEventListener("click", () => {
                 const texto = buscar.value.trim();
@@ -163,6 +216,7 @@
             if (/^\S{4,}$/.test(codigo)) codigoLeido(codigo);
         });
 
+        ponerMinis(capa);
         capa.querySelectorAll("[data-linea]").forEach(b => b.addEventListener("click", () => {
             const producto = productos.find(p => p.id === Number(b.dataset.linea));
             if (producto) contar(producto);
@@ -431,9 +485,10 @@
 
         pantalla("Revisar", inicio, `<p><b>${filas.length}</b> contados · <b>${cambian.length}</b> cambian de cantidad</p>
             <p class="ig-gris">Lo que no contaste se queda como está. Revisa los de arriba: son las diferencias más grandes.</p>
-            ${cambian.slice(0, 150).map(f => `<div class="ig-fila"><span><b>${esc(f.nombre)}</b><small>Nexo tenía ${cuantos(f.antes)}${f.sueltas || f.antesSueltas ? ` · sueltas ${cuantos(f.antesSueltas)} → ${cuantos(f.sueltas)}` : ""}</small></span><em>${cuantos(f.contado)}</em></div>`).join("")}
+            ${cambian.slice(0, 150).map(f => `<div class="ig-fila">${mini(f.productoId)}<span><b>${esc(f.nombre)}</b><small>Nexo tenía ${cuantos(f.antes)}${f.sueltas || f.antesSueltas ? ` · sueltas ${cuantos(f.antesSueltas)} → ${cuantos(f.sueltas)}` : ""}</small></span><em>${cuantos(f.contado)}</em></div>`).join("")}
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igAplicar">Terminar y aplicar</button>`);
 
+        ponerMinis(capa);
         const aplicar = q("#igAplicar");
         alTocar(aplicar, async () => {
             if (aplicar.dataset.seguro !== "si") { aplicar.dataset.seguro = "si"; aplicar.textContent = "¿Cambiar las existencias? Toca otra vez"; return; }
@@ -488,6 +543,13 @@
 .ig select{box-sizing:border-box;width:100%;margin:0 0 8px;padding:13px;border:1px solid var(--line,#cbd5e1);border-radius:12px;background:var(--surface,#fff);color:inherit;font-size:16px}
 .ig .ig-opcion{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:14px;border:2px solid var(--line,#d6dae2);border-radius:15px;background:var(--surface,#fff);color:inherit;text-align:left;box-shadow:none}
 .ig .ig-opcion .ig-imagen{height:140px}.ig .ig-opcion .ig-imagen img{max-height:118px}.ig .ig-opcion b{display:block;font-size:16px}.ig .ig-opcion small{display:block;margin-top:4px;opacity:.65}
+.ig .ig-mini{flex:none;display:grid;place-items:center;width:46px;height:46px;overflow:hidden;border:1px solid var(--line,#e3e6ec);border-radius:10px;background:#fff;font-size:20px}
+.ig .ig-fila .ig-mini{flex:none}.ig .ig-mini img{max-width:100%;max-height:100%;object-fit:contain}
+.ig .ig-ver{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:rgba(8,10,16,.6)}
+.ig .ig-ver-caja{box-sizing:border-box;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;padding:16px;border-radius:18px;background:var(--surface,#fff);color:var(--text,#111827)}
+.ig .ig-ver-foto{display:grid;place-items:center;height:250px;border-radius:13px;background:#fff;font-size:48px}.ig .ig-ver-foto img{max-width:100%;max-height:240px;object-fit:contain}
+.ig .ig-ver-caja div:not(.ig-ver-foto){display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line,#e3e6ec)}
+.ig .ig-ver-caja div span{opacity:.65}.ig .ig-ver-caja div b{text-align:right}
 .ig .ig-ok{padding:11px 13px;border-radius:12px;background:rgba(4,120,87,.13);color:#047857;font-weight:700}
 .ig .ig-error{color:#dc2626;font-weight:700}.ig .ig-gris{opacity:.65}`;
     document.head.appendChild(estilo);
