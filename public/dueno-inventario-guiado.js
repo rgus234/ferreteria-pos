@@ -394,6 +394,11 @@
             <label>${unidad}</label>
             <div class="ig-cant"><button type="button" data-paso="-1">−</button><input id="igCantidad" type="number" inputmode="decimal" min="0" step="any"><button type="button" data-paso="1">+</button></div>
             ${enBolsa ? `<label>Piezas sueltas</label><input id="igSueltas" type="number" inputmode="numeric" min="0" step="1">` : ""}
+            ${!enBolsa && (producto.unidad_venta || "pieza") === "pieza" ? `<button type="button" class="ig-texto" id="igTambienSuelto">¿También lo vendes suelto?</button>
+            <div id="igSuelto" hidden><label>Piezas que trae cada paquete, bolsa o blíster</label><input id="igTrae" type="number" inputmode="numeric" min="2" step="1">
+                <label>Precio por pieza suelta</label><input id="igPiezaPrecio" type="number" inputmode="decimal" min="0" step="any">
+                <label>Precio del paquete completo</label><input id="igPaquetePrecio" type="number" inputmode="decimal" min="0" step="any" value="${Number(producto.precio_mayoreo) || Number(producto.precio) || ""}">
+                <label>Piezas sueltas que hay aquí</label><input id="igSueltasNuevas" type="number" inputmode="numeric" min="0" step="1"></div>` : ""}
             ${sinProveedor ? `<div id="igProveedores"></div>` : ""}
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar y seguir</button>
             ${lineas.some(l => l.productoId === producto.id) ? `<button type="button" class="ig-texto" id="igQuitar">Quitar de este espacio</button>` : ""}`);
@@ -405,9 +410,29 @@
         if (aqui) { campo.value = aqui.cantidad; if (enBolsa) q("#igSueltas").value = aqui.sueltas; }
         capa.querySelectorAll("[data-paso]").forEach(b => b.addEventListener("click", () => { campo.value = cuantos(Math.max(0, (Number(campo.value) || 0) + Number(b.dataset.paso))); }));
 
+        // Activarlo aqui mismo: se cuentan los paquetes cerrados (pueden ser 0) y aparte las piezas sueltas.
+        let suelto = false;
+        const activar = q("#igTambienSuelto");
+        if (activar) activar.addEventListener("click", () => {
+            suelto = !suelto;
+            q("#igSuelto").hidden = !suelto;
+            activar.textContent = suelto ? "No, no lo vendo suelto" : "¿También lo vendes suelto?";
+            campo.closest(".ig-cant").previousElementSibling.textContent = suelto ? "Paquetes cerrados (completos)" : unidad;
+        });
+
         alTocar(q("#igGuardar"), async () => {
-            const sueltas = enBolsa ? q("#igSueltas").value : "";
+            const sueltas = enBolsa ? q("#igSueltas").value : suelto ? q("#igSueltasNuevas").value : "";
             if (campo.value === "" && !sueltas) throw new Error("Escribe cuántos hay.");
+            if (suelto) {
+                const trae = Math.floor(Number(q("#igTrae").value) || 0), pieza = Number(q("#igPiezaPrecio").value) || 0, paquete = Number(q("#igPaquetePrecio").value) || 0;
+                if (!(trae > 1)) throw new Error("Escribe cuántas piezas trae el paquete.");
+                if (!(pieza > 0)) throw new Error("Escribe el precio por pieza.");
+                if (!(paquete > 0)) throw new Error("Escribe el precio del paquete completo.");
+                const cambio = { permiteVentaPieza: true, piezasPorBolsa: trae, factorConversion: trae, precioPieza: pieza };
+                if (paquete !== (Number(producto.precio_mayoreo) || Number(producto.precio))) Object.assign(cambio, Number(producto.precio_mayoreo) > 0 ? { precioMayoreo: paquete } : { precioPublico: paquete });
+                await mandar(`/productos/${producto.id}/edicion-rapida`, "PATCH", cambio);
+                producto.permite_venta_pieza = true;
+            }
             const proveedorId = sinProveedor ? proveedorElegido() : 0;
             if (sinProveedor && !proveedorId) throw new Error("Elige el proveedor.");
             const d = await mandar(`/inventario-guiado/espacios/${espacio.id}/productos/${producto.id}`, "PUT", { cantidad: Number(campo.value) || 0, sueltas: Number(sueltas) || 0, proveedorId });

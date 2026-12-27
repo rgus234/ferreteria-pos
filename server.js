@@ -7343,6 +7343,14 @@ app.patch("/productos/:id/edicion-rapida", requerirAccesoNegocio, requerirPermis
         if (cuerpo.factorConversion !== undefined) poner("factor_conversion = ?", numeroOpcional(cuerpo.factorConversion, "Las piezas por presentacion"));
         if (cuerpo.piezasPorBolsa !== undefined) poner("piezas_por_bolsa = ?", numeroOpcional(cuerpo.piezasPorBolsa, "Las piezas por bolsa"));
         if (cuerpo.permiteVentaPieza !== undefined) poner("permite_venta_pieza = ?", cuerpo.permiteVentaPieza === true || cuerpo.permiteVentaPieza === "true");
+        // Precio de la pieza suelta (al activarlo desde el conteo): el mismo en los tres niveles que usa la caja.
+        if (cuerpo.precioPieza !== undefined) {
+            const pieza = numeroOpcional(cuerpo.precioPieza, "El precio por pieza");
+            poner("precio_pieza = ?", pieza);
+            poner("precio_pieza_publico = ?", pieza);
+            poner("precio_pieza_mayoreo = ?", pieza);
+            poner("unidad_suelta = ?", "pieza");
+        }
         if (cuerpo.basculaDigital !== undefined) poner("bascula_digital = ?", cuerpo.basculaDigital === "si" ? "si" : "no");
 
         if (cuerpo.fechaCaducidad !== undefined) {
