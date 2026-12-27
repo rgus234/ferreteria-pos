@@ -225,6 +225,8 @@
     }
 
     async function codigoLeido(codigo) {
+        const iguales = productos.filter(p => [p.codigo, ...(p.codigos_relacionados || []).map(c => c.codigo)].some(c => c && codigoNorm(c) === codigoNorm(codigo)));
+        if (iguales.length > 1) return elegirRepetido(iguales, codigo);
         const producto = porCodigo.get(codigoNorm(codigo));
         if (producto) return revisarNombre(producto, codigo);
 
@@ -244,6 +246,14 @@
         nuevoProducto(codigo, "", cat);
     }
 
+    // Dos o mas productos guardados con el mismo codigo: se elige cual se esta contando (no se cambia nada).
+    function elegirRepetido(iguales, codigo) {
+        pantalla("¿Cuál es?", () => escanear(), `<p>Tienes ${iguales.length} productos con el código ${esc(codigo)}. Toca el que estás contando.</p>
+            ${iguales.map(p => `<button type="button" class="ig-fila" data-repetido="${p.id}">${mini(p.id)}<span><b>${esc(p.nombre)}</b><small>$${cuantos(p.precio_publico || p.precio)}${p.codigo ? " · " + esc(p.codigo) : ""}</small></span></button>`).join("")}`);
+        ponerMinis(capa);
+        capa.querySelectorAll("[data-repetido]").forEach(b => b.addEventListener("click", () => contar(porId(b.dataset.repetido))));
+    }
+
     // Si ese codigo de barras es de otro producto segun la lista del fabricante, se pregunta cual se tiene en la mano.
     async function revisarNombre(producto, codigo) {
         if (!/^\d{12,14}$/.test(String(codigo).trim())) return contar(producto);
@@ -255,8 +265,11 @@
         if (mio !== turno) return;
         if (!duda) return contar(producto);
 
+        // Un precio de lista muy distinto al tuyo es señal de que NO es ese producto.
+        const tuyo = Number(producto.precio_publico || producto.precio) || 0;
+        const lejos = lista => lista > 0 && tuyo > 0 && (lista > tuyo * 2 || lista < tuyo / 2);
         const tarjeta = (id, foto, nombre, lista) => `<button type="button" class="ig-opcion" data-eleccion="${id}"><span class="ig-imagen" id="${foto}" hidden></span>
-            <b>${esc(nombre)}</b><small>${lista > 0 ? "Precio de lista $" + cuantos(lista) : "Sin precio de lista"}</small></button>`;
+            <b>${esc(nombre)}</b><small>${lista > 0 ? "Precio de lista $" + cuantos(lista) : "Sin precio de lista"}</small>${lejos(lista) ? `<small class="ig-ojo">Muy distinto a tu precio: revisa bien antes de elegirlo</small>` : ""}</button>`;
         pantalla("¿Cuál tienes en la mano?", () => escanear(), `<p>Este código de barras no coincide con el nombre que tienes guardado. Toca el que sí es.</p>
             <p class="ig-gris">Tu precio: $${cuantos(producto.precio_publico || producto.precio)}</p>
             ${tarjeta("otro", "igFotoOtro", duda.otro.nombre, duda.otro.precio)}
@@ -550,6 +563,7 @@
 .ig .ig-ver-foto{display:grid;place-items:center;height:250px;border-radius:13px;background:#fff;font-size:48px}.ig .ig-ver-foto img{max-width:100%;max-height:240px;object-fit:contain}
 .ig .ig-ver-caja div:not(.ig-ver-foto){display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line,#e3e6ec)}
 .ig .ig-ver-caja div span{opacity:.65}.ig .ig-ver-caja div b{text-align:right}
+.ig .ig-opcion .ig-ojo{color:#dc2626;opacity:1;font-weight:700}
 .ig .ig-ok{padding:11px 13px;border-radius:12px;background:rgba(4,120,87,.13);color:#047857;font-weight:700}
 .ig .ig-error{color:#dc2626;font-weight:700}.ig .ig-gris{opacity:.65}`;
     document.head.appendChild(estilo);

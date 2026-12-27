@@ -160,6 +160,12 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         )).rows[0];
         if (!otro || !otro.nombre || otro.id === p.catalogo_maestro_id || texto(otro.nombre, 300).toLowerCase() === texto(p.nombre, 300).toLowerCase()) return null;
         if ((await db.query(`SELECT 1 FROM public.inventario_nombres_revisados WHERE producto_id = $1 AND catalogo_maestro_id = $2`, [p.id, otro.id])).rows[0]) return null;
+        // Si otro producto de la tienda ya tiene ese codigo de barras, no se ofrece renombrar: se duplicaria el nombre y el equivocado puede ser el codigo.
+        if ((await db.query(
+            `SELECT 1 FROM public.productos x WHERE x.negocio_id = $1 AND x.id <> $2
+               AND (x.codigo = $3 OR EXISTS (SELECT 1 FROM public.producto_codigos c WHERE c.producto_id = x.id AND c.codigo = $3)) LIMIT 1`,
+            [negocioId, p.id, barras]
+        )).rows[0]) return null;
         const mio = p.catalogo_maestro_id ? (await db.query(
             `SELECT m.codigo, f.precio_publico::float AS precio FROM public.catalogo_maestro_productos m
              LEFT JOIN public.catalogo_fabricante_productos f ON f.codigo = m.codigo_fabricante AND f.estado = 'activo' WHERE m.id = $1 LIMIT 1`,
