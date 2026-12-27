@@ -20,7 +20,13 @@ function limpiarAjustes(entrada) {
     if (entrada.precios && typeof entrada.precios === "object") {
         const p = entrada.precios, limpio = {};
         const pct = v => (Number.isFinite(v) && v >= 0 && v <= 500 ? v : null);
-        if (p.gafi && typeof p.gafi === "object" && pct(p.gafi.margen) !== null && pct(p.gafi.publico) !== null) limpio.gafi = { margen: p.gafi.margen, publico: p.gafi.publico };
+        // margen: % sobre lo que da el proveedor (medio mayoreo). Publico: pesos arriba del medio mayoreo, segun si es barato o caro.
+        const pesos = v => Number.isFinite(v) && v >= 0 && v <= 100000;
+        const g = p.gafi;
+        if (g && typeof g === "object" && pct(g.margen) !== null) {
+            limpio.gafi = { margen: g.margen };
+            ["sumaBarato", "sumaCaro", "corte"].forEach(k => { if (pesos(g[k])) limpio.gafi[k] = g[k]; });
+        }
         salida.precios = limpio;
     }
     return salida;
