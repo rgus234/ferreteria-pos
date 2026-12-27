@@ -2628,9 +2628,11 @@ function redimensionarImagenCanvas(archivo, anchoMax = 320) {
  const contexto =
  canvas.getContext("2d");
 
- contexto.drawImage(img, 0, 0, canvas.width, canvas.height);
+ contexto.fillStyle = "#fff";
+contexto.fillRect(0, 0, canvas.width, canvas.height);
+contexto.drawImage(img, 0, 0, canvas.width, canvas.height);
 
- resolve(canvas.toDataURL("image/jpeg", 0.75));
+resolve(canvas.toDataURL("image/jpeg", 0.75));
  };
 
  img.src = lector.result;

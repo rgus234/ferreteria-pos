@@ -343,7 +343,7 @@
 
     // La foto del producto: la propia o la del banco, buscando con cualquiera de sus codigos.
     async function pintarFoto(zona, propia, codigos) {
-        const poner = url => { zona.innerHTML = `<img src="${esc(url)}" alt="">`; zona.hidden = false; zona.querySelector("img").addEventListener("error", () => { zona.hidden = true; }); };
+        const poner = url => { if (zona.dataset.propia) return; zona.innerHTML = `<img src="${esc(url)}" alt="">`; zona.hidden = false; zona.querySelector("img").addEventListener("error", () => { zona.hidden = true; }); };
         if (propia) return poner(propia);
         for (const codigo of [...new Set(codigos.filter(Boolean))]) {
             try {
@@ -419,7 +419,7 @@
         pantalla("Producto nuevo", () => escanear(), `${cat ? `<p class="ig-ok">Está en el catálogo de Nexo. Revisa los precios (son de lista) y pon cuántos hay.</p>` : ""}
             <div class="ig-imagen" id="igImagen" hidden></div>
             ${codigo ? `<p class="ig-gris">Código ${esc(codigo)}${cat?.marca ? " · " + esc(cat.marca) : ""}</p>` : ""}
-            <label class="ig-foto">📷 <span>Tomar foto</span><input type="file" accept="image/*" capture="environment" hidden></label>
+            <div class="ig-fotos"><label class="ig-foto">📷 Tomar foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="ig-foto">🖼️ Elegir de la galería<input type="file" accept="image/*" hidden></label></div>
             <label>Nombre</label><input id="igNombreProducto" maxlength="160" autocomplete="off" value="${esc(cat?.nombre || nombre)}">
             <div id="igProveedores"></div>
             <label>Precio público</label><input id="igPrecio" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaPublico)}">
@@ -439,12 +439,16 @@
             q("#igBolsa").hidden = q("#igSueltasNuevo").hidden = venta !== "bolsa";
             q("#igEtiquetaCuantos").textContent = { kg: "Kilos aquí", metro: "Metros aquí", litro: "Litros aquí", bolsa: "Bolsas o cajas cerradas aquí" }[venta] || "Cuántos hay aquí";
         }));
-        q(".ig-foto input").addEventListener("change", async ev => {
+        // La foto elegida se ve arriba (y manda sobre la del catalogo).
+        capa.querySelectorAll(".ig-foto input").forEach(entrada => entrada.addEventListener("change", async ev => {
             const archivo = ev.target.files[0];
             if (!archivo) return;
-            try { foto = await redimensionarImagenCanvasDueno(archivo); q(".ig-foto span").textContent = "Foto lista ✓"; }
-            catch (x) { aviso(falla(x)); }
-        });
+            try {
+                foto = await redimensionarImagenCanvasDueno(archivo);
+                const zona = q("#igImagen");
+                zona.innerHTML = `<img src="${foto}" alt="Tu foto">`; zona.hidden = false; zona.dataset.propia = "si";
+            } catch (x) { aviso(falla(x)); }
+        }));
 
         alTocar(q("#igGuardar"), async () => {
             const nom = q("#igNombreProducto").value.replace(/\s+/g, " ").trim();
@@ -549,7 +553,8 @@
 .ig .ig-camara #igCamara{position:relative;padding:11px 18px;border:0;border-radius:11px;background:#1f62c4;color:#fff;font-weight:800}
 .ig .ig-cant{display:flex;gap:10px}.ig .ig-cant button{flex:none;width:60px;border:0;border-radius:12px;background:rgba(31,98,196,.14);color:inherit;font-size:28px}
 .ig .ig-cant input{text-align:center;font-size:30px!important;font-weight:800}
-.ig .ig-foto{padding:15px;border:2px dashed rgba(31,98,196,.45);border-radius:13px;text-align:center;opacity:1;cursor:pointer}
+.ig .ig-fotos{display:flex;gap:8px}.ig .ig-fotos label{flex:1;margin:0 0 4px}
+.ig .ig-foto{padding:15px 8px;border:2px dashed rgba(31,98,196,.45);border-radius:13px;text-align:center;opacity:1;cursor:pointer}
 .ig details{margin-top:14px}.ig summary{font-weight:700;cursor:pointer}
 .ig .ig-imagen{display:grid;place-items:center;height:170px;margin:4px 0 12px;padding:10px;box-sizing:border-box;border:1px solid var(--line,#e3e6ec);border-radius:14px;background:#fff}
 .ig .ig-imagen img{max-width:100%;max-height:148px;object-fit:contain}

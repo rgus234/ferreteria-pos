@@ -3533,7 +3533,10 @@ function redimensionarImagenCanvasDueno(archivo, anchoMax = 1024) {
                 const canvas = document.createElement("canvas");
                 canvas.width = Math.round(img.width * escala);
                 canvas.height = Math.round(img.height * escala);
-                canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                const lienzo = canvas.getContext("2d");
+                lienzo.fillStyle = "#fff";
+                lienzo.fillRect(0, 0, canvas.width, canvas.height);
+                lienzo.drawImage(img, 0, 0, canvas.width, canvas.height);
                 resolve(canvas.toDataURL("image/jpeg", 0.85));
             };
             img.src = lector.result;
