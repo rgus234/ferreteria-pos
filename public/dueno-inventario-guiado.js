@@ -172,7 +172,7 @@
 
     async function codigoLeido(codigo) {
         const producto = porCodigo.get(codigoNorm(codigo));
-        if (producto) return contar(producto);
+        if (producto) return revisarNombre(producto, codigo);
 
         pantalla(espacio.nombre, () => escanear(), `<p class="ig-gris">Buscando ${esc(codigo)} en el catálogo…</p>`);
         const mio = turno;
@@ -186,8 +186,39 @@
         // El codigo de barras y el codigo del fabricante son el mismo producto: si ya lo tienes con el otro, no se duplica.
         const ya = cat && ([cat.codigo, cat.codigoFabricante, cat.ean].map(c => porCodigo.get(codigoNorm(c))).find(Boolean)
             || productos.find(p => cat.catalogoMaestroId && Number(p.catalogo_maestro_id) === Number(cat.catalogoMaestroId)));
-        if (ya) return contar(ya);
+        if (ya) return revisarNombre(ya, codigo);
         nuevoProducto(codigo, "", cat);
+    }
+
+    // Si ese codigo de barras es de otro producto segun la lista del fabricante, se pregunta cual se tiene en la mano.
+    async function revisarNombre(producto, codigo) {
+        if (!/^\d{12,14}$/.test(String(codigo).trim())) return contar(producto);
+        pantalla(espacio.nombre, () => escanear(), `<p class="ig-gris">Revisando…</p>`);
+        const mio = turno;
+        let duda = null;
+        try { duda = (await llamar(`/inventario-guiado/duda?productoId=${producto.id}&codigo=${encodeURIComponent(String(codigo).trim())}`))?.duda; }
+        catch (x) { /* sin respuesta: se cuenta como siempre */ }
+        if (mio !== turno) return;
+        if (!duda) return contar(producto);
+
+        const tarjeta = (id, foto, nombre, lista) => `<button type="button" class="ig-opcion" data-eleccion="${id}"><span class="ig-imagen" id="${foto}" hidden></span>
+            <b>${esc(nombre)}</b><small>${lista > 0 ? "Precio de lista $" + cuantos(lista) : "Sin precio de lista"}</small></button>`;
+        pantalla("¿Cuál tienes en la mano?", () => escanear(), `<p>Este código de barras no coincide con el nombre que tienes guardado. Toca el que sí es.</p>
+            <p class="ig-gris">Tu precio: $${cuantos(producto.precio_publico || producto.precio)}</p>
+            ${tarjeta("otro", "igFotoOtro", duda.otro.nombre, duda.otro.precio)}
+            ${tarjeta("mio", "igFotoMio", producto.nombre, duda.mio.precio)}
+            <p class="ig-error" hidden></p><button type="button" class="ig-secundario" id="igNose">No estoy seguro: solo contar</button>`);
+        pintarFoto(q("#igFotoOtro"), "", [duda.otro.codigo]);
+        if (duda.mio.codigo) pintarFoto(q("#igFotoMio"), "", [duda.mio.codigo]);
+        q("#igNose").addEventListener("click", () => contar(producto));
+        capa.querySelectorAll("[data-eleccion]").forEach(b => alTocar(b, async () => {
+            const d = await mandar("/inventario-guiado/duda", "POST", { productoId: producto.id, codigo: String(codigo).trim(), eleccion: b.dataset.eleccion });
+            if (d.producto) {
+                Object.assign(producto, d.producto, { imagenUrl: "" });
+                lineas.forEach(l => { if (l.productoId === producto.id) l.nombre = producto.nombre; });
+            }
+            contar(producto);
+        }));
     }
 
     // El proveedor que mas usas para esa marca (y si no hay, el de la familia Truper); al final, el ultimo que elegiste.
@@ -455,6 +486,8 @@
 .ig .ig-imagen{display:grid;place-items:center;height:170px;margin:4px 0 12px;padding:10px;box-sizing:border-box;border:1px solid var(--line,#e3e6ec);border-radius:14px;background:#fff}
 .ig .ig-imagen img{max-width:100%;max-height:148px;object-fit:contain}
 .ig select{box-sizing:border-box;width:100%;margin:0 0 8px;padding:13px;border:1px solid var(--line,#cbd5e1);border-radius:12px;background:var(--surface,#fff);color:inherit;font-size:16px}
+.ig .ig-opcion{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:14px;border:2px solid var(--line,#d6dae2);border-radius:15px;background:var(--surface,#fff);color:inherit;text-align:left;box-shadow:none}
+.ig .ig-opcion .ig-imagen{height:140px}.ig .ig-opcion .ig-imagen img{max-height:118px}.ig .ig-opcion b{display:block;font-size:16px}.ig .ig-opcion small{display:block;margin-top:4px;opacity:.65}
 .ig .ig-ok{padding:11px 13px;border-radius:12px;background:rgba(4,120,87,.13);color:#047857;font-weight:700}
 .ig .ig-error{color:#dc2626;font-weight:700}.ig .ig-gris{opacity:.65}`;
     document.head.appendChild(estilo);

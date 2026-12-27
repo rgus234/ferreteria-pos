@@ -43,6 +43,17 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             contado_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             PRIMARY KEY (espacio_id, producto_id)
         )`);
+        // Cada respuesta a "¿cual tienes en la mano?" (y como estaba antes, para poder regresarlo). Asi no se vuelve a preguntar.
+        await pool.query(`CREATE TABLE IF NOT EXISTS public.inventario_nombres_revisados (
+            producto_id INTEGER NOT NULL REFERENCES public.productos(id) ON DELETE CASCADE,
+            catalogo_maestro_id INTEGER NOT NULL,
+            negocio_id INTEGER NOT NULL,
+            eleccion TEXT NOT NULL,
+            nombre_antes TEXT, marca_antes TEXT, maestro_antes INTEGER,
+            usuario TEXT NOT NULL DEFAULT '',
+            creado_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (producto_id, catalogo_maestro_id)
+        )`);
         listas = true;
     }
 
@@ -126,6 +137,56 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             [espacio.id]
         )).rows;
         res.json({ ok: true, lineas });
+    });
+
+    // El codigo de barras escaneado, segun la lista del fabricante, ¿es de OTRO producto distinto al que la tienda tiene guardado?
+    async function dudaDe(db, negocioId, productoId, codigo) {
+        const barras = String(codigo || "").trim();
+        if (!/^\d{12,14}$/.test(barras)) return null;
+        const p = (await db.query(
+            `SELECT p.id, p.nombre, p.marca, p.catalogo_maestro_id FROM public.productos p
+             WHERE p.id = $1 AND p.negocio_id = $2
+               AND (p.codigo = $3 OR EXISTS (SELECT 1 FROM public.producto_codigos c WHERE c.producto_id = p.id AND c.codigo = $3))`,
+            [entero(productoId), negocioId, barras]
+        )).rows[0];
+        if (!p) return null;
+        const otro = (await db.query(
+            `SELECT m.id, m.codigo, m.nombre, m.marca, f.precio_publico::float AS precio
+             FROM public.catalogo_maestro_identificadores i
+             JOIN public.catalogo_maestro_productos m ON m.id = i.producto_maestro_id
+             LEFT JOIN public.catalogo_fabricante_productos f ON f.codigo = m.codigo_fabricante AND f.estado = 'activo'
+             WHERE i.tipo = 'ean' AND i.fuente = 'Diprofer' AND i.valor = $1 LIMIT 1`,
+            [barras]
+        )).rows[0];
+        if (!otro || !otro.nombre || otro.id === p.catalogo_maestro_id || texto(otro.nombre, 300).toLowerCase() === texto(p.nombre, 300).toLowerCase()) return null;
+        if ((await db.query(`SELECT 1 FROM public.inventario_nombres_revisados WHERE producto_id = $1 AND catalogo_maestro_id = $2`, [p.id, otro.id])).rows[0]) return null;
+        const mio = p.catalogo_maestro_id ? (await db.query(
+            `SELECT m.codigo, f.precio_publico::float AS precio FROM public.catalogo_maestro_productos m
+             LEFT JOIN public.catalogo_fabricante_productos f ON f.codigo = m.codigo_fabricante AND f.estado = 'activo' WHERE m.id = $1 LIMIT 1`,
+            [p.catalogo_maestro_id]
+        )).rows[0] : null;
+        return { producto: p, mio: mio || {}, otro };
+    }
+
+    ruta("get", "/inventario-guiado/duda", PERMISOS.VER_INVENTARIO, async (req, res, negocioId) => {
+        const d = await dudaDe(pool, negocioId, req.query.productoId, req.query.codigo);
+        res.json({ ok: true, duda: d && { mio: { codigo: d.mio.codigo || "", precio: d.mio.precio || 0 }, otro: d.otro } });
+    });
+
+    // La respuesta: "mio" deja todo igual; "otro" corrige nombre, marca y ficha del catalogo (nunca precio ni existencia).
+    ruta("post", "/inventario-guiado/duda", PERMISOS.MODIFICAR_INVENTARIO, async (req, res, negocioId) => {
+        const eleccion = req.body?.eleccion === "otro" ? "otro" : "mio";
+        const d = await dudaDe(pool, negocioId, req.body?.productoId, req.body?.codigo);
+        if (!d) return res.json({ ok: true, producto: null });
+        const marca = d.otro.marca || d.producto.marca;
+        await pool.query(
+            `INSERT INTO public.inventario_nombres_revisados (producto_id, catalogo_maestro_id, negocio_id, eleccion, nombre_antes, marca_antes, maestro_antes, usuario)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
+            [d.producto.id, d.otro.id, negocioId, eleccion, d.producto.nombre, d.producto.marca, d.producto.catalogo_maestro_id, quien(req)]
+        );
+        if (eleccion === "mio") return res.json({ ok: true, producto: null });
+        await pool.query(`UPDATE public.productos SET nombre = $3, marca = $4, catalogo_maestro_id = $5 WHERE id = $1 AND negocio_id = $2`, [d.producto.id, negocioId, d.otro.nombre, marca, d.otro.id]);
+        res.json({ ok: true, producto: { nombre: d.otro.nombre, marca, catalogo_maestro_id: d.otro.id } });
     });
 
     // Lo ya contado de un producto en toda la jornada, por espacio (para no contar dos veces sin darse cuenta).
