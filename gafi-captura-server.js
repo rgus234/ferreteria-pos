@@ -166,10 +166,12 @@ function instalar(app, pool, requerirAccesoNegocio) {
         marca: f.marca || "",
         codigoBarras: f.codigo_barras || "",
         tieneFoto: Boolean(f.tiene_foto),
-        precio: f.precio_publico != null ? Number(f.precio_publico) : null
+        precio: f.precio_publico != null ? Number(f.precio_publico) : null,
+        precioDistribuidor: Number(f.precio_distribuidor) || null,
+        precioMedioMayoreo: Number(f.precio_medio_mayoreo) || null
     });
 
-    const SELECT = `SELECT cp.id, cp.codigo_proveedor, cp.clave_proveedor, cp.nombre_proveedor, cp.marca, cp.codigo_barras, cp.precio_publico, cp.producto_id,
+    const SELECT = `SELECT cp.id, cp.codigo_proveedor, cp.clave_proveedor, cp.nombre_proveedor, cp.marca, cp.codigo_barras, cp.precio_publico, cp.precio_distribuidor, cp.precio_medio_mayoreo, cp.producto_id,
                            (cp.imagen IS NOT NULL) AS tiene_foto
                     FROM public.catalogo_productos cp
                     JOIN public.catalogos_proveedor cat ON cat.id = cp.catalogo_id`;
@@ -193,16 +195,20 @@ function instalar(app, pool, requerirAccesoNegocio) {
     // La lista de Gafi de un negocio son unos miles de filas: se guarda preparada en memoria un minuto (y se borra al guardar un cambio).
     const cache = new Map();
 
-    async function listaDe(idNegocio) {
-        const guardada = cache.get(idNegocio);
+    // Cada proveedor se busca en SU lista, nunca mezclados.
+    async function listaDe(idNegocio, patron = PATRON_GAFI) {
+        const llave = patron === PATRON_GAFI ? idNegocio : `${idNegocio}:${patron}`;
+        const guardada = cache.get(llave);
         if (guardada && Date.now() - guardada.t < 60 * 1000) return guardada.lista;
 
         const filas = await pool.query(
-            `${SELECT} WHERE cp.negocio_id = $1 AND cat.proveedor ~* $2`,
-            [idNegocio, PATRON_GAFI]
+            `${SELECT} WHERE cp.negocio_id = $1 AND cat.proveedor ~* $2 ORDER BY cp.catalogo_id DESC`,
+            [idNegocio, patron]
         );
-        const lista = filas.rows.map(prepararFila);
-        cache.set(idNegocio, { t: Date.now(), lista });
+        // Si el mismo codigo viene en varias cargas de la lista, se queda la mas nueva.
+        const vistos = new Set();
+        const lista = filas.rows.filter(f => { const k = String(f.codigo_proveedor || `id${f.id}`); if (vistos.has(k)) return false; vistos.add(k); return true; }).map(prepararFila);
+        cache.set(llave, { t: Date.now(), lista });
         return lista;
     }
 
@@ -216,7 +222,8 @@ function instalar(app, pool, requerirAccesoNegocio) {
                 return;
             }
 
-            const encontrados = buscarEnLista(await listaDe(negocioId(req)), texto);
+            const patron = req.query.proveedor === "diprofer" ? "diprofer" : PATRON_GAFI;
+            const encontrados = buscarEnLista(await listaDe(negocioId(req), patron), texto);
             res.json({ ok: true, productos: encontrados.map(x => ({ ...filaPublica(x.p.fila), coincidencia: x.tipo })) });
         } catch (error) {
             responderError(res, error);
