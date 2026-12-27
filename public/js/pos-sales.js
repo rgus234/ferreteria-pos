@@ -1723,6 +1723,10 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
   const margenContenido =
   negocio.ticketAncho === "58" ? "0" : "0 auto";
 
+  // Una impresora de 58 mm solo pinta 48 mm: armar la hoja de 58 cortaba las letras y los importes por la derecha.
+  const anchoHoja =
+  anchoMm === 58 ? 48 : anchoMm;
+
   // "Imprimir al cobrar" apagado solo aplica a lo automatico: un boton de imprimir siempre imprime.
   if (negocio.imprimirAutomatico === false && opciones.manual !== true) {
    return true;
@@ -1734,7 +1738,7 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    <title>Ticket</title>
    <style>
    @page {
-    size: ${anchoMm}mm auto;
+    size: ${anchoHoja}mm auto;
     margin: 0;
    }
 
@@ -1744,7 +1748,7 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
 
    html,
    body {
-    width: ${anchoMm}mm;
+    width: ${anchoHoja}mm;
     margin: 0;
     padding: 0;
     background: #fff;
@@ -1759,9 +1763,9 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    }
 
    .ticket-print-page {
-    width: ${anchoMm}mm;
+    width: ${anchoHoja}mm;
     min-height: auto;
-    padding: 3mm 3mm 12mm; /* lo que hay entre la cabeza de impresion y la cuchilla: que el corte no caiga sobre el codigo */
+    padding: 3mm ${anchoMm === 58 ? 2 : 3}mm 12mm; /* lo que hay entre la cabeza de impresion y la cuchilla: que el corte no caiga sobre el codigo */
     background: #fff;
    }
 
@@ -1809,11 +1813,11 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
    @media print {
     html,
     body {
-     width: ${anchoMm}mm;
+     width: ${anchoHoja}mm;
     }
 
     .ticket-print-page {
-     width: ${anchoMm}mm;
+     width: ${anchoHoja}mm;
     }
    }
    </style>
