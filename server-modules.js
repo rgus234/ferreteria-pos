@@ -249,6 +249,7 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./ubicaciones-server")(app, pool, requerirAccesoNegocio, firmarTokenImagen);
         require("./existencias-lugar-server")(app, pool, requerirAccesoNegocio, firmarTokenImagen);
         require("./conteos-server")(app, pool, requerirAccesoNegocio);
+        require("./inventario-guiado-server")(app, pool, requerirAccesoNegocio);
     });
 
     cargarModuloPOS("enlazar el celular con QR", () => {
