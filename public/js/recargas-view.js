@@ -35,6 +35,15 @@
 
         if (!catalogo) return base;
 
+        // Un paquete ("c33") se ve con su marca: mismo color y logo, y su nombre dice que es.
+        const marcaPadre = window.NexoPaquetes.marcaDe(id);
+        if (marcaPadre !== id) {
+            const padre = operadora(marcaPadre);
+            const hijo = catalogo.carriers.find(c => c.id === carrierIdDe(id));
+            const opcion = window.NexoPaquetes.opciones(id, catalogo).find(([, op]) => op === id);
+            if (padre && hijo) return { ...padre, nombre: `${padre.nombre} · ${opcion ? opcion[0] : hijo.nombre}`, comision: hijo.comision, montos: [...new Set(productosDe(hijo.id).map(p => p.monto))].filter(m => m <= TOPE_MONTO) };
+        }
+
         const carrierId = carrierIdDe(id);
         const carrier = carrierId ? catalogo.carriers.find(c => c.id === carrierId) : null;
         const montos = carrierId ? [...new Set(productosDe(carrierId).map(p => p.monto))] : [];
@@ -46,7 +55,7 @@
         return { id, nombre: carrier.nombre, sigla: carrier.nombre.charAt(0).toUpperCase(), color: "#475569", tinta: "#fff", comision: carrier.comision, montos };
     }
 
-    const esElegida = id => eleg.operadora === id || (id === "otra" && /^c\d+$/.test(eleg.operadora));
+    const esElegida = id => { const marcaSel = window.NexoPaquetes.marcaDe(eleg.operadora); return marcaSel === id || (id === "otra" && /^c\d+$/.test(marcaSel)); };
     const redondear = valor => Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
 
     // ------------------------------------------------------------------
@@ -460,12 +469,13 @@
     }
 
     function otrasCompanias() {
-        if (!catalogo || !(eleg.operadora === "otra" || /^c\d+$/.test(eleg.operadora))) return "";
+        const marcaSel = window.NexoPaquetes.marcaDe(eleg.operadora);
+        if (!catalogo || !(marcaSel === "otra" || /^c\d+$/.test(marcaSel))) return "";
 
         const principales = Object.values(CARRIER_IDS);
-        const otras = catalogo.carriers.filter(c => !principales.includes(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+        const otras = catalogo.carriers.filter(c => !principales.includes(c.id) && !window.NexoPaquetes.esPaquete(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre));
 
-        return `<select id="rcOtraCarrier" class="rc-select" aria-label="Elige la compañía"><option value="">Elige la compañía…</option>${otras.map(c => `<option value="c${esc(c.id)}" ${eleg.operadora === "c" + c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select>`;
+        return `<select id="rcOtraCarrier" class="rc-select" aria-label="Elige la compañía"><option value="">Elige la compañía…</option>${otras.map(c => `<option value="c${esc(c.id)}" ${marcaSel === "c" + c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select>`;
     }
 
     function paso2() {
@@ -497,12 +507,15 @@
         const producto = m => (catalogo && carrierId ? productosDe(carrierId).find(p => p.monto === m) : null);
         const libre = !catalogo; // con Taecel solo existen los montos del catalogo de cada compañía
 
-        return `<section class="rc-paso rc-p">
+        const tipos = window.NexoPaquetes.opciones(eleg.operadora, catalogo);
+
+        return `<section class="rc-paso rc-p" style="--rc-color:${o?.color || "#1f62c4"};--rc-tinta:${o?.tinta || "#fff"}">
             <h3>¿De cuánto?</h3>
+            ${tipos.length ? `<div class="rc-tipos" role="group" aria-label="Saldo, paquete o internet">${tipos.map(([nombre, op]) => `<button type="button" data-rc="tipo" data-id="${op}" class="${eleg.operadora === op ? "rc-sel" : ""}" aria-pressed="${eleg.operadora === op}">${esc(nombre)}</button>`).join("")}</div>` : ""}
             <p class="rc-sub">Toca el monto y vemos el resumen.</p>
             ${!montos.length ? `<p class="rc-vacio">Elige la compañía para ver sus montos.</p>` : ""}
             <div class="rc-montos">
-                ${montos.map((m, i) => { const p = producto(m); return `<button type="button" class="rc-monto ${eleg.otro === "" && eleg.monto === m ? "rc-sel" : ""}" data-rc="monto" data-monto="${m}" style="--i:${i}"${p && p.descripcion ? ` title="${esc(p.descripcion)}"` : ""}>${entero(m)}${p && p.vigencia ? `<small>${esc(p.vigencia.toLowerCase())}</small>` : ""}</button>`; }).join("")}
+                ${montos.map((m, i) => { const p = producto(m); return `<button type="button" class="rc-monto ${eleg.otro === "" && eleg.monto === m ? "rc-sel" : ""}" data-rc="monto" data-monto="${m}" style="--i:${i}"${p && p.descripcion ? ` title="${esc(p.descripcion)}"` : ""}>${entero(m)}${p && p.vigencia ? `<small>${esc(p.vigencia.toLowerCase())}</small>` : ""}${window.NexoPaquetes.resumen(p) ? `<em>${esc(window.NexoPaquetes.resumen(p))}</em>` : ""}</button>`; }).join("")}
                 ${libre ? `<label class="rc-otro ${eleg.otro !== "" ? "rc-sel" : ""}"><span>Otro</span><input id="rcOtro" style="background:transparent !important;border:0 !important;box-shadow:none !important;padding:0" type="number" inputmode="numeric" min="10" max="${TOPE_MONTO}" placeholder="$" value="${esc(eleg.otro)}" aria-label="Otro monto"></label>` : ""}
             </div>
             ${libre && eleg.otro !== "" ? `<button type="button" class="rc-sigue" data-rc="seguir-otro" ${montoElegido() >= 10 ? "" : "disabled"}>Continuar con ${entero(montoElegido())}</button>` : ""}
@@ -1465,6 +1478,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                     return;
                 }
 
+                if (accion === "tipo") { eleg.operadora = el.dataset.id; eleg.monto = null; eleg.otro = ""; error = ""; pintar(); return; }
                 if (accion === "ir") { const n = Number(el.dataset.paso); if (n <= pasoMaximo()) irAPaso(n); return; }
                 if (accion === "seguir-numero") { abrirConfirmacion(); return; }
                 if (accion === "corregir") { confirmaNumero = false; pintar(); pantalla()?.querySelector(enServicios() ? "#rcSvcRef" : "#rcNumero")?.focus(); return; }

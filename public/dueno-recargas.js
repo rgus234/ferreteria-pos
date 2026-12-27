@@ -198,12 +198,21 @@
 
     const carrierIdDe = id => CARRIER_IDS[id] || (/^c\d+$/.test(id || "") ? String(id).slice(1) : null);
     const productosDe = carrierId => (catalogo ? catalogo.productos.filter(p => p.carrierId === carrierId).sort((a, b) => a.monto - b.monto) : []);
-    const esElegida = id => eleg.operadora === id || (id === "otra" && /^c\d+$/.test(eleg.operadora || ""));
+    const esElegida = id => { const marcaSel = window.NexoPaquetes.marcaDe(eleg.operadora || ""); return marcaSel === id || (id === "otra" && /^c\d+$/.test(marcaSel)); };
 
     function operadora(id) {
         const base = OPERADORAS.find(o => o.id === id) || null;
 
         if (!catalogo) return base;
+
+        // Un paquete ("c33") se ve con su marca: mismo color y logo, y su nombre dice que es.
+        const marcaPadre = window.NexoPaquetes.marcaDe(id);
+        if (marcaPadre !== id) {
+            const padre = operadora(marcaPadre);
+            const hijo = catalogo.carriers.find(c => c.id === carrierIdDe(id));
+            const opcion = window.NexoPaquetes.opciones(id, catalogo).find(([, op]) => op === id);
+            if (padre && hijo) return { ...padre, nombre: `${padre.nombre} · ${opcion ? opcion[0] : hijo.nombre}`, comision: hijo.comision, montos: [...new Set(productosDe(hijo.id).map(p => p.monto))].filter(m => m <= TOPE_MONTO) };
+        }
 
         const carrierId = carrierIdDe(id);
         const carrier = carrierId ? catalogo.carriers.find(c => c.id === carrierId) : null;
@@ -447,14 +456,15 @@
 
     // ---- Recargas: un apartado a la vez ----
     function pasoOperadora() {
-        const otras = catalogo && (eleg.operadora === "otra" || /^c\d+$/.test(eleg.operadora || ""))
-            ? catalogo.carriers.filter(c => !Object.values(CARRIER_IDS).includes(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre))
+        const marcaSel = window.NexoPaquetes.marcaDe(eleg.operadora || "");
+        const otras = catalogo && (marcaSel === "otra" || /^c\d+$/.test(marcaSel))
+            ? catalogo.carriers.filter(c => !Object.values(CARRIER_IDS).includes(c.id) && !window.NexoPaquetes.esPaquete(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre))
             : null;
 
         return `<section class="drc-paso">
             <h3>¿De qué compañía?</h3>
             <div class="drc-operadoras">${OPERADORAS.map(o => `<button type="button" class="drc-op ${esElegida(o.id) ? "drc-sel" : ""}" data-drc="operadora" data-id="${o.id}" style="--drc-color:${o.color};--drc-tinta:${o.tinta}" aria-pressed="${esElegida(o.id)}">${marcaOp(o)}<span>${esc(o.nombre)}</span></button>`).join("")}</div>
-            ${otras ? `<select id="drcOtra" class="drc-select" aria-label="Elige la compañía"><option value="">Elige la compañía…</option>${otras.map(c => `<option value="c${esc(c.id)}" ${eleg.operadora === "c" + c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select>` : ""}
+            ${otras ? `<select id="drcOtra" class="drc-select" aria-label="Elige la compañía"><option value="">Elige la compañía…</option>${otras.map(c => `<option value="c${esc(c.id)}" ${marcaSel === "c" + c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select>` : ""}
         </section>`;
     }
 
@@ -480,9 +490,12 @@
         const carrierId = carrierIdDe(eleg.operadora);
         const producto = m => (catalogo && carrierId ? productosDe(carrierId).find(p => p.monto === m) : null);
 
-        return `<section class="drc-paso">
+        const tipos = window.NexoPaquetes.opciones(eleg.operadora, catalogo);
+
+        return `<section class="drc-paso" style="--drc-color:${o?.color || "#1f62c4"};--drc-tinta:${o?.tinta || "#fff"}">
             <h3>¿De cuánto?</h3>
-            <div class="drc-montos">${montos.map(m => { const p = producto(m); return `<button type="button" class="drc-monto ${eleg.monto === m ? "drc-sel" : ""}" data-drc="monto" data-monto="${m}">${entero(m)}${p && p.vigencia ? `<small>${esc(p.vigencia.toLowerCase())}</small>` : ""}</button>`; }).join("")}</div>
+            ${tipos.length ? `<div class="drc-tipos" role="group" aria-label="Saldo, paquete o internet">${tipos.map(([nombre, op]) => `<button type="button" data-drc="tipo" data-id="${op}" class="${eleg.operadora === op ? "drc-sel" : ""}" aria-pressed="${eleg.operadora === op}">${esc(nombre)}</button>`).join("")}</div>` : ""}
+            <div class="drc-montos">${montos.map(m => { const p = producto(m); return `<button type="button" class="drc-monto ${eleg.monto === m ? "drc-sel" : ""}" data-drc="monto" data-monto="${m}">${entero(m)}${p && p.vigencia ? `<small>${esc(p.vigencia.toLowerCase())}</small>` : ""}${window.NexoPaquetes.resumen(p) ? `<em>${esc(window.NexoPaquetes.resumen(p))}</em>` : ""}</button>`; }).join("")}</div>
         </section>`;
     }
 
@@ -497,6 +510,7 @@
                 <span class="drc-ficha-marca">${o ? marcaOp(o) : ""}<b>${esc(o?.nombre || "")}</b></span>
                 <strong class="drc-grande">${entero(eleg.monto)}</strong>
                 <span class="drc-numerote">${esc(formatoNumero(eleg.numero))}</span>
+                ${(() => { const p = catalogo && productosDe(carrierIdDe(eleg.operadora)).find(x => x.monto === eleg.monto); return p && p.descripcion ? `<p class="drc-detalle">${esc(p.descripcion.length > 170 ? p.descripcion.slice(0, 167) + "…" : p.descripcion)}</p>` : ""; })()}
                 ${ganancia ? `<small class="drc-ganas">Ganas +${dinero(ganancia)}</small>` : ""}
             </div>
             ${errorHtml()}
@@ -887,6 +901,7 @@
         if (accion === "si-numero") return irPaso(3);
         if (accion === "corregir") { confirma = false; pintar(); capa.querySelector("#drcNumero, #drcRef")?.focus(); return; }
         if (accion === "tab") { cerrarLector(); confirma = false; avisoLector = ""; pestana = el.dataset.id; fase = "captura"; resultado = null; error = ""; return pintar(); }
+        if (accion === "tipo") { eleg.operadora = el.dataset.id; eleg.monto = null; return pintar(); }
         if (accion === "ir") return irPaso(Number(el.dataset.paso));
         if (accion === "operadora") {
             eleg.operadora = el.dataset.id;

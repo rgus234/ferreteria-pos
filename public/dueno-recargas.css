@@ -219,3 +219,9 @@
 :root.oscuro .drc-regresar { background: #182233 !important; border-color: rgba(148, 163, 184, .25); color: #e2e8f0 !important; }
 :root.oscuro .drc-escanear { color: #5eead4 !important; border-color: #5eead4; }
 @media (prefers-reduced-motion: reduce) { .drc-digitos span { animation: none; } }
+
+.drc-tipos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.drc-tipos button { flex: 1 1 0; width: auto; min-width: 88px; min-height: 44px; margin: 0; padding: 8px; border: 2px solid rgba(100, 116, 139, .25); border-radius: 12px; background: transparent; color: inherit; font-weight: 800; box-shadow: none; }
+.drc-tipos button.drc-sel { border-color: var(--drc-color); background: var(--drc-color); color: var(--drc-tinta); }
+.drc-monto em { display: block; font-style: normal; font-size: 12px; font-weight: 800; }
+.drc-detalle { margin: 8px 0; font-size: 12px; line-height: 1.4; opacity: .75; }
