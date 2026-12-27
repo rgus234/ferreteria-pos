@@ -158,7 +158,14 @@
             <input id="igNombre" maxlength="60" autocomplete="off" aria-label="Nombre del espacio">
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igCrear">Crear y entrar</button>
             ${estado.productos ? `<button type="button" class="ig-secundario" id="igRevisar">Revisar y terminar</button>` : ""}
+            <button type="button" class="ig-texto" id="igPorRevisar" hidden></button>
             <button type="button" class="ig-texto" id="igCancelar">Cancelar este inventario</button>`);
+        const apartados = q("#igPorRevisar");
+        apartados.addEventListener("click", porRevisar);
+        llamar("/inventario-guiado/por-revisar").then(d => {
+            const n = d?.productos?.length || 0;
+            apartados.hidden = !n; apartados.textContent = `Por revisar (${n})`;
+        }).catch(() => {});
 
         const campo = q("#igNombre");
         const sugerir = tipo => { campo.value = `${TIPOS.find(t => t[0] === tipo)[1]} ${estado.espacios.filter(e => e.tipo === tipo).length + 1}`; };
@@ -401,6 +408,7 @@
                 <label>Piezas sueltas que hay aquí</label><input id="igSueltasNuevas" type="number" inputmode="numeric" min="0" step="1"></div>` : ""}
             ${sinProveedor ? `<div id="igProveedores"></div>` : ""}
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar y seguir</button>
+            ${hayGafi ? `<button type="button" class="${sinProveedor || !producto.marca || !producto.imagenUrl ? "ig-secundario" : "ig-texto"}" id="igCompletar">Completar datos</button>` : ""}
             ${lineas.some(l => l.productoId === producto.id) ? `<button type="button" class="ig-texto" id="igQuitar">Quitar de este espacio</button>` : ""}`);
 
         pintarFoto(q("#igImagen"), producto.imagenUrl, [producto.codigo, ...(producto.codigos_relacionados || []).map(c => c.codigo)]);
@@ -443,6 +451,7 @@
             // La diferencia solo tiene sentido si no se ha contado en otro espacio.
             guardado(`Guardado: ${producto.nombre}.`, enOtros ? cantidad : d.antes, cantidad);
         });
+        q("#igCompletar")?.addEventListener("click", () => completar(producto, () => contar(producto)));
         const quitar = q("#igQuitar");
         if (quitar) alTocar(quitar, async () => {
             await mandar(`/inventario-guiado/espacios/${espacio.id}/productos/${producto.id}`, "DELETE");
@@ -459,6 +468,101 @@
                 otros.dataset.total = "si";
             }
         } catch (x) { /* solo es informativo */ }
+    }
+
+    // ---- Completar un producto agregado a la rapida ----
+    function completar(producto, volver) {
+        let lista = "gafi", elegido = null, usarSugerido = false, foto = "";
+        const mio = Number(producto.precio_mayoreo) || Number(producto.precio) || 0;
+        pantalla("Completar datos", volver, `<div class="ig-imagen" id="igImagen" hidden></div><h3>${esc(producto.nombre)}</h3>
+            <p class="ig-gris">${producto.codigo ? esc(producto.codigo) + " · " : ""}hoy: $${cuantos(mio)}</p>
+            <label>¿En qué lista lo busco?</label><div class="ig-chips">${Object.entries(LISTAS).map(([id, t], i) => `<button type="button" data-lista="${id}" class="${i ? "" : "activo"}">${t}</button>`).join("")}</div>
+            <input id="igGafi" type="search" autocomplete="off" value="${esc(producto.nombre)}"><div id="igGafiLista"></div>
+            <div id="igFicha" hidden><label>Nombre</label><input id="igNombreProducto" autocomplete="off">
+                <div id="igProveedores"></div>
+                <label>Precio</label><div class="ig-chips"><button type="button" data-precio="mio" class="activo">Dejar el mío</button><button type="button" data-precio="sugerido" id="igPonerSugerido">Usar sugerido</button></div>
+                <p class="ig-aviso" id="igCuenta"></p></div>
+            <div class="ig-fotos"><label class="ig-foto">📷 Tomar foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="ig-foto">🖼️ Elegir de la galería<input type="file" accept="image/*" hidden></label></div>
+            <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar datos</button>
+            <button type="button" class="ig-texto" id="igRevisarDespues">No está en la lista: dejarlo por revisar</button>`);
+        pintarFoto(q("#igImagen"), producto.imagenUrl, [producto.codigo, ...(producto.codigos_relacionados || []).map(c => c.codigo)]);
+
+        let espera = null, consulta = 0;
+        const buscar = async () => {
+            const texto = q("#igGafi")?.value.trim() || "", mia = ++consulta, enLista = lista;
+            if (texto.length < 3) return;
+            const hallados = (await buscarEnProveedor(enLista, texto)).slice(0, 8);
+            const zona = q("#igGafiLista");
+            if (mia !== consulta || !zona) return;
+            zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.codigo)}${mayoreoDe(enLista, g) ? " · medio mayoreo $" + cuantos(mayoreoDe(enLista, g)) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré en ${LISTAS[enLista]}. Prueba con menos palabras.</p>`;
+            zona.querySelectorAll("[data-gafi]").forEach(b => b.addEventListener("click", () => {
+                elegido = { ...hallados[Number(b.dataset.gafi)], lista: enLista };
+                const mm = mayoreoDe(enLista, elegido), pub = publicoDe(enLista, elegido);
+                q("#igNombreProducto").value = elegido.nombre;
+                q("#igFicha").hidden = false;
+                const delProveedor = proveedores.find(p => new RegExp(enLista, "i").test(p.nombre));
+                pintarProveedores(q("#igProveedores"), Number(delProveedor?.id) || Number(producto.proveedor_id) || 0);
+                q("#igPonerSugerido").disabled = !pub;
+                q("#igCuenta").textContent = pub ? `Tuyo: $${cuantos(mio)}. Sugerido: medio mayoreo $${cuantos(mm || pub)} y público $${cuantos(pub)}.` : "La lista no trae precio: se queda el tuyo.";
+                zona.innerHTML = `<p class="ig-ok">Tomado de ${LISTAS[enLista]} (clave ${esc(elegido.codigo)}).</p>`;
+            }));
+        };
+        q("#igGafi").addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(buscar, 350); });
+        capa.querySelectorAll("[data-lista]").forEach(b => b.addEventListener("click", () => {
+            lista = b.dataset.lista;
+            capa.querySelectorAll("[data-lista]").forEach(x => x.classList.toggle("activo", x === b));
+            q("#igGafiLista").innerHTML = ""; buscar();
+        }));
+        capa.querySelectorAll("[data-precio]").forEach(b => b.addEventListener("click", () => {
+            usarSugerido = b.dataset.precio === "sugerido";
+            capa.querySelectorAll("[data-precio]").forEach(x => x.classList.toggle("activo", x === b));
+        }));
+        capa.querySelectorAll(".ig-foto input").forEach(entrada => entrada.addEventListener("change", async ev => {
+            const archivo = ev.target.files[0];
+            if (!archivo) return;
+            try {
+                foto = await redimensionarImagenCanvasDueno(archivo);
+                const zona = q("#igImagen");
+                zona.innerHTML = `<img src="${foto}" alt="Tu foto">`; zona.hidden = false; zona.dataset.propia = "si";
+            } catch (x) { aviso(falla(x)); }
+        }));
+        buscar();
+
+        alTocar(q("#igRevisarDespues"), async () => {
+            await mandar("/inventario-guiado/completar", "POST", { productoId: producto.id, porRevisar: true });
+            volver();
+        });
+        alTocar(q("#igGuardar"), async () => {
+            if (!elegido && !foto) throw new Error("Elige el producto de la lista o ponle una foto.");
+            if (elegido) {
+                const cuerpo = { productoId: producto.id, nombre: q("#igNombreProducto").value.replace(/\s+/g, " ").trim(), marca: elegido.marca || "", proveedorId: proveedorElegido() };
+                if (!cuerpo.proveedorId) throw new Error("Elige el proveedor.");
+                const mm = mayoreoDe(elegido.lista, elegido), pub = publicoDe(elegido.lista, elegido), costo = costoDe(elegido.lista, elegido);
+                if (usarSugerido && pub) Object.assign(cuerpo, { precio: cobra() === "mayoreo" && mm ? mm : pub, precioPublico: pub, precioMayoreo: mm || undefined, precioDistribuidor: costo || undefined });
+                else if (!(Number(producto.precio_distribuidor) > 0)) cuerpo.precioDistribuidor = costo || undefined;
+                const d = await mandar("/inventario-guiado/completar", "POST", cuerpo);
+                Object.assign(producto, d.producto); indexar();
+                // El codigo de barras se le queda a la lista de Gafi: la proxima vez se llena solo.
+                if (elegido.lista === "gafi" && /^\d{8,14}$/.test(producto.codigo || "")) { try { await mandar(`/gafi-captura/${elegido.id}/codigo-barras`, "POST", { codigoBarras: producto.codigo }); } catch (x) { /* ya es de otro: no importa */ } }
+            }
+            if (foto) {
+                const codigo = producto.codigo || (await mandar(`/productos/${producto.id}/generar-codigo`, "POST"))?.codigo;
+                await mandar(`/fotos-producto/${encodeURIComponent(codigo)}/principal`, "POST", { imagenBase64: foto });
+                producto.codigo = codigo; producto.imagenUrl = foto;
+            }
+            volver();
+        });
+    }
+
+    async function porRevisar() {
+        let pendientes = [];
+        try { pendientes = (await llamar("/inventario-guiado/por-revisar")).productos; }
+        catch (x) { return aviso(falla(x)); }
+        pantalla("Por revisar", inicio, pendientes.map(p => `<button type="button" class="ig-fila" data-pendiente="${p.id}"><span><b>${esc(p.nombre)}</b><small>${esc(p.codigo || "sin código")}</small></span></button>`).join("") || `<p class="ig-gris">No hay productos por revisar.</p>`);
+        capa.querySelectorAll("[data-pendiente]").forEach(b => b.addEventListener("click", () => {
+            const producto = productos.find(p => Number(p.id) === Number(b.dataset.pendiente));
+            if (producto) completar(producto, porRevisar);
+        }));
     }
 
     // ---- Producto nuevo ----

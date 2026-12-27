@@ -54,6 +54,21 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             creado_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             PRIMARY KEY (producto_id, catalogo_maestro_id)
         )`);
+        // Productos agregados "a la rapida": los que se apartan para verlos despues y como estaban antes de completarlos.
+        await pool.query(`CREATE TABLE IF NOT EXISTS public.inventario_por_revisar (
+            producto_id INTEGER PRIMARY KEY REFERENCES public.productos(id) ON DELETE CASCADE,
+            negocio_id INTEGER NOT NULL,
+            usuario TEXT NOT NULL DEFAULT '',
+            creado_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`);
+        await pool.query(`CREATE TABLE IF NOT EXISTS public.inventario_completados (
+            id SERIAL PRIMARY KEY,
+            producto_id INTEGER NOT NULL REFERENCES public.productos(id) ON DELETE CASCADE,
+            negocio_id INTEGER NOT NULL,
+            antes JSONB NOT NULL,
+            usuario TEXT NOT NULL DEFAULT '',
+            creado_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`);
         listas = true;
     }
 
@@ -193,6 +208,52 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         if (eleccion === "mio") return res.json({ ok: true, producto: null });
         await pool.query(`UPDATE public.productos SET nombre = $3, marca = $4, catalogo_maestro_id = $5 WHERE id = $1 AND negocio_id = $2`, [d.producto.id, negocioId, d.otro.nombre, marca, d.otro.id]);
         res.json({ ok: true, producto: { nombre: d.otro.nombre, marca, catalogo_maestro_id: d.otro.id } });
+    });
+
+    ruta("get", "/inventario-guiado/por-revisar", PERMISOS.VER_INVENTARIO, async (req, res, negocioId) => {
+        const productos = (await pool.query(
+            `SELECT p.id, p.nombre, p.codigo FROM public.inventario_por_revisar r JOIN public.productos p ON p.id = r.producto_id
+             WHERE r.negocio_id = $1 AND p.negocio_id = $1 ORDER BY r.creado_at`,
+            [negocioId]
+        )).rows;
+        res.json({ ok: true, productos });
+    });
+
+    // Completa un producto mal agregado con lo de la lista del proveedor. Los precios solo cambian si se mandan.
+    ruta("post", "/inventario-guiado/completar", PERMISOS.MODIFICAR_INVENTARIO, async (req, res, negocioId) => {
+        const antes = (await pool.query(
+            `SELECT id, nombre, marca, proveedor, proveedor_id, precio, precio_publico, precio_mayoreo, precio_distribuidor
+             FROM public.productos WHERE id = $1 AND negocio_id = $2`,
+            [entero(req.body?.productoId), negocioId]
+        )).rows[0];
+        if (!antes) return fallo(res, 404, "Ese producto ya no está.");
+
+        if (req.body?.porRevisar === true) {
+            await pool.query(`INSERT INTO public.inventario_por_revisar (producto_id, negocio_id, usuario) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [antes.id, negocioId, quien(req)]);
+            return res.json({ ok: true });
+        }
+
+        const cambios = {};
+        const nombre = texto(req.body?.nombre, 200);
+        if (nombre) cambios.nombre = nombre;
+        const marca = texto(req.body?.marca, 80);
+        if (marca) cambios.marca = marca;
+        const proveedor = (await pool.query(`SELECT id, nombre FROM public.proveedores WHERE id = $1 AND negocio_id = $2 AND activo = true`, [entero(req.body?.proveedorId), negocioId])).rows[0];
+        if (proveedor) Object.assign(cambios, { proveedor_id: proveedor.id, proveedor: proveedor.nombre });
+        for (const [campo, valor] of [["precio", req.body?.precio], ["precio_publico", req.body?.precioPublico], ["precio_mayoreo", req.body?.precioMayoreo], ["precio_distribuidor", req.body?.precioDistribuidor]]) {
+            const n = Number(valor);
+            if (n > 0 && n <= 1e7) cambios[campo] = n;
+        }
+        const campos = Object.keys(cambios);
+        if (!campos.length) return fallo(res, 400, "No hay nada que guardar.");
+
+        await pool.query(`INSERT INTO public.inventario_completados (producto_id, negocio_id, antes, usuario) VALUES ($1,$2,$3,$4)`, [antes.id, negocioId, JSON.stringify(antes), quien(req)]);
+        await pool.query(
+            `UPDATE public.productos SET ${campos.map((c, i) => `${c} = $${i + 3}`).join(", ")} WHERE id = $1 AND negocio_id = $2`,
+            [antes.id, negocioId, ...campos.map(c => cambios[c])]
+        );
+        await pool.query(`DELETE FROM public.inventario_por_revisar WHERE producto_id = $1`, [antes.id]);
+        res.json({ ok: true, producto: cambios });
     });
 
     // Lo ya contado de un producto en toda la jornada, por espacio (para no contar dos veces sin darse cuenta).
