@@ -1,0 +1,35 @@
+/* Configuracion en 4 secciones: puertas grandes, interruptores y boton Guardar abajo. */
+html:root .cfg2{--cfg-azul:#1f62c4;--cfg-linea:#e3e6ec;--cfg-caja:#fff;--cfg-tinta:#111827;--cfg-suave:#6b7280;color:var(--cfg-tinta)}
+html:root body.oscuro .cfg2{--cfg-linea:#2b3445;--cfg-caja:#151b28;--cfg-tinta:#f1f5f9;--cfg-suave:#9aa6b8}
+.cfg2 .cfg2-cab{margin:4px 0 18px}
+.cfg2 .cfg2-cab h2{margin:0;font-size:28px;font-weight:800}
+.cfg2 .cfg2-cab p{margin:4px 0 0;color:var(--cfg-suave)}
+.cfg2 .cfg2-marca{display:inline-block;font-style:normal;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:rgba(4,120,87,.13);color:#047857}
+.cfg2 .cfg2-marca.solo{background:rgba(217,119,6,.15);color:#9a5b00}
+body.oscuro .cfg2 .cfg2-marca{color:#6ee7b7} body.oscuro .cfg2 .cfg2-marca.solo{color:#fcd34d}
+.cfg2 .cfg2-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start}
+.cfg2 .cfg2-dos>.config-panel{margin:0;min-width:0}
+.cfg2 .cfg2-ancho{grid-column:1/-1}
+.cfg2 .config-panel h3:not(:first-child){margin-top:20px}
+.cfg2 .cfg2-pest{display:flex;gap:8px;margin-bottom:14px}
+html:root .cfg2 .cfg2-pest button{width:auto;padding:9px 18px;border:1px solid var(--cfg-linea) !important;border-radius:9px;background:var(--cfg-caja) !important;color:var(--cfg-tinta) !important;font-weight:700;cursor:pointer;box-shadow:none}
+html:root .cfg2 .cfg2-pest button.activo{background:var(--cfg-azul) !important;border-color:var(--cfg-azul) !important;color:#fff !important}
+.cfg2 .cfg2-sub:not(.activo){display:none}
+html:root .cfg2 label.cfg2-fila{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:12px 0;border:0;border-top:1px solid var(--cfg-linea);border-radius:0;background:transparent;cursor:pointer}
+.cfg2 .cfg2-fila span{display:block}
+.cfg2 .cfg2-fila b{display:block;font-size:15px;color:var(--cfg-tinta)}
+.cfg2 .cfg2-fila small{display:block;color:var(--cfg-suave);font-size:13px;font-weight:400}
+html:root .cfg2 .cfg2-fila input[type="checkbox"]{appearance:none;-webkit-appearance:none;order:2;flex:none;width:46px;height:26px;min-height:26px;margin:0;padding:0;border:0;border-radius:99px;background:#cbd2dc !important;box-shadow:none;position:relative;cursor:pointer;transition:background .15s}
+html:root .cfg2 .cfg2-fila input[type="checkbox"]::after{content:"" !important;display:block !important;position:absolute;top:3px;left:3px;width:20px;height:20px;border:0;border-radius:50%;background:#fff !important;box-shadow:0 1px 3px rgba(0,0,0,.35);transform:none !important;transition:left .15s}
+html:root .cfg2 .cfg2-fila input[type="checkbox"]:checked{background:var(--cfg-azul) !important}
+html:root .cfg2 .cfg2-fila input[type="checkbox"]:checked::after{left:23px}
+html:root .cfg2 .cfg2-fila input[type="checkbox"]:focus-visible{outline:2px solid var(--cfg-azul);outline-offset:2px}
+.cfg2 .cfg2-guardar{position:sticky;bottom:10px;z-index:5;display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:16px;padding:12px 16px;border:1px solid var(--cfg-linea);border-radius:12px;background:var(--cfg-caja);box-shadow:0 10px 24px -16px rgba(0,0,0,.45)}
+.cfg2 .cfg2-guardar em{margin-right:auto;font-style:normal;color:var(--cfg-suave)}
+.cfg2:not([data-seccion="ticket"]) [data-solo="ticket"]{display:none}
+html:root .cfg2 .cfg2-guardar button{width:auto;margin:0;padding:11px 24px;border-radius:9px;font-weight:800;cursor:pointer}
+html:root .cfg2 .cfg2-guardar .cfg2-primario{border:0;background:var(--cfg-azul) !important;color:#fff !important}
+html:root .cfg2 .cfg2-guardar .cfg2-secundario{border:1px solid var(--cfg-linea) !important;background:var(--cfg-caja) !important;color:var(--cfg-tinta) !important}
+.cfg2 .ticket-preview-panel{position:sticky;top:10px;align-self:start}
+.cfg2 .cfg2-nav{flex-wrap:wrap;margin-bottom:20px}
+@media (max-width:800px){.cfg2 .cfg2-dos{grid-template-columns:1fr}}

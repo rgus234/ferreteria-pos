@@ -1715,24 +1715,41 @@ function valorTicketFormulario(config = configuracionNegocio() || {}) {
  };
 }
 
+// Secciones de Configuracion. Los nombres viejos (empresa, usuarios...) los siguen usando otras pantallas.
+const SECCIONES_CONFIG_ANTERIORES = { empresa: "negocio", apariencia: "negocio", sistema: "negocio", hardware: "compu", usuarios: "equipo" };
+let seccionConfigActual = "negocio";
+
+// Las tarjetas del menu Configuracion (menu-simple.js) abren directo su seccion.
+function abrirSeccionConfiguracion(seccion) {
+ mostrarConfiguracion();
+ cambiarTabConfiguracion(seccion);
+}
+window.abrirConfigNegocio = () => abrirSeccionConfiguracion("negocio");
+window.abrirConfigTicket = () => abrirSeccionConfiguracion("ticket");
+window.abrirConfigComputadora = () => abrirSeccionConfiguracion("compu");
+window.abrirConfigUsuarios = () => abrirSeccionConfiguracion("equipo");
+
 function cambiarTabConfiguracion(tab) {
- document.querySelectorAll(".config-tabs button").forEach(boton => {
- boton.classList.toggle(
- "activo",
- boton.dataset.configTab === tab
- );
+ const seccion = SECCIONES_CONFIG_ANTERIORES[tab] || tab;
+ const shell = document.querySelector(".config-shell.cfg2");
+ if (!shell) return;
+ seccionConfigActual = seccion;
+ shell.dataset.seccion = seccion;
+
+ shell.querySelectorAll(".config-tab-panel").forEach(panel => {
+  panel.classList.toggle("activo", panel.dataset.configPanel === seccion);
  });
 
- document.querySelectorAll(".config-tab-panel").forEach(panel => {
- panel.classList.toggle(
- "activo",
- panel.dataset.configPanel === tab
- );
- });
-
- if (tab === "ticket") {
- renderVistaPreviaTicket();
+ if (seccion === "ticket") {
+  renderVistaPreviaTicket();
  }
+
+ shell.querySelectorAll(".cfg2-nav button").forEach(boton => boton.classList.toggle("activo", boton.dataset.ir === seccion));
+ window.scrollTo(0, 0);
+}
+
+function subTabTicketConfig(nombre) {
+ document.querySelectorAll(".cfg2-pest button, .cfg2-sub").forEach(el => el.classList.toggle("activo", el.dataset.sub === nombre));
 }
 
 function mostrarConfiguracion() {
@@ -1749,31 +1766,23 @@ function mostrarConfiguracion() {
  String(config.perfilNegocio || config.giroNegocio || "ferreteria").toLowerCase();
 
  pantalla.innerHTML = `
- <div class="config-shell${document.body.classList.contains("solo-mostrador") ? " config-mostrador" : ""}">
- <div class="config-header config-header-pro">
- <div>
- <span>Centro de control</span>
- <h2>Configuracion</h2>
- <p>Ajusta empresa, tema, ticket, usuarios y operacion del POS.</p>
- </div>
- <button type="button" onclick="guardarConfiguracionSistema()">
- Guardar cambios
- </button>
- </div>
+ <div class="config-shell cfg2${document.body.classList.contains("solo-mostrador") ? " config-mostrador" : ""}" data-seccion="negocio">
 
- <div class="config-tabs" role="tablist">
- <button type="button" class="activo" data-config-tab="empresa" onclick="cambiarTabConfiguracion('empresa')">Empresa</button>
- <button type="button" data-config-tab="apariencia" onclick="cambiarTabConfiguracion('apariencia')">Apariencia</button>
- <button type="button" data-config-tab="ticket" onclick="cambiarTabConfiguracion('ticket')">Ticket</button>
- <button type="button" data-config-tab="hardware" onclick="cambiarTabConfiguracion('hardware')">Hardware</button>
- <button type="button" data-config-tab="usuarios" onclick="cambiarTabConfiguracion('usuarios')">Usuarios</button>
- <button type="button" data-config-tab="sistema" onclick="cambiarTabConfiguracion('sistema')">Sistema</button>
- <button type="button" onclick="computadorasPOS.abrirPantalla()">Computadoras</button>
- </div>
+ <nav class="cfg2-pest cfg2-nav">
+ <button type="button" data-ir="negocio" onclick="cambiarTabConfiguracion('negocio')">Mi negocio</button>
+ <button type="button" data-ir="ticket" onclick="cambiarTabConfiguracion('ticket')">Ticket</button>
+ <button type="button" data-ir="compu" onclick="cambiarTabConfiguracion('compu')">Esta computadora</button>
+ <button type="button" data-ir="equipo" onclick="cambiarTabConfiguracion('equipo')">Usuarios</button>
+ </nav>
 
- <div class="config-tab-panel activo" data-config-panel="empresa">
- <section class="config-panel config-panel-brand">
- <h3>Datos del negocio</h3>
+ <div class="config-tab-panel" data-config-panel="negocio">
+ <header class="cfg2-cab">
+ <h2>Mi negocio</h2>
+ <p>Los datos de tu tienda. <i class="cfg2-marca todas">Todas las computadoras</i></p>
+ </header>
+ <div class="cfg2-dos">
+ <section class="config-panel">
+ <h3>Cómo se ve</h3>
  <div class="config-brand-preview">
  <div id="configLogoPreview" class="setup-logo-preview">
  ${config.logo ? `<img src="${config.logo}" alt="Logo">` : inicialesNegocio(config.nombre)}
@@ -1785,6 +1794,17 @@ function mostrarConfiguracion() {
  </div>
 
  <div class="config-form-grid">
+ <label><span>Color principal</span><input id="configColorNegocio" type="color" value="${config.color || "#0d6efd"}" oninput="previewColorConfiguracion(); renderVistaPreviaTicket();"></label>
+ <div class="config-campo-archivo"><span>Logo</span>
+ <button type="button" class="config-btn-archivo" onclick="document.getElementById('configLogoNegocio').click()">Subir imagen</button>
+ <button type="button" class="config-btn-archivo" onclick="restaurarLogoConfiguracion(); renderVistaPreviaTicket();">Quitar logo</button>
+ <input id="configLogoNegocio" type="file" accept="image/*" style="display:none" onchange="cargarLogoConfiguracionSistema(event)">
+ </div>
+ </div>
+ </section>
+ <section class="config-panel">
+ <h3>Datos del negocio</h3>
+ <div class="config-form-grid">
  <label>
  <span>Nombre del negocio</span>
  <input id="configNombreNegocio" value="${config.nombre || ""}" oninput="previewConfiguracionEmpresa(); renderVistaPreviaTicket();">
@@ -1793,29 +1813,28 @@ function mostrarConfiguracion() {
  <span>Slogan</span>
  <input id="configSloganNegocio" value="${config.slogan || ""}" oninput="previewConfiguracionEmpresa(); renderVistaPreviaTicket();">
  </label>
- <label data-mostrador="oculto">
- <span>Precio con el que empieza cada venta</span>
- <select id="configNivelPrecio" onchange="guardarNivelPrecioNegocio(this.value)">
- <option value="publico" ${config.nivelPrecioPorDefecto === "publico" ? "selected" : ""}>Publico</option>
- <option value="mayoreo" ${config.nivelPrecioPorDefecto === "mayoreo" ? "selected" : ""}>Medio mayoreo</option>
- <option value="distribuidor" ${config.nivelPrecioPorDefecto === "distribuidor" ? "selected" : ""}>Mayoreo / distribuidor</option>
- </select>
- <small id="configNivelPrecioEstado">Si un cliente de credito tiene su propio nivel, ese manda.</small>
- </label>
  <label>
- <span>Telefono</span>
+ <span>Teléfono</span>
  <input id="configTelefonoNegocio" value="${config.telefono || ""}" oninput="renderVistaPreviaTicket()">
  </label>
  <label>
- <span>Direccion</span>
+ <span>Dirección</span>
  <input id="configDireccionNegocio" value="${config.direccion || ""}" oninput="renderVistaPreviaTicket()">
+ </label>
+ <label data-mostrador="oculto">
+ <span>Precio con el que empieza cada venta</span>
+ <select id="configNivelPrecio" onchange="guardarNivelPrecioNegocio(this.value)">
+ <option value="publico" ${config.nivelPrecioPorDefecto === "publico" ? "selected" : ""}>Público</option>
+ <option value="mayoreo" ${config.nivelPrecioPorDefecto === "mayoreo" ? "selected" : ""}>Medio mayoreo</option>
+ <option value="distribuidor" ${config.nivelPrecioPorDefecto === "distribuidor" ? "selected" : ""}>Mayoreo / distribuidor</option>
+ </select>
+ <small id="configNivelPrecioEstado">Si un cliente de crédito tiene su propio nivel, ese manda.</small>
  </label>
  </div>
  </section>
-
  <section class="config-panel" data-mostrador="oculto">
- <h3>Datos para transferencia</h3>
- <p class="config-panel-hint">Se muestran al cajero cuando el cliente paga por transferencia, para que sepa a que cuenta pedirle el deposito.</p>
+ <h3>Para transferencias</h3>
+ <p class="config-panel-hint">El cajero lo ve cuando le pagan por transferencia.</p>
  <div class="config-form-grid">
  <label>
  <span>Titular de la cuenta</span>
@@ -1826,66 +1845,91 @@ function mostrarConfiguracion() {
  <input id="configTransferBanco" value="${config.transferBanco || ""}">
  </label>
  <label>
- <span>CLABE o numero de cuenta</span>
+ <span>CLABE o número de cuenta</span>
  <input id="configTransferCuenta" value="${config.transferCuenta || ""}">
  </label>
  </div>
  </section>
- </div>
-
- <div class="config-tab-panel" data-config-panel="apariencia">
- <section class="config-panel">
- <h3>Apariencia del sistema</h3>
+ <section class="config-panel" data-mostrador="oculto">
+ <h3>Operación</h3>
  <div class="config-form-grid">
- <label>
- <span>Color principal</span>
- <input id="configColorNegocio" type="color" value="${config.color || "#0d6efd"}" oninput="previewColorConfiguracion(); renderVistaPreviaTicket();">
+ <label data-mostrador="oculto">
+ <span>Moneda</span>
+ <input id="configMoneda" value="${config.moneda || "MXN"}" oninput="renderVistaPreviaTicket()">
  </label>
- <div class="config-campo-archivo">
- <span>Logo</span>
- <button type="button" class="config-btn-archivo" onclick="document.getElementById('configLogoNegocio').click()">Subir imagen</button>
- <input id="configLogoNegocio" type="file" accept="image/*" style="display:none" onchange="cargarLogoConfiguracionSistema(event)">
+ <label data-mostrador="oculto">
+ <span>Sucursal</span>
+ <input id="configSucursal" value="${config.sucursal || ""}">
+ </label>
+ </div>
+ <div class="config-giro-note" data-mostrador="oculto">
+ <strong>Precios y ganancias</strong>
+ <span>Cuánto ganas sobre el costo, por proveedor y por categoría. Nexo lo usa para sugerirte el precio al agregar un producto.</span>
+ <button type="button" class="config-margen-categoria-btn" onclick="mostrarMargenesCategoria()">Ver precios y ganancias</button>
+ </div>
+ </section>
+ <section class="config-panel cfg2-ancho" data-mostrador="oculto">
+ <h3>Qué vendes</h3>
+ <div class="config-note config-giro-note" data-mostrador="oculto">
+ <strong>Tipo de negocio</strong>
+ <span>${(PLANTILLAS_GIRO_NEGOCIO[tipoPrincipalConfig] || { nombre: tipoPrincipalConfig }).nombre}. Define como se ve y como se comporta Nexo, por eso no se cambia desde aqui. Si necesitas cambiarlo, escribenos y lo hacemos por ti.</span>
+ <strong style="margin-top:12px;">Tambien vendo</strong>
+ <span>Activa lo que vendes ademas de tu giro principal: agrega sus categorias oficiales al formulario de productos.</span>
+ <div class="config-giros-lista" id="configGirosLista">
+ ${Object.entries(PLANTILLAS_GIRO_NEGOCIO).filter(([clave]) => clave !== tipoPrincipalConfig).map(([clave, plantilla]) => `
+ <label class="config-giro-item">
+ <input type="checkbox" data-giro="${clave}" onchange="alternarGiroNegocio('${clave}', this.checked)">
+ <span>${plantilla.nombre}</span>
+ ${GIROS_CON_CATEGORIAS_CURADAS.has(clave) ? '<em class="config-giro-curado">Categorias + IA</em>' : ""}
+ </label>
+ `).join("")}
  </div>
  </div>
- <div class="config-theme-preview">
+ <div class="config-danger-zone" data-mostrador="oculto">
  <div>
- <strong>Vista rapida</strong>
- <span>El color se aplica a botones, menu, acentos y tarjetas.</span>
+ <strong>Restablecer configuracion inicial</strong>
+ <span>Vuelve a mostrar la pantalla donde se captura nombre, logo, color y administrador. No borra inventario, ventas, clientes ni catalogos.</span>
  </div>
- <button type="button" class="config-btn-preview-primario">Boton principal</button>
- </div>
- <div class="config-actions-stack config-actions-row">
- <button type="button" onclick="cambiarModo()">Cambiar claro / oscuro</button>
- <button type="button" onclick="restaurarLogoConfiguracion(); renderVistaPreviaTicket();">Quitar logo</button>
+ <button type="button" onclick="restablecerConfiguracionInicial()">
+ Restablecer inicio
+ </button>
  </div>
  </section>
  </div>
+ </div>
 
  <div class="config-tab-panel" data-config-panel="ticket">
+ <header class="cfg2-cab">
+ <h2>Ticket</h2>
+ <p>Toca un interruptor y mira cómo cambia. <i class="cfg2-marca todas">Todas las computadoras</i></p>
+ </header>
+ <div class="cfg2-pest">
+ <button type="button" data-sub="ver" data-mostrador="oculto" onclick="subTabTicketConfig('ver')">Qué se ve</button>
+ <button type="button" data-sub="textos" onclick="subTabTicketConfig('textos')">Textos</button>
+ <button type="button" data-sub="redes" data-mostrador="oculto" onclick="subTabTicketConfig('redes')">Redes</button>
+ </div>
  <div class="config-ticket-layout">
  <section class="config-panel">
- <h3>Diseno del ticket</h3>
+ <div class="cfg2-sub" data-sub="ver" data-mostrador="oculto">
+ <h3>Arriba</h3>
+ <label class="config-check cfg2-fila"><span><b>Logo</b></span><input id="configMostrarLogoTicket" type="checkbox" ${config.mostrarLogoTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"></label>
+ <label class="config-check cfg2-fila"><span><b>Nombre del negocio</b></span><input id="configMostrarNombreTicket" type="checkbox" ${config.mostrarNombreTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"></label>
+ <label class="config-check cfg2-fila"><span><b>Quién cobró</b></span><input id="configMostrarCajeroTicket" type="checkbox" ${config.mostrarCajeroTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"></label>
+ <h3>Abajo</h3>
+ <label class="config-check cfg2-fila"><span><b>Dirección</b></span><input id="configMostrarDireccionTicket" type="checkbox" ${config.mostrarDireccionTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"></label>
+ <label class="config-check cfg2-fila"><span><b>Teléfono</b></span><input id="configMostrarTelefonoTicket" type="checkbox" ${config.mostrarTelefonoTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"></label>
+ <label class="config-check cfg2-fila"><span><b>Código de barras</b><small>Para que la caja encuentre la venta</small></span><input id="configMostrarBarcodeTicket" type="checkbox" ${config.mostrarBarcodeTicket === true ? "checked" : ""} onchange="renderVistaPreviaTicket()"></label>
+ <label class="config-check cfg2-fila"><span><b>Código QR</b><small>Para que el cliente vea su recibo</small></span><input id="configMostrarQrTicket" type="checkbox" ${config.mostrarQrTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"></label>
+ <label class="config-check cfg2-fila"><span><b>Desglosar IVA</b><small>Solo informativo: no cambia lo que cobras</small></span><input id="configMostrarIvaTicket" type="checkbox" ${config.mostrarIvaTicket === true ? "checked" : ""} onchange="renderVistaPreviaTicket()"></label>
+ </div>
+ <div class="cfg2-sub" data-sub="textos">
  <div class="config-form-grid">
- <label>
- <span>Ancho</span>
- <select id="configTicketAncho" onchange="cambiarAnchoTicketPOS(this.value)">
- <option value="80" ${config.ticketAncho === "58" ? "" : "selected"}>80 mm</option>
- <option value="58" ${config.ticketAncho === "58" ? "selected" : ""}>58 mm</option>
- </select>
- </label>
- <label data-mostrador="oculto">
- <span>Alineacion encabezado</span>
- <select id="configTicketAlineacion" onchange="renderVistaPreviaTicket()">
- <option value="center" ${config.ticketAlineacion === "left" ? "" : "selected"}>Centrado</option>
- <option value="left" ${config.ticketAlineacion === "left" ? "selected" : ""}>Izquierda</option>
- </select>
- </label>
  <label>
  <span>Nombre en ticket</span>
  <input id="configTicketNombre" value="${config.ticketNombre || config.nombre || ""}" oninput="renderVistaPreviaTicket()">
  </label>
  <label data-mostrador="oculto">
- <span>Subtitulo</span>
+ <span>Subtítulo</span>
  <input id="configTicketSubtitulo" value="${config.ticketSubtitulo || config.slogan || ""}" oninput="renderVistaPreviaTicket()">
  </label>
  <label data-mostrador="oculto">
@@ -1894,8 +1938,21 @@ function mostrarConfiguracion() {
  </label>
  <label data-mostrador="oculto">
  <span>Nota extra</span>
- <input id="configNotaTicket" value="${config.notaTicket || ""}" placeholder="Cambios solo con ticket, garantia, etc." oninput="renderVistaPreviaTicket()">
+ <input id="configNotaTicket" value="${config.notaTicket || ""}" placeholder="Cambios solo con ticket, garantía, etc." oninput="renderVistaPreviaTicket()">
  </label>
+ <label data-mostrador="oculto">
+ <span>Encabezado</span>
+ <select id="configTicketAlineacion" onchange="renderVistaPreviaTicket()">
+ <option value="center" ${config.ticketAlineacion === "left" ? "" : "selected"}>Centrado</option>
+ <option value="left" ${config.ticketAlineacion === "left" ? "selected" : ""}>Izquierda</option>
+ </select>
+ </label>
+ </div>
+ </div>
+ <div class="cfg2-sub" data-sub="redes" data-mostrador="oculto">
+ <label class="config-check cfg2-fila"><span><b>Mostrar sitio web</b></span><input id="configMostrarSitioWebTicket" type="checkbox" ${config.mostrarSitioWebTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"></label>
+ <label class="config-check cfg2-fila"><span><b>Mostrar redes sociales</b></span><input id="configMostrarRedesTicket" type="checkbox" ${config.mostrarRedesTicket === true ? "checked" : ""} onchange="renderVistaPreviaTicket()"></label>
+ <div class="config-form-grid">
  <label data-mostrador="oculto">
  <span>Sitio web</span>
  <input id="configSitioWebNegocio" value="${config.sitioWebNegocio || ""}" placeholder="www.tunegocio.com" oninput="renderVistaPreviaTicket()">
@@ -1913,42 +1970,26 @@ function mostrarConfiguracion() {
  <input id="configWhatsappNegocio" value="${config.whatsappNegocio || ""}" placeholder="55 1234 5678" oninput="renderVistaPreviaTicket()">
  </label>
  </div>
-
- <div class="ticket-options-grid" data-mostrador="oculto">
- <label class="config-check"><input id="configMostrarLogoTicket" type="checkbox" ${config.mostrarLogoTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Logo</label>
- <label class="config-check"><input id="configMostrarNombreTicket" type="checkbox" ${config.mostrarNombreTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Nombre</label>
- <label class="config-check"><input id="configMostrarDireccionTicket" type="checkbox" ${config.mostrarDireccionTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Direccion</label>
- <label class="config-check"><input id="configMostrarTelefonoTicket" type="checkbox" ${config.mostrarTelefonoTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Telefono</label>
- <label class="config-check"><input id="configMostrarCajeroTicket" type="checkbox" ${config.mostrarCajeroTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Cajero</label>
- <label class="config-check"><input id="configMostrarSitioWebTicket" type="checkbox" ${config.mostrarSitioWebTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Sitio web</label>
- <label class="config-check"><input id="configMostrarRedesTicket" type="checkbox" ${config.mostrarRedesTicket === true ? "checked" : ""} onchange="renderVistaPreviaTicket()"> Redes sociales</label>
- <label class="config-check"><input id="configMostrarBarcodeTicket" type="checkbox" ${config.mostrarBarcodeTicket === true ? "checked" : ""} onchange="renderVistaPreviaTicket()"> Codigo de barras</label>
- <label class="config-check"><input id="configMostrarIvaTicket" type="checkbox" ${config.mostrarIvaTicket === true ? "checked" : ""} onchange="renderVistaPreviaTicket()"> Desglosar IVA (informativo)</label>
- <label class="config-check"><input id="configMostrarQrTicket" type="checkbox" ${config.mostrarQrTicket === false ? "" : "checked"} onchange="renderVistaPreviaTicket()"> Codigo QR del recibo digital</label>
  </div>
- <p data-mostrador="oculto" style="font-size:12px;opacity:.7;margin-top:4px;">El codigo QR se genera con cada venta real; no aparece en esta vista previa.</p>
- <p class="config-ayuda-texto" data-mostrador="oculto">El desglose de IVA es solo informativo: muestra cuanto del total ya cobrado corresponde a impuesto (asumiendo que tus precios ya lo incluyen). No cambia lo que le cobras al cliente.</p>
  </section>
-
  <aside class="config-panel ticket-preview-panel" data-mostrador="oculto">
  <div>
  <h3>Vista previa</h3>
- <span>Asi se vera impreso el comprobante.</span>
+ <span>Así se verá impreso.</span>
  </div>
  <div id="ticketPreview" class="ticket-preview"></div>
  </aside>
  </div>
  </div>
 
- <div class="config-tab-panel" data-config-panel="hardware">
- <section class="config-panel config-hardware-panel">
- <div class="config-panel-head">
- <div>
- <h3>Impresora y cajon</h3>
- <span>Preparado para impresora termica 58 mm / 80 mm y cajon conectado a la impresora.</span>
- </div>
- <button type="button" onclick="cargarImpresorasPOS()">Buscar impresoras</button>
- </div>
+ <div class="config-tab-panel" data-config-panel="compu">
+ <header class="cfg2-cab">
+ <h2>Esta computadora</h2>
+ <p>Lo de aquí no cambia las otras. <i class="cfg2-marca solo">Solo esta computadora</i></p>
+ </header>
+ <div class="cfg2-dos">
+ <section class="config-panel">
+ <div class="config-panel-head"><div><h3>Impresora</h3></div><button type="button" onclick="cargarImpresorasPOS()">Buscar impresoras</button></div>
  <div class="config-form-grid">
  <label>
  <span>Impresora</span>
@@ -1957,30 +1998,42 @@ function mostrarConfiguracion() {
  ${config.impresoraNombre ? `<option value="${config.impresoraNombre}" selected>${config.impresoraNombre}</option>` : ""}
  </select>
  </label>
+ <label><span>Ancho del papel</span>${""}
+ <select id="configTicketAncho" onchange="cambiarAnchoTicketPOS(this.value)">
+ <option value="80" ${config.ticketAncho === "58" ? "" : "selected"}>80 mm</option>
+ <option value="58" ${config.ticketAncho === "58" ? "selected" : ""}>58 mm</option>
+ </select></label>
  <label>
  <span>Copias del ticket</span>
  <input id="configTicketCopias" type="number" min="1" max="3" value="${config.ticketCopias || 1}">
  </label>
  </div>
- <div class="ticket-options-grid hardware-options-grid">
- <label class="config-check"><input id="configUsaLector" type="checkbox" ${config.usaLector === false ? "" : "checked"}> Uso lector de codigo de barras</label>
- <label class="config-check"><input id="configImpresionSilenciosa" type="checkbox" ${config.impresionSilenciosa === true ? "checked" : ""}> Impresion silenciosa</label>
- <label class="config-check"><input id="configImprimirAutomatico" type="checkbox" ${config.imprimirAutomatico === false ? "" : "checked"}> Imprimir al cobrar</label>
- <label class="config-check" data-mostrador="oculto"><input id="configAbrirCajonDespuesTicket" type="checkbox" ${config.abrirCajonDespuesTicket === true ? "checked" : ""}> Abrir cajon al imprimir</label>
- <label class="config-check" data-mostrador="oculto"><input id="configAbrirCajonPrueba" type="checkbox" ${config.abrirCajonPrueba === true ? "checked" : ""}> Abrir cajon en prueba</label>
- <label class="config-check"><input id="configCortarPapelTicket" type="checkbox" ${config.cortarPapelTicket === false ? "" : "checked"}> Cortar papel</label>
- </div>
+ <label class="config-check cfg2-fila"><span><b>Imprimir al cobrar</b></span><input id="configImprimirAutomatico" type="checkbox" ${config.imprimirAutomatico === false ? "" : "checked"}></label>
+ <label class="config-check cfg2-fila"><span><b>Imprimir sin preguntar</b><small>En la app de escritorio</small></span><input id="configImpresionSilenciosa" type="checkbox" ${config.impresionSilenciosa === true ? "checked" : ""}></label>
+ <label class="config-check cfg2-fila"><span><b>Cortar papel</b></span><input id="configCortarPapelTicket" type="checkbox" ${config.cortarPapelTicket === false ? "" : "checked"}></label>
+ </section>
+ <section class="config-panel">
+ <h3>Cajón y lector</h3>
+ <label class="config-check cfg2-fila" data-mostrador="oculto"><span><b>Abrir cajón al imprimir</b></span><input id="configAbrirCajonDespuesTicket" type="checkbox" ${config.abrirCajonDespuesTicket === true ? "checked" : ""}></label>
+ <label class="config-check cfg2-fila" data-mostrador="oculto"><span><b>Abrir cajón en la prueba</b></span><input id="configAbrirCajonPrueba" type="checkbox" ${config.abrirCajonPrueba === true ? "checked" : ""}></label>
+ <label class="config-check cfg2-fila"><span><b>Uso lector de códigos</b></span><input id="configUsaLector" type="checkbox" ${config.usaLector === false ? "" : "checked"}></label>
  <div class="config-actions-stack config-actions-row hardware-actions">
- <button type="button" onclick="imprimirTicketPruebaPOS()">Impresion de prueba</button>
- <button type="button" data-mostrador="oculto" onclick="abrirCajonPruebaPOS()">Abrir cajon</button>
+ <button type="button" onclick="imprimirTicketPruebaPOS()">Imprimir prueba</button>
+ <button type="button" data-mostrador="oculto" onclick="abrirCajonPruebaPOS()">Abrir cajón</button>
  </div>
- <div class="config-note" id="estadoHardwarePOS">
- En navegador se abrira el dialogo de impresion. En la app de escritorio se puede imprimir directo y mandar pulso al cajon.
- </div>
+ <div class="config-note" id="estadoHardwarePOS">En la app de escritorio se imprime directo y se abre el cajón. En el navegador sale la ventana de impresión.</div>
+ <h3>Pantalla</h3>
+ <div class="config-actions-stack config-actions-row"><button type="button" onclick="cambiarModo()">Cambiar claro / oscuro</button></div>
  </section>
  </div>
+ </div>
 
- <div class="config-tab-panel" data-config-panel="usuarios">
+ <div class="config-tab-panel" data-config-panel="equipo">
+ <header class="cfg2-cab">
+ <h2>Usuarios</h2>
+ <p>Quién entra y desde dónde. <i class="cfg2-marca todas">Todas las computadoras</i></p>
+ </header>
+ <div class="cfg2-dos">
  <section class="config-panel">
  <h3>Usuarios y permisos</h3>
  <div class="config-users-list">
@@ -1988,73 +2041,47 @@ function mostrarConfiguracion() {
  </div>
  <button type="button" onclick="abrirNuevoUsuarioSistema()">Nuevo usuario</button>
  </section>
- </div>
-
- <div class="config-tab-panel" data-config-panel="sistema">
  <section class="config-panel">
- <h3>Operacion</h3>
- <div class="config-form-grid">
- <label data-mostrador="oculto">
- <span>Moneda</span>
- <input id="configMoneda" value="${config.moneda || "MXN"}" oninput="renderVistaPreviaTicket()">
- </label>
- <label data-mostrador="oculto">
- <span>Sucursal</span>
- <input id="configSucursal" value="${config.sucursal || ""}">
- </label>
- <label>
- <span>Duracion de sesion</span>
+ <h3>Computadoras conectadas</h3>
+ <p class="config-panel-hint">Las computadoras donde está abierto tu negocio.</p>
+ <div class="config-actions-stack config-actions-row"><button type="button" onclick="computadorasPOS.abrirPantalla()">Ver computadoras</button></div>
+ <h3>Sesión</h3>
+ <div class="config-form-grid"><label>
+ <span>Cuánto dura la sesión</span>
  <select id="configDuracionSesion">
  <option value="0" ${duracionSesionHoras(config) === 0 ? "selected" : ""}>Pedir PIN cada vez</option>
  <option value="8" ${duracionSesionHoras(config) === 8 ? "selected" : ""}>8 horas</option>
  <option value="12" ${duracionSesionHoras(config) === 12 ? "selected" : ""}>12 horas</option>
- <option value="24" ${duracionSesionHoras(config) === 24 ? "selected" : ""}>1 dia</option>
- <option value="72" ${duracionSesionHoras(config) === 72 ? "selected" : ""}>3 dias</option>
+ <option value="24" ${duracionSesionHoras(config) === 24 ? "selected" : ""}>1 día</option>
+ <option value="72" ${duracionSesionHoras(config) === 72 ? "selected" : ""}>3 días</option>
  <option value="168" ${duracionSesionHoras(config) === 168 ? "selected" : ""}>1 semana</option>
  </select>
- </label>
- </div>
- <div class="config-note" data-mostrador="oculto">
- Estos datos se guardan en esta computadora y se usan para inicio, menu, ticket y apariencia.
- </div>
- <div class="config-note config-giro-note" data-mostrador="oculto">
- <strong>Tipo de negocio</strong>
- <span>${(PLANTILLAS_GIRO_NEGOCIO[tipoPrincipalConfig] || { nombre: tipoPrincipalConfig }).nombre}. Define como se ve y como se comporta Nexo, por eso no se cambia desde aqui. Si necesitas cambiarlo, escribenos y lo hacemos por ti.</span>
- <strong style="margin-top:12px;">Tambien vendo</strong>
- <span>Activa lo que vendes ademas de tu giro principal: agrega sus categorias oficiales al formulario de productos.</span>
- <div class="config-giros-lista" id="configGirosLista">
- ${Object.entries(PLANTILLAS_GIRO_NEGOCIO).filter(([clave]) => clave !== tipoPrincipalConfig).map(([clave, plantilla]) => `
- <label class="config-giro-item">
- <input type="checkbox" data-giro="${clave}" onchange="alternarGiroNegocio('${clave}', this.checked)">
- <span>${plantilla.nombre}</span>
- ${GIROS_CON_CATEGORIAS_CURADAS.has(clave) ? '<em class="config-giro-curado">Categorias + IA</em>' : ""}
- </label>
- `).join("")}
- </div>
- </div>
- <div class="config-giro-note" data-mostrador="oculto">
- <strong>Precios y ganancias</strong>
- <span>Cuánto ganas sobre el costo, por proveedor y por categoría. Nexo lo usa para sugerirte el precio al agregar un producto.</span>
- <button type="button" class="config-margen-categoria-btn" onclick="mostrarMargenesCategoria()">Ver precios y ganancias</button>
- </div>
- <div class="config-danger-zone" data-mostrador="oculto">
- <div>
- <strong>Restablecer configuracion inicial</strong>
- <span>Vuelve a mostrar la pantalla donde se captura nombre, logo, color y administrador. No borra inventario, ventas, clientes ni catalogos.</span>
- </div>
- <button type="button" onclick="restablecerConfiguracionInicial()">
- Restablecer inicio
- </button>
- </div>
+ </label></div>
  </section>
+ </div>
+ </div>
+
+ <div class="cfg2-guardar">
+ <em id="cfg2Estado"></em>
+ <button type="button" class="cfg2-secundario" data-solo="ticket" onclick="imprimirTicketPruebaPOS()">Imprimir prueba</button>
+ <button type="button" class="cfg2-primario" onclick="guardarConfiguracionSistema()">Guardar</button>
  </div>
  </div>
  `;
 
  pantalla.style.display = "block";
+ cambiarTabConfiguracion("negocio");
+ subTabTicketConfig(document.body.classList.contains("solo-mostrador") ? "textos" : "ver");
+ pantalla.querySelector(".config-shell").addEventListener("input", marcarConfigSinGuardar);
+ pantalla.querySelector(".config-shell").addEventListener("change", marcarConfigSinGuardar);
  renderVistaPreviaTicket();
  cargarImpresorasPOS({ silencioso: true });
  sincronizarGirosActivosConfiguracion();
+}
+
+function marcarConfigSinGuardar() {
+ const estado = document.getElementById("cfg2Estado");
+ if (estado) estado.textContent = "Hay cambios sin guardar";
 }
 
 function renderVistaPreviaTicket() {
@@ -2071,6 +2098,7 @@ function renderVistaPreviaTicket() {
 
  const datosEjemplo = {
   folio: "V-000123",
+  codigoPublico: "EJEMPLO123",
   fecha: new Date().toLocaleString("es-MX"),
   cajero: usuarioActual?.nombre || "Administrador",
   cliente: "Publico general",
@@ -2283,8 +2311,10 @@ function guardarConfiguracionSistema() {
 
  logoConfiguracionTemporal = null;
  aplicarConfiguracionNegocio(nuevaConfig);
+ const seccionAntes = seccionConfigActual;
  mostrarConfiguracion();
- alert("Configuracion guardada");
+ cambiarTabConfiguracion(seccionAntes);
+ alert("Configuración guardada");
 
  // Respaldo en el servidor -- si el localStorage de este equipo se
  // llega a perder, intentarReconexionAutomaticaNegocio() puede traer

@@ -110,10 +110,15 @@
             id: "config", etiqueta: "Configuración", icono: "settings", titulo: "Configuración", subtitulo: "Tu negocio, tu cuenta y tus equipos",
             grupos: [
                 { tam: "g", cards: [
+                    { modulo: "configuracion", accion: "abrirConfigNegocio", icono: "settings", titulo: "Mi negocio", texto: "Nombre, logo, color y lo que vendes" },
+                    { modulo: "configuracion", accion: "abrirConfigTicket", icono: "file", titulo: "Ticket", texto: "Lo que sale impreso" },
+                    { modulo: "configuracion", accion: "abrirConfigComputadora", icono: "printer", titulo: "Esta computadora", texto: "Impresora, papel, cajón y lector" },
+                    { modulo: "configuracion", accion: "abrirConfigUsuarios", icono: "users", titulo: "Usuarios y permisos", texto: "Quién entra y qué puede hacer" },
+                    { modulo: "mi-equipo", icono: "users", titulo: "Mi equipo", texto: "Personas, tareas y avisos" }
+                ] },
+                { titulo: "Cuenta y conexiones", tam: "c", cards: [
                     { modulo: "configuracion", accion: "abrirComputadorasPOS", icono: "cast", titulo: "Computadoras", texto: "Conecta otra computadora con un código" },
                     { modulo: "configuracion", accion: "abrirTerminalPOS", icono: "wallet", titulo: "Cobro con terminal", texto: "Conecta tu Mercado Pago", ocultaSi: () => !window.mpDisponible },
-                    { modulo: "mi-equipo", icono: "users", titulo: "Mi equipo", texto: "Personas, tareas y avisos" },
-                    { modulo: "configuracion", icono: "settings", titulo: "Mi negocio", texto: "Datos, ticket, precios y equipo" },
                     { modulo: "cuenta", icono: "wallet", titulo: "Mi cuenta", texto: "Plan, pagos y contraseña" },
                     { modulo: "correo-facturas", icono: "file", titulo: "Correo de facturas", texto: "Que tus facturas lleguen solas" },
                     { modulo: "dueno", icono: "cast", titulo: "App del dueño", texto: "Enlaza tu celular con un QR" }
