@@ -1706,6 +1706,7 @@ function valorTicketFormulario(config = configuracionNegocio() || {}) {
  mostrarIvaTicket: checkConfigCampo("configMostrarIvaTicket", config.mostrarIvaTicket === true),
  impresoraNombre: valorConfigCampo("configImpresoraNombre", config.impresoraNombre || "").trim(),
  impresionSilenciosa: checkConfigCampo("configImpresionSilenciosa", config.impresionSilenciosa === true),
+ impresionDirecta: document.getElementById("configModoImpresion") ? document.getElementById("configModoImpresion").value === "directo" : config.impresionDirecta === true,
  usaLector: checkConfigCampo("configUsaLector", config.usaLector !== false),
  imprimirAutomatico: checkConfigCampo("configImprimirAutomatico", config.imprimirAutomatico !== false),
  abrirCajonDespuesTicket: checkConfigCampo("configAbrirCajonDespuesTicket", config.abrirCajonDespuesTicket === true),
@@ -2008,20 +2009,21 @@ function mostrarConfiguracion() {
  <input id="configTicketCopias" type="number" min="1" max="3" value="${config.ticketCopias || 1}">
  </label>
  </div>
+ ${opcionModoImpresionConfig(config)}
  <label class="config-check cfg2-fila"><span><b>Imprimir al cobrar</b></span><input id="configImprimirAutomatico" type="checkbox" ${config.imprimirAutomatico === false ? "" : "checked"}></label>
- <label class="config-check cfg2-fila"><span><b>Imprimir sin preguntar</b><small>En la app de escritorio</small></span><input id="configImpresionSilenciosa" type="checkbox" ${config.impresionSilenciosa === true ? "checked" : ""}></label>
- <label class="config-check cfg2-fila"><span><b>Cortar papel</b></span><input id="configCortarPapelTicket" type="checkbox" ${config.cortarPapelTicket === false ? "" : "checked"}></label>
+ <label ${window.nexoDesktop ? "" : "hidden"} class="config-check cfg2-fila"><span><b>Imprimir sin preguntar</b><small>En la app de escritorio</small></span><input id="configImpresionSilenciosa" type="checkbox" ${config.impresionSilenciosa === true ? "checked" : ""}></label>
+ <label ${window.nexoDesktop ? "" : "hidden"} class="config-check cfg2-fila"><span><b>Cortar papel</b></span><input id="configCortarPapelTicket" type="checkbox" ${config.cortarPapelTicket === false ? "" : "checked"}></label>
  </section>
  <section class="config-panel">
  <h3>Cajón y lector</h3>
- <label class="config-check cfg2-fila" data-mostrador="oculto"><span><b>Abrir cajón al imprimir</b></span><input id="configAbrirCajonDespuesTicket" type="checkbox" ${config.abrirCajonDespuesTicket === true ? "checked" : ""}></label>
- <label class="config-check cfg2-fila" data-mostrador="oculto"><span><b>Abrir cajón en la prueba</b></span><input id="configAbrirCajonPrueba" type="checkbox" ${config.abrirCajonPrueba === true ? "checked" : ""}></label>
+ <label ${window.nexoDesktop ? "" : "hidden"} class="config-check cfg2-fila" data-mostrador="oculto"><span><b>Abrir cajón al imprimir</b></span><input id="configAbrirCajonDespuesTicket" type="checkbox" ${config.abrirCajonDespuesTicket === true ? "checked" : ""}></label>
+ <label ${window.nexoDesktop ? "" : "hidden"} class="config-check cfg2-fila" data-mostrador="oculto"><span><b>Abrir cajón en la prueba</b></span><input id="configAbrirCajonPrueba" type="checkbox" ${config.abrirCajonPrueba === true ? "checked" : ""}></label>
  <label class="config-check cfg2-fila"><span><b>Uso lector de códigos</b></span><input id="configUsaLector" type="checkbox" ${config.usaLector === false ? "" : "checked"}></label>
  <div class="config-actions-stack config-actions-row hardware-actions">
  <button type="button" onclick="imprimirTicketPruebaPOS()">Imprimir prueba</button>
- <button type="button" data-mostrador="oculto" onclick="abrirCajonPruebaPOS()">Abrir cajón</button>
+ <button type="button" data-mostrador="oculto" ${window.nexoDesktop ? "" : "hidden"} onclick="abrirCajonPruebaPOS()">Abrir cajón</button>
  </div>
- <div class="config-note" id="estadoHardwarePOS">En la app de escritorio se imprime directo y se abre el cajón. En el navegador sale la ventana de impresión.</div>
+ <div class="config-note" id="estadoHardwarePOS">${window.nexoDesktop ? "Cambia algo y usa «Imprimir prueba» para ver cómo sale." : "Estás en el navegador."}</div>
  <h3>Pantalla</h3>
  <div class="config-actions-stack config-actions-row"><button type="button" onclick="cambiarModo()">Cambiar claro / oscuro</button></div>
  </section>
@@ -2077,6 +2079,23 @@ function mostrarConfiguracion() {
  renderVistaPreviaTicket();
  cargarImpresorasPOS({ silencioso: true });
  sincronizarGirosActivosConfiguracion();
+}
+
+function opcionModoImpresionConfig(config) {
+ if (!window.nexoDesktop) {
+  return `<div class="config-note cfg2-ayuda"><strong>Si el ticket sale cortado o partido</strong>
+  <span>En la ventana de impresión elige tu impresora de tickets, márgenes «Ninguno» y escala 100. En las preferencias de la impresora en Windows elige el papel más largo.</span>
+  <span>Para imprimir sin esa ventana y abrir el cajón, <a href="/descargar" target="_blank" rel="noopener">instala Nexo en la computadora</a>.</span></div>`;
+ }
+ if (typeof window.nexoDesktop.printTicketDirect !== "function") {
+  return `<div class="config-note cfg2-ayuda"><strong>Ticket directo a la impresora</strong><span>Actualiza la app de Nexo para usarlo.</span></div>`;
+ }
+ const directo = config.impresionDirecta === true;
+ return `<div class="config-form-grid cfg2-modo"><label><span>¿Qué impresora tienes?</span>
+  <select id="configModoImpresion">
+  <option value="directo" ${directo ? "selected" : ""}>De tickets (térmica): directo</option>
+  <option value="windows" ${directo ? "" : "selected"}>Otra (tinta o láser): por Windows</option>
+  </select><small>Si tu ticket sale cortado, partido o sin código, usa «De tickets».</small></label></div>`;
 }
 
 function marcarConfigSinGuardar() {

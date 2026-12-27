@@ -5,7 +5,7 @@
    - y hay una copia aparte que ningun cierre de sesion, reinicio ni reconstruccion de la configuracion toca. */
 (function () {
  const CLAVE_COPIA = "ajustesImpresionEquipoNexo";
- const CAMPOS = ["ticketAncho", "impresoraNombre", "ticketCopias", "cortarPapelTicket", "impresionSilenciosa"];
+ const CAMPOS = ["ticketAncho", "impresoraNombre", "ticketCopias", "cortarPapelTicket", "impresionSilenciosa", "impresionDirecta"];
 
  function leerCopia() {
   try {

@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const os = require("os");
 const { execFile } = require("child_process");
 const localDb = require("./local-db");
+const { comandosDeTicket } = require("./escpos");
 const { activarCacheDeAppShell } = require("./offline-shell-cache");
 
 // Los equipos de una ferreteria varian mucho (graficas integradas
@@ -641,18 +642,10 @@ async function getDefaultPrinterName() {
   return printers.find(printer => printer.isDefault)?.name || printers[0]?.name || "";
 }
 
-async function openCashDrawerRaw(options = {}) {
-  const printerName =
-    options.printerName || await getDefaultPrinterName();
-
-  if (!printerName) {
-    throw new Error("No hay impresora configurada para abrir el cajon");
-  }
-
-  const bytes = [
-    ...(options.drawer === false ? [] : [27, 112, 0, 25, 250]),
-    ...(options.cutPaper ? [29, 86, 66, 0] : [])
-  ];
+// Manda bytes tal cual a la impresora instalada en Windows, sin que el driver los acomode en hojas.
+async function enviarRawAImpresora(printerName, datos) {
+  const archivo = path.join(app.getPath("temp"), `nexo-impresion-${crypto.randomUUID()}.bin`);
+  await fs.writeFile(archivo, datos);
 
   const script = `
 Add-Type -TypeDefinition @"
@@ -691,11 +684,11 @@ public class RawPrinterHelper {
 "@
 
 $printerName = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${Buffer.from(printerName, "utf8").toString("base64")}"))
-$bytes = [byte[]](${bytes.join(",")})
+$bytes = [IO.File]::ReadAllBytes([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${Buffer.from(archivo, "utf8").toString("base64")}")))
 $handle = [IntPtr]::Zero
 if (-not [RawPrinterHelper]::OpenPrinter($printerName, [ref]$handle, [IntPtr]::Zero)) { throw "No se pudo abrir la impresora: $printerName" }
 $doc = New-Object RawPrinterHelper+DOCINFOA
-$doc.pDocName = "Nexo - cajon"
+$doc.pDocName = "Nexo"
 $doc.pDataType = "RAW"
 $ptr = [Runtime.InteropServices.Marshal]::AllocCoTaskMem($bytes.Length)
 try {
@@ -703,7 +696,7 @@ try {
   [void][RawPrinterHelper]::StartDocPrinter($handle, 1, $doc)
   [void][RawPrinterHelper]::StartPagePrinter($handle)
   $written = 0
-  [void][RawPrinterHelper]::WritePrinter($handle, $ptr, $bytes.Length, [ref]$written)
+  if (-not [RawPrinterHelper]::WritePrinter($handle, $ptr, $bytes.Length, [ref]$written)) { throw "La impresora no recibio el ticket" }
   [void][RawPrinterHelper]::EndPagePrinter($handle)
   [void][RawPrinterHelper]::EndDocPrinter($handle)
 } finally {
@@ -712,21 +705,55 @@ try {
 }
 `;
 
-  await execFileAsync("powershell.exe", [
-    "-NoProfile",
-    "-ExecutionPolicy",
-    "Bypass",
-    "-EncodedCommand",
-    Buffer.from(script, "utf16le").toString("base64")
-  ], {
-    windowsHide: true,
-    timeout: 10000
-  });
+  try {
+    await execFileAsync("powershell.exe", [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-EncodedCommand",
+      Buffer.from(script, "utf16le").toString("base64")
+    ], {
+      windowsHide: true,
+      timeout: 30000
+    });
+  } finally {
+    await fs.unlink(archivo).catch(() => {});
+  }
+}
+
+async function openCashDrawerRaw(options = {}) {
+  const printerName =
+    options.printerName || await getDefaultPrinterName();
+
+  if (!printerName) {
+    throw new Error("No hay impresora configurada para abrir el cajon");
+  }
+
+  await enviarRawAImpresora(printerName, Buffer.from([
+    ...(options.drawer === false ? [] : [27, 112, 0, 25, 250]),
+    ...(options.cutPaper ? [29, 86, 66, 0] : [])
+  ]));
 
   return {
     ok: true,
     printerName
   };
+}
+
+// Ticket directo (impresoras termicas): todo va en un solo envio, con el corte y el cajon.
+async function printTicketDirect(payload = {}) {
+  const html = String(payload.html || "");
+  if (!html.trim()) throw new Error("Ticket vacio");
+
+  const printerName = payload.printerName || await getDefaultPrinterName();
+  if (!printerName) throw new Error("No hay impresora configurada");
+
+  const ticket = await comandosDeTicket(html, payload.anchoMm, { cortar: payload.cutPaper !== false, cajon: false });
+  const copias = Math.min(5, Math.max(1, Number(payload.copies) || 1));
+  const cajon = payload.openCashDrawer ? [Buffer.from([27, 112, 0, 25, 250])] : [];
+  await enviarRawAImpresora(printerName, Buffer.concat([...Array(copias).fill(ticket), ...cajon]));
+
+  return { ok: true, printerName };
 }
 
 async function printTicketDesktop(payload = {}) {
@@ -1076,6 +1103,7 @@ ipcMain.handle("nexo:list-printers", async () => {
 });
 
 ipcMain.handle("nexo:print-ticket", async (_event, payload) => printTicketDesktop(payload));
+ipcMain.handle("nexo:print-ticket-direct", async (_event, payload) => printTicketDirect(payload));
 
 ipcMain.handle("nexo:open-cash-drawer", async (_event, payload = {}) => openCashDrawerRaw(payload));
 

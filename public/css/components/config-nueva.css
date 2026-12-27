@@ -33,3 +33,6 @@ html:root .cfg2 .cfg2-guardar .cfg2-secundario{border:1px solid var(--cfg-linea)
 .cfg2 .ticket-preview-panel{position:sticky;top:10px;align-self:start}
 .cfg2 .cfg2-nav{flex-wrap:wrap;margin-bottom:20px}
 @media (max-width:800px){.cfg2 .cfg2-dos{grid-template-columns:1fr}}
+.cfg2 [hidden]{display:none !important}
+.cfg2 .cfg2-ayuda{margin:12px 0}.cfg2 .cfg2-ayuda strong,.cfg2 .cfg2-ayuda span{display:block;margin-bottom:6px}
+.cfg2 .cfg2-modo{margin:12px 0}.cfg2 .cfg2-modo label{grid-column:1/-1}

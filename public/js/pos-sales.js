@@ -1854,6 +1854,22 @@ async function imprimirTicketPOS(ticket, configOverride = null, opciones = {}) {
 
   await esperarImagenesTicketPOS(documento);
 
+  // Modo directo (app de escritorio, impresora termica): se manda el ticket tal cual, sin el acomodo de hojas de Windows.
+  if (negocio.impresionDirecta === true && typeof window.nexoDesktop?.printTicketDirect === "function") {
+   const html = "<!DOCTYPE html>" + documento.documentElement.outerHTML;
+   iframe.remove();
+
+   const resultado =
+   await window.nexoDesktop.printTicketDirect({
+    html,
+    anchoMm,
+    ...opcionesImpresionPOS(negocio),
+    ...(abrirCajon ? {} : { openCashDrawer: false })
+   });
+
+   return Boolean(resultado?.ok);
+  }
+
   if (
    negocio.impresionSilenciosa === true &&
    window.nexoDesktop &&

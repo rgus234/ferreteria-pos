@@ -31,5 +31,6 @@ contextBridge.exposeInMainWorld("nexoDesktop", {
   getStructuredCache: payload => ipcRenderer.invoke("nexo:structured-cache-get", payload),
   listPrinters: () => ipcRenderer.invoke("nexo:list-printers"),
   printTicket: payload => ipcRenderer.invoke("nexo:print-ticket", payload),
+  printTicketDirect: payload => ipcRenderer.invoke("nexo:print-ticket-direct", payload),
   openCashDrawer: payload => ipcRenderer.invoke("nexo:open-cash-drawer", payload)
 });
