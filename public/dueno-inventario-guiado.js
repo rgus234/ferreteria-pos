@@ -15,13 +15,25 @@
 
     let capa = null, lector = null, productos = [], porCodigo = new Map(), proveedores = [], estado = null, espacio = null, lineas = [], turno = 0;
 
-    let hayGafi = false, margenGafi = 30;
+    let hayGafi = false;
+    // La regla del negocio (se guarda en el servidor): que precio se cobra en caja y como se calculan los de Gafi, que solo da un precio.
+    let reglas = { cobra: "", margen: 30, publico: 10 };
+    const guardarReglas = () => mandar("/negocio-actual/ajustes", "PUT", { ajustes: { precios: { cobra: cobra(), gafi: { margen: reglas.margen, publico: reglas.publico } } } }).catch(() => {});
+    // Sin elegirlo todavia, se mira como estan dados de alta los productos: si la mayoria se cobra a medio mayoreo, ese.
+    const cobra = () => {
+        if (reglas.cobra) return reglas.cobra;
+        const con = productos.filter(p => Number(p.precio_mayoreo ?? p.precioMayoreo) > 0);
+        const aMayoreo = con.filter(p => Number(p.precio) === Number(p.precio_mayoreo ?? p.precioMayoreo)).length;
+        return con.length && aMayoreo * 2 > con.length ? "mayoreo" : "publico";
+    };
     const LISTAS = { gafi: "Gafi", diprofer: "Diprofer" };
     const buscarEnProveedor = async (lista, texto) => { try { return (await llamar(`/gafi-captura/buscar?proveedor=${lista}&q=${encodeURIComponent(texto)}`))?.productos || []; } catch (x) { return []; } };
     // Lo que cuesta y lo que se sugiere cobrar. Diprofer: se vende a medio mayoreo. Gafi: costo mas un porcentaje, redondeado al peso de arriba.
     const costoDe = (lista, g) => Number(lista === "diprofer" ? g.precioDistribuidor || g.precio : g.precio) || 0;
     const conMargen = (costo, pct) => Math.ceil(Math.round(costo * (100 + pct)) / 100);
-    const sugeridoDe = (lista, g) => (lista === "diprofer" ? Number(g.precioMedioMayoreo) || Number(g.precio) || 0 : costoDe(lista, g) > 0 ? conMargen(costoDe(lista, g), margenGafi) : 0);
+    // Medio mayoreo sugerido y, arriba de el, el publico.
+    const mayoreoDe = (lista, g) => (lista === "diprofer" ? Number(g.precioMedioMayoreo) || 0 : costoDe(lista, g) > 0 ? conMargen(costoDe(lista, g), reglas.margen) : 0);
+    const publicoDe = (lista, g) => (lista === "diprofer" ? Number(g.precio) || mayoreoDe(lista, g) : mayoreoDe(lista, g) > 0 ? conMargen(mayoreoDe(lista, g), reglas.publico) : 0);
     // La lista de Gafi trae clave y precio pero no codigo de barras: se busca por nombre y el codigo se le queda guardado.
     const buscarGafi = async texto => { try { return (await llamar(`/gafi-captura/buscar?q=${encodeURIComponent(texto)}`))?.productos || []; } catch (x) { return []; } };
 
@@ -442,6 +454,7 @@
             <label>Precio público</label><input id="igPrecio" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaPublico)}">
             <label>Medio mayoreo (si lo manejas)</label><input id="igMayoreo" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaMedioMayoreo)}">
             <label>¿Cómo se vende?</label><div class="ig-chips">${VENTAS.map(([id, t], i) => `<button type="button" data-venta="${id}" class="${i ? "" : "activo"}">${t}</button>`).join("")}</div>
+            <label>En caja se cobra</label><div class="ig-chips" id="igCobra"><button type="button" data-cobra="mayoreo">Medio mayoreo</button><button type="button" data-cobra="publico">Público</button></div>
             <div id="igBolsa" hidden><label>Piezas por bolsa o caja</label><input id="igPorBolsa" type="number" inputmode="numeric" min="1"><label>Precio por pieza suelta</label><input id="igPrecioPieza" type="number" inputmode="decimal" min="0" step="any"></div>
             <label id="igEtiquetaCuantos">Cuántos hay aquí</label><input id="igCuantos" type="number" inputmode="decimal" min="0" step="any">
             <div id="igSueltasNuevo" hidden><label>Piezas sueltas aquí</label><input id="igSueltas" type="number" inputmode="numeric" min="0"></div>
@@ -456,31 +469,37 @@
             const ya = porCodigo.get(codigoNorm(g.codigo));
             if (ya) return contar(ya);
             gafi = lista === "gafi" ? g : null;
-            const elegida = lista, costo = costoDe(elegida, g), sugerido = sugeridoDe(elegida, g);
+            const elegida = lista, costo = costoDe(elegida, g), mayoreo = mayoreoDe(elegida, g), publico = publicoDe(elegida, g);
             deLista = { lista: elegida, codigo: g.codigo, marca: g.marca || "" };
             q("#igNombreProducto").value = g.nombre;
             q("#igDistribuidor").value = costo || "";
             q("#igDistribuidor").closest("details").open = costo > 0;
-            q("#igMayoreo").value = elegida === "diprofer" ? g.precioMedioMayoreo || "" : "";
-            q("#igPrecio").value = sugerido || "";
+            q("#igMayoreo").value = mayoreo || "";
+            q("#igPrecio").value = publico || "";
             const delProveedor = proveedores.find(p => new RegExp(elegida, "i").test(p.nombre));
             if (delProveedor && q("#igProveedor")) q("#igProveedor").value = String(delProveedor.id);
             const zona = q("#igGafiLista");
             if (zona) zona.innerHTML = `<p class="ig-ok">Tomado de la lista de ${LISTAS[elegida]} (clave ${esc(g.codigo)}).</p>`;
             const caja = q("#igSugerido");
             if (!caja) return;
-            caja.hidden = !sugerido;
-            if (!sugerido) return;
-            if (elegida === "diprofer") { caja.innerHTML = `<p class="ig-aviso">Precio sugerido $${cuantos(sugerido)} (medio mayoreo de Diprofer)${costo ? ". Te cuesta $" + cuantos(costo) : ""}. Revísalo.</p>`; return; }
-            caja.innerHTML = `<label>Ganancia sobre Gafi (%)</label><input id="igMargen" type="number" inputmode="decimal" min="0" max="500" step="any" value="${margenGafi}"><p class="ig-aviso" id="igCuenta"></p>`;
+            caja.hidden = !publico;
+            if (!publico) return;
+            if (elegida === "diprofer") { caja.innerHTML = `<p class="ig-aviso">Precios de la lista de Diprofer${costo ? ". Te cuesta $" + cuantos(costo) : ""}. Revísalos.</p>`; return; }
+            caja.innerHTML = `<label>Regla de Gafi: medio mayoreo, arriba de lo que da Gafi (%)</label><input id="igMargen" type="number" inputmode="decimal" min="0" max="500" step="any" value="${reglas.margen}">
+                <label>Público, arriba del medio mayoreo (%)</label><input id="igRecargo" type="number" inputmode="decimal" min="0" max="500" step="any" value="${reglas.publico}"><p class="ig-aviso" id="igCuenta"></p>`;
             const cuenta = () => {
-                const pct = Math.max(0, Number(q("#igMargen").value) || 0), precio = conMargen(costo, pct);
-                q("#igPrecio").value = precio;
-                q("#igCuenta").textContent = `Precio sugerido: Gafi $${cuantos(costo)} + ${cuantos(pct)}% = $${cuantos(precio)}. Revísalo antes de guardar.`;
+                reglas.margen = Math.min(500, Math.max(0, Number(q("#igMargen").value) || 0));
+                reglas.publico = Math.min(500, Math.max(0, Number(q("#igRecargo").value) || 0));
+                const mm = mayoreoDe("gafi", g), pub = publicoDe("gafi", g);
+                q("#igMayoreo").value = mm; q("#igPrecio").value = pub;
+                q("#igCuenta").textContent = `Gafi $${cuantos(costo)} + ${cuantos(reglas.margen)}% = medio mayoreo $${cuantos(mm)}. + ${cuantos(reglas.publico)}% = público $${cuantos(pub)}. La regla se guarda para los siguientes.`;
             };
-            q("#igMargen").addEventListener("input", cuenta);
+            ["#igMargen", "#igRecargo"].forEach(id => { q(id).addEventListener("input", cuenta); q(id).addEventListener("change", guardarReglas); });
             cuenta();
         };
+        const marcarCobra = () => capa.querySelectorAll("[data-cobra]").forEach(x => x.classList.toggle("activo", x.dataset.cobra === cobra()));
+        capa.querySelectorAll("[data-cobra]").forEach(b => b.addEventListener("click", () => { reglas.cobra = b.dataset.cobra; marcarCobra(); guardarReglas(); }));
+        marcarCobra();
         capa.querySelectorAll("[data-lista]").forEach(b => b.addEventListener("click", () => {
             lista = b.dataset.lista;
             capa.querySelectorAll("[data-lista]").forEach(x => x.classList.toggle("activo", x === b));
@@ -498,7 +517,7 @@
                     const enLista = lista, hallados = (await buscarEnProveedor(enLista, texto)).slice(0, 8);
                     const zona = q("#igGafiLista");
                     if (mia !== consulta || enLista !== lista || !zona) return;
-                    zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.codigo)}${costoDe(enLista, g) ? " · cuesta $" + cuantos(costoDe(enLista, g)) : ""}${sugeridoDe(enLista, g) ? " · sugerido $" + cuantos(sugeridoDe(enLista, g)) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré en ${LISTAS[enLista]}. Prueba con menos palabras.</p>`;
+                    zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.codigo)}${costoDe(enLista, g) ? " · cuesta $" + cuantos(costoDe(enLista, g)) : ""}${publicoDe(enLista, g) ? " · público $" + cuantos(publicoDe(enLista, g)) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré en ${LISTAS[enLista]}. Prueba con menos palabras.</p>`;
                     zona.querySelectorAll("[data-gafi]").forEach(b => b.addEventListener("click", () => tomarGafi(hallados[Number(b.dataset.gafi)])));
                 }, 350);
             });
@@ -524,7 +543,9 @@
 
         alTocar(q("#igGuardar"), async () => {
             const nom = q("#igNombreProducto").value.replace(/\s+/g, " ").trim();
-            const precio = Number(q("#igPrecio").value), proveedorId = proveedorElegido();
+            const publico = Number(q("#igPrecio").value), mayoreo = Number(q("#igMayoreo").value) || 0, proveedorId = proveedorElegido();
+            // Lo que se cobra en caja: el que use el negocio (si no hay medio mayoreo, el publico).
+            const precio = cobra() === "mayoreo" && mayoreo > 0 ? mayoreo : publico;
             const cantidad = q("#igCuantos").value, sueltas = Number(q("#igSueltas").value) || 0;
             const porBolsa = Number(q("#igPorBolsa").value) || 0;
             if (!nom) throw new Error("Escribe el nombre.");
@@ -536,7 +557,7 @@
             // Se da de alta en cero: la cantidad entra al aplicar el inventario, como todo lo demas.
             const cuerpo = {
                 nombre: nom, codigo, proveedorId, proveedor: proveedores.find(p => p.id === proveedorId)?.nombre || "",
-                precio, precioPublico: precio, stock: 0, unidadVenta: venta,
+                precio, precioPublico: publico || precio, stock: 0, unidadVenta: venta,
                 ...(cat ? {
                     marca: cat.marca || "", catalogoMaestroId: cat.catalogoMaestroId || undefined,
                     codigosRelacionados: [cat.codigoFabricante, cat.ean].filter(c => c && codigoNorm(c) !== codigoNorm(codigo))
@@ -547,7 +568,7 @@
                 ...(venta === "bolsa" ? { permiteVentaPieza: true, piezasPorBolsa: porBolsa, factorConversion: porBolsa, unidadSuelta: "pieza", precioPieza: Number(q("#igPrecioPieza").value) || undefined, precioPiezaPublico: Number(q("#igPrecioPieza").value) || undefined } : {})
             };
             const d = await mandar("/agregar-producto", "POST", cuerpo);
-            const producto = { ...d.producto, marca: cuerpo.marca || "", catalogo_maestro_id: cuerpo.catalogoMaestroId, id: d.productoId, precio_publico: precio, unidad_venta: venta, permite_venta_pieza: venta === "bolsa", proveedor_id: proveedorId, codigos_relacionados: (cuerpo.codigosRelacionados || []).map(c => ({ codigo: c })) };
+            const producto = { ...d.producto, marca: cuerpo.marca || "", catalogo_maestro_id: cuerpo.catalogoMaestroId, id: d.productoId, precio, precio_publico: publico || precio, precio_mayoreo: cuerpo.precioMayoreo, unidad_venta: venta, permite_venta_pieza: venta === "bolsa", proveedor_id: proveedorId, codigos_relacionados: (cuerpo.codigosRelacionados || []).map(c => ({ codigo: c })) };
             productos.push(producto); indexar(); recordar(proveedorId);
 
             await mandar(`/inventario-guiado/espacios/${espacio.id}/productos/${producto.id}`, "PUT", { cantidad: Number(cantidad) || 0, sueltas, proveedorId });
@@ -597,7 +618,13 @@
         capa.className = "ig";
         document.body.appendChild(capa);
         pantalla("Mi inventario", null, `<p class="ig-gris">Cargando…</p>`);
-        llamar("/reglas-precios/Gafi").then(d => { const m = Number(d?.regla?.margen_general); if (m > 0) margenGafi = m; }).catch(() => {});
+        llamar("/negocio-actual/ajustes").then(async d => {
+            const p = d?.ajustes?.precios || {};
+            reglas.cobra = p.cobra || "";
+            if (p.gafi) { reglas.margen = p.gafi.margen; reglas.publico = p.gafi.publico; return; }
+            const m = Number((await llamar("/reglas-precios/Gafi"))?.regla?.margen_general);
+            if (m > 0) reglas.margen = m;
+        }).catch(() => {});
         llamar("/gafi-captura/resumen").then(d => { hayGafi = Number(d?.total) > 0; }).catch(() => { hayGafi = false; });
         try { await Promise.all([cargarProductos(), cargarProveedores()]); }
         catch (x) { return pantalla("Mi inventario", null, `<p class="ig-error">${esc(falla(x))}</p>`); }

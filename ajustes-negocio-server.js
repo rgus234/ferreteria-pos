@@ -16,6 +16,14 @@ function limpiarAjustes(entrada) {
         ["reloj", "color", "fondo"].forEach(k => { if (typeof entrada.entrada[k] === "string") e[k] = entrada.entrada[k].slice(0, 20); });
         salida.entrada = e;
     }
+    // Como se calculan y cobran los precios: que precio va en caja y la regla de los proveedores que dan un solo precio.
+    if (entrada.precios && typeof entrada.precios === "object") {
+        const p = entrada.precios, limpio = {};
+        const pct = v => (Number.isFinite(v) && v >= 0 && v <= 500 ? v : null);
+        if (p.cobra === "publico" || p.cobra === "mayoreo") limpio.cobra = p.cobra;
+        if (p.gafi && typeof p.gafi === "object" && pct(p.gafi.margen) !== null && pct(p.gafi.publico) !== null) limpio.gafi = { margen: p.gafi.margen, publico: p.gafi.publico };
+        salida.precios = limpio;
+    }
     return salida;
 }
 
