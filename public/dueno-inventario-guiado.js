@@ -17,15 +17,10 @@
 
     let hayGafi = false;
     // La regla del negocio (se guarda en el servidor): que precio se cobra en caja y como se calculan los de Gafi, que solo da un precio.
-    let reglas = { cobra: "", margen: 30, publico: 10 };
-    const guardarReglas = () => mandar("/negocio-actual/ajustes", "PUT", { ajustes: { precios: { cobra: cobra(), gafi: { margen: reglas.margen, publico: reglas.publico } } } }).catch(() => {});
-    // Sin elegirlo todavia, se mira como estan dados de alta los productos: si la mayoria se cobra a medio mayoreo, ese.
-    const cobra = () => {
-        if (reglas.cobra) return reglas.cobra;
-        const con = productos.filter(p => Number(p.precio_mayoreo ?? p.precioMayoreo) > 0);
-        const aMayoreo = con.filter(p => Number(p.precio) === Number(p.precio_mayoreo ?? p.precioMayoreo)).length;
-        return con.length && aMayoreo * 2 > con.length ? "mayoreo" : "publico";
-    };
+    let reglas = { margen: 30, publico: 10 };
+    const guardarReglas = () => mandar("/negocio-actual/ajustes", "PUT", { ajustes: { precios: { gafi: { margen: reglas.margen, publico: reglas.publico } } } }).catch(() => {});
+    // La caja cobra segun el nivel de precio del negocio (se elige al configurarlo): el precio guardado va igual.
+    const cobra = () => (window.duenoNivelPrecio === "publico" ? "publico" : "mayoreo");
     const LISTAS = { gafi: "Gafi", diprofer: "Diprofer" };
     const buscarEnProveedor = async (lista, texto) => { try { return (await llamar(`/gafi-captura/buscar?proveedor=${lista}&q=${encodeURIComponent(texto)}`))?.productos || []; } catch (x) { return []; } };
     // Lo que cuesta y lo que se sugiere cobrar. Diprofer: se vende a medio mayoreo. Gafi: costo mas un porcentaje, redondeado al peso de arriba.
@@ -454,7 +449,6 @@
             <label>Precio público</label><input id="igPrecio" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaPublico)}">
             <label>Medio mayoreo (si lo manejas)</label><input id="igMayoreo" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaMedioMayoreo)}">
             <label>¿Cómo se vende?</label><div class="ig-chips">${VENTAS.map(([id, t], i) => `<button type="button" data-venta="${id}" class="${i ? "" : "activo"}">${t}</button>`).join("")}</div>
-            <label>En caja se cobra</label><div class="ig-chips" id="igCobra"><button type="button" data-cobra="mayoreo">Medio mayoreo</button><button type="button" data-cobra="publico">Público</button></div>
             <div id="igBolsa" hidden><label>Piezas por bolsa o caja</label><input id="igPorBolsa" type="number" inputmode="numeric" min="1"><label>Precio por pieza suelta</label><input id="igPrecioPieza" type="number" inputmode="decimal" min="0" step="any"></div>
             <label id="igEtiquetaCuantos">Cuántos hay aquí</label><input id="igCuantos" type="number" inputmode="decimal" min="0" step="any">
             <div id="igSueltasNuevo" hidden><label>Piezas sueltas aquí</label><input id="igSueltas" type="number" inputmode="numeric" min="0"></div>
@@ -497,9 +491,6 @@
             ["#igMargen", "#igRecargo"].forEach(id => { q(id).addEventListener("input", cuenta); q(id).addEventListener("change", guardarReglas); });
             cuenta();
         };
-        const marcarCobra = () => capa.querySelectorAll("[data-cobra]").forEach(x => x.classList.toggle("activo", x.dataset.cobra === cobra()));
-        capa.querySelectorAll("[data-cobra]").forEach(b => b.addEventListener("click", () => { reglas.cobra = b.dataset.cobra; marcarCobra(); guardarReglas(); }));
-        marcarCobra();
         capa.querySelectorAll("[data-lista]").forEach(b => b.addEventListener("click", () => {
             lista = b.dataset.lista;
             capa.querySelectorAll("[data-lista]").forEach(x => x.classList.toggle("activo", x === b));
@@ -620,7 +611,6 @@
         pantalla("Mi inventario", null, `<p class="ig-gris">Cargando…</p>`);
         llamar("/negocio-actual/ajustes").then(async d => {
             const p = d?.ajustes?.precios || {};
-            reglas.cobra = p.cobra || "";
             if (p.gafi) { reglas.margen = p.gafi.margen; reglas.publico = p.gafi.publico; return; }
             const m = Number((await llamar("/reglas-precios/Gafi"))?.regla?.margen_general);
             if (m > 0) reglas.margen = m;
