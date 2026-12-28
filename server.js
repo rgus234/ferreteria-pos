@@ -613,6 +613,7 @@ app.put("/negocio-actual/hora-cierre", requerirAccesoNegocio, async (req, res) =
 // intentarReconexionAutomaticaNegocio() (config-auth.js) los traiga de
 // vuelta igual que el resto de la configuracion del negocio.
 require("./ajustes-negocio-server")({ app, pool, requerirAccesoNegocio, negocioActual, responderError });
+require("./tickets-cola-server")({ app, pool, requerirAccesoNegocio, negocioActual });
 
 app.put("/negocio-actual/marca", requerirAccesoNegocio, async (req, res) => {
     try {

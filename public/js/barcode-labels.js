@@ -2091,7 +2091,12 @@ function barraRecibeEtiquetasHtml() {
  return `<div class="etq-recibe">
  <div class="etq-fila-txt"><b>Esta computadora imprime lo que mandes del celular</b><small>Déjala con Nexo abierto. Cuando llegue una etiqueta te sale un aviso con el botón Imprimir.</small><small class="etq-recibe-estado">${escaparPOS(textoEstadoColaEtiquetas())}</small></div>
  <label class="etq-sw"><input type="checkbox" ${recibeEtiquetasEnEsteEquipo() ? "checked" : ""} onchange="cambiarRecibeEtiquetas(this.checked)"><i></i></label>
- </div>`;
+ </div>${puedeImprimirSola() && recibeEtiquetasEnEsteEquipo() ? selectorImpresoraEtiquetasHtml() : ""}`;
+}
+
+function selectorImpresoraEtiquetasHtml() {
+ setTimeout(llenarImpresorasEtiquetas, 0);
+ return `<label class="etq-recibe"><div class="etq-fila-txt"><b>Que salgan solas</b><small>Sin aviso ni ventana: van directo a la impresora de etiquetas.</small></div><select class="etq-impresora" onchange="cambiarImpresoraEtiquetas(this.value)"></select></label>`;
 }
 
 function cambiarRecibeEtiquetas(activo) {
@@ -2176,13 +2181,14 @@ async function revisarColaEtiquetas() {
  }
 
  pintarAvisoColaEtiquetas();
+ imprimirSolasColaEtiquetas();
 }
 
 function iniciarColaEtiquetas() {
  if (temporizadorColaEtiquetas) clearInterval(temporizadorColaEtiquetas);
  temporizadorColaEtiquetas = null;
  if (!recibeEtiquetasEnEsteEquipo()) return;
- temporizadorColaEtiquetas = setInterval(revisarColaEtiquetas, 15000);
+ temporizadorColaEtiquetas = setInterval(revisarColaEtiquetas, impresoraEtiquetas() ? 5000 : 15000);
  if (!relojEstadoColaEtiquetas) relojEstadoColaEtiquetas = setInterval(pintarEstadoColaEtiquetas, 5000);
  revisarColaEtiquetas();
 }
@@ -2216,32 +2222,81 @@ async function quitarTrabajoColaEtiquetas(id) {
  pintarAvisoColaEtiquetas();
 }
 
-async function imprimirTrabajoColaEtiquetas(id) {
+// Impresora para que lo del celular salga solo (se guarda en esta computadora). Vacia = se avisa y se imprime con el boton.
+const CLAVE_IMPRESORA_ETIQUETAS = "nexo_impresora_etiquetas";
+const puedeImprimirSola = () => typeof window.nexoDesktop?.printTicket === "function" && typeof window.nexoDesktop?.listPrinters === "function";
+const impresoraEtiquetas = () => (puedeImprimirSola() ? localStorage.getItem(CLAVE_IMPRESORA_ETIQUETAS) || "" : "");
+const fallidosColaEtiquetas = new Set();
+let imprimiendoSolaEtiquetas = false;
+
+async function llenarImpresorasEtiquetas() {
+ const select = document.querySelector(".etq-impresora");
+ if (!select) return;
+ const actual = impresoraEtiquetas();
+ const lista = (await window.nexoDesktop.listPrinters().catch(() => null))?.printers || [];
+ const nombres = lista.map(p => String(p.name || "")).filter(Boolean);
+ if (actual && !nombres.includes(actual)) nombres.push(actual);
+ select.innerHTML = '<option value="">No, avísame y yo le doy Imprimir</option>' +
+  nombres.map(n => `<option value="${escaparPOS(n)}" ${n === actual ? "selected" : ""}>Sí, sola en ${escaparPOS(n)}</option>`).join("");
+}
+
+function cambiarImpresoraEtiquetas(nombre) {
+ localStorage.setItem(CLAVE_IMPRESORA_ETIQUETAS, nombre);
+ fallidosColaEtiquetas.clear();
+ iniciarColaEtiquetas();
+}
+
+// La app recibe la pagina como una sola direccion (tope de 2 MB): las imagenes repetidas van una sola vez.
+function compactarImagenesEtiquetas(html) {
+ const imagenes = [];
+ const sinRepetir = html.replace(/<script>window\.print\(\);<\/script>/g, "").replace(/ src="(data:image[^"]+)"/g, (todo, src) => {
+  let i = imagenes.indexOf(src);
+  if (i < 0) i = imagenes.push(src) - 1;
+  return ` data-img="${i}"`;
+ });
+ if (!imagenes.length) return sinRepetir;
+ return sinRepetir.replace("</body>", () => `<script>const L=${JSON.stringify(imagenes)};document.querySelectorAll("[data-img]").forEach(e=>e.src=L[e.dataset.img]);<\/script></body>`);
+}
+
+async function mandarDirectoEtiquetas(pagina) {
+ const html = compactarImagenesEtiquetas(pagina);
+ if (encodeURIComponent(html).length > 1900000) throw new Error("Son demasiadas etiquetas para que salgan solas.");
+ const medida = html.match(/@page\s*\{\s*size:\s*([\d.]+)mm(?:\s+([\d.]+)mm)?/);
+ await window.nexoDesktop.printTicket({
+  html, printerName: impresoraEtiquetas(), silent: true, copies: 1, openCashDrawer: false, cutPaper: false,
+  ...(medida?.[2] ? { anchoMm: Number(medida[1]), altoMm: Number(medida[2]) } : {})
+ });
+}
+
+async function imprimirTrabajoColaEtiquetas(id, sola = false) {
  const trabajo = trabajosColaEtiquetas.find(t => t.id === id);
- if (!trabajo) return;
+ if (!trabajo) return false;
  const p = trabajo.payload || {};
-
- if (p.soloLogo) {
-  if (!window.imprimirEtiquetaSoloLogo(p.soloLogo)) return;
-  try { await fetch(`/etiquetas-cola/${id}/impreso`, { method: "POST" }); } catch (error) { /* si falla, vuelve a salir el aviso */ }
-  trabajosColaEtiquetas = trabajosColaEtiquetas.filter(t => t.id !== id);
-  pintarAvisoColaEtiquetas();
-  return;
- }
-
- const guardado = { items: itemsCodigosBarras, diseno: disenoActualEtiquetas, papel: tamanoPapelActual, forzados: productosForzadosEtiquetas, agrupacion: agrupacionEtiquetas };
  const abrirOriginal = window.open;
  let seAbrio = false;
+ let pagina = "";
 
+ // Sola: en lugar de abrir una ventana se junta la pagina y se manda directo a la impresora.
+ window.open = (...args) => {
+  const ventana = sola
+   ? { document: { write: texto => { pagina += texto; }, close() {}, images: [] }, focus() {}, print() {} }
+   : abrirOriginal.apply(window, args);
+  seAbrio = Boolean(ventana);
+  return ventana;
+ };
+
+ const guardado = { items: itemsCodigosBarras, diseno: disenoActualEtiquetas, papel: tamanoPapelActual, forzados: productosForzadosEtiquetas, agrupacion: agrupacionEtiquetas };
  try {
-  productosForzadosEtiquetas = (p.productos || []).map((producto, i) => ({ ...producto, id: -(i + 1) }));
-  itemsCodigosBarras = (p.items || []).map(item => ({ productoId: -(Number(item.indice) + 1), cantidad: Number(item.cantidad) || 1 }));
-  disenoActualEtiquetas = { ...guardado.diseno, ...(p.diseno || {}) };
-  tamanoPapelActual = TAMANOS_PAPEL_ETIQUETAS.find(papel => papel.nombre === p.papelNombre) || tamanoPapelActual || TAMANOS_PAPEL_ETIQUETAS[0];
-  agrupacionEtiquetas = { por: "ninguno", hojaNueva: false };
-
-  window.open = (...args) => { const ventana = abrirOriginal.apply(window, args); seAbrio = Boolean(ventana); return ventana; };
-  imprimirEtiquetas();
+  if (p.soloLogo) {
+   window.imprimirEtiquetaSoloLogo(p.soloLogo);
+  } else {
+   productosForzadosEtiquetas = (p.productos || []).map((producto, i) => ({ ...producto, id: -(i + 1) }));
+   itemsCodigosBarras = (p.items || []).map(item => ({ productoId: -(Number(item.indice) + 1), cantidad: Number(item.cantidad) || 1 }));
+   disenoActualEtiquetas = { ...guardado.diseno, ...(p.diseno || {}) };
+   tamanoPapelActual = TAMANOS_PAPEL_ETIQUETAS.find(papel => papel.nombre === p.papelNombre) || tamanoPapelActual || TAMANOS_PAPEL_ETIQUETAS[0];
+   agrupacionEtiquetas = { por: "ninguno", hojaNueva: false };
+   imprimirEtiquetas();
+  }
  } finally {
   window.open = abrirOriginal;
   itemsCodigosBarras = guardado.items;
@@ -2251,10 +2306,33 @@ async function imprimirTrabajoColaEtiquetas(id) {
   agrupacionEtiquetas = guardado.agrupacion;
  }
 
- if (!seAbrio) return; // la ventana se bloqueo: queda pendiente para intentarlo otra vez
+ if (!seAbrio) return false; // la ventana se bloqueo: queda pendiente para intentarlo otra vez
+ if (sola) {
+  try {
+   await mandarDirectoEtiquetas(pagina);
+  } catch (error) {
+   mostrarToastPOS(`${error.message || "No se pudo imprimir."} Dale Imprimir en el aviso.`, { titulo: "Etiquetas", tipo: "alerta" });
+   return false;
+  }
+ }
  try { await fetch(`/etiquetas-cola/${id}/impreso`, { method: "POST" }); } catch (error) { /* si falla, vuelve a salir el aviso */ }
  trabajosColaEtiquetas = trabajosColaEtiquetas.filter(t => t.id !== id);
  pintarAvisoColaEtiquetas();
+ return true;
+}
+
+async function imprimirSolasColaEtiquetas() {
+ if (imprimiendoSolaEtiquetas || !impresoraEtiquetas()) return;
+ imprimiendoSolaEtiquetas = true;
+ try {
+  for (const t of [...trabajosColaEtiquetas]) {
+   if (fallidosColaEtiquetas.has(t.id)) continue;
+   await new Promise(listo => setTimeout(listo, 800)); // que termine de cargar el logo
+   if (!(await imprimirTrabajoColaEtiquetas(t.id, true))) fallidosColaEtiquetas.add(t.id);
+  }
+ } finally {
+  imprimiendoSolaEtiquetas = false;
+ }
 }
 
 // Al volver a la pestana se revisa al instante (los navegadores frenan los relojes de las pestanas tapadas).

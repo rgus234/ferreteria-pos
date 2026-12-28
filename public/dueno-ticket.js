@@ -131,6 +131,12 @@
     window.imprimirTicketVentaDueno = async function () {
         if (!ultimaVenta) return;
 
+        // Si la computadora del negocio esta lista, imprime ella (con su impresora y su cajon).
+        if (window.ticketEnCompu && await window.ticketEnCompu.activa()) {
+            const abrirCajon = ultimaVenta.metodo === "efectivo" || ultimaVenta.metodo === "mixto";
+            if (await window.ticketEnCompu.enviar({ folio: ultimaVenta.folio, abrirCajon })) return;
+        }
+
         if (navigator.bluetooth) {
             try {
                 await imprimirPorBluetooth(ultimaVenta);
@@ -223,6 +229,7 @@
 
             const contenido = document.getElementById("duenoVenderCobroContenido");
             if (contenido && ultimaVenta) contenido.innerHTML = pantallaCobrada(ultimaVenta, codigoPublico, typeof duenoVentaClienteSeleccionado !== "undefined" ? duenoVentaClienteSeleccionado?.telefono : "");
+            window.ticketEnCompu?.activa().then(si => { const nota = contenido?.querySelector(".dtk-imprimir small"); if (si && nota) nota.textContent = "En la computadora"; });
 
             return resultado;
         };
