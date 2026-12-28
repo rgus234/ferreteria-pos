@@ -170,7 +170,7 @@
     };
 
     // Del celular a la cola de impresion. La imagen va achicada para que el envio sea ligero.
-    async function mandar(boton) {
+    async function mandar(boton, soloUnas) {
         if (!imagen) return avisar("Primero elige una imagen.", "Falta el logo");
         if (problema()) return avisar(problema(), "No cabe");
         boton.disabled = true;
@@ -187,7 +187,8 @@
                 src = lienzo.toDataURL("image/png");
                 lado = Math.round(lado * 0.7);
             } while (src.length > 300000 && lado > 100);
-            const { ancho, alto, papel, copias, escala, dx, dy } = cfg;
+            const { ancho, alto, papel, escala, dx, dy } = cfg;
+            const copias = soloUnas || cfg.copias;
             // El celular manda con su propia sesion (opciones.llamar ya regresa los datos y falla si el servidor dice que no).
             const datos = await opciones.llamar("/etiquetas-cola", {
                 method: "POST",
@@ -329,6 +330,7 @@
         if (accion === "cerrar") return cerrar();
         if (accion === "imprimir") return imprimir();
         if (accion === "mandar") return mandar(el);
+        if (accion === "prueba") return mandar(el, 1);
         if (accion === "mio") { cfg.propia = ""; guardar(); return refrescarImagen(); }
         if (accion === "medida") Object.assign(cfg, { ancho: Number(el.dataset.a), alto: Number(el.dataset.b), dx: 0, dy: 0 });
         else if (accion === "ajustar") Object.assign(cfg, { escala: 100, dx: 0, dy: 0 });
@@ -384,7 +386,8 @@
                     <p class="etl-nota">Arrastra el logo para acomodarlo. Así sale impreso.</p>
                     <p class="etl-aviso" aria-live="polite"></p>
                     ${opciones.mandar
-                        ? `<button type="button" class="etl-imprimir" data-etl-accion="mandar">Mandar a la computadora del negocio</button>
+                        ? `<button type="button" class="etl-boton" data-etl-accion="prueba">Imprimir prueba (1 etiqueta)</button>
+                    <button type="button" class="etl-imprimir" data-etl-accion="mandar">Mandar a la computadora del negocio</button>
                     <button type="button" class="etl-boton" data-etl-accion="imprimir">Imprimir desde este celular</button>`
                         : `<button type="button" class="etl-imprimir" data-etl-accion="imprimir">Imprimir etiquetas</button>`}
                     <p class="etl-nota">En el cuadro de impresión usa escala 100 % (sin «ajustar a página»).</p>

@@ -2259,6 +2259,17 @@ function compactarImagenesEtiquetas(html) {
 }
 
 async function mandarDirectoEtiquetas(pagina) {
+ // Son muchas: se parten en tandas, porque la app no recibe mas de 2 MB de una.
+ const corte = /(?=<div class="(?:hoja-etiquetas-pagina|p)[ "])/;
+ const [cabeza, ...hojas] = pagina.split(corte);
+ if (hojas.length <= 80) return imprimirTandaEtiquetas(pagina);
+ const fin = hojas[hojas.length - 1].indexOf("</body>");
+ const pie = hojas[hojas.length - 1].slice(fin);
+ hojas[hojas.length - 1] = hojas[hojas.length - 1].slice(0, fin);
+ for (let i = 0; i < hojas.length; i += 80) await imprimirTandaEtiquetas(cabeza + hojas.slice(i, i + 80).join("") + pie);
+}
+
+async function imprimirTandaEtiquetas(pagina) {
  const html = compactarImagenesEtiquetas(pagina);
  if (encodeURIComponent(html).length > 1900000) throw new Error("Son demasiadas etiquetas para que salgan solas.");
  const medida = html.match(/@page\s*\{\s*size:\s*([\d.]+)mm(?:\s+([\d.]+)mm)?/);

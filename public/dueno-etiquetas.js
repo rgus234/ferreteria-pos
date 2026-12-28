@@ -246,8 +246,18 @@
         const seguir = el("dteSiguiente");
         if (seguir) seguir.hidden = !estado.lista.length;
         caja.innerHTML = estado.lista.length ? estado.lista.map(i => `<div class="dte-fila"><div class="dte-fila-txt"><b>${esc(i.nombre)}</b><small>${esc(i.codigo || "sin código")} · ${dinero(i.precio)}</small></div>
-                <div class="dte-cant"><button type="button" data-a="menos" data-id="${i.id}">−</button><span>${i.cantidad}</span><button type="button" data-a="mas" data-id="${i.id}">+</button><button type="button" class="dte-quitar" data-a="quitar" data-id="${i.id}" aria-label="Quitar">✕</button></div></div>`).join("")
+                <div class="dte-cant"><button type="button" data-a="menos" data-id="${i.id}">−</button><input class="dte-num" type="number" inputmode="numeric" min="1" max="200" value="${i.cantidad}" data-id="${i.id}" aria-label="Cuántas etiquetas"><button type="button" data-a="mas" data-id="${i.id}">+</button><button type="button" class="dte-quitar" data-a="quitar" data-id="${i.id}" aria-label="Quitar">✕</button></div></div>`).join("")
             : `<p class="dte-nota">Busca o escanea un producto y se agrega aquí.</p>`;
+        caja.querySelectorAll(".dte-num").forEach(campo => {
+            const i = estado.lista.find(x => String(x.id) === campo.dataset.id);
+            campo.addEventListener("focus", () => campo.select());
+            // Mientras escribe solo se actualiza el total (volver a pintar le quitaria el teclado).
+            campo.addEventListener("input", () => {
+                i.cantidad = Math.min(200, Math.max(1, parseInt(campo.value, 10) || 1));
+                el("dteTotal").textContent = `· ${estado.lista.reduce((s, x) => s + x.cantidad, 0)} etiqueta(s)`;
+            });
+            campo.addEventListener("blur", () => { campo.value = i.cantidad; });
+        });
         caja.querySelectorAll("button[data-a]").forEach(b => b.addEventListener("click", () => {
             const i = estado.lista.find(x => String(x.id) === b.dataset.id);
             if (!i) return;
@@ -328,7 +338,9 @@
                 ${fila("codigoAltoMm", "Alto de las barras", "Más alto = más fácil de apuntar", "mm")}
                 ${fila("codigoLargoMm", "Largo", "Más largo lo lee más fácil el lector (0 = automático)", "mm")}
             </section>` : ""}
+            <button type="button" class="dte-prueba">Imprimir prueba (1 etiqueta)</button>
             <button type="button" class="dte-siguiente" id="dteSiguiente2">Continuar → Mandar</button>`;
+        el("dteCuerpo").querySelector(".dte-prueba").addEventListener("click", e => imprimirPrueba(e.currentTarget));
         enlazarDiseno();
         pintarVista();
     }
@@ -372,21 +384,18 @@
         el("dteCuerpo").innerHTML = `
             <div class="dte-vista" id="dteVista"><h3>Esto se manda</h3><div class="dte-vista-marco" id="dteVistaMarco"><div id="dteVistaEtiqueta" class="dte-vista-et"></div></div><div class="dte-vista-medida" id="dteVistaMedida"></div></div>
             <div class="dte-resumen"><div><strong>${total}</strong><span>etiqueta(s)</span></div><div><strong>${estado.lista.length}</strong><span>producto(s)</span></div><div><strong>${horizontal() ? "A lo largo" : "A lo ancho"}</strong><span>${PAPEL.nombre}</span></div></div>
+            <button type="button" class="dte-prueba">Imprimir prueba (1 etiqueta)</button>
             <button type="button" class="dte-enviar" id="dteEnviar" ${total ? "" : "disabled"}>Mandar a la computadora del negocio</button>
             ${total ? "" : `<p class="dte-nota">Primero agrega productos a tu lista.</p>`}
             <p class="dte-nota">La computadora del negocio, con Nexo abierto y el interruptor "Esta computadora imprime lo que mandes del celular" prendido, saca un aviso con el botón Imprimir.</p>`;
         el("dteEnviar").addEventListener("click", enviar);
+        el("dteCuerpo").querySelector(".dte-prueba").addEventListener("click", e => imprimirPrueba(e.currentTarget));
         pintarVista();
     }
 
-    async function enviar() {
-        if (estado.enviando || !estado.lista.length) return;
-        estado.enviando = true;
-        const boton = el("dteEnviar");
-        boton.disabled = true;
-        boton.textContent = "Mandando…";
+    function disenoParaMandar() {
         const d = estado.diseno;
-        const diseno = {
+        return {
             anchoMm: PAPEL.anchoMm - 4, altoMm: 42, columnas: 1, margenMm: 0, espaciadoMm: 0,
             orientacion: d.orientacion, etiquetaLargoMm: d.etiquetaLargoMm,
             mostrarNombre: d.mostrarNombre, nombreTamano: d.nombreTamano,
@@ -397,16 +406,41 @@
             codigoAltoMm: d.codigoAltoMm, codigoLargoMm: d.codigoLargoMm > 0 ? d.codigoLargoMm : null,
             mostrarPrecio: d.mostrarPrecio, altoAuto: true
         };
+    }
+
+    async function mandarALaCola(lista, enviadoPor) {
+        const r = await llamar("/etiquetas-cola", {
+            method: "POST",
+            body: JSON.stringify({
+                productos: lista.map(i => ({ nombre: i.nombre, codigo: i.codigo, precio: i.precio })),
+                items: lista.map((i, indice) => ({ indice, cantidad: i.cantidad })),
+                diseno: disenoParaMandar(), papelNombre: PAPEL.nombre, enviadoPor
+            })
+        });
+        if (!r || r.ok === false) throw new Error((r && r.error) || "No se pudo mandar.");
+        return r;
+    }
+
+    // Una sola etiqueta con el diseño actual, para revisarla antes de mandar todas. La lista no se toca.
+    async function imprimirPrueba(boton) {
+        boton.disabled = true;
         try {
-            const r = await llamar("/etiquetas-cola", {
-                method: "POST",
-                body: JSON.stringify({
-                    productos: estado.lista.map(i => ({ nombre: i.nombre, codigo: i.codigo, precio: i.precio })),
-                    items: estado.lista.map((i, indice) => ({ indice, cantidad: i.cantidad })),
-                    diseno, papelNombre: PAPEL.nombre, enviadoPor: "Celular"
-                })
-            });
-            if (!r || r.ok === false) throw new Error((r && r.error) || "No se pudo mandar.");
+            await mandarALaCola([{ ...itemMuestra(), cantidad: 1 }], "Celular (prueba)");
+            aviso("Prueba mandada a la computadora.");
+        } catch (error) {
+            aviso(error.message || "No se pudo mandar. Revisa tu internet.");
+        }
+        setTimeout(() => { boton.disabled = false; }, 3000);
+    }
+
+    async function enviar() {
+        if (estado.enviando || !estado.lista.length) return;
+        estado.enviando = true;
+        const boton = el("dteEnviar");
+        boton.disabled = true;
+        boton.textContent = "Mandando…";
+        try {
+            const r = await mandarALaCola(estado.lista, "Celular");
             aviso(`Listo: ${r.total} etiqueta(s) mandadas.`);
             estado.lista = [];
             boton.textContent = "✓ Mandado";
