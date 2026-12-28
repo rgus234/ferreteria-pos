@@ -7349,7 +7349,7 @@ app.patch("/productos/:id/edicion-rapida", requerirAccesoNegocio, requerirPermis
             poner("precio_pieza = ?", pieza);
             poner("precio_pieza_publico = ?", pieza);
             poner("precio_pieza_mayoreo = ?", pieza);
-            poner("unidad_suelta = ?", "pieza");
+            poner("unidad_suelta = ?", cuerpo.unidadSuelta === "kg" ? "kg" : "pieza");
         }
         if (cuerpo.basculaDigital !== undefined) poner("bascula_digital = ?", cuerpo.basculaDigital === "si" ? "si" : "no");
 

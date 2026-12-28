@@ -10,6 +10,9 @@
     // Marcas de la familia Truper: se suelen surtir con el mismo proveedor.
     const FAMILIA_TRUPER = ["truper", "truper expert", "expert", "truper pro", "pretul", "volteck", "foset", "hermex", "fiero", "klintek"];
     const cuantos = v => String(Math.round((Number(v) || 0) * 1000) / 1000);
+    const esPorKilo = p => Boolean(p?.permite_venta_pieza) && String(p.unidad_suelta || "").toLowerCase() === "kg";
+    // Lo suelto por kilo se guarda en kilos y se escribe en gramos.
+    const sueltoTexto = (productoId, v) => (esPorKilo(productos.find(p => p.id === productoId)) ? `${cuantos(Number(v) * 1000)} g sueltos` : `${cuantos(v)} sueltas`);
     const llamar = (ruta, opciones = {}) => fetchAutenticado(ruta, { headers: { "Content-Type": "application/json" }, ...opciones });
     const mandar = (ruta, metodo, cuerpo) => llamar(ruta, { method: metodo, body: JSON.stringify(cuerpo || {}) });
 
@@ -203,7 +206,7 @@
             <div id="igResultados"></div>
             <p class="ig-error" hidden></p>
             <h3>Contado aquí (${lineas.length})</h3>
-            ${lineas.map(l => `<button type="button" class="ig-fila" data-linea="${l.productoId}">${mini(l.productoId)}<span><b>${esc(l.nombre)}</b>${l.sueltas ? `<small>+ ${cuantos(l.sueltas)} sueltas</small>` : ""}</span><em>${cuantos(l.cantidad)}</em></button>`).join("") || `<p class="ig-gris">Todavía nada.</p>`}
+            ${lineas.map(l => `<button type="button" class="ig-fila" data-linea="${l.productoId}">${mini(l.productoId)}<span><b>${esc(l.nombre)}</b>${l.sueltas ? `<small>+ ${sueltoTexto(l.productoId, l.sueltas)}</small>` : ""}</span><em>${cuantos(l.cantidad)}</em></button>`).join("") || `<p class="ig-gris">Todavía nada.</p>`}
             <button type="button" class="ig-secundario" id="igTermine">Terminé este espacio</button>`);
 
         const video = q("video"), encender = q("#igCamara");
@@ -391,7 +394,7 @@
 
     // ---- Contar un producto que ya existe ----
     async function contar(producto) {
-        const enBolsa = Boolean(producto.permite_venta_pieza);
+        const enBolsa = Boolean(producto.permite_venta_pieza), porKilo = esPorKilo(producto);
         const sinProveedor = !producto.proveedor_id && !String(producto.proveedor || "").trim();
         const unidad = enBolsa ? "Bolsas o cajas cerradas" : { kg: "Kilos", metro: "Metros", litro: "Litros" }[producto.unidad_venta] || "Cuántos hay aquí";
 
@@ -400,12 +403,14 @@
             <p class="ig-gris" id="igOtros"></p>
             <label>${unidad}</label>
             <div class="ig-cant"><button type="button" data-paso="-1">−</button><input id="igCantidad" type="number" inputmode="decimal" min="0" step="any"><button type="button" data-paso="1">+</button></div>
-            ${enBolsa ? `<label>Piezas sueltas</label><input id="igSueltas" type="number" inputmode="numeric" min="0" step="1">` : ""}
+            ${enBolsa ? `<label>${porKilo ? "Cuánto hay suelto aquí (gramos)" : "Piezas sueltas"}</label><input id="igSueltas" type="number" inputmode="${porKilo ? "decimal" : "numeric"}" min="0" step="${porKilo ? "any" : "1"}">` : ""}
             ${!enBolsa && (producto.unidad_venta || "pieza") === "pieza" ? `<button type="button" class="ig-texto" id="igTambienSuelto">¿También lo vendes suelto?</button>
-            <div id="igSuelto" hidden><label>Piezas que trae cada paquete, bolsa o blíster</label><input id="igTrae" type="number" inputmode="numeric" min="2" step="1">
-                <label>Precio por pieza suelta</label><input id="igPiezaPrecio" type="number" inputmode="decimal" min="0" step="any">
+            <div id="igSuelto" hidden><div class="ig-chips"><button type="button" data-como="pieza" class="activo">Por pieza</button><button type="button" data-como="kg">Por kilo</button></div>
+                <label id="igTraeTexto">Piezas que trae cada paquete, bolsa o blíster</label><input id="igTrae" type="number" inputmode="decimal" min="0" step="any">
+                <p class="ig-gris" id="igPesoAyuda" hidden>Pesa solo lo de adentro, sin la bolsa: pon un bote vacío en la báscula, márcalo en cero y vacíala.</p>
+                <label id="igPrecioSueltoTexto">Precio por pieza suelta</label><input id="igPiezaPrecio" type="number" inputmode="decimal" min="0" step="any">
                 <label>Precio del paquete completo</label><input id="igPaquetePrecio" type="number" inputmode="decimal" min="0" step="any" value="${Number(producto.precio_mayoreo) || Number(producto.precio) || ""}">
-                <label>Piezas sueltas que hay aquí</label><input id="igSueltasNuevas" type="number" inputmode="numeric" min="0" step="1"></div>` : ""}
+                <label id="igSueltasTexto">Piezas sueltas que hay aquí</label><input id="igSueltasNuevas" type="number" inputmode="decimal" min="0" step="any"></div>` : ""}
             ${sinProveedor ? `<div id="igProveedores"></div>` : ""}
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar y seguir</button>
             ${hayGafi ? `<button type="button" class="${sinProveedor || !producto.marca || !producto.imagenUrl ? "ig-secundario" : "ig-texto"}" id="igCompletar">Completar datos</button>` : ""}
@@ -415,11 +420,20 @@
         if (sinProveedor) pintarProveedores(q("#igProveedores"), sugerirProveedor(producto.marca));
         const campo = q("#igCantidad");
         const aqui = lineas.find(l => l.productoId === producto.id);
-        if (aqui) { campo.value = aqui.cantidad; if (enBolsa) q("#igSueltas").value = aqui.sueltas; }
+        if (aqui) { campo.value = aqui.cantidad; if (enBolsa) q("#igSueltas").value = porKilo ? cuantos(aqui.sueltas * 1000) : aqui.sueltas; }
         capa.querySelectorAll("[data-paso]").forEach(b => b.addEventListener("click", () => { campo.value = cuantos(Math.max(0, (Number(campo.value) || 0) + Number(b.dataset.paso))); }));
 
         // Activarlo aqui mismo: se cuentan los paquetes cerrados (pueden ser 0) y aparte las piezas sueltas.
-        let suelto = false;
+        let suelto = false, como = "pieza";
+        capa.querySelectorAll("[data-como]").forEach(b => b.addEventListener("click", () => {
+            como = b.dataset.como;
+            capa.querySelectorAll("[data-como]").forEach(x => x.classList.toggle("activo", x === b));
+            const kilo = como === "kg";
+            q("#igTraeTexto").textContent = kilo ? "¿Cuánto pesa lo de una bolsa, sin la bolsa? (gramos)" : "Piezas que trae cada paquete, bolsa o blíster";
+            q("#igPrecioSueltoTexto").textContent = kilo ? "¿A cómo el kilo?" : "Precio por pieza suelta";
+            q("#igSueltasTexto").textContent = kilo ? "Cuánto hay suelto aquí (gramos)" : "Piezas sueltas que hay aquí";
+            q("#igPesoAyuda").hidden = !kilo;
+        }));
         const activar = q("#igTambienSuelto");
         if (activar) activar.addEventListener("click", () => {
             suelto = !suelto;
@@ -429,17 +443,20 @@
         });
 
         alTocar(q("#igGuardar"), async () => {
-            const sueltas = enBolsa ? q("#igSueltas").value : suelto ? q("#igSueltasNuevas").value : "";
+            const escrito = enBolsa ? q("#igSueltas").value : suelto ? q("#igSueltasNuevas").value : "";
+            const enGramos = porKilo || (suelto && como === "kg");
+            const sueltas = enGramos && escrito !== "" ? String((Number(escrito) || 0) / 1000) : escrito;
             if (campo.value === "" && !sueltas) throw new Error("Escribe cuántos hay.");
             if (suelto) {
-                const trae = Math.floor(Number(q("#igTrae").value) || 0), pieza = Number(q("#igPiezaPrecio").value) || 0, paquete = Number(q("#igPaquetePrecio").value) || 0;
-                if (!(trae > 1)) throw new Error("Escribe cuántas piezas trae el paquete.");
-                if (!(pieza > 0)) throw new Error("Escribe el precio por pieza.");
+                const escritoTrae = Number(q("#igTrae").value) || 0;
+                const trae = como === "kg" ? Math.round(escritoTrae) / 1000 : Math.floor(escritoTrae), pieza = Number(q("#igPiezaPrecio").value) || 0, paquete = Number(q("#igPaquetePrecio").value) || 0;
+                if (como === "kg" ? !(trae > 0) : !(trae > 1)) throw new Error(como === "kg" ? "Escribe cuántos gramos pesa." : "Escribe cuántas piezas trae el paquete.");
+                if (!(pieza > 0)) throw new Error(como === "kg" ? "Escribe el precio del kilo." : "Escribe el precio por pieza.");
                 if (!(paquete > 0)) throw new Error("Escribe el precio del paquete completo.");
-                const cambio = { permiteVentaPieza: true, piezasPorBolsa: trae, factorConversion: trae, precioPieza: pieza };
+                const cambio = { permiteVentaPieza: true, piezasPorBolsa: trae, factorConversion: trae, precioPieza: pieza, unidadSuelta: como };
                 if (paquete !== (Number(producto.precio_mayoreo) || Number(producto.precio))) Object.assign(cambio, Number(producto.precio_mayoreo) > 0 ? { precioMayoreo: paquete } : { precioPublico: paquete });
                 await mandar(`/productos/${producto.id}/edicion-rapida`, "PATCH", cambio);
-                producto.permite_venta_pieza = true;
+                producto.permite_venta_pieza = true; producto.unidad_suelta = como;
             }
             const proveedorId = sinProveedor ? proveedorElegido() : 0;
             if (sinProveedor && !proveedorId) throw new Error("Elige el proveedor.");
@@ -730,7 +747,7 @@
 
         pantalla("Revisar", inicio, `<p><b>${filas.length}</b> contados · <b>${cambian.length}</b> cambian de cantidad</p>
             <p class="ig-gris">Lo que no contaste se queda como está. Revisa los de arriba: son las diferencias más grandes.</p>
-            ${cambian.slice(0, 150).map(f => `<div class="ig-fila">${mini(f.productoId)}<span><b>${esc(f.nombre)}</b><small>Nexo tenía ${cuantos(f.antes)}${f.sueltas || f.antesSueltas ? ` · sueltas ${cuantos(f.antesSueltas)} → ${cuantos(f.sueltas)}` : ""}</small></span><em>${cuantos(f.contado)}</em></div>`).join("")}
+            ${cambian.slice(0, 150).map(f => `<div class="ig-fila">${mini(f.productoId)}<span><b>${esc(f.nombre)}</b><small>Nexo tenía ${cuantos(f.antes)}${f.sueltas || f.antesSueltas ? ` · suelto: ${sueltoTexto(f.productoId, f.antesSueltas)} → ${sueltoTexto(f.productoId, f.sueltas)}` : ""}</small></span><em>${cuantos(f.contado)}</em></div>`).join("")}
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igAplicar">Terminar y aplicar</button>`);
 
         ponerMinis(capa);

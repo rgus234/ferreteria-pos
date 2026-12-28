@@ -69,6 +69,9 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
             usuario TEXT NOT NULL DEFAULT '',
             creado_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )`);
+        // El peso de una bolsa se guarda en kilos: con dos decimales se perdian los gramos (355 g quedaba en 360).
+        const peso = await pool.query(`SELECT numeric_scale AS s FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'productos' AND column_name = 'piezas_por_bolsa'`);
+        if (peso.rows[0]?.s < 3) await pool.query(`ALTER TABLE public.productos ALTER COLUMN piezas_por_bolsa TYPE NUMERIC(12,3)`).catch(e => console.error("piezas_por_bolsa:", e.message));
         listas = true;
     }
 
