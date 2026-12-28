@@ -1,0 +1,67 @@
+/* Surtido por familias. Plano: tarjetas blancas, azul #1f62c4, colores solo para el estado. */
+.sur-capa { position: fixed; inset: 0; z-index: 9000; display: none; flex-direction: column; background: #f4f6f9; color: #16202c; font-family: inherit; }
+.sur-capa.abierta { display: flex; }
+body.sur-abierta { overflow: hidden; }
+.sur-capa button { width: auto; min-height: 0; margin: 0; box-shadow: none; text-transform: none; letter-spacing: 0; font-family: inherit; cursor: pointer; transform: none; }
+
+.sur-barra { background: #111418; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; }
+.sur-capa .sur-atras { background: transparent; border: 0; color: #fff; font-size: 16px; font-weight: 600; padding: 8px 4px; }
+.sur-rollo { flex: 1; overflow-y: auto; padding: 0 14px 20px; }
+.sur-hoja { max-width: 900px; margin: 0 auto; }
+.sur-titulo { padding: 20px 2px 12px; }
+.sur-titulo h2 { margin: 0; font-size: 26px; font-weight: 700; color: #16202c; }
+.sur-titulo h2 span { color: #1f62c4; }
+.sur-titulo p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: #5d6978; }
+.sur-vacio { text-align: center; color: #5d6978; padding: 40px 10px; }
+
+.sur-leyenda { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 2px 10px; font-size: 12px; color: #5d6978; }
+.sur-leyenda span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: currentColor; }
+.sur-leyenda .sur-bien { color: #1d7a42; }
+.sur-leyenda .sur-poco { color: #9a6700; }
+.sur-leyenda .sur-agotado { color: #b42318; }
+.sur-leyenda .sur-sin { color: #8b96a5; }
+
+.sur-tarjeta { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; margin-bottom: 14px; }
+.sur-tabla-caja { overflow-x: auto; }
+.sur-tabla { width: 100%; border-collapse: collapse; }
+.sur-tabla th, .sur-tabla td { border-bottom: 1px solid #eef1f5; padding: 6px 4px; background: #fff; }
+.sur-tabla tr:last-child > * { border-bottom: 0; }
+.sur-tabla thead th { font-size: 16px; font-weight: 700; color: #16202c; text-align: center; padding: 12px 4px 8px; }
+.sur-tabla thead small { display: block; font-size: 11px; font-weight: 500; color: #8b96a5; }
+.sur-tabla tbody th { position: sticky; left: 0; z-index: 1; text-align: left; font-size: 14px; font-weight: 600; padding-left: 14px; min-width: 104px; }
+.sur-tabla .sur-separa th { position: static; padding: 16px 14px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #1f62c4; }
+.sur-tabla td { text-align: center; min-width: 82px; }
+
+.sur-capa .sur-casilla { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 58px; padding: 5px 4px; border: 1px solid transparent; border-radius: 10px; line-height: 1.2; }
+.sur-casilla b { font-size: 19px; font-weight: 700; }
+.sur-casilla small { font-size: 11px; font-weight: 500; opacity: .75; }
+.sur-casilla em { margin-top: 3px; padding: 1px 8px; border-radius: 20px; background: #1f62c4; color: #fff; font-style: normal; font-size: 11px; font-weight: 700; }
+.sur-capa .sur-casilla.sur-bien { background: #edf8f0; color: #1d7a42; }
+.sur-capa .sur-casilla.sur-poco { background: #fff6dd; color: #8a5d00; }
+.sur-capa .sur-casilla.sur-agotado { background: #fdeceb; color: #b42318; }
+.sur-casilla.sur-sin { border: 1px dashed #d3dae4; color: #9aa5b4; }
+
+.sur-revisar { padding: 14px 16px; }
+.sur-revisar h3 { margin: 0 0 6px; font-size: 14px; color: #8a5d00; }
+.sur-capa ul { list-style: none; margin: 0; padding: 0; }
+.sur-capa li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #eef1f5; font-size: 13px; }
+.sur-capa li b { white-space: nowrap; }
+
+.sur-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-top: 1px solid #e3e8ef; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.sur-pie b { display: block; font-size: 15px; }
+.sur-pie small { color: #5d6978; font-size: 13px; }
+.sur-capa .sur-principal { background: #1f62c4; border: 1px solid #1f62c4; color: #fff; border-radius: 10px; padding: 12px 22px; font-size: 15px; font-weight: 700; }
+.sur-capa .sur-principal:disabled { opacity: .45; cursor: default; }
+.sur-capa .sur-secundario { background: #fff; border: 1px solid #cfd7e2; color: #16202c; border-radius: 10px; padding: 12px 18px; font-size: 15px; font-weight: 600; }
+
+.sur-velo { position: fixed; inset: 0; z-index: 5; background: rgba(15, 20, 28, .45); }
+.sur-detalle { z-index: 6; position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; max-height: 82vh; overflow-y: auto; margin: 0 auto; background: #fff; border-radius: 18px 18px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); }
+.sur-detalle h3 { margin: 0 0 6px; font-size: 20px; color: #16202c; }
+.sur-detalle p { margin: 0 0 12px; font-size: 14px; color: #5d6978; }
+.sur-detalle label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; font-size: 15px; font-weight: 600; }
+.sur-detalle input { width: 110px; margin: 0; padding: 10px; border: 1px solid #cfd7e2; border-radius: 10px; background: #fff; color: #16202c; font-size: 18px; text-align: center; }
+.sur-botones { display: flex; justify-content: flex-end; gap: 10px; }
+
+@media (min-width: 700px) {
+    .sur-detalle { bottom: auto; top: 50%; transform: translateY(-50%); border-radius: 16px; }
+}

@@ -614,6 +614,7 @@ app.put("/negocio-actual/hora-cierre", requerirAccesoNegocio, async (req, res) =
 // vuelta igual que el resto de la configuracion del negocio.
 require("./ajustes-negocio-server")({ app, pool, requerirAccesoNegocio, negocioActual, responderError });
 require("./tickets-cola-server")({ app, pool, requerirAccesoNegocio, negocioActual });
+require("./surtido-server").instalar(app, pool, requerirAccesoNegocio);
 
 app.put("/negocio-actual/marca", requerirAccesoNegocio, async (req, res) => {
     try {

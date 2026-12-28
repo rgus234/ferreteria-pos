@@ -230,6 +230,18 @@
         const grupos = await (modo !== "recibir" && !esAbarrotes() ? gruposPorProveedor(productos) : armarGrupos(productos));
         rm = { modo, porProveedor: modo !== "recibir" && !esAbarrotes(), tocados: new Set(), comp: {}, productos, grupos, todos: productos, indice: new Map(productos.map(p => [Number(p.id), p])), marca: esAbarrotes() || grupos.length > MUCHAS_MARCAS ? "" : (grupos[0]?.marca || ""), linea: "", verTodasMarcas: false, verFacturas: false, busFactura: "", ultimo: null, tipo: "", consulta: "", cantidades: new Map(), caducidades: new Map(), pago: { activo: false, monto: "", metodo: "efectivo_caja", por: "", nota: "", vencimiento: "", vencimientoManual: false }, proveedores: [], facturas: [], factura: null, respaldo: null, enviando: false, llave: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "rm-" + Date.now() + "-" + Math.random().toString(16).slice(2) };
         if (modo === "sugerir") await cargarComprometido();
+        // Desde Surtido: el pedido abre con las piezas y cantidades ya puestas.
+        const precarga = window.__rmPrecarga;
+        window.__rmPrecarga = null;
+        if (modo === "pedido" && Array.isArray(precarga)) {
+            const puestos = precarga.map(x => ({ p: rm.indice.get(Number(x.id)), n: Number(x.cantidad) })).filter(x => x.p && x.n > 0);
+            if (puestos.length) {
+                puestos.forEach(x => { rm.cantidades.set(x.p.id, x.n); rm.tocados.add(Number(x.p.id)); });
+                rm.grupos = [{ marca: "Surtido", color: "#1f62c4", productos: puestos.map(x => x.p) }, ...rm.grupos];
+                rm.marca = "Surtido";
+                rm.tipo = "";
+            }
+        }
         const pedidoPorRecibir = Number(window.__rmPedidoId) || 0;
         window.__rmPedidoId = null;
         if (pedidoPorRecibir && modo === "recibir") await prepararPedido(pedidoPorRecibir);
