@@ -71,6 +71,15 @@
         try { localStorage.setItem(CLAVE_PLEGADO, plegado ? "1" : "0"); } catch (error) { /* sin almacenamiento: solo esta vez */ }
     };
 
+    // Agregar desde estas tarjetas: la funcion de siempre solo conoce lo que salio en una busqueda, asi que primero se le presenta el producto.
+    let mostrados = [];
+    window.dviAgregar = function (id) {
+        const producto = mostrados.find(p => Number(p.id) === id);
+        if (!producto || typeof agregarAlCarritoVenderDueno !== "function") return;
+        if (!duenoVentaUltimosResultados.some(p => p.id === producto.id)) duenoVentaUltimosResultados = [...duenoVentaUltimosResultados, producto];
+        agregarAlCarritoVenderDueno(producto.id);
+    };
+
     async function pintarFrecuentes() {
         const caja = document.getElementById("dviFrecuentes");
         if (!caja || typeof listarCatalogoLocalCompletoDueno !== "function") return;
@@ -92,9 +101,10 @@
 
         if (!lista.length) { caja.innerHTML = ""; return; }
 
+        mostrados = lista;
         caja.classList.toggle("plegado", plegadoGuardado());
         caja.innerHTML = `<button type="button" class="dvi-titulo" aria-expanded="${plegadoGuardado() ? "false" : "true"}" onclick="dviAlternarFrecuentes(this)"><h3>${hayHistorial ? "Lo que más vendes" : "Tus productos"}</h3><span class="dvi-cuenta">${lista.length}</span><i class="dvi-chevron" aria-hidden="true"></i></button>
-            <div class="dvi-grid">${lista.map(p => `<button type="button" class="dvi-producto" onclick="agregarAlCarritoVenderDueno(${Number(p.id)})">
+            <div class="dvi-grid">${lista.map(p => `<button type="button" class="dvi-producto" onclick="dviAgregar(${Number(p.id)})">
                 <span class="dvi-foto">${p.imagenUrl ? `<img src="${esc(fotoMiniDueno(p.imagenUrl))}" alt="" loading="lazy">` : (typeof miniaturaVaciaDuenoHtml === "function" ? miniaturaVaciaDuenoHtml() : "")}</span>
                 <b>${esc(p.nombre)}</b><small>${plata(p.precio)}</small></button>`).join("")}</div>`;
     }

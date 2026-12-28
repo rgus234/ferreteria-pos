@@ -310,3 +310,38 @@
 
     armarHoja();
 })();
+
+/* Al cambiar de seccion con la barra de abajo se cierran las pantallas de la venta: se quedaban encima y parecia que la app se trababa. */
+(function () {
+    const abierta = id => Boolean(document.getElementById(id)?.classList.contains("abierta"));
+    const original = window.cambiarTabDueno;
+    if (typeof original !== "function") return;
+
+    window.cambiarTabDueno = function (tab) {
+        if (abierta("duenoVenderEscanerOverlay") && typeof cerrarEscanerVenderDueno === "function") cerrarEscanerVenderDueno();
+        document.getElementById("duenoVenderClienteOverlay")?.classList.remove("abierta");
+        if (abierta("duenoVenderCobroOverlay") && !(typeof duenoVentaCobrando !== "undefined" && duenoVentaCobrando)) {
+            // Sin carrito la venta ya se cobro: se termina (cliente y descuento en limpio). Con carrito, solo se cierra el cobro.
+            if (typeof duenoVentaCarrito !== "undefined" && !duenoVentaCarrito.length) finalizarVentaVenderDueno(); else cerrarCobroVenderDueno();
+        }
+        return original.apply(this, arguments);
+    };
+})();
+
+/* Con el teclado abierto la barra de abajo se subia encima de lo que se escribe: se esconde mientras se escribe (solo en pantallas tactiles). */
+(function () {
+    if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+    const escribible = el => Boolean(el?.matches?.("textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=color])"));
+    let espera = null;
+
+    document.addEventListener("focusin", ev => {
+        if (!escribible(ev.target)) return;
+        clearTimeout(espera);
+        document.body.classList.add("teclado-abierto");
+    });
+    document.addEventListener("focusout", () => {
+        clearTimeout(espera);
+        // Al pasar de un campo a otro no debe parpadear.
+        espera = setTimeout(() => { if (!escribible(document.activeElement)) document.body.classList.remove("teclado-abierto"); }, 150);
+    });
+})();

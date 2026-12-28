@@ -176,3 +176,5 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI"
 .dueno-login-o { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; color: var(--muted, #66738a); font-size: 12.5px; font-weight: 700; }
 .dueno-login-o::before, .dueno-login-o::after { content: ""; flex: 1; height: 1px; background: var(--line, rgba(60, 60, 67, .13)); }
 .dueno-boton-qr { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; font-weight: 800; }
+
+body.teclado-abierto .dueno-tabs { display: none !important; }

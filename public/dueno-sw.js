@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v238";
+const CACHE_NAME = "nexo-dueno-shell-v239";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -69,7 +69,7 @@ const ARCHIVOS_CASCARON = [
     "/dueno-solo.css?v=grupos-20261208-01",
     "/dueno-gafi.js?v=gafi-20261106-02",
     "/dueno-gafi.css?v=gafi-20261106-02",
-    "/dueno-venta-movil.js?v=ventamovil-20261104-13",
+    "/dueno-venta-movil.js?v=fix-20261227",
     "/dueno-envases-alcohol.js?v=envasesalc-20261105-01",
     "/dueno-envases-alcohol.css?v=envasesalc-20261105-01",
     "/dueno-venta-movil.css?v=ventamovil-20261104-13",
@@ -87,7 +87,7 @@ const ARCHIVOS_CASCARON = [
     "/dueno-caja-aviso.js?v=cajaaviso-20261203-01",
     "/dueno-venta-completa.js?v=ventacompleta-20261106-01",
     "/dueno-ticket.js?v=ticket-20261103-02",
-    "/dueno-vender-inicio.js?v=vinicio-20261123-03",
+    "/dueno-vender-inicio.js?v=fix-20261227",
     "/dueno-recibir-marca.js?v=rmarca-20261216-03",
     "/dueno-recibir-marca.css?v=rmarca-20261216-03",
     "/dueno-pedidos.js?v=pedidos-20261216-01",
@@ -103,7 +103,7 @@ const ARCHIVOS_CASCARON = [
     "/dueno-mapa.css?v=mapa-20261125-18",
     "/dueno-oscuro-modulos.css?v=oscuro-20261105-07",
     "/dueno-oscuro-auto.css?v=oscuro-auto-20261126-03",
-    "/dueno-estilo.css?v=estilo-20261126-08",
+    "/dueno-estilo.css?v=fix-20261227",
     "/dueno-plano.css?v=plano-20261208-01",
     "/dueno-offline.js?v=nivel-20261216-01",
     "/manifest.json?v=shell-unificado-20260816-01",
