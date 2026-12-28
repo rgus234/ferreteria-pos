@@ -470,9 +470,12 @@
         } catch (x) { /* solo es informativo */ }
     }
 
+    // Lo completado desde la lista pasa al catalogo de Nexo; si falla, el producto ya quedo guardado.
+    const alMaestro = (productoId, fotoDeEstudio) => mandar("/inventario-guiado/al-maestro", "POST", { productoId, fotoDeEstudio }).catch(() => {});
+
     // ---- Completar un producto agregado a la rapida ----
     function completar(producto, volver) {
-        let lista = "gafi", elegido = null, usarSugerido = false, foto = "";
+        let lista = "gafi", elegido = null, usarSugerido = false, foto = "", deEstudio = false;
         const mio = Number(producto.precio_mayoreo) || Number(producto.precio) || 0;
         pantalla("Completar datos", volver, `<div class="ig-imagen" id="igImagen" hidden></div><h3>${esc(producto.nombre)}</h3>
             <p class="ig-gris">${producto.codigo ? esc(producto.codigo) + " · " : ""}hoy: $${cuantos(mio)}</p>
@@ -494,7 +497,7 @@
             const hallados = (await buscarEnProveedor(enLista, texto)).slice(0, 8);
             const zona = q("#igGafiLista");
             if (mia !== consulta || !zona) return;
-            zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.codigo)}${mayoreoDe(enLista, g) ? " · medio mayoreo $" + cuantos(mayoreoDe(enLista, g)) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré en ${LISTAS[enLista]}. Prueba con menos palabras.</p>`;
+            zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.clave || g.codigo)}${mayoreoDe(enLista, g) ? " · medio mayoreo $" + cuantos(mayoreoDe(enLista, g)) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré en ${LISTAS[enLista]}. Prueba con menos palabras.</p>`;
             zona.querySelectorAll("[data-gafi]").forEach(b => b.addEventListener("click", () => {
                 elegido = { ...hallados[Number(b.dataset.gafi)], lista: enLista };
                 const mm = mayoreoDe(enLista, elegido), pub = publicoDe(enLista, elegido);
@@ -504,7 +507,7 @@
                 pintarProveedores(q("#igProveedores"), Number(delProveedor?.id) || Number(producto.proveedor_id) || 0);
                 q("#igPonerSugerido").disabled = !pub;
                 q("#igCuenta").textContent = pub ? `Tuyo: $${cuantos(mio)}. Sugerido: medio mayoreo $${cuantos(mm || pub)} y público $${cuantos(pub)}.` : "La lista no trae precio: se queda el tuyo.";
-                zona.innerHTML = `<p class="ig-ok">Tomado de ${LISTAS[enLista]} (clave ${esc(elegido.codigo)}).</p>`;
+                zona.innerHTML = `<p class="ig-ok">Tomado de ${LISTAS[enLista]} (clave ${esc(elegido.clave || elegido.codigo)}).</p>`;
             }));
         };
         q("#igGafi").addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(buscar, 350); });
@@ -522,6 +525,7 @@
             if (!archivo) return;
             try {
                 foto = await redimensionarImagenCanvasDueno(archivo);
+                deEstudio = !entrada.hasAttribute("capture");
                 const zona = q("#igImagen");
                 zona.innerHTML = `<img src="${foto}" alt="Tu foto">`; zona.hidden = false; zona.dataset.propia = "si";
             } catch (x) { aviso(falla(x)); }
@@ -550,6 +554,7 @@
                 await mandar(`/fotos-producto/${encodeURIComponent(codigo)}/principal`, "POST", { imagenBase64: foto });
                 producto.codigo = codigo; producto.imagenUrl = foto;
             }
+            if (elegido) await alMaestro(producto.id, deEstudio);
             volver();
         });
     }
@@ -567,7 +572,7 @@
 
     // ---- Producto nuevo ----
     function nuevoProducto(codigo, nombre, cat, gafiLeido) {
-        let foto = "", venta = "pieza", gafi = null, deLista = null;
+        let foto = "", deEstudio = false, venta = "pieza", gafi = null, deLista = null;
         const precioDe = v => (Number(v) > 0 ? Number(v) : "");
         pantalla("Producto nuevo", () => escanear(), `${cat ? `<p class="ig-ok">Está en el catálogo de Nexo. Revisa los precios (son de lista) y pon cuántos hay.</p>` : ""}
             <div class="ig-imagen" id="igImagen" hidden></div>
@@ -604,7 +609,7 @@
             const delProveedor = proveedores.find(p => new RegExp(elegida, "i").test(p.nombre));
             if (delProveedor && q("#igProveedor")) q("#igProveedor").value = String(delProveedor.id);
             const zona = q("#igGafiLista");
-            if (zona) zona.innerHTML = `<p class="ig-ok">Tomado de la lista de ${LISTAS[elegida]} (clave ${esc(g.codigo)}).</p>`;
+            if (zona) zona.innerHTML = `<p class="ig-ok">Tomado de la lista de ${LISTAS[elegida]} (clave ${esc(g.clave || g.codigo)}).</p>`;
             const caja = q("#igSugerido");
             if (!caja) return;
             caja.hidden = !publico;
@@ -642,7 +647,7 @@
                     const enLista = lista, hallados = (await buscarEnProveedor(enLista, texto)).slice(0, 8);
                     const zona = q("#igGafiLista");
                     if (mia !== consulta || enLista !== lista || !zona) return;
-                    zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.codigo)}${costoDe(enLista, g) ? " · cuesta $" + cuantos(costoDe(enLista, g)) : ""}${publicoDe(enLista, g) ? " · público $" + cuantos(publicoDe(enLista, g)) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré en ${LISTAS[enLista]}. Prueba con menos palabras.</p>`;
+                    zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-gafi="${i}"><span><b>${esc(g.nombre)}</b><small>Clave ${esc(g.clave || g.codigo)}${costoDe(enLista, g) ? " · cuesta $" + cuantos(costoDe(enLista, g)) : ""}${publicoDe(enLista, g) ? " · público $" + cuantos(publicoDe(enLista, g)) : ""}</small></span></button>`).join("") || `<p class="ig-gris">No lo encontré en ${LISTAS[enLista]}. Prueba con menos palabras.</p>`;
                     zona.querySelectorAll("[data-gafi]").forEach(b => b.addEventListener("click", () => tomarGafi(hallados[Number(b.dataset.gafi)])));
                 }, 350);
             });
@@ -661,6 +666,7 @@
             if (!archivo) return;
             try {
                 foto = await redimensionarImagenCanvasDueno(archivo);
+                deEstudio = !entrada.hasAttribute("capture");
                 const zona = q("#igImagen");
                 zona.innerHTML = `<img src="${foto}" alt="Tu foto">`; zona.hidden = false; zona.dataset.propia = "si";
             } catch (x) { aviso(falla(x)); }
@@ -709,6 +715,7 @@
                     await mandar(`/fotos-producto/${encodeURIComponent(codigoFoto)}/principal`, "POST", { imagenBase64: foto });
                 } catch (x) { nota = " La foto no se pudo subir."; }
             }
+            if (deLista) await alMaestro(producto.id, deEstudio && !nota);
             escanear(`Agregado: ${nom}.${nota}`);
         });
     }

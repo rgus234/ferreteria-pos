@@ -256,6 +256,11 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
         res.json({ ok: true, producto: cambios });
     });
 
+    ruta("post", "/inventario-guiado/al-maestro", PERMISOS.MODIFICAR_INVENTARIO, async (req, res, negocioId) => {
+        const { aportarAlMaestro } = require("./aporte-maestro");
+        res.json({ ok: true, ...(await aportarAlMaestro(pool, negocioId, entero(req.body?.productoId), req.body?.fotoDeEstudio === true)) });
+    });
+
     // Lo ya contado de un producto en toda la jornada, por espacio (para no contar dos veces sin darse cuenta).
     ruta("get", "/inventario-guiado/productos/:id", PERMISOS.VER_INVENTARIO, async (req, res, negocioId) => {
         const jornada = await abierta(pool, negocioId);
