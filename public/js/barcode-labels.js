@@ -1564,6 +1564,7 @@ function renderEtapaImprimirEtiquetas() {
  </div>
  ${sinCodigo > 0 ? `<p class="etiqueta-resumen-aviso">${sinCodigo} producto(s) sin código se van a imprimir sin barras.</p>` : ""}
  <button type="button" class="etiqueta-btn-imprimir-final" onclick="imprimirEtiquetas()">${iconoUISVG("printer")} Imprimir etiquetas</button>
+<button type="button" class="etiqueta-btn-pdf" onclick="imprimirPruebaEtiqueta()" title="Una sola etiqueta, para revisar cómo sale">Imprimir prueba (1)</button>
  <button type="button" class="etiqueta-btn-pdf" onclick="descargarPdfEtiquetas(this)" title="Para mandarla por WhatsApp o correo, o imprimirla en otro lado">Descargar PDF</button>
  <button type="button" class="etiqueta-btn-pdf" onclick="mandarEtiquetasALaCola(this)" title="Se imprime en la computadora del negocio que tiene la impresora">Mandar a la computadora del negocio</button>
  <p class="etiqueta-filas-indicador">¿No tienes impresora cerca? Descarga el PDF o mándalo a la computadora del negocio para que lo imprima.</p>
@@ -1988,6 +1989,14 @@ async function descargarPdfEtiquetas(boton) {
  } finally {
  if (boton) { boton.disabled = false; boton.textContent = textoOriginal; }
  }
+}
+
+// Una sola etiqueta del primer producto, para revisarla antes de imprimir todas. La lista no cambia.
+function imprimirPruebaEtiqueta() {
+ const lista = itemsCodigosBarras;
+ const primero = lista.find(item => item.cantidad > 0 && productoParaEtiqueta(item.productoId));
+ itemsCodigosBarras = primero ? [{ ...primero, cantidad: 1 }] : [];
+ try { imprimirEtiquetas(); } finally { itemsCodigosBarras = lista; }
 }
 
 function imprimirEtiquetas() {

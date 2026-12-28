@@ -331,6 +331,11 @@
         if (accion === "imprimir") return imprimir();
         if (accion === "mandar") return mandar(el);
         if (accion === "prueba") return mandar(el, 1);
+        if (accion === "prueba-aqui") {
+            const copias = cfg.copias;
+            cfg.copias = 1;
+            try { return imprimir(); } finally { cfg.copias = copias; }
+        }
         if (accion === "mio") { cfg.propia = ""; guardar(); return refrescarImagen(); }
         if (accion === "medida") Object.assign(cfg, { ancho: Number(el.dataset.a), alto: Number(el.dataset.b), dx: 0, dy: 0 });
         else if (accion === "ajustar") Object.assign(cfg, { escala: 100, dx: 0, dy: 0 });
@@ -389,7 +394,8 @@
                         ? `<button type="button" class="etl-boton" data-etl-accion="prueba">Imprimir prueba (1 etiqueta)</button>
                     <button type="button" class="etl-imprimir" data-etl-accion="mandar">Mandar a la computadora del negocio</button>
                     <button type="button" class="etl-boton" data-etl-accion="imprimir">Imprimir desde este celular</button>`
-                        : `<button type="button" class="etl-imprimir" data-etl-accion="imprimir">Imprimir etiquetas</button>`}
+                        : `<button type="button" class="etl-boton" data-etl-accion="prueba-aqui">Imprimir prueba (1 etiqueta)</button>
+                    <button type="button" class="etl-imprimir" data-etl-accion="imprimir">Imprimir etiquetas</button>`}
                     <p class="etl-nota">En el cuadro de impresión usa escala 100 % (sin «ajustar a página»).</p>
                 </div>
             </div>
