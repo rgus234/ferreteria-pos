@@ -56,3 +56,18 @@ test("agrupa por familia y junta los repetidos sin contar servicios", () => {
     assert.deepStrictEqual([martillo.stock, martillo.registros, martillo.sugerido], [2, 2, 4]);
     assert.strictEqual(lineas.find(l => l.llave === "ppr:codo90|1/2").sugerido, 20);
 });
+
+test("manda lo que puso el dueño, y 'no volver a pedir' no se sugiere", () => {
+    const { sugerirPorVentas, armarLineas } = require("../surtido-calculo");
+    assert.deepStrictEqual(sugerirPorVentas({ vendido: 7, tickets: 6, diasHistoria: 175 }), { minimo: 1, maximo: 2, porMes: 1.2 });
+    assert.strictEqual(sugerirPorVentas({ vendido: 2, tickets: 2, diasHistoria: 175 }), null);
+    const { lineas } = armarLineas([
+        { id: 1, nombre: "Guantes M", stock: 1, stock_minimo: 3, stock_maximo: 8 },
+        { id: 2, nombre: "Guantes G", stock: 0, stock_minimo: 0, stock_maximo: 0, no_resurtir: true },
+        { id: 3, nombre: "Codo 90° PPR 1/2", stock: 4, stock_minimo: 3, stock_maximo: 6 }
+    ], new Map(), 0);
+    const de = id => lineas.find(l => l.id === id);
+    assert.deepStrictEqual([de(1).minimo, de(1).sugerido, de(1).fuente], [3, 7, "tuyo"]);
+    assert.deepStrictEqual([de(2).sugerido, de(2).fuente], [0, "no"]);
+    assert.deepStrictEqual([de(3).minimo, de(3).sugerido], [3, 0]);
+});

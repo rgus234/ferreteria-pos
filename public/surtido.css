@@ -87,3 +87,4 @@ body.sur-abierta { overflow: hidden; }
 .sur-item span small { display: block; margin-top: 2px; font-size: 12px; color: #5d6978; }
 .sur-item.fuera span, .sur-item.fuera input { opacity: .45; }
 .sur-capa .sur-item input { flex: none; width: 68px; margin: 0; padding: 8px 4px; border: 1px solid #cfd7e2; border-radius: 9px; background: #fff; color: #16202c; font-size: 16px; text-align: center; }
+.sur-capa .sur-casilla.sur-no { background: #f0f2f5; color: #6b7686; }

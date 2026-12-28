@@ -161,8 +161,19 @@
             <input id="igNombre" maxlength="60" autocomplete="off" aria-label="Nombre del espacio">
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igCrear">Crear y entrar</button>
             ${estado.productos ? `<button type="button" class="ig-secundario" id="igRevisar">Revisar y terminar</button>` : ""}
+            <button type="button" class="ig-secundario" id="igFaltanMinimos" hidden></button>
             <button type="button" class="ig-texto" id="igPorRevisar" hidden></button>
             <button type="button" class="ig-texto" id="igCancelar">Cancelar este inventario</button>`);
+        const sinMinimo = q("#igFaltanMinimos");
+        llamar("/minimos/faltantes").then(d => {
+            const lista = d?.productos || [];
+            if (!lista.length || !sinMinimo.isConnected) return;
+            sinMinimo.hidden = false; sinMinimo.textContent = `Te faltan mínimos (${lista.length})`;
+            sinMinimo.addEventListener("click", () => {
+                pantalla("Te faltan mínimos", () => inicio(), `<p class="ig-gris">Ya los contaste. Solo falta decir cuántos quieres tener.</p><div id="igListaMinimos"></div>`);
+                minimosInventario.faltantes(q("#igListaMinimos"), lista, () => inicio());
+            });
+        }).catch(() => {});
         const apartados = q("#igPorRevisar");
         apartados.addEventListener("click", porRevisar);
         llamar("/inventario-guiado/por-revisar").then(d => {
@@ -412,12 +423,14 @@
                 <label>Precio del paquete completo</label><input id="igPaquetePrecio" type="number" inputmode="decimal" min="0" step="any" value="${Number(producto.precio_mayoreo) || Number(producto.precio) || ""}">
                 <label id="igSueltasTexto">Piezas sueltas que hay aquí</label><input id="igSueltasNuevas" type="number" inputmode="decimal" min="0" step="any"></div>` : ""}
             ${sinProveedor ? `<div id="igProveedores"></div>` : ""}
+            <div id="igMinimos"></div>
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar y seguir</button>
             ${hayGafi ? `<button type="button" class="${sinProveedor || !producto.marca || !producto.imagenUrl ? "ig-secundario" : "ig-texto"}" id="igCompletar">Completar datos</button>` : ""}
             ${lineas.some(l => l.productoId === producto.id) ? `<button type="button" class="ig-texto" id="igQuitar">Quitar de este espacio</button>` : ""}`);
 
         pintarFoto(q("#igImagen"), producto.imagenUrl, [producto.codigo, ...(producto.codigos_relacionados || []).map(c => c.codigo)]);
         if (sinProveedor) pintarProveedores(q("#igProveedores"), sugerirProveedor(producto.marca));
+        const minimos = minimosInventario.poner(q("#igMinimos"), producto.id, enBolsa ? "paquetes" : "");
         const campo = q("#igCantidad");
         const aqui = lineas.find(l => l.productoId === producto.id);
         if (aqui) { campo.value = aqui.cantidad; if (enBolsa) q("#igSueltas").value = porKilo ? cuantos(aqui.sueltas * 1000) : aqui.sueltas; }
@@ -447,6 +460,7 @@
             const enGramos = porKilo || (suelto && como === "kg");
             const sueltas = enGramos && escrito !== "" ? String((Number(escrito) || 0) / 1000) : escrito;
             if (campo.value === "" && !sueltas) throw new Error("Escribe cuántos hay.");
+            const limites = minimos.leer();
             if (suelto) {
                 const escritoTrae = Number(q("#igTrae").value) || 0;
                 const trae = como === "kg" ? Math.round(escritoTrae) / 1000 : Math.floor(escritoTrae), pieza = Number(q("#igPiezaPrecio").value) || 0, paquete = Number(q("#igPaquetePrecio").value) || 0;
@@ -462,6 +476,7 @@
             if (sinProveedor && !proveedorId) throw new Error("Elige el proveedor.");
             const d = await mandar(`/inventario-guiado/espacios/${espacio.id}/productos/${producto.id}`, "PUT", { cantidad: Number(campo.value) || 0, sueltas: Number(sueltas) || 0, proveedorId });
             if (proveedorId) { producto.proveedor_id = proveedorId; recordar(proveedorId); }
+            await minimos.guardar(producto.id, limites);
             const cantidad = Number(campo.value) || 0;
             lineas = [{ productoId: producto.id, nombre: producto.nombre, cantidad, sueltas: Number(sueltas) || 0 }, ...lineas.filter(l => l.productoId !== producto.id)];
             const enOtros = q("#igOtros").dataset.total;
@@ -605,10 +620,12 @@
             <div id="igBolsa" hidden><label>Piezas por bolsa o caja</label><input id="igPorBolsa" type="number" inputmode="numeric" min="1"><label>Precio por pieza suelta</label><input id="igPrecioPieza" type="number" inputmode="decimal" min="0" step="any"></div>
             <label id="igEtiquetaCuantos">Cuántos hay aquí</label><input id="igCuantos" type="number" inputmode="decimal" min="0" step="any">
             <div id="igSueltasNuevo" hidden><label>Piezas sueltas aquí</label><input id="igSueltas" type="number" inputmode="numeric" min="0"></div>
+            <div id="igMinimos"></div>
             <details><summary>Más datos</summary><label>Precio distribuidor</label><input id="igDistribuidor" type="number" inputmode="decimal" min="0" step="any" value="${precioDe(cat?.precioListaDistribuidor)}"></details>
             <p class="ig-error" hidden></p><button type="button" class="ig-principal" id="igGuardar">Guardar y seguir</button>`);
 
         pintarProveedores(q("#igProveedores"), sugerirProveedor(cat?.marca));
+        const minimos = minimosInventario.poner(q("#igMinimos"), 0);
         if (cat) pintarFoto(q("#igImagen"), "", [codigo, cat.codigoFabricante, cat.codigo, cat.ean]);
         let lista = "gafi";
         const tomarGafi = g => {
@@ -701,6 +718,7 @@
             if (!(precio > 0)) throw new Error("Escribe el precio.");
             if (venta === "bolsa" && !(porBolsa > 0)) throw new Error("Escribe cuántas piezas trae la bolsa.");
             if (cantidad === "" && !sueltas) throw new Error("Escribe cuántos hay.");
+            const limites = minimos.leer();
 
             // Se da de alta en cero: la cantidad entra al aplicar el inventario, como todo lo demas.
             const cuerpo = {
@@ -718,6 +736,7 @@
             const d = await mandar("/agregar-producto", "POST", cuerpo);
             const producto = { ...d.producto, marca: cuerpo.marca || "", catalogo_maestro_id: cuerpo.catalogoMaestroId, id: d.productoId, precio, precio_publico: publico || precio, precio_mayoreo: cuerpo.precioMayoreo, unidad_venta: venta, permite_venta_pieza: venta === "bolsa", proveedor_id: proveedorId, codigos_relacionados: (cuerpo.codigosRelacionados || []).map(c => ({ codigo: c })) };
             productos.push(producto); indexar(); recordar(proveedorId);
+            await minimos.guardar(producto.id, limites);
 
             await mandar(`/inventario-guiado/espacios/${espacio.id}/productos/${producto.id}`, "PUT", { cantidad: Number(cantidad) || 0, sueltas, proveedorId });
             lineas = [{ productoId: producto.id, nombre: nom, cantidad: Number(cantidad) || 0, sueltas }, ...lineas];

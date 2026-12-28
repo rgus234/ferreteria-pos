@@ -166,7 +166,7 @@
             const llave = `ppr:${f.clave}|${c.medida}`;
             const n = quitadas.has(llave) ? 0 : cantidades.get(llave) || 0;
             return `<td><button type="button" class="sur-casilla sur-${c.estado}" data-sur="ver" data-valor="${esc(llave)}">
-                <b>${numero(c.stock)}</b><small>mín. ${numero(c.minimo)}</small>${n ? `<em>pedir ${numero(n)}</em>` : ""}</button></td>`;
+                <b>${numero(c.stock)}</b><small>${c.estado === "no" ? "no se pide" : `mín. ${numero(c.minimo)}`}</small>${n ? `<em>pedir ${numero(n)}</em>` : ""}</button></td>`;
         };
         const filas = l => l.map(f => `<tr><th scope="row">${esc(f.titulo)}</th>${f.casillas.map(c => celda(f, c)).join("")}</tr>`).join("");
         const comunes = t.filas.filter(f => !f.rara);
@@ -190,6 +190,7 @@
         const f = datos.tabla.filas.find(x => x.clave === pieza);
         const c = f.casillas.find(x => x.medida === medida);
         const porque = c.fuente === "ventas" ? `Vendes unas ${numero(c.porMes)} al mes.`
+            : c.fuente === "no" ? "Marcado para no volver a pedir."
             : c.fuente === "tuyo" ? "Es el mínimo que tú le pusiste al producto."
             : "Mínimo inicial: todavía no hay ventas suficientes.";
         conDetalle = llave;

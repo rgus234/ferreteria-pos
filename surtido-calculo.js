@@ -122,8 +122,10 @@ function armarLineas(productos, ventas, diasHistoria) {
             vendido: lista.reduce((s, p) => s + vendido(p), 0),
             tickets: lista.reduce((s, p) => s + (ventas.get(Number(p.id))?.tickets || 0), 0),
             diasHistoria,
-            minimoPuesto: Math.max(...lista.map(p => (Number(p.stock_minimo) === MINIMO_DE_FABRICA ? 0 : Number(p.stock_minimo) || 0)))
+            minimoPuesto: Math.max(...lista.map(p => (Number(p.stock_minimo) === MINIMO_DE_FABRICA ? 0 : Number(p.stock_minimo) || 0))),
+            puesto: puestoDe(lista.map(p => ({ minimoPuesto: Number(p.stock_minimo) || 0, maximo: Number(p.stock_maximo) || 0 })))
         });
+        if (lista.every(p => p.no_resurtir && !(Number(p.stock_maximo) > 0))) Object.assign(lim, { minimo: 0, ideal: 0, fuente: "no" });
         linea(`p:${principal.id}`, principal, {
             stock, minimo: lim.minimo, fuente: lim.fuente, porMes: lim.porMes,
             sugerido: stock < lim.minimo ? Math.max(1, Math.ceil(lim.ideal - stock)) : 0,
@@ -157,20 +159,36 @@ function clasificar(nombre, familia = "ppr") {
     return pieza && medida ? { pieza: pieza.clave, medida } : null;
 }
 
+// Lo que sugieren las ventas: minimo = 2 semanas de venta, maximo = un mes. null si no hay con que calcularlo.
+function sugerirPorVentas({ vendido = 0, tickets = 0, diasHistoria = 0 }) {
+    if (diasHistoria < DIAS_HISTORIA_MINIMA || tickets < TICKETS_MINIMOS || !(vendido > 0)) return null;
+    const porDia = vendido / diasHistoria;
+    const minimo = Math.max(1, Math.ceil(porDia * DIAS_PARA_MINIMO - 1e-9));
+    const maximo = Math.max(minimo + 1, Math.ceil(porDia * DIAS_PARA_IDEAL - 1e-9));
+    return { minimo, maximo, porMes: Math.round(porDia * 30 * 10) / 10 };
+}
+
+// Lo que el dueño puso al hacer inventario (con maximo) manda sobre todo lo demas.
+function puestoDe(lista) {
+    const conMaximo = lista.filter(p => p.maximo > 0);
+    if (!conMaximo.length) return null;
+    return { minimo: Math.max(...conMaximo.map(p => p.minimoPuesto)), maximo: Math.max(...conMaximo.map(p => p.maximo)) };
+}
+
 // Minimo (abajo de esto se pide) e ideal (hasta cuanto llenar) de una casilla.
-function limites({ grupo, medida, vendido = 0, tickets = 0, diasHistoria = 0, minimoPuesto = 0 }) {
+function limites({ grupo, medida, vendido = 0, tickets = 0, diasHistoria = 0, minimoPuesto = 0, puesto: definido = null }) {
     const tamano = medida === "1/2" || medida === "3/4" ? "chica" : "grande";
     let [minimo, ideal] = INICIALES[grupo][tamano];
     let fuente = "inicial";
     let porMes = 0;
 
-    if (diasHistoria >= DIAS_HISTORIA_MINIMA && tickets >= TICKETS_MINIMOS && vendido > 0) {
-        const porDia = vendido / diasHistoria;
-        porMes = Math.round(porDia * 30 * 10) / 10;
-        minimo = Math.max(2, Math.ceil(porDia * DIAS_PARA_MINIMO - 1e-9));
-        ideal = Math.max(minimo + 1, Math.ceil(porDia * DIAS_PARA_IDEAL - 1e-9));
+    const porVentas = sugerirPorVentas({ vendido, tickets, diasHistoria });
+    if (porVentas) {
+        ({ minimo, porMes } = porVentas);
+        ideal = porVentas.maximo;
         fuente = "ventas";
     }
+    if (definido) return { minimo: definido.minimo, ideal: definido.maximo, fuente: "tuyo", porMes };
 
     const puesto = Number(minimoPuesto) || 0;
     if (puesto > 0 && puesto !== MINIMO_DE_FABRICA) {
@@ -199,6 +217,8 @@ function armarTabla(productos, ventas, diasHistoria, familia = "ppr") {
             nombre: p.nombre,
             stock: Math.max(0, Number(p.stock) || 0),
             minimoPuesto: Number(p.stock_minimo) || 0,
+            maximo: Number(p.stock_maximo) || 0,
+            noResurtir: Boolean(p.no_resurtir) && !(Number(p.stock_maximo) > 0),
             costo: Number(p.costo) || 0, // igual que Crear pedido, para que el total coincida
             precio: Number(p.precio_publico) || Number(p.precio) || 0,
             vendido: v.vendido,
@@ -229,14 +249,16 @@ function armarTabla(productos, ventas, diasHistoria, familia = "ppr") {
                     vendido: suma("vendido"),
                     tickets: suma("tickets"),
                     diasHistoria,
-                    minimoPuesto: Math.max(...lista.map(p => (p.minimoPuesto === MINIMO_DE_FABRICA ? 0 : p.minimoPuesto)))
+                    minimoPuesto: Math.max(...lista.map(p => (p.minimoPuesto === MINIMO_DE_FABRICA ? 0 : p.minimoPuesto))),
+                    puesto: puestoDe(lista)
                 });
+                if (lista.every(p => p.noResurtir)) Object.assign(lim, { minimo: 0, ideal: 0, fuente: "no" });
                 // Lo que se pide va al registro que mas se vende (o el que mas hay).
                 const principal = [...lista].sort((a, b) => b.vendido - a.vendido || b.stock - a.stock)[0];
 
                 return {
                     medida: m.clave,
-                    estado: stock <= 0 ? "agotado" : stock < lim.minimo ? "poco" : "bien",
+                    estado: lim.fuente === "no" ? "no" : stock <= 0 ? "agotado" : stock < lim.minimo ? "poco" : "bien",
                     stock,
                     ...lim,
                     sugerido: stock < lim.minimo ? Math.max(1, Math.ceil(lim.ideal - stock)) : 0,
@@ -250,4 +272,4 @@ function armarTabla(productos, ventas, diasHistoria, familia = "ppr") {
     return { familia, titulo: def.titulo, medidas: medidas.map(({ clave, titulo, mm }) => ({ clave, titulo, mm })), filas };
 }
 
-module.exports = { FAMILIAS, clasificar, medidaDe, limites, armarTabla, familiaDe, armarLineas, MINIMO_DE_FABRICA };
+module.exports = { sugerirPorVentas, FAMILIAS, clasificar, medidaDe, limites, armarTabla, familiaDe, armarLineas, MINIMO_DE_FABRICA };
