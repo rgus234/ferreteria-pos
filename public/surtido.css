@@ -88,3 +88,16 @@ body.sur-abierta { overflow: hidden; }
 .sur-item.fuera span, .sur-item.fuera input { opacity: .45; }
 .sur-capa .sur-item input { flex: none; width: 68px; margin: 0; padding: 8px 4px; border: 1px solid #cfd7e2; border-radius: 9px; background: #fff; color: #16202c; font-size: 16px; text-align: center; }
 .sur-capa .sur-casilla.sur-no { background: #f0f2f5; color: #6b7686; }
+
+/* Tabla general */
+.sur-capa .sur-casilla i { font-style: normal; font-size: 12px; font-weight: 700; color: #16202c; }
+.sur-renglones { padding: 2px 14px; }
+.sur-renglon { padding: 10px 0; border-top: 1px solid #eef1f5; content-visibility: auto; contain-intrinsic-size: auto 100px; }
+.sur-renglon:first-child { border-top: 0; }
+.sur-renglon > b { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.sur-renglon > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.sur-capa .sur-renglon .sur-casilla { width: 88px; }
+.sur-producto { border-top: 1px solid #eef1f5; padding-top: 10px; }
+.sur-producto > b { font-size: 14px; }
+.sur-producto p { margin: 4px 0 0; }
+.sur-producto label { margin: 10px 0 12px; }

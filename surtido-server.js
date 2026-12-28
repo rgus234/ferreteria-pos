@@ -6,6 +6,7 @@
 const { responderError } = require("./error-utils");
 const { PERMISOS, requerirPermiso } = require("./rbac");
 const { armarLineas, sugerirPorVentas } = require("./surtido-calculo");
+const { posicion } = require("./surtido-posicion");
 
 const VENTANA_MAXIMA_DIAS = 365;
 
@@ -92,7 +93,9 @@ function instalar(app, pool, requerirAccesoNegocio) {
     ruta("get", "/que-pedir", null, async (req, res, negocioId) => {
         const productos = (await pool.query(`${SQL_PRODUCTO} WHERE p.negocio_id = $1 ORDER BY p.id`, [negocioId])).rows;
         const { dias, ventas } = await ventasDe(pool, negocioId);
-        res.json({ ok: true, diasHistoria: dias, ...armarLineas(productos, ventas, dias) });
+        const { lineas } = armarLineas(productos, ventas, dias);
+        lineas.forEach(l => Object.assign(l, posicion(l.nombre, l.familia)));
+        res.json({ ok: true, diasHistoria: dias, lineas });
     });
 
     ruta("get", "/minimos/producto/:id", PERMISOS.VER_INVENTARIO, async (req, res, negocioId) => {

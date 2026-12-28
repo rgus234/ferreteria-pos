@@ -11,10 +11,11 @@
 
     let datos = null;
     let pila = [];                 // pantallas: { v: "inicio" | "familia" | "otras" | "proveedores" | "lista" | "tabla", ... }
+    const GRUPOS_CON_COLUMNAS = ["conexiones", "tuberia", "pijas"];
+    const RARAS_PPR = ["Curva de sobrepaso", "Codo con orejas", "Tee con rosca"];
     let elegidas = new Set();      // "f|familia|sub" o "p|proveedor"
     let cantidades = new Map();    // llave -> cantidad por pedir
     let quitadas = new Set();      // llaves desmarcadas
-    let conDetalle = null;
 
     const enCelular = () => typeof window.abrirRecibirMarcaDueno === "function";
 
@@ -111,7 +112,8 @@
         const nombre = FAMILIAS.find(f => f[0] === id)?.[1] || "Familia";
         const filas = subsDe(deFamilia(id), "sub").map(([sub, lineas]) =>
             fila({ titulo: sub, texto: resumen(lineas), accion: "sub", valor: `f|${id}|${sub}`, marcada: elegidas.has(`f|${id}|${sub}`), clave: `f|${id}|${sub}` })).join("");
-        return marco(nombre, "Marca los que quieras juntar, o toca uno para verlo.", filas, pieSeleccion());
+        return marco(nombre, "Marca los que quieras juntar, o toca uno para verlo.",
+            fila({ titulo: "Ver como tabla", texto: `Toda la familia ${nombre}`, accion: "tabla", valor: `familia:${id}`, destacada: true }) + filas, pieSeleccion());
     }
 
     function grupos(titulo, prefijo, lineas, campo) {
@@ -135,13 +137,10 @@
     const lineasDeLista = pantalla => (pantalla.todo ? datos.lineas : datos.lineas.filter(pantalla.clave ? l => clavesDe(l).includes(pantalla.clave) : elegida))
         .filter(l => (cantidades.get(l.llave) || 0) > 0 || l.sugerido > 0);
 
-    const hayPPR = lineas => lineas.some(l => l.sub === "PPR" && (l.familia === "conexiones" || l.familia === "tuberia"));
-
     function lista(pantalla) {
         const lineas = lineasDeLista(pantalla);
-        const todas = pantalla.todo ? datos.lineas : datos.lineas.filter(pantalla.clave ? l => clavesDe(l).includes(pantalla.clave) : elegida);
         const titulo = pantalla.todo ? "Todo lo que falta" : pantalla.clave ? pantalla.clave.split("|").pop() : "Lo que elegiste";
-        const tabla = hayPPR(todas) ? fila({ titulo: "Ver PPR como tabla", texto: "Pieza por medida", accion: "tabla", destacada: true }) : "";
+        const tabla = fila({ titulo: "Ver como tabla", texto: "Con lo que hay de cada medida", accion: "tabla", destacada: true });
         const conVentas = lineas.some(l => l.fuente === "ventas");
 
         const cuerpo = subsDe(lineas, "sub").map(([sub, l]) => `<h3 class="sur-grupo">${esc(sub)} <small>${numero(l.length)}</small></h3><div class="sur-tarjeta sur-lista">${l.map(x => {
@@ -158,48 +157,94 @@
             tabla + (cuerpo || `<p class="sur-vacio">No falta nada aquí.</p>`), pieLista(lineas));
     }
 
-    // PPR como tabla de pieza por medida (mismas cantidades que la lista).
-    function vistaTabla() {
-        const t = datos.tabla;
-        const celda = (f, c) => {
-            if (c.estado === "sin-alta") return `<td><span class="sur-casilla sur-sin"><b>–</b><small>no la tienes</small></span></td>`;
-            const llave = `ppr:${f.clave}|${c.medida}`;
-            const n = quitadas.has(llave) ? 0 : cantidades.get(llave) || 0;
-            return `<td><button type="button" class="sur-casilla sur-${c.estado}" data-sur="ver" data-valor="${esc(llave)}">
-                <b>${numero(c.stock)}</b><small>${c.estado === "no" ? "no se pide" : `mín. ${numero(c.minimo)}`}</small>${n ? `<em>pedir ${numero(n)}</em>` : ""}</button></td>`;
-        };
-        const filas = l => l.map(f => `<tr><th scope="row">${esc(f.titulo)}</th>${f.casillas.map(c => celda(f, c)).join("")}</tr>`).join("");
-        const comunes = t.filas.filter(f => !f.rara);
-        const raras = t.filas.filter(f => f.rara);
-        const dobles = t.filas.flatMap(f => f.casillas.filter(x => x.productos.length > 1).map(x => ({ f, x })));
-        const titulo = m => t.medidas.find(x => x.clave === m).titulo;
+    // ---------- tabla: piezas en renglones, medidas en columnas ----------
 
-        return marco("PPR", "Toca una casilla para ver el producto o cambiar la cantidad.", `
-            <div class="sur-leyenda"><span class="sur-bien">Bien</span><span class="sur-poco">Poco</span><span class="sur-agotado">Agotado</span><span class="sur-sin">No la tienes</span></div>
-            <div class="sur-tarjeta sur-tabla-caja"><table class="sur-tabla">
-                <thead><tr><th></th>${t.medidas.map(m => `<th scope="col">${esc(m.titulo)}<small>${m.mm} mm</small></th>`).join("")}</tr></thead>
-                <tbody>${filas(comunes)}${raras.length ? `<tr class="sur-separa"><th colspan="${t.medidas.length + 1}">Raras, pero conviene tener</th></tr>${filas(raras)}` : ""}</tbody>
-            </table></div>
-            ${dobles.length ? `<div class="sur-tarjeta sur-revisar"><h3>Por revisar: dadas de alta más de una vez</h3><ul>${dobles.map(({ f, x }) =>
-                `<li><span>${esc(f.titulo)} ${esc(titulo(x.medida))}</span><b>${x.productos.map(p => dinero(p.precio)).join(" y ")}</b></li>`).join("")}</ul></div>` : ""}`,
-        pieLista(datos.lineas.filter(l => l.llave.startsWith("ppr:"))));
+    // Las lineas que muestra la tabla: las de la pantalla de la que se vino (tambien lo que esta bien).
+    function lineasDeTabla(p) {
+        if (p.familia) return deFamilia(p.familia);
+        if (p.todo) return datos.lineas;
+        return datos.lineas.filter(p.clave ? l => clavesDe(l).includes(p.clave) : elegida);
     }
 
-    function detalle(llave) {
-        const [pieza, medida] = llave.slice(4).split("|");
-        const f = datos.tabla.filas.find(x => x.clave === pieza);
-        const c = f.casillas.find(x => x.medida === medida);
-        const porque = c.fuente === "ventas" ? `Vendes unas ${numero(c.porMes)} al mes.`
-            : c.fuente === "no" ? "Marcado para no volver a pedir."
-            : c.fuente === "tuyo" ? "Es el mínimo que tú le pusiste al producto."
+    const pedirDe = l => (quitadas.has(l.llave) ? 0 : cantidades.get(l.llave) || 0);
+
+    function casilla(lineas, etiqueta) {
+        const stock = lineas.reduce((s, l) => s + l.stock, 0);
+        const pide = lineas.reduce((s, l) => s + pedirDe(l), 0);
+        const estado = lineas.every(l => l.fuente === "no") ? "no" : stock <= 0 ? "agotado" : lineas.some(l => l.stock < l.minimo) ? "poco" : "bien";
+        const minimo = lineas.reduce((s, l) => s + l.minimo, 0);
+        return `<button type="button" class="sur-casilla sur-${estado}" data-sur="ver" data-valor="${esc(lineas.map(l => l.llave).join(" "))}">
+            ${etiqueta ? `<i>${esc(etiqueta)}</i>` : ""}<b>${numero(stock)}</b><small>${estado === "no" ? "no se pide" : `mín. ${numero(minimo)}`}</small>${pide ? `<em>pedir ${numero(pide)}</em>` : ""}</button>`;
+    }
+
+    // Una seccion (un material, un tipo de pija, una categoria).
+    function seccion(familia, sub, lineas) {
+        const filas = new Map();
+        const columnas = new Map();
+        lineas.forEach(l => {
+            if (!filas.has(l.fila)) filas.set(l.fila, new Map());
+            const f = filas.get(l.fila);
+            f.set(l.col, (f.get(l.col) || []).concat(l));
+            columnas.set(l.col, l.orden);
+        });
+
+        const esPPR = familia === "conexiones" && sub === "PPR";
+        if (esPPR) {
+            [['½"', 0.5], ['¾"', 0.75], ['1"', 1]].forEach(([c, o]) => { if (!columnas.has(c)) columnas.set(c, o); });
+            RARAS_PPR.forEach(r => { if (!filas.has(r)) filas.set(r, new Map()); });
+        }
+
+        const orden = [...columnas].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(c => c[0]);
+        const nombres = [...filas.keys()].sort((a, b) => Number(RARAS_PPR.includes(a)) - Number(RARAS_PPR.includes(b)) || a.localeCompare(b, "es", { numeric: true }));
+        const titulo = `<h3 class="sur-grupo">${esc(sub)} <small>${numero(lineas.length)}</small></h3>`;
+
+        if (GRUPOS_CON_COLUMNAS.includes(familia) && orden.length <= 14) {
+            return `${titulo}<div class="sur-tarjeta sur-tabla-caja"><table class="sur-tabla">
+                <thead><tr><th></th>${orden.map(c => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead>
+                <tbody>${nombres.map(n => `<tr><th scope="row">${esc(n)}</th>${orden.map(c => {
+                    const l = filas.get(n).get(c);
+                    return `<td>${l ? casilla(l) : `<span class="sur-casilla sur-sin"><b>–</b><small>no la tienes</small></span>`}</td>`;
+                }).join("")}</tr>`).join("")}</tbody></table></div>`;
+        }
+
+        // Medidas distintas en cada renglon: cada quien enseña las suyas.
+        return `${titulo}<div class="sur-tarjeta sur-renglones">${nombres.map(n => {
+            const f = [...filas.get(n)].sort((a, b) => columnas.get(a[0]) - columnas.get(b[0]));
+            return `<div class="sur-renglon"><b>${esc(n)}</b><div>${f.map(([col, l]) => casilla(l, col)).join("")}</div></div>`;
+        }).join("")}</div>`;
+    }
+
+    function vistaTabla(pantalla) {
+        const lineas = lineasDeTabla(pantalla);
+        const secciones = new Map();
+        lineas.forEach(l => {
+            const k = `${l.familia}|${l.sub}`;
+            secciones.set(k, (secciones.get(k) || []).concat(l));
+        });
+        const cuerpo = [...secciones].sort((a, b) => Number(/\|(otr|sin )/i.test(a[0])) - Number(/\|(otr|sin )/i.test(b[0])) || b[1].length - a[1].length).map(([k, l]) => seccion(l[0].familia, l[0].sub, l)).join("");
+        const dobles = lineas.filter(l => l.registros > 1 && new Set(l.productos.map(p => p.precio)).size > 1);
+
+        return marco("Tabla", "Toca una casilla para ver el producto o cambiar la cantidad.", `
+            <div class="sur-leyenda"><span class="sur-bien">Bien</span><span class="sur-poco">Poco</span><span class="sur-agotado">Agotado</span><span class="sur-sin">No la tienes</span></div>
+            ${cuerpo || `<p class="sur-vacio">No hay productos aquí.</p>`}
+            ${dobles.length ? `<div class="sur-tarjeta sur-revisar"><h3>Por revisar: mismo producto con precios distintos</h3><ul>${dobles.map(l =>
+                `<li><span>${esc(l.nombre)}</span><b>${l.productos.map(p => dinero(p.precio)).join(" y ")}</b></li>`).join("")}</ul></div>` : ""}`,
+        pieLista(lineas));
+    }
+
+    function detalle(llaves) {
+        const lineas = llaves.split(" ").map(k => datos.lineas.find(l => l.llave === k)).filter(Boolean);
+        const porque = l => l.fuente === "ventas" ? `Vendes unas ${numero(l.porMes)} al mes.`
+            : l.fuente === "no" ? "Marcado para no volver a pedir."
+            : l.fuente === "tuyo" ? "Es el mínimo que tú le pusiste."
             : "Mínimo inicial: todavía no hay ventas suficientes.";
-        conDetalle = llave;
         document.getElementById("surDetalle").innerHTML = `<div class="sur-velo" data-sur="cerrar-detalle"></div>
-            <div class="sur-detalle" role="dialog" aria-label="${esc(f.titulo)}">
-                <h3>${esc(f.titulo)} ${esc(datos.tabla.medidas.find(m => m.clave === medida).titulo)}</h3>
-                <p>Hay <b>${numero(c.stock)}</b>. Está bien desde <b>${numero(c.minimo)}</b>. ${esc(porque)}</p>
-                <ul>${c.productos.map(p => `<li><span>${esc(p.nombre)}</span><b>${numero(p.stock)} · ${dinero(p.precio)}</b></li>`).join("")}</ul>
-                <label>Cuántas pedir<input id="surCantidad" type="number" inputmode="numeric" min="0" step="1" value="${quitadas.has(llave) ? 0 : cantidades.get(llave) || 0}"></label>
+            <div class="sur-detalle" role="dialog">
+                <h3>${esc(lineas[0].fila)} ${esc(lineas[0].col === "Única" ? "" : lineas[0].col)}</h3>
+                ${lineas.map(l => `<div class="sur-producto"><b>${esc(l.nombre)}</b>
+                    <p>Hay <b>${numero(l.stock)}</b> · mín. ${numero(l.minimo)}. ${esc(porque(l))}</p>
+                    ${l.productos.length > 1 ? `<ul>${l.productos.map(p => `<li><span>${esc(p.nombre)}</span><b>${numero(p.stock)} · ${dinero(p.precio)}</b></li>`).join("")}</ul>` : ""}
+                    <label>Cuántas pedir<input type="number" inputmode="numeric" min="0" step="1" data-poner="${esc(l.llave)}" value="${pedirDe(l)}"></label></div>`).join("")}
                 <div class="sur-botones"><button type="button" class="sur-secundario" data-sur="cerrar-detalle">Cerrar</button>
                 <button type="button" class="sur-principal" data-sur="poner">Guardar</button></div>
             </div>`;
@@ -213,7 +258,7 @@
             : p.v === "otras" ? grupos("Otras familias", "f", deFamilia("otras"), "sub")
             : p.v === "proveedores" ? grupos("Por proveedor", "p", datos.lineas, "proveedor")
             : p.v === "lista" ? lista(p)
-            : p.v === "tabla" ? vistaTabla()
+            : p.v === "tabla" ? vistaTabla(p)
             : inicio();
         c.querySelector(".sur-rollo").scrollTop = antes;
     }
@@ -240,7 +285,7 @@
 
     function armar() {
         const p = pila[pila.length - 1];
-        const lineas = p.v === "tabla" ? datos.lineas.filter(l => l.llave.startsWith("ppr:")) : lineasDeLista(p);
+        const lineas = p.v === "tabla" ? lineasDeTabla(p) : lineasDeLista(p);
         const items = porPedir(lineas).map(l => ({ id: l.id, cantidad: cantidades.get(l.llave) }));
         if (!items.length) return;
         cerrar();
@@ -265,7 +310,11 @@
             pila.pop();
             if (!pila.length || !datos) cerrar(); else pintar(true);
         } else if (accion === "familia") ir({ v: "familia", id: valor });
-        else if (accion === "otras" || accion === "proveedores" || accion === "tabla") ir({ v: accion });
+        else if (accion === "otras" || accion === "proveedores") ir({ v: accion });
+        else if (accion === "tabla") {
+            const actual = pila[pila.length - 1];
+            ir(valor.startsWith("familia:") ? { v: "tabla", familia: valor.slice(8) } : { v: "tabla", todo: actual.todo, clave: actual.clave });
+        }
         else if (accion === "todo") ir({ v: "lista", todo: true });
         else if (accion === "sub") ir({ v: "lista", clave: valor });
         else if (accion === "ver-elegidas") ir({ v: "lista" });
@@ -276,7 +325,7 @@
             pintar();
         } else if (accion === "ver") detalle(valor);
         else if (accion === "cerrar-detalle") document.getElementById("surDetalle").innerHTML = "";
-        else if (accion === "poner") { ponerCantidad(conDetalle, document.getElementById("surCantidad").value); pintar(); }
+        else if (accion === "poner") { document.querySelectorAll("#surDetalle [data-poner]").forEach(i => ponerCantidad(i.dataset.poner, i.value)); pintar(); }
         else if (accion === "armar") armar();
     }
 

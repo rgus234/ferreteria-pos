@@ -81,8 +81,9 @@ function armarLineas(productos, ventas, diasHistoria) {
     const tabla = armarTabla(vivos, ventas, diasHistoria, "ppr");
     const usados = new Set();
     const lineas = [];
-    const linea = (llave, principal, datos) => lineas.push({
+    const linea = (llave, principal, datos, lista) => lineas.push({
         llave,
+        productos: lista.map(p => ({ nombre: p.nombre, stock: Math.max(0, Number(p.stock) || 0), precio: Number(p.precio_publico) || Number(p.precio) || 0 })),
         id: Number(principal.id),
         nombre: principal.nombre,
         proveedor: String(principal.proveedor_nombre || principal.proveedor || "").trim() || "Sin proveedor",
@@ -97,7 +98,7 @@ function armarLineas(productos, ventas, diasHistoria) {
             c.productos.forEach(p => usados.add(p.id));
             linea(`ppr:${fila.clave}|${c.medida}`, porId.get(c.pedirId), {
                 stock: c.stock, minimo: c.minimo, fuente: c.fuente, porMes: c.porMes, sugerido: c.sugerido, registros: c.productos.length
-            });
+            }, c.productos.map(p => porId.get(p.id)));
         }
     }
 
@@ -130,7 +131,7 @@ function armarLineas(productos, ventas, diasHistoria) {
             stock, minimo: lim.minimo, fuente: lim.fuente, porMes: lim.porMes,
             sugerido: stock < lim.minimo ? Math.max(1, Math.ceil(lim.ideal - stock)) : 0,
             registros: lista.length
-        });
+        }, lista);
     }
 
     lineas.sort((a, b) => a.sub.localeCompare(b.sub, "es") || a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
@@ -272,4 +273,4 @@ function armarTabla(productos, ventas, diasHistoria, familia = "ppr") {
     return { familia, titulo: def.titulo, medidas: medidas.map(({ clave, titulo, mm }) => ({ clave, titulo, mm })), filas };
 }
 
-module.exports = { sugerirPorVentas, FAMILIAS, clasificar, medidaDe, limites, armarTabla, familiaDe, armarLineas, MINIMO_DE_FABRICA };
+module.exports = { normalizar, sugerirPorVentas, FAMILIAS, clasificar, medidaDe, limites, armarTabla, familiaDe, armarLineas, MINIMO_DE_FABRICA };
