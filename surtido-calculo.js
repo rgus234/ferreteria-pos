@@ -48,8 +48,92 @@ const INICIALES = {
     comun: { chica: [10, 20], grande: [3, 6] },
     especial: { chica: [4, 8], grande: [2, 4] },
     tubo: { chica: [5, 10], grande: [2, 4] },
-    rara: { chica: [2, 4], grande: [1, 2] }
+    rara: { chica: [2, 4], grande: [1, 2] },
+    general: { chica: [3, 6], grande: [3, 6] }
 };
+
+// ---------- "Que pedir": toda la tienda por familias ----------
+
+const MATERIALES = [["PPR", /\bppr\b/], ["CPVC", /cpvc/], ["PVC", /\bpvc\b/], ["Galvanizado", /galvaniz/], ["Cobre", /\bcobre\b/]];
+const TIPOS_PIJA = [["Punta de broca", /broca/], ["Para lámina", /lamina/], ["Para tablaroca", /tablaroca/], ["Multiusos", /multiusos/], ["Para madera", /madera/]];
+const ES_CONEXION = /^(codo|tee?\b|cople|niple|reduccion|adaptador|tuerca union|tapon|yee|valvula|conector)/;
+
+// A que familia y subfamilia pertenece un producto.
+function familiaDe(producto) {
+    const n = normalizar(producto.nombre);
+    const categoria = normalizar(producto.categoria);
+    const material = MATERIALES.find(([, re]) => re.test(n))?.[0];
+    const deAgua = Boolean(material) || !categoria || categoria.includes("plomer");
+
+    if (/\b(pija|tornillo)s?\b/.test(n) && (!categoria || categoria.includes("tornill"))) {
+        const tipo = TIPOS_PIJA.find(([, re]) => re.test(n))?.[0];
+        return { familia: "pijas", sub: tipo || (/\btornillos?\b/.test(n) ? "Tornillos" : "Otras pijas") };
+    }
+    if (/^tubo\b/.test(n) && deAgua) return { familia: "tuberia", sub: material || "Otra tubería" };
+    if (ES_CONEXION.test(n) && deAgua) return { familia: "conexiones", sub: material || "Otras conexiones" };
+    return { familia: "otras", sub: String(producto.categoria || "").trim() || "Sin categoría" };
+}
+
+// Una linea por producto a pedir. En PPR es una por casilla de la tabla (mismos numeros); en lo demas, por nombre.
+function armarLineas(productos, ventas, diasHistoria) {
+    const vivos = productos.filter(p => normalizar(p.tipo_producto) !== "servicio");
+    const porId = new Map(vivos.map(p => [Number(p.id), p]));
+    const tabla = armarTabla(vivos, ventas, diasHistoria, "ppr");
+    const usados = new Set();
+    const lineas = [];
+    const linea = (llave, principal, datos) => lineas.push({
+        llave,
+        id: Number(principal.id),
+        nombre: principal.nombre,
+        proveedor: String(principal.proveedor_nombre || principal.proveedor || "").trim() || "Sin proveedor",
+        costo: Number(principal.costo) || 0,
+        ...familiaDe(principal),
+        ...datos
+    });
+
+    for (const fila of tabla.filas) {
+        for (const c of fila.casillas) {
+            if (!c.productos.length) continue;
+            c.productos.forEach(p => usados.add(p.id));
+            linea(`ppr:${fila.clave}|${c.medida}`, porId.get(c.pedirId), {
+                stock: c.stock, minimo: c.minimo, fuente: c.fuente, porMes: c.porMes, sugerido: c.sugerido, registros: c.productos.length
+            });
+        }
+    }
+
+    const grupos = new Map();
+    for (const p of vivos) {
+        if (usados.has(Number(p.id))) continue;
+        const clave = normalizar(p.nombre).replace(/[^a-z0-9/]+/g, "") || `id${p.id}`;
+        grupos.set(clave, (grupos.get(clave) || []).concat(p));
+    }
+
+    for (const lista of grupos.values()) {
+        const vendido = p => ventas.get(Number(p.id))?.vendido || 0;
+        const stockDe = p => Math.max(0, Number(p.stock) || 0);
+        const principal = [...lista].sort((a, b) => vendido(b) - vendido(a) || stockDe(b) - stockDe(a))[0];
+        const stock = Math.round(lista.reduce((s, p) => s + stockDe(p), 0) * 1000) / 1000;
+        const { familia } = familiaDe(principal);
+        const medida = familia === "conexiones" || familia === "tuberia" ? medidaDe(principal.nombre) : null;
+        const grupo = !medida ? "general" : familia === "tuberia" ? "tubo" : /^(codo|tee?\b|cople|tapon)/.test(normalizar(principal.nombre)) ? "comun" : "especial";
+        const lim = limites({
+            grupo,
+            medida: medida || "1",
+            vendido: lista.reduce((s, p) => s + vendido(p), 0),
+            tickets: lista.reduce((s, p) => s + (ventas.get(Number(p.id))?.tickets || 0), 0),
+            diasHistoria,
+            minimoPuesto: Math.max(...lista.map(p => (Number(p.stock_minimo) === MINIMO_DE_FABRICA ? 0 : Number(p.stock_minimo) || 0)))
+        });
+        linea(`p:${principal.id}`, principal, {
+            stock, minimo: lim.minimo, fuente: lim.fuente, porMes: lim.porMes,
+            sugerido: stock < lim.minimo ? Math.max(1, Math.ceil(lim.ideal - stock)) : 0,
+            registros: lista.length
+        });
+    }
+
+    lineas.sort((a, b) => a.sub.localeCompare(b.sub, "es") || a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+    return { lineas, tabla };
+}
 
 function normalizar(texto) {
     return String(texto ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -166,4 +250,4 @@ function armarTabla(productos, ventas, diasHistoria, familia = "ppr") {
     return { familia, titulo: def.titulo, medidas: medidas.map(({ clave, titulo, mm }) => ({ clave, titulo, mm })), filas };
 }
 
-module.exports = { FAMILIAS, clasificar, medidaDe, limites, armarTabla, MINIMO_DE_FABRICA };
+module.exports = { FAMILIAS, clasificar, medidaDe, limites, armarTabla, familiaDe, armarLineas, MINIMO_DE_FABRICA };

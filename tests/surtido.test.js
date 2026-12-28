@@ -37,3 +37,22 @@ test("la tabla suma registros repetidos y sugiere solo lo que falta", () => {
     assert.strictEqual(casilla("tee", "1/2").sugerido, 20);
     assert.strictEqual(casilla("curva", "1/2").estado, "sin-alta");
 });
+
+test("agrupa por familia y junta los repetidos sin contar servicios", () => {
+    const { familiaDe, armarLineas } = require("../surtido-calculo");
+    assert.deepStrictEqual(familiaDe({ nombre: "Codo 90 CPVC 1/2", categoria: "Plomeria" }), { familia: "conexiones", sub: "CPVC" });
+    assert.deepStrictEqual(familiaDe({ nombre: "Tubo PVC sanitario 2", categoria: "Plomeria" }), { familia: "tuberia", sub: "PVC" });
+    assert.deepStrictEqual(familiaDe({ nombre: "Bolsa con 100 pijas 1', punta broca", categoria: "Tornilleria y fijacion" }), { familia: "pijas", sub: "Punta de broca" });
+    assert.strictEqual(familiaDe({ nombre: "Adaptador de corriente", categoria: "Electrico" }).familia, "otras");
+
+    const { lineas } = armarLineas([
+        { id: 1, nombre: "Martillo 16 oz", stock: 1, stock_minimo: 3 },
+        { id: 2, nombre: "Martillo 16 oz", stock: 1, stock_minimo: 3 },
+        { id: 3, nombre: "Copia de llave", stock: 0, stock_minimo: 3, tipo_producto: "servicio" },
+        { id: 4, nombre: "Codo 90° PPR 1/2", stock: 0, stock_minimo: 3 }
+    ], new Map(), 0);
+    assert.strictEqual(lineas.length, 2);
+    const martillo = lineas.find(l => l.nombre === "Martillo 16 oz");
+    assert.deepStrictEqual([martillo.stock, martillo.registros, martillo.sugerido], [2, 2, 4]);
+    assert.strictEqual(lineas.find(l => l.llave === "ppr:codo90|1/2").sugerido, 20);
+});

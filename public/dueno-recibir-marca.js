@@ -1206,15 +1206,15 @@
             if (sesion !== sesionAbrir) return;
         }
 
-        // Desde Surtido: el pedido abre con las piezas y cantidades ya puestas.
+        // Desde Qué pedir: el pedido abre con las piezas y cantidades ya puestas.
         const precarga = window.__drmPrecarga;
         window.__drmPrecarga = null;
         if (modo === "pedido" && Array.isArray(precarga)) {
             const puestos = precarga.map(x => ({ p: estado.indice.get(Number(x.id)), n: Number(x.cantidad) })).filter(x => x.p && x.n > 0);
             if (puestos.length) {
                 puestos.forEach(x => { estado.cantidades.set(x.p.id, x.n); estado.tocados.add(Number(x.p.id)); });
-                estado.grupos = [{ marca: "Surtido", color: "#1f62c4", productos: puestos.map(x => x.p) }, ...estado.grupos];
-                estado.marca = "Surtido";
+                estado.grupos = [{ marca: "Qué pedir", color: "#1f62c4", productos: puestos.map(x => x.p) }, ...estado.grupos];
+                estado.marca = "Qué pedir";
                 estado.tipo = "";
             }
         }

@@ -86,6 +86,8 @@
     };
 
     window.sugerirPedidoDueno = function () {
+        // Ferretería: el mismo "Qué pedir" de todos lados.
+        if (typeof quePedirEsFerreteria === "function" && quePedirEsFerreteria()) { window.cerrarPedidosDueno(); window.abrirQuePedir(); return; }
         window.__drmModo = "sugerir";
         if (typeof abrirRecibirMarcaDueno === "function") abrirRecibirMarcaDueno();
     };

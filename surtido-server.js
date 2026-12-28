@@ -1,23 +1,22 @@
-// Surtido por familias: tabla de pieza x medida con lo que hay, lo que falta y cuanto pedir.
-//   GET /surtido?familia=ppr
+// "Que pedir": toda la tienda por familias, con lo que hay, lo que falta y cuanto pedir.
+//   GET /que-pedir   -> { diasHistoria, lineas, tabla (PPR como pieza x medida) }
 // Solo lee. El pedido se guarda desde "Crear pedido" (POST /pedidos-proveedor).
 const { responderError } = require("./error-utils");
-const { FAMILIAS, armarTabla } = require("./surtido-calculo");
+const { armarLineas } = require("./surtido-calculo");
 
 const VENTANA_MAXIMA_DIAS = 120;
 
 function instalar(app, pool, requerirAccesoNegocio) {
-    app.get("/surtido", requerirAccesoNegocio, async (req, res) => {
+    app.get("/que-pedir", requerirAccesoNegocio, async (req, res) => {
         try {
             const id = req.negocioDispositivo?.negocio_id ?? req.negocioAutenticado?.negocio_id;
             if (!id) return res.status(401).json({ error: "Este equipo no esta vinculado a ningun negocio" });
 
-            const familia = Object.hasOwn(FAMILIAS, String(req.query.familia || "")) ? String(req.query.familia) : "ppr";
-
             const productos = (await pool.query(
-                `SELECT id, nombre, stock, stock_minimo, costo, precio_publico, precio
-                 FROM public.productos WHERE negocio_id = $1 AND nombre ILIKE $2 ORDER BY id`,
-                [id, `%${familia}%`]
+                `SELECT p.id, p.nombre, p.stock, p.stock_minimo, p.costo, p.categoria, p.tipo_producto, p.proveedor, pr.nombre AS proveedor_nombre
+                 FROM public.productos p LEFT JOIN public.proveedores pr ON pr.id = p.proveedor_id AND pr.negocio_id = p.negocio_id
+                 WHERE p.negocio_id = $1 ORDER BY p.id`,
+                [id]
             )).rows;
 
             const primera = (await pool.query(
@@ -36,14 +35,14 @@ function instalar(app, pool, requerirAccesoNegocio) {
                      CROSS JOIN LATERAL jsonb_array_elements(h.productos) AS item
                      WHERE h.negocio_id = $1 AND h.estado = 'completada'
                        AND h.fecha >= NOW() - ($2 || ' days')::interval
-                       AND item->>'id' ~ '^[0-9]+$' AND (item->>'id')::int = ANY($3::int[])
+                       AND item->>'id' ~ '^[0-9]+$'
                      GROUP BY 1`,
-                    [id, String(diasHistoria), productos.map(p => p.id)]
+                    [id, String(diasHistoria)]
                 )).rows;
                 filas.forEach(f => ventas.set(f.id, { vendido: Number(f.vendido) || 0, tickets: Number(f.tickets) || 0 }));
             }
 
-            res.json({ ok: true, diasHistoria, ...armarTabla(productos, ventas, diasHistoria, familia) });
+            res.json({ ok: true, diasHistoria, ...armarLineas(productos, ventas, diasHistoria) });
         } catch (error) {
             responderError(res, error);
         }

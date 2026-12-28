@@ -65,3 +65,25 @@ body.sur-abierta { overflow: hidden; }
 @media (min-width: 700px) {
     .sur-detalle { bottom: auto; top: 50%; transform: translateY(-50%); border-radius: 16px; }
 }
+
+/* Que pedir: familias y lista */
+.sur-entrada[hidden] { display: none !important; }
+.sur-titulo h2 { color: #16202c; }
+.sur-fila { display: flex; align-items: center; background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; margin-bottom: 8px; }
+.sur-fila.on { border-color: #1f62c4; background: #eef4fd; }
+.sur-fila > .sur-check { margin-left: 14px; }
+.sur-capa .sur-ir { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: transparent; border: 0; padding: 14px; text-align: left; color: #16202c; }
+.sur-ir b { display: block; font-size: 16px; font-weight: 700; }
+.sur-ir small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: #5d6978; }
+.sur-ir em { font-style: normal; font-size: 22px; color: #9aa5b4; }
+.sur-capa .sur-check { flex: none; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; border: 2px solid #c5ceda; border-radius: 7px; background: #fff; color: #fff; font-size: 14px; font-weight: 700; }
+.sur-capa .sur-check.si { background: #1f62c4; border-color: #1f62c4; }
+.sur-grupo { margin: 18px 4px 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #1f62c4; }
+.sur-grupo small { color: #8b96a5; }
+.sur-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #eef1f5; content-visibility: auto; contain-intrinsic-size: auto 62px; }
+.sur-item:first-child { border-top: 0; }
+.sur-item span { flex: 1; min-width: 0; }
+.sur-item span b { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.sur-item span small { display: block; margin-top: 2px; font-size: 12px; color: #5d6978; }
+.sur-item.fuera span, .sur-item.fuera input { opacity: .45; }
+.sur-capa .sur-item input { flex: none; width: 68px; margin: 0; padding: 8px 4px; border: 1px solid #cfd7e2; border-radius: 9px; background: #fff; color: #16202c; font-size: 16px; text-align: center; }

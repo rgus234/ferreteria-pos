@@ -84,6 +84,8 @@
 
     // Sugerir pedido: Autollenar arma el pedido de todo lo que esta bajo el minimo, con foto y por proveedor (pedido-autollenar.js).
     window.mostrarSugerirPedido = function () {
+        // Ferretería: el mismo "Qué pedir" de todos lados.
+        if (typeof quePedirEsFerreteria === "function" && quePedirEsFerreteria()) { window.abrirQuePedir(); return; }
         if (typeof mostrarAutollenarPedido === "function") { mostrarAutollenarPedido(); return; }
         window.mostrarSugerirPedidoPorMarca();
     };

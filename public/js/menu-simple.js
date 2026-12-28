@@ -29,7 +29,7 @@
                 { titulo: "Revisa", tam: "m", cards: [
                     { modulo: "inventario-bajo", icono: "alert", titulo: "Se está acabando", texto: "Lo que ya casi no tienes" },
                     { modulo: "por-vencer", icono: "clock", etiquetaOriginal: true, texto: "Lo que caduca pronto" },
-                    { modulo: "surtido", icono: "grid", titulo: "Surtido PPR", texto: "Qué piezas te faltan y cuánto pedir", ocultaSi: () => typeof perfilEsSimple === "function" && perfilEsSimple() },
+                    { modulo: "surtido", icono: "grid", titulo: "Qué pedir", texto: "Por familia: lo que falta y cuánto pedir", ocultaSi: () => typeof perfilEsSimple === "function" && perfilEsSimple() },
                     { modulo: "minimos-ventas", icono: "clipboard", titulo: "Mínimos con tus ventas", texto: "Cuánto tener de cada cosa" },
                     { modulo: "pedido-sugerido", icono: "truck", titulo: "Qué pedir", texto: "Lo que conviene pedir a cada proveedor", ocultaSi: () => pedidosUnicos() }
                 ] },
