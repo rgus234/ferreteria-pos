@@ -57,7 +57,7 @@
             <div class="agg-catalogos">${Object.keys(CATALOGOS).map(id => `<button type="button" class="agg-cat ${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}<small>${CATALOGOS[id].ayuda}</small></button>`).join("")}</div>
             <input id="aggEscaneo" type="text" autocomplete="off" placeholder="¿Tienes el código de barras? Escanéalo aquí">
             <p class="agg-aviso" id="aggAviso" hidden></p></div>
-            <div class="agg-otros"><button type="button" data-agg="mano">No está en ninguno: lo escribo yo</button><button type="button" data-tipo="manual">Sin código</button><button type="button" data-tipo="granel">Granel</button><button type="button" data-tipo="servicio">Servicio</button></div>`;
+            <div class="agg-otros"><button type="button" data-agg="mano">No está en ninguno: lo escribo yo</button><button type="button" data-tipo="manual">Sin código</button><button type="button" data-tipo="granel">Granel</button><button type="button" data-tipo="servicio">Servicio</button><button type="button" data-agg="catalogo">Actualizar catálogo</button></div>`;
         paso(1);
         setTimeout(() => campo("aggEscaneo")?.focus(), 120);
     }
@@ -226,6 +226,7 @@
         else if (d.agg === "buscar") buscar();
         else if (d.agg === "otra") { limpiarCampos(); pintarPaso1(); }
         else if (d.agg === "cancelar") cerrarFormularioAgregar();
+        else if (d.agg === "catalogo") abrirActualizarCatalogo();
         else if (d.agg === "guardar") agregarProductoNuevo();
         else if (d.agg === "seguir") agregarProductoNuevo({ continuar: true });
     }
