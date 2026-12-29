@@ -415,3 +415,9 @@ html.dueno-solo-minimo #dxEntrada { display: none !important; }
 /* Franja de "Tu prueba" en el Inicio */
 .ds-prueba { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 14px 0 2px !important; padding: 13px 16px; border: 1px solid rgba(180, 83, 9, .25) !important; border-radius: 16px; background: #fef3c7 !important; color: #92400e !important; font: inherit; font-size: 14.5px; text-align: left; }
 :root.oscuro .ds-prueba { background: rgba(245, 158, 11, .16) !important; color: #fcd34d !important; }
+
+/* Las pantallas de siempre se abren por ENCIMA del inicio sencillo (antes quedaban detras y no se veian). */
+body:has(#dsRaiz) .dueno-mas-subpantalla { z-index: 90; }
+body:has(#dsRaiz) .dueno-detalle-overlay { z-index: 100; }
+body:has(#dsRaiz) .dueno-nexo-overlay { z-index: 105; }
+body:has(#dsRaiz) #duenoRecepcionOverlay { z-index: 95 !important; }
