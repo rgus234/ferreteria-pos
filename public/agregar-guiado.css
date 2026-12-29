@@ -1,0 +1,49 @@
+/* Agregar producto paso a paso */
+/* En la capa fuerte: las hojas viejas del formulario traen !important y ganarian. */
+@layer nexo-plano-fuerte {
+    #modalAgregar[data-agg] .producto-form-breadcrumb, #modalAgregar[data-agg] .producto-form-header, #modalAgregar[data-agg] .tipo-producto-selector, #modalAgregar[data-agg] #proveedorCatalogoSeccion, #modalAgregar[data-agg] #proveedorCatalogoInfo, #modalAgregar[data-agg] #modoCapturaSeccion { display: none !important; }
+    #modalAgregar[data-agg="1"] .producto-form-grid, #modalAgregar[data-agg="2"] .producto-form-grid { display: none !important; }
+    #modalAgregar.agg-compacto .agg-extra { display: none !important; }
+    #modalAgregar.agg-compacto .producto-form-campos { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; }
+    #modalAgregar.agg-compacto .producto-form-principal .agg-autocompletado, #modalAgregar.agg-compacto .badge-autocompletado { display: none !important; }
+    #modalAgregar.agg-compacto .producto-form-seccion-header { display: none !important; }
+    #modalAgregar.agg-compacto .producto-form-seccion { margin: 0 !important; padding: 6px 16px !important; border: 0 !important; box-shadow: none !important; }
+    #modalAgregar.agg-compacto .producto-form-principal { background: #fff !important; border: 1px solid #dbe2ec !important; border-radius: 14px !important; padding: 10px 0 !important; gap: 0 !important; }
+    #modalAgregar[data-agg] #margenManualProveedorSeccion { display: none !important; }
+}
+#aggPie { display: none; }
+#modalAgregar[data-agg="3"] #aggPie { display: flex; gap: 10px; position: sticky; bottom: 0; z-index: 30; padding: 12px 0; background: #f3f5f9; }
+#aggPie span { flex: 1; }
+#aggMas { display: block; margin: 4px 0 12px; border: 0; background: none; color: #1f62c4; font-weight: 700; cursor: pointer; padding: 6px 0; }
+#aggPanel { max-width: 980px; margin: 0 auto; }
+#modalAgregar[data-agg="3"] #aggPanel { display: none; }
+#aggPanel button, #aggPie button { border: 1px solid #cdd5e0; background: #fff; color: #16202c; border-radius: 12px; padding: 12px 18px; font-weight: 600; cursor: pointer; }
+#aggPanel button.agg-principal, #aggPie button.agg-principal { background: #1f62c4; border-color: #1f62c4; color: #fff; font-weight: 700; }
+.agg-caja { background: #fff; border: 1px solid #dbe2ec; border-radius: 14px; padding: 20px; margin-bottom: 12px; }
+.agg-caja h3 { margin: 0 0 14px; font-size: 19px; }
+.agg-catalogos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+#aggPanel .agg-cat { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 12px; border: 2px solid #dbe2ec; }
+#aggPanel .agg-cat.on { border-color: #1f62c4; background: #f1f6fe; }
+.agg-cat img { height: 54px; max-width: 80%; object-fit: contain; }
+.agg-cat small { color: #6b7787; font-weight: 400; }
+#aggEscaneo, #aggTexto { width: 100%; box-sizing: border-box; font-size: 18px; padding: 13px 16px; border: 2px solid #cdd5e0; border-radius: 12px; }
+#aggTexto:focus, #aggEscaneo:focus { border-color: #1f62c4; outline: none; }
+.agg-otros { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.agg-pestanas { display: flex; gap: 10px; margin-bottom: 12px; }
+#aggPanel .agg-pestanas button { padding: 8px 22px; border: 2px solid #dbe2ec; }
+#aggPanel .agg-pestanas button.on { border-color: #1f62c4; background: #f1f6fe; }
+.agg-pestanas img { height: 26px; width: 90px; object-fit: contain; display: block; }
+.agg-busca { display: flex; gap: 10px; }
+.agg-ayuda { color: #6b7787; font-size: 13px; margin: 8px 0; }
+#aggPanel .agg-res { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 14px; text-align: left; margin-bottom: 8px; }
+#aggPanel .agg-res.on { border: 2px solid #1f62c4; background: #f1f6fe; }
+.agg-res small { display: block; color: #6b7787; font-weight: 400; }
+.agg-res em { font-style: normal; font-weight: 700; }
+.agg-otro, .agg-aviso { background: #fff6e0; border: 1px solid #f0c96a; border-radius: 12px; padding: 14px; margin: 10px 0; }
+.agg-otro p { margin: 6px 0 10px; }
+#aggGafi { margin-top: 12px; background: #f1f6fe; border-radius: 12px; padding: 14px; }
+#aggGafi h4 { margin: 0 0 8px; }
+.agg-regla { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.agg-regla label { font-size: 12px; font-weight: 700; color: #6b7787; }
+.agg-regla input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+#aggCuenta { margin: 10px 0 0; font-weight: 700; }

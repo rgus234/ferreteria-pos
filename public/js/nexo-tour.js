@@ -98,6 +98,8 @@ function nexoIaTourPasos(modulo) {
 }
 
 function nexoIaTourAutoModulo(modulo) {
+ // Agregar producto en ferreterias ya va paso a paso: el recorrido viejo lo taparia.
+ if (modulo === "agregar-producto" && !(typeof perfilEsSimple === "function" && perfilEsSimple())) return;
  const pasos = nexoIaTourPasos(modulo);
  if (!pasos) return;
 

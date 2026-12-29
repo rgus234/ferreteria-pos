@@ -228,6 +228,17 @@ async function procesarCodigoBarrasPos(codigoManual) {
   }
  }
 
+ if (/^\d{6,}$/.test(codigo) && !(typeof perfilEsSimple === "function" && perfilEsSimple()) && typeof abrirFormularioAgregarProductoNuevo === "function") {
+  input.value = "";
+  const agregar = await dialogoPOS({ tipo: "alerta", titulo: "Ese código es nuevo", mensaje: `${codigo} todavía no está en tu tienda. Tu venta no se pierde.`, mostrarCancelar: true, textoAceptar: "Agregarlo", textoCancelar: "Seguir vendiendo" });
+  if (!agregar) return;
+  mostrarInventario();
+  abrirFormularioAgregarProductoNuevo();
+  if (window.aggCodigoNuevo) await window.aggCodigoNuevo(codigo);
+  else document.getElementById("nuevoCodigo").value = codigo;
+  return;
+ }
+
  alert(
  "Producto no encontrado en inventario ni catalogo"
  );

@@ -4910,19 +4910,20 @@ function inicializarBusquedaCatalogoCampo(id, buscarFn) {
 
  campo.dataset.lectorListo = "1";
 
+ const buscarSiToca = () => { if (!window.aggYaEscogido?.()) buscarFn(); };
  const buscarConPausa = () => {
  clearTimeout(campo._temporizadorCatalogo);
  campo._temporizadorCatalogo =
- setTimeout(buscarFn, 80);
+ setTimeout(buscarSiToca, 80);
  };
 
- campo.addEventListener("input", buscarConPausa);
- campo.addEventListener("change", buscarFn);
+ campo.addEventListener("input", () => { if (typeof perfilEsSimple === "function" && perfilEsSimple()) buscarConPausa(); });
+ campo.addEventListener("change", buscarSiToca);
  campo.addEventListener("paste", buscarConPausa);
  campo.addEventListener("keydown", event => {
  if (event.key === "Enter") {
  event.preventDefault();
- buscarFn();
+ buscarSiToca();
  }
  });
 }

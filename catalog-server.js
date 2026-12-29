@@ -561,6 +561,37 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen, firmarTok
     // rutas de abajo estan todas scoped a un :id de catalogo especifico.
     // Match exacto (mismo criterio que vincularCatalogoProductos), nunca
     // pg_trgm aqui -- es una busqueda por codigo, no por nombre.
+    // Agregar producto (computadora): todas las opciones de Truper y sus marcas que tengan TODAS las palabras escritas.
+    app.get("/catalogo-proveedor/buscar-nombre", requerirAccesoNegocio, async (req, res) => {
+        try {
+            const sinAcentos = texto => String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const texto = sinAcentos(req.query.q).trim().slice(0, 80);
+            const palabras = texto.split(/\s+/).filter(Boolean).slice(0, 8);
+
+            if (texto.length < 2) {
+                res.json({ ok: true, productos: [] });
+                return;
+            }
+
+            const campo = "translate(lower(m.nombre || ' ' || coalesce(m.codigo,'') || ' ' || coalesce(m.clave,'')), 'áéíóúüñ', 'aeiouun')";
+            const patrones = palabras.map(p => "%" + p.replace(/[\\%_]/g, "\\$&") + "%");
+            const r = await pool.query(
+                `SELECT m.codigo, m.nombre, m.marca, m.ean, f.precio_publico
+                   FROM public.catalogo_maestro_productos m
+                   LEFT JOIN public.catalogo_fabricante_productos f ON f.codigo = m.codigo_fabricante AND f.estado = 'activo'
+                  WHERE m.necesita_revision = false AND lower(m.fabricante) = ANY($1::text[])
+                    AND ${patrones.map((p, i) => `${campo} LIKE $${i + 3}`).join(" AND ")}
+                  ORDER BY (lower(coalesce(m.codigo,'')) = $2 OR lower(coalesce(m.clave,'')) = $2) DESC, (${campo} LIKE split_part($2, ' ', 1) || '%') DESC, length(m.nombre), m.nombre
+                  LIMIT 40`,
+                [PROVEEDORES_ELEGIBLES.truper.fabricantes, texto, ...patrones]
+            );
+
+            res.json({ ok: true, productos: r.rows.map(x => ({ codigo: x.codigo, nombre: x.nombre, marca: x.marca || "", codigoBarras: x.ean || "", publico: x.precio_publico != null ? Number(x.precio_publico) : null })) });
+        } catch (error) {
+            responderError(res, error);
+        }
+    });
+
     app.get("/catalogo-proveedor/buscar-codigo", requerirAccesoNegocio, async (req, res) => {
         try {
             const negocio = await negocioActual(req, pool);
