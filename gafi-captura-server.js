@@ -218,6 +218,22 @@ async function escogerConIA(anthropic, fotos, candidatos, cuantos = 4) {
     return [...new Set([...escogidos, ...candidatos])].slice(0, cuantos);
 }
 
+// Que de lo leido en el empaque coincide de verdad con la fila. Se enseña a la persona en vez de un porcentaje inventado.
+function coincidencias(p, leido) {
+    const hay = [];
+    if (leido.codigoBarras && p.barras === leido.codigoBarras) hay.push("el código de barras");
+    const clave = (leido.claves || []).find(x => { const c = normalizar(x).replace(/[^a-z0-9]+/g, ""); return c.length >= 3 && (p.clavePartes.includes(c) || p.codigo === c); });
+    if (clave) hay.push(`la clave ${clave}`);
+    const marca = normalizar(leido.marca);
+    if (marca && (p.marca.includes(marca) || p.nombre.includes(marca))) hay.push("la marca");
+    // La medida tiene que aparecer completa: "1/2" no coincide con "41/2" ni con "11/2".
+    const medida = normalizar(leido.medida).replace(/["']/g, "").trim();
+    if (medida && new RegExp(`(^|[^0-9/.])${medida.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![0-9/])`).test(p.nombre)) hay.push("la medida");
+    return hay;
+}
+// La clave o el codigo leidos en el empaque son prueba; lo demas solo parecido.
+const esSeguro = hay => hay.some(x => /clave|código/.test(x));
+
 function instalar(app, pool, requerirAccesoNegocio) {
     function negocioId(req) {
         const id = req.negocioDispositivo?.negocio_id ?? req.negocioAutenticado?.negocio_id;
@@ -332,7 +348,9 @@ function instalar(app, pool, requerirAccesoNegocio) {
             // Con el codigo de barras leido no hace falta preguntar otra vez.
             const exacto = posibles[0] && leido.codigoBarras && posibles[0].barras === leido.codigoBarras;
             const escogidos = exacto ? posibles.slice(0, 4) : await escogerConIA(anthropic, listas, posibles);
-            res.json({ ok: true, leido, productos: escogidos.map(p => filaPublica(p.fila)) });
+            const productos = escogidos.map(p => { const hay = coincidencias(p, leido); return { ...filaPublica(p.fila), coincide: hay, seguro: esSeguro(hay) }; })
+                .sort((a, b) => Number(b.seguro) - Number(a.seguro));
+            res.json({ ok: true, leido, productos });
         } catch (error) {
             responderError(res, error);
         }
@@ -458,6 +476,7 @@ module.exports.PATRON_GAFI = PATRON_GAFI;
 module.exports.candidatosDeFoto = candidatosDeFoto;
 module.exports.leerFotosConIA = leerFotosConIA;
 module.exports.escogerConIA = escogerConIA;
+module.exports.coincidencias = coincidencias;
 module.exports.entenderConsulta = entenderConsulta;
 module.exports.buscarEnLista = buscarEnLista;
 module.exports.prepararFila = prepararFila;

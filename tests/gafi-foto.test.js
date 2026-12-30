@@ -32,3 +32,10 @@ test("se manda una sola consulta con las dos fotos y la respuesta rara no truena
     assert.equal(pedido.messages[0].content.filter(c => c.type === "image").length, 2);
     assert.deepEqual(leido.claves, []);
 });
+
+test("se dice que coincide: la clave y la medida completa, no un pedazo de otra", () => {
+    const { coincidencias } = require("../gafi-captura-server");
+    const disco = prepararFila({ id: 9, codigo_proveedor: "287236", clave_proveedor: "858", nombre_proveedor: "Disco diamante 41/2x1.4X7/8 turbo Austr", marca: "AUSTROMEX" });
+    assert.deepEqual(coincidencias(disco, { claves: ["858"], marca: "Austromex", medida: "41/2" }), ["la clave 858", "la marca", "la medida"]);
+    assert.deepEqual(coincidencias(disco, { claves: [], medida: "1/2" }), []);
+});

@@ -711,7 +711,7 @@
                 if (!zona.isConnected) return;
                 const hallados = d.productos || [];
                 estadoFoto.textContent = hallados.length ? "¿Cuál es? Fíjate en la medida." : "No lo reconocí en la lista de Gafi. Búscalo por nombre aquí abajo.";
-                zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-opcion="${i}"><span class="ig-mini" data-opcionfoto="${i}">📦</span><span><b>${esc(g.nombre)}</b><small>${g.marca ? esc(g.marca) + " · " : ""}Clave ${esc(g.clave || g.codigo)}</small></span></button>`).join("");
+                zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-opcion="${i}"${i ? "" : ' style="border:2px solid #13795b;background:#e9f7f0;color:#0f172a"'}><span class="ig-mini" data-opcionfoto="${i}">📦</span><span><b>${esc(g.nombre)}</b><small>${g.marca ? esc(g.marca) + " · " : ""}Clave ${esc(g.clave || g.codigo)}</small>${i && !g.seguro ? "" : `<small style="color:#13795b;opacity:1;font-weight:800">${g.seguro ? "✓ Es este" : "El más parecido"}${g.coincide?.length ? " · coincide " + esc(g.coincide.join(", ")) : " · revísalo bien"}</small>`}</span></button>`).join("");
                 zona.querySelectorAll("[data-opcion]").forEach(b => b.addEventListener("click", () => {
                     lista = "gafi";
                     capa.querySelectorAll("[data-lista]").forEach(x => x.classList.toggle("activo", x.dataset.lista === "gafi"));
