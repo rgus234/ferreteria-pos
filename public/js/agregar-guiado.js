@@ -12,6 +12,9 @@
     const POR = { kg: "kilo", metro: "metro", litro: "litro", pieza: "pieza", bolsa: "bolsa", caja: "caja" };
     let reglas = { margen: 30, sumaBarato: 15, sumaCaro: 10, corte: 100 };
     let catalogo = "truper", tipo = "catalogo", resultados = [], marcado = 0, gafiElegido = null, origen = null, verRegla = false, turno = 0;
+    // Editando: el producto tal como esta guardado.
+    let editando = null;
+    const edita = () => Boolean(editando && productoEditandoId);
     let masAbierto = false, ultimaBusqueda = "", vinoDeBusqueda = false;
     try { catalogo = localStorage.getItem("nexoCatalogoAlta") === "gafi" ? "gafi" : "truper"; } catch (e) { /* sin almacenamiento */ }
 
@@ -43,7 +46,7 @@
     }
 
     const logo = id => `<img src="img/catalogos/logos/${id}.png" alt="${CATALOGOS[id].nombre}">`;
-    const cabecera = atras => `<div class="agg-cabeza">${atras ? '<button type="button" class="agg-liga agg-atras" data-agg="atras">‹ Atrás</button>' : ""}<h2>Producto nuevo</h2><div class="agg-tipos">${Object.keys(TIPOS).map(t => `<button type="button" class="${t === tipo ? "on" : ""}" data-tipo="${t}">${TIPOS[t]}</button>`).join("")}</div></div>`;
+    const cabecera = atras => `<div class="agg-cabeza">${atras ? '<button type="button" class="agg-liga agg-atras" data-agg="atras">‹ Atrás</button>' : ""}<h2>${edita() ? "Editar producto" : "Producto nuevo"}</h2><div class="agg-tipos">${Object.keys(TIPOS).map(t => `<button type="button" class="${t === tipo ? "on" : ""}" data-tipo="${t}">${TIPOS[t]}</button>`).join("")}</div></div>`;
 
     // ---------- paso 1: en que catalogo ----------
 
@@ -146,9 +149,9 @@
 
     // Deja el formulario escondido como recien abierto, sin lo del producto anterior.
     function limpiar() {
-        gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
+        editando = null; gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
         [1, 2, 3].forEach(i => ["pcDesde", "pcPrecio"].forEach(p => { if (campo(p + i)) campo(p + i).value = ""; }));
-        ["pmLleva", "pmPaga", "pmDesde", "pmHasta", "nuevoGarantiaDetalle", "nuevaCategoria", "categoriaNexoId"].forEach(id => { if (campo(id)) campo(id).value = ""; });
+        ["pmLleva", "pmPaga", "pmDesde", "pmHasta", "nuevoGarantiaDetalle", "nuevaFechaCaducidad", "nuevaCategoria", "categoriaNexoId"].forEach(id => { if (campo(id)) campo(id).value = ""; });
         if (campo("nuevaTieneGarantia")) campo("nuevaTieneGarantia").checked = false;
         if (typeof reiniciarCategoriaNexoCampo === "function") reiniciarCategoriaNexoCampo();
         ["nuevoCodigo", "nuevoNombre", "nuevoCodigoInterno", "codigosRelacionados", "nuevaMarca", "nuevaDescripcion", "nuevaUbicacion", "precioDistribuidor", "precioMayoreo", "precioPublico", "nuevoPrecio", "nuevoStock", "stockMinimo", "nuevoStockMaximo", "nuevoProveedor", "presentacionCompra", "factorConversion", "piezasPorBolsa", "precioPieza", "piezasSueltasIniciales"].forEach(id => { if (campo(id)) campo(id).value = ""; });
@@ -194,9 +197,15 @@
     const opciones = (dato, actual, lista) => `<div class="agg-op">${Object.keys(lista).map(k => `<button type="button" class="${k === actual ? "on" : ""}" data-${dato}="${k}">${lista[k]}</button>`).join("")}</div>`;
 
     function bloqueSueltas() {
-        const unidad = valor("unidadVenta");
-        if (!["bolsa", "caja"].includes(unidad)) return "";
+        const unidad = valor("unidadVenta") || "pieza";
+        // Lo que ya se vende suelto se sigue viendo, sea cual sea su unidad.
+        if (!["bolsa", "caja"].includes(unidad) && !(edita() && campo("permiteVentaPieza").checked)) return "";
         const si = campo("permiteVentaPieza").checked;
+        if (edita()) {
+            const sueltas = Number(editando.piezas_sueltas_stock) || 0;
+            return `<h4>¿También se vende suelto?</h4>${opciones("suelta", si ? "si" : "no", { si: "Sí", no: "No" })}`
+                + (si ? fila(lista("Suelto por", "unidadSuelta"), numero(`Cuánto trae cada ${unidad}`, "piezasPorBolsa"), numero("Precio suelto", "precioPieza")) + (sueltas ? `<p class="agg-ayuda">Ya hay ${sueltas} sueltas.</p>` : "") : "");
+        }
         return `<h4>¿También la vendes suelta?</h4>${opciones("suelta", si ? "si" : "no", { si: "Sí", no: "No" })}`
             + (si ? fila(numero(`Piezas por ${unidad}`, "piezasPorBolsa"), numero("Precio por pieza", "precioPieza"), numero("Piezas sueltas que ya tienes", "piezasSueltasIniciales")) + `<p class="agg-ayuda" id="aggSaca"></p>` : "");
     }
@@ -212,7 +221,7 @@
             ${servicio ? "" : `<h4>Precio por cantidad (mayoreo)</h4>${[1, 2, 3].map(i => fila(numero("Desde cuántas", "pcDesde" + i), numero("Precio de cada una", "pcPrecio" + i))).join("")}`}
             <h4>Oferta (ejemplo: lleva 3, paga 2)</h4>${fila(numero("Lleva", "pmLleva"), numero("Paga", "pmPaga"), entrada("Desde", "pmDesde", 'type="date"'), entrada("Hasta", "pmHasta", 'type="date"'))}
             <h4>Garantía</h4><label class="agg-si"><input type="checkbox" data-marca="nuevaTieneGarantia" ${campo("nuevaTieneGarantia")?.checked ? "checked" : ""}> Tiene garantía</label>${fila(entrada("Detalle", "nuevoGarantiaDetalle", 'placeholder="ej. 3 meses contra defectos"'))}
-            <h4>Otros datos</h4>${fila(entrada("Marca", "nuevaMarca"), entrada("Ubicación", "nuevaUbicacion"), entrada("Proveedor", "nuevoProveedor"))}${fila(entrada("Notas", "nuevaDescripcion"))}</details>`;
+            <h4>Otros datos</h4>${fila(entrada("Marca", "nuevaMarca"), entrada("Ubicación", "nuevaUbicacion"), entrada("Proveedor", "nuevoProveedor"))}${fila(entrada("Notas", "nuevaDescripcion"), entrada("Caducidad", "nuevaFechaCaducidad", 'type="date"'))}${edita() ? fila(entrada("Otros códigos", "codigosRelacionados")) : ""}</details>`;
     }
 
     function pintarFormulario() {
@@ -226,7 +235,14 @@
             + (verRegla ? `<div class="agg-fila">${[["margen", "Arriba del costo (%)"], ["corte", "Barato si llega hasta ($)"], ["sumaBarato", "Sumar a lo barato ($)"], ["sumaCaro", "Sumar a lo caro ($)"]].map(([k, t]) => `<label class="agg-c"><span>${t}</span><input type="number" min="0" step="any" data-regla="${k}" value="${reglas[k]}"></label>`).join("")}</div>` : "") : "";
 
         let cuerpo;
-        if (tipo === "servicio") {
+        if (edita() && tipo !== "servicio") {
+            const unidades = Object.fromEntries([...campo("unidadVenta").options].map(o => [o.value, o.textContent]).filter(([v]) => ["pieza", "bolsa", "caja", "kg", "metro", "litro", unidad].includes(v)));
+            const varias = unidad === "kg" ? "kilos" : unidad === "pieza" ? "piezas" : unidad + "s";
+            cuerpo = `${nombre}${fila(entrada("Clave", "nuevoCodigoInterno"), entrada("Código de barras", "nuevoCodigo"))}
+                <h4>Precios</h4>${fila(numero("Costo", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"), numero("Cobra la caja", "nuevoPrecio"))}
+                <h4>Se vende por</h4>${opciones("unidad", unidad, unidades)}${bloqueSueltas()}
+                <h4>Cuánto hay, en ${varias}</h4>${fila(numero("Tienes", "nuevoStock"), numero("Mínimo", "stockMinimo"), numero("Máximo", "nuevoStockMaximo"))}`;
+        } else if (tipo === "servicio") {
             cuerpo = `<h4>Qué haces</h4>${nombre}<h4>Cuánto cobras</h4>${fila(numero("Precio", "precioPublico"), numero("Te cuesta (opcional)", "precioDistribuidor"))}<p class="agg-ayuda">No lleva existencias, mínimo ni máximo.</p>`;
         } else if (tipo === "manual") {
             cuerpo = `<h4>Qué es</h4>${nombre}<h4>Cómo se vende</h4>${opciones("unidad", unidad, { pieza: "Pieza", bolsa: "Bolsa", caja: "Caja", metro: "Metro" })}
@@ -246,23 +262,23 @@
         panel().innerHTML = `${cabecera(true)}<div class="agg-cuerpo"><div class="agg-caja agg-datos">${cuerpo}
                 ${bloqueMas()}</div>
             <div class="agg-lado"><div class="agg-caja"><h4>Así queda en la caja</h4><button type="button" class="agg-foto" data-agg="foto" id="aggFoto">+ Poner foto</button><b id="aggNombreCaja"></b><div id="aggPrecioCaja"></div><p class="agg-ayuda" id="aggNotaCaja"></p></div>
-                <button type="button" class="agg-principal" data-agg="guardar">Guardar</button><button type="button" data-agg="seguir">Guardar y agregar otro</button><button type="button" data-agg="cancelar">Cancelar</button></div></div>`;
+                <button type="button" class="agg-principal" data-agg="guardar">${edita() ? "Guardar cambios" : "Guardar"}</button>${edita() ? "" : '<button type="button" data-agg="seguir">Guardar y agregar otro</button>'}<button type="button" data-agg="cancelar">Cancelar</button></div></div>`;
         paso(3);
         panel().querySelector(".agg-mas").addEventListener("toggle", e => { masAbierto = e.target.open; });
         refrescar();
         ponerFoto();
-        setTimeout(() => panel().querySelector(valor("nuevoNombre") ? '[data-f="nuevoStock"],[data-f="precioPublico"]' : '[data-f="nuevoNombre"]')?.focus(), 80);
+        if (!edita()) setTimeout(() => panel().querySelector(valor("nuevoNombre") ? '[data-f="nuevoStock"],[data-f="precioPublico"]' : '[data-f="nuevoNombre"]')?.focus(), 80);
     }
 
     // Lo que se ve a la derecha y las cuentas, sin repintar (no se pierde el cursor).
     function refrescar() {
-        const unidad = valor("unidadVenta"), precio = num("precioMayoreo") || num("precioPublico");
+        const unidad = valor("unidadVenta"), precio = edita() ? num("nuevoPrecio") : num("precioMayoreo") || num("precioPublico");
         const poner = (id, texto) => { const e = campo(id); if (e) e.textContent = texto; };
         const suelta = ["bolsa", "caja"].includes(unidad);
         poner("aggNombreCaja", valor("nuevoNombre") || "Sin nombre todavía");
         poner("aggPrecioCaja", `$${precio}${tipo === "granel" ? " / " + (unidad === "kg" ? "kg" : POR[unidad]) : suelta && tipo !== "servicio" ? " " + unidad : ""}`);
         poner("aggNotaCaja", tipo === "granel" && precio ? `Si piden $20, la caja calcula ${(20 / precio).toFixed(3)} ${unidad === "kg" ? "kg" : POR[unidad]}.`
-            : suelta && campo("permiteVentaPieza")?.checked && num("precioPieza") ? `$${num("precioPieza")} la pieza suelta.` : num("precioMayoreo") ? "Cobras a medio mayoreo." : "Se busca por nombre en Vender.");
+            : campo("permiteVentaPieza")?.checked && num("precioPieza") ? `$${num("precioPieza")} suelto.` : edita() ? "" : num("precioMayoreo") ? "Cobras a medio mayoreo." : "Se busca por nombre en Vender.");
         poner("aggSaca", num("piezasPorBolsa") && num("precioPieza") ? `Vendida suelta sacas $${Math.round(num("piezasPorBolsa") * num("precioPieza") * 100) / 100} por ${unidad}.` : "");
         const ganas = campo("aggGanas");
         if (ganas) ganas.value = num("precioDistribuidor") && num("precioPublico") ? `$${Math.round((num("precioPublico") - num("precioDistribuidor")) * 100) / 100}` : "";
@@ -283,6 +299,7 @@
 
     async function ponerFoto() {
         const archivo = campo("nuevaImagenProducto")?.files?.[0];
+        if (!archivo && edita() && editando.imagenUrl) { if (campo("aggFoto")) campo("aggFoto").innerHTML = `<img src="${esc(editando.imagenUrl)}" alt="">`; return; }
         if (archivo) { if (campo("aggFoto")) campo("aggFoto").innerHTML = `<img src="${URL.createObjectURL(archivo)}" alt="">`; return; }
         for (const c of [origen?.clave, valor("nuevoCodigo")].filter(Boolean)) {
             const d = await pedir(`/explorar-nexo/foto/${encodeURIComponent(c)}`).catch(() => null);
@@ -294,7 +311,10 @@
     function escrito(e) {
         const id = e.target.dataset.f;
         if (id) {
+            // Editando, "lo que cobra la caja" sigue al precio que ya copiaba; si era otro, no se toca.
+            const seguia = edita() && (id === "precioMayoreo" || id === "precioPublico") && campo(id).value !== "" && num("nuevoPrecio") === num(id);
             campo(id).value = e.target.value;
+            if (seguia) { campo("nuevoPrecio").value = e.target.value; const caja = campo("aggPanel").querySelector('[data-f="nuevoPrecio"]'); if (caja) caja.value = e.target.value; }
             if (e.target.tagName === "SELECT") {
                 // La subcategoria depende de la categoria: el campo escondido la llena y se vuelve a copiar.
                 campo(id).dispatchEvent(new Event("change"));
@@ -314,6 +334,7 @@
 
     // Un paso atras: de los datos a la busqueda, de la busqueda a escoger catalogo.
     function atras() {
+        if (edita()) { limpiar(); cerrarFormularioAgregar(); return; }
         if (MODAL().dataset.agg === "3" && vinoDeBusqueda) { const texto = ultimaBusqueda; pintarPaso2(texto); buscar(); return; }
         abrirFormularioAgregarProductoNuevo();
     }
@@ -321,6 +342,7 @@
     function cambiarTipo(t) {
         const enDatos = MODAL().dataset.agg === "3";
         if (t === tipo && enDatos) return;
+        if (edita()) { campo("tipoProductoInventario").value = t; formulario(t); return; }
         if (t === "catalogo") { abrirFormularioAgregarProductoNuevo(); return; }
         // Entre tipos se conserva el nombre; lo del catalogo se suelta, salvo al pasar a granel.
         if (!(t === "granel" && origen)) { const nombre = enDatos ? valor("nuevoNombre") : ""; limpiar(); campo("nuevoNombre").value = nombre; }
@@ -334,6 +356,13 @@
         const unidad = valor("unidadVenta") || "pieza", servicio = tipo === "servicio", tipoGuardado = tipo;
         const ir = id => { campo("aggPanel")?.querySelector(`[data-f="${id}"]`)?.focus(); };
         if (!valor("nuevoNombre")) { alert("Escribe el nombre."); return ir("nuevoNombre"); }
+        // Editando se guarda lo que esta en pantalla, sin acomodar unidad, precio ni venta suelta por su cuenta.
+        if (edita()) {
+            if (servicio && !valor("nuevoPrecio")) campo("nuevoPrecio").value = valor("precioPublico");
+            campo("tipoProductoInventario").value = tipo;
+            await window.agregarProductoNuevo();
+            return;
+        }
         if (!(num("precioPublico") || num("precioMayoreo"))) { alert("Escribe el precio de venta."); return ir("precioPublico"); }
         if (!servicio) {
             for (const [id, texto] of [["nuevoStock", "cuántos tienes"], ["stockMinimo", "el mínimo"], ["nuevoStockMaximo", "el máximo"]]) {
@@ -371,7 +400,7 @@
         } else if (d.cambiar) { const texto = campo("aggTexto").value; catalogo = d.cambiar; pintarPaso2(texto); buscar(); }
         else if (d.res !== undefined) escoger(Number(d.res));
         else if (d.tipo) cambiarTipo(d.tipo);
-        else if (d.unidad) { campo("unidadVenta").value = d.unidad; if (!["bolsa", "caja"].includes(d.unidad)) campo("permiteVentaPieza").checked = false; pintarFormulario(); }
+        else if (d.unidad) { campo("unidadVenta").value = d.unidad; if (!edita() && !["bolsa", "caja"].includes(d.unidad)) campo("permiteVentaPieza").checked = false; pintarFormulario(); }
         else if (d.suelta) { campo("permiteVentaPieza").checked = d.suelta === "si"; pintarFormulario(); }
         else if (d.agg === "mano") { const barras = valor("nuevoCodigo"); limpiar(); campo("nuevoCodigo").value = barras; formulario("catalogo"); }
         else if (d.agg === "buscar") buscar();
@@ -424,6 +453,20 @@
         window.mostrarFormularioAgregar = function (...a) {
             const r = mostrar.apply(this, a);
             if (activo() && !productoEditandoId) { limpiar(); pintarPaso1(); } else paso(0);
+            return r;
+        };
+
+        const editar = window.editarProducto;
+        if (typeof editar === "function") window.editarProducto = function (id, ...resto) {
+            const r = editar.apply(this, [id, ...resto]);
+            const producto = todosProductos.find(p => Number(p.id) === Number(id));
+            if (activo() && producto) (async () => {
+                gafiElegido = null; origen = null; verRegla = false; masAbierto = false; vinoDeBusqueda = false;
+                editando = producto;
+                // Las categorias llegan despues: se espera para que la lista salga ya escogida.
+                try { await cargarCategoriasNexo(); await preseleccionarCategoriaNexoProducto(producto); } catch (e) { /* sin conexion */ }
+                if (Number(productoEditandoId) === Number(id)) await formulario(producto.tipo_producto || "catalogo");
+            })();
             return r;
         };
 
