@@ -44,7 +44,7 @@
     function paso(n) {
         const m = MODAL();
         if (!m) return;
-        if (!n) { delete m.dataset.agg; m.classList.remove("agg-compacto"); return; }
+        if (!n) { delete m.dataset.agg; m.classList.remove("agg-compacto"); if (campo("aggPanel")) campo("aggPanel").innerHTML = ""; return; }
         m.dataset.agg = String(n);
         pie();
     }
