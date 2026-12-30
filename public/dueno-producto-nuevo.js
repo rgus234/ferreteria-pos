@@ -10,7 +10,7 @@
 
     let capa = null, v = {}, tipo = "catalogo", paso = 1, catalogo = "truper", resultados = [], gafi = null, origen = null, verRegla = false;
     let codigoLeido = "", precioDeTuLista = false, vinoDeBusqueda = false, ultimaBusqueda = "", masAbierto = false, turno = 0, guardando = false;
-    let foto = null, fotoElegida = false, fotoCatalogo = "", maestroId = null, categorias = [], alGuardar = null;
+    let foto = null, turnoFoto = 0, fotoElegida = false, fotoCatalogo = "", maestroId = null, categorias = [], alGuardar = null;
     // El estante o bodega se conserva al "agregar otro": se suele acomodar varios en el mismo lugar.
     let lugar = null;
     let reglas = { margen: 30, sumaBarato: 15, sumaCaro: 10, corte: 100 };
@@ -262,10 +262,10 @@
         }
         const arriba = capa.scrollTop, mismaPantalla = Boolean(q("#pnDatos"));
         const donde = window.NexoMovil?.elegirLugar && tipo !== "servicio" ? `<h4>¿Dónde lo vas a poner?</h4><button type="button" data-pn="lugar">${lugar ? esc(lugar.ruta || lugar.nombre) : "Elegir o escanear lugar (opcional)"}</button>` : "";
-        pantalla(`<div class="pn-caja" id="pnDatos">${cuerpo}${donde}${bloqueMas()}</div>
-            <div class="pn-caja"><h4>Así queda en la caja</h4><div class="pn-foto" id="pnFoto">Sin foto</div>
-                <div class="pn-fila"><label class="pn-boton">📷 Tomar foto<input type="file" accept="image/*" capture="environment" data-foto hidden></label><label class="pn-boton">🖼️ Galería<input type="file" accept="image/*" data-foto hidden></label></div>
-                <b id="pnNombreCaja"></b><div id="pnPrecioCaja"></div><p class="pn-ayuda" id="pnNotaCaja"></p></div>
+        pantalla(`<div class="pn-caja"><h4>Foto</h4><div class="pn-foto" id="pnFoto">Buscando foto…</div>
+                <div class="pn-fila"><label class="pn-boton">📷 Tomar foto<input type="file" accept="image/*" capture="environment" data-foto hidden></label><label class="pn-boton">🖼️ Galería<input type="file" accept="image/*" data-foto hidden></label></div></div>
+            <div class="pn-caja" id="pnDatos">${cuerpo}${donde}${bloqueMas()}</div>
+            <div class="pn-caja"><h4>Así queda en la caja</h4><b id="pnNombreCaja"></b><div id="pnPrecioCaja"></div><p class="pn-ayuda" id="pnNotaCaja"></p></div>
             <button type="button" class="pn-principal" data-pn="guardar">Guardar</button><button type="button" data-pn="seguir">Guardar y agregar otro</button><button type="button" data-pn="cancelar">Cancelar</button>`, true);
         if (mismaPantalla) capa.scrollTop = arriba;
         q(".pn-mas").addEventListener("toggle", e => { masAbierto = e.target.open; });
@@ -299,14 +299,31 @@
         for (const id of ["precioMayoreo", "precioPublico"]) { const e = capa?.querySelector(`[data-f="${id}"]`); if (e) e.value = v[id]; }
     }
 
+    // Donde puede haber foto: el Banco de Nexo y el fabricante, las del negocio y la del catalogo del proveedor.
+    async function buscarFoto(codigo) {
+        const c = encodeURIComponent(codigo);
+        for (const [ruta, campo] of [["/explorar-nexo/foto/", "url"], ["/fotos-producto-existe/", "imagenUrl"], ["/catalogo-proveedor-foto-existe/", "imagenUrl"]]) {
+            const d = await fetchAutenticado(ruta + c).catch(() => null);
+            if (d?.[campo]) return d[campo];
+        }
+        return "";
+    }
+
     async function ponerFoto() {
         const zona = () => capa && q("#pnFoto");
         fotoCatalogo = "";
         if (foto) { if (zona()) zona().innerHTML = `<img src="${foto}" alt="">`; return; }
-        for (const c of [origen?.clave, valor("nuevoCodigo")].filter(Boolean)) {
-            const d = await fetchAutenticado(`/explorar-nexo/foto/${encodeURIComponent(c)}`).catch(() => null);
-            if (d?.url && !foto && zona()) { fotoCatalogo = d.url; zona().innerHTML = `<img src="${esc(d.url)}" alt="">`; return; }
+        const mia = ++turnoFoto;
+        for (const c of [valor("nuevoCodigo"), origen?.clave].filter(Boolean)) {
+            const url = await buscarFoto(c);
+            if (mia !== turnoFoto || foto) return;
+            if (url && zona()) {
+                fotoCatalogo = url;
+                zona().innerHTML = `<img src="${esc(url)}" alt="">`;
+                return;
+            }
         }
+        if (zona() && mia === turnoFoto) zona().textContent = "Sin foto. Tómale una o elígela de la galería.";
     }
 
     // ---------- toques y teclas ----------
@@ -528,8 +545,8 @@
 .pn-capa .pn-marca button{border:0;background:none;color:#1f62c4;font-weight:700;padding:4px}
 .pn-mas summary{cursor:pointer;color:#1f62c4;font-weight:700;margin:12px 0 4px}
 .pn-si{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:6px}.pn-si input{width:20px;height:20px;margin:0}
-.pn-foto{height:140px;display:grid;place-items:center;background:#eef1f6;border-radius:12px;color:#8893a3;margin-bottom:8px}
-.pn-foto img{max-width:100%;max-height:132px;object-fit:contain}
+.pn-foto{height:150px;display:grid;place-items:center;text-align:center;padding:0 10px;background:#eef1f6;border-radius:12px;color:#8893a3;margin-bottom:8px}
+.pn-foto img{max-width:100%;max-height:142px;object-fit:contain}
 .pn-capa .pn-boton{display:grid;place-items:center;font-size:14px}
 #pnNombreCaja{display:block;font-size:17px;margin-top:6px}#pnPrecioCaja{font-size:30px;font-weight:800;color:#1f62c4}
 .pn-catalogos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
