@@ -61,7 +61,7 @@
         pantalla(`<div class="pn-caja"><h3>¿En qué catálogo lo busco?</h3>
             <div class="pn-catalogos">${Object.keys(CATALOGOS).map(id => `<button type="button" class="pn-cat ${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}<small>${CATALOGOS[id].ayuda}</small></button>`).join("")}</div>
             <button type="button" class="pn-principal" data-pn="camara">📷 Escanear código de barras</button>
-            <input id="pnEscaneo" autocomplete="off" inputmode="numeric" placeholder="o escríbelo y dale Enter">
+            <div class="pn-busca"><input id="pnEscaneo" autocomplete="off" inputmode="numeric" enterkeyhint="search" placeholder="o escribe el código"><button type="button" class="pn-principal" data-pn="codigo">Buscar</button></div>
             <p class="pn-aviso" id="pnAviso" hidden></p></div>
             <button type="button" data-pn="mano">No está en ninguno: lo escribo yo</button>`);
     }
@@ -399,6 +399,7 @@
         if (d.pn === "lugar") return window.NexoMovil.elegirLugar({ titulo: "¿Dónde lo vas a poner?" }).then(elegido => { if (elegido && capa) { lugar = elegido; pintarFormulario(); } });
         if (d.pn === "cancelar") return cerrar();
         if (d.pn === "buscar") return buscar();
+        if (d.pn === "codigo") { const codigo = q("#pnEscaneo")?.value.trim(); return codigo ? escaneado(codigo) : q("#pnEscaneo")?.focus(); }
         if (d.pn === "camara") return escanear(escaneado);
         if (d.pn === "escanearCampo") return escanear(codigo => { v.nuevoCodigo = codigo; pintarFormulario(); });
         if (d.pn === "mano") { const codigo = codigoLeido; limpiar(); v.nuevoCodigo = codigo; return formulario("manual", false); }
@@ -536,7 +537,7 @@
 .pn-codigo{grid-template-columns:minmax(0,1fr) auto;grid-auto-flow:row}
 .pn-c span{display:block;font-size:12px;font-weight:700;color:#4b5666;margin-bottom:2px}
 .pn-capa .pn-c input,.pn-capa .pn-c select,.pn-capa #pnEscaneo,.pn-capa #pnTexto{width:100%;box-sizing:border-box;margin:0;height:44px;padding:4px 12px;font-size:16px;border:1.5px solid #cdd5e0;border-radius:10px;background:#fff;color:#16202c}
-.pn-capa #pnEscaneo{margin-top:10px}
+.pn-caja>.pn-busca{margin-top:10px}
 .pn-op{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
 .pn-capa .pn-op button{border:1.5px solid #cdd5e0;border-radius:99px;padding:6px 18px;font-weight:700;min-height:40px}
 .pn-capa .pn-op button.on{background:#eaf2fd;border-color:#1f62c4;color:#1f62c4}
