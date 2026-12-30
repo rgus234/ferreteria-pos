@@ -73,7 +73,10 @@ function nivelPrecioDueno() {
 function precioSegunNivelDueno(producto) {
     const publico = Number(producto.precioPublico ?? producto.precio) || 0;
     const nivel = nivelPrecioDueno();
-    const candidato = nivel === "mayoreo" ? producto.precioMayoreo : nivel === "distribuidor" ? producto.precioDistribuidor : producto.precioPublico;
+    // Mayoreo: su precio; si falta, el de distribuidor solo cuando no es menor que el medio mayoreo (si lo es, es el costo).
+    const medio = Number(producto.precioMayoreo) || 0;
+    const mayor = Number(producto.precioMayor) > 0 ? producto.precioMayor : medio > 0 && !(Number(producto.precioDistribuidor) >= medio) ? medio : producto.precioDistribuidor;
+    const candidato = nivel === "mayoreo" ? producto.precioMayoreo : nivel === "distribuidor" ? mayor : producto.precioPublico;
     return Number(candidato) > 0 ? Number(candidato) : publico;
 }
 
@@ -97,6 +100,7 @@ async function guardarCatalogoLocal(productos) {
                 precio: Number(producto.precio_publico ?? producto.precio ?? 0),
                 precioPublico: Number(producto.precio_publico ?? producto.precio ?? 0),
                 precioMayoreo: producto.precio_mayoreo != null ? Number(producto.precio_mayoreo) : null,
+                precioMayor: producto.precio_mayor != null ? Number(producto.precio_mayor) : null,
                 stock: Number(producto.stock || 0),
                 imagenUrl: producto.imagenUrl || null,
                 categoria: producto.categoria || "",

@@ -21,9 +21,12 @@ test("Ferreteria Olimpico (medio mayoreo): el celular cobra $30, igual que el mo
     assert.equal(cargarOffline("mayoreo").precioSegunNivelDueno(mouse), 30);
 });
 
-test("nivel publico cobra el publico; distribuidor cobra el de distribuidor", () => {
+test("nivel publico cobra el publico; mayoreo cobra su precio propio y nunca el costo de distribuidor", () => {
     assert.equal(cargarOffline("publico").precioSegunNivelDueno(mouse), 45);
-    assert.equal(cargarOffline("distribuidor").precioSegunNivelDueno(mouse), 22);
+    const nivel = cargarOffline("distribuidor"); // por dentro, el nivel "Mayoreo"
+    assert.equal(nivel.precioSegunNivelDueno({ ...mouse, precioMayor: 26 }), 26);
+    assert.equal(nivel.precioSegunNivelDueno(mouse), 30, "sin mayoreo capturado, 22 es lo que le cuesta a la tienda: cobra medio mayoreo");
+    assert.equal(nivel.precioSegunNivelDueno({ ...mouse, precioDistribuidor: 35 }), 35, "si ese precio no era menor, era de venta y se respeta");
 });
 
 test("si el producto no tiene precio para ese nivel se cae al publico (igual que el POS de escritorio), nunca a cero", () => {

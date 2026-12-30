@@ -1827,7 +1827,7 @@ function mostrarConfiguracion() {
  <select id="configNivelPrecio" onchange="guardarNivelPrecioNegocio(this.value)">
  <option value="publico" ${config.nivelPrecioPorDefecto === "publico" ? "selected" : ""}>Público</option>
  <option value="mayoreo" ${config.nivelPrecioPorDefecto === "mayoreo" ? "selected" : ""}>Medio mayoreo</option>
- <option value="distribuidor" ${config.nivelPrecioPorDefecto === "distribuidor" ? "selected" : ""}>Mayoreo / distribuidor</option>
+ <option value="distribuidor" ${config.nivelPrecioPorDefecto === "distribuidor" ? "selected" : ""}>Mayoreo</option>
  </select>
  <small id="configNivelPrecioEstado">Si un cliente de crédito tiene su propio nivel, ese manda.</small>
  </label>

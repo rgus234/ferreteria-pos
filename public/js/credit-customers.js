@@ -1267,7 +1267,7 @@ async function abrirNuevoClienteCredito(prellenado = {}) {
  { valor: "", etiqueta: "Sin preferencia -- usar el precio activo en el POS" },
  { valor: "publico", etiqueta: "Publico" },
  { valor: "mayoreo", etiqueta: "Medio mayoreo" },
- { valor: "distribuidor", etiqueta: "Mayoreo / distribuidor" }
+ { valor: "distribuidor", etiqueta: "Mayoreo" }
  ]
  }
  ]
@@ -1679,7 +1679,7 @@ async function editarClienteCredito(id) {
  { valor: "", etiqueta: "Sin preferencia -- usar el precio activo en el POS" },
  { valor: "publico", etiqueta: "Publico" },
  { valor: "mayoreo", etiqueta: "Medio mayoreo" },
- { valor: "distribuidor", etiqueta: "Mayoreo / distribuidor" }
+ { valor: "distribuidor", etiqueta: "Mayoreo" }
  ]
  }
  ]

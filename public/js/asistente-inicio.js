@@ -51,7 +51,7 @@ let asistenteVendedorMercado = false; // "Vender en Market": mismo asistente cor
 const ASISTENTE_NIVELES_PRECIO = [
  { id: "publico", etiqueta: "Precio publico (lo normal)" },
  { id: "mayoreo", etiqueta: "Medio mayoreo" },
- { id: "distribuidor", etiqueta: "Mayoreo / distribuidor" }
+ { id: "distribuidor", etiqueta: "Mayoreo" }
 ];
 
 let asistente = null;

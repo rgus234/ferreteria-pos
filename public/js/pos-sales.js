@@ -430,6 +430,7 @@ function agregar(
  basculaDigital: producto.bascula_digital || producto.basculaDigital || "no",
  precioPublico,
  precioMayoreo: Number(producto.precio_mayoreo || 0),
+ precioMayor: Number(producto.precio_mayor || 0),
  precioDistribuidor: Number(producto.precio_distribuidor || 0),
  // Los tres precios de lo que se vende SUELTO, mas su precio de
  // referencia por si algun nivel viene vacio.
@@ -723,7 +724,7 @@ function aplicarNivelPrecioAItem(item, nivel) {
  : (nivel === "mayoreo"
   ? item.precioMayoreo
   : nivel === "distribuidor"
-  ? item.precioDistribuidor
+  ? precioDeMayoreo(item)
   : item.precioPublico);
 
  // Sin precio para ese nivel se cae al de referencia del MISMO modo de
@@ -743,6 +744,14 @@ function aplicarNivelPrecioAItem(item, nivel) {
  item.precioAntesEnvase = item.precio;
  item.precio = Math.max(0, Math.round((item.precio - Number(item.envaseImporte)) * 100) / 100);
  }
+}
+
+// El nivel "Mayoreo" (por dentro "distribuidor"): su precio propio. Si no se ha capturado, el de distribuidor solo cuando no es
+// menor que el medio mayoreo (entonces era precio de venta); si es menor es el costo y se cobra medio mayoreo: nunca al costo.
+function precioDeMayoreo(item) {
+ if (Number(item.precioMayor) > 0) return Number(item.precioMayor);
+ const medio = Number(item.precioMayoreo) || 0;
+ return medio > 0 && !(Number(item.precioDistribuidor) >= medio) ? medio : item.precioDistribuidor;
 }
 
 // Los tres niveles que el POS sabe aplicar. El nombre interno "mayoreo"
@@ -1459,7 +1468,7 @@ function renderResumenCobroPOS() {
  Medio mayoreo
  </button>
  <button type="button" class="${nivelPrecioActual === "distribuidor" ? "activo" : ""}" onclick="recalcularPreciosPorNivel('distribuidor')">
- Mayoreo / distribuidor
+ Mayoreo
  </button>
  </div>
  </div>

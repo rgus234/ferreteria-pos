@@ -165,7 +165,7 @@
         ["pmLleva", "pmPaga", "pmDesde", "pmHasta", "nuevoGarantiaDetalle", "nuevaFechaCaducidad", "nuevaCategoria", "categoriaNexoId"].forEach(id => { if (campo(id)) campo(id).value = ""; });
         if (campo("nuevaTieneGarantia")) campo("nuevaTieneGarantia").checked = false;
         if (typeof reiniciarCategoriaNexoCampo === "function") reiniciarCategoriaNexoCampo();
-        ["nuevoCodigo", "nuevoNombre", "nuevoCodigoInterno", "codigosRelacionados", "nuevaMarca", "nuevaDescripcion", "nuevaUbicacion", "precioDistribuidor", "precioMayoreo", "precioPublico", "nuevoPrecio", "nuevoStock", "stockMinimo", "nuevoStockMaximo", "nuevoProveedor", "presentacionCompra", "factorConversion", "piezasPorBolsa", "precioPieza", "piezasSueltasIniciales"].forEach(id => { if (campo(id)) campo(id).value = ""; });
+        ["nuevoCodigo", "nuevoNombre", "nuevoCodigoInterno", "codigosRelacionados", "nuevaMarca", "nuevaDescripcion", "nuevaUbicacion", "precioDistribuidor", "precioMayor", "precioMayoreo", "precioPublico", "nuevoPrecio", "nuevoStock", "stockMinimo", "nuevoStockMaximo", "nuevoProveedor", "presentacionCompra", "factorConversion", "piezasPorBolsa", "precioPieza", "piezasSueltasIniciales"].forEach(id => { if (campo(id)) campo(id).value = ""; });
         if (campo("unidadVenta")) campo("unidadVenta").value = "pieza";
         if (campo("unidadSuelta")) campo("unidadSuelta").value = "pieza";
         if (campo("permiteVentaPieza")) campo("permiteVentaPieza").checked = false;
@@ -201,6 +201,13 @@
         }
         pintarFormulario();
     }
+
+    // Cual de los tres cobra la caja, segun lo configurado en el negocio.
+    const campoQueCobra = () => ({ publico: "precioPublico", distribuidor: "precioMayor" }[typeof nivelPrecioPorDefectoDelNegocio === "function" ? nivelPrecioPorDefectoDelNegocio() : "mayoreo"] || "precioMayoreo");
+    const precioDeCaja = () => num(campoQueCobra()) || num("precioPublico") || num("precioMayoreo") || num("precioMayor");
+    // Distribuidor (lo que te cuesta) y los tres que se pueden dar.
+    const precios = () => fila(...[["Distribuidor (te cuesta)", "precioDistribuidor"], ["Mayoreo", "precioMayor"], ["Medio mayoreo", "precioMayoreo"], ["Público", "precioPublico"]]
+        .map(([etiqueta, id]) => numero(id === campoQueCobra() ? `${etiqueta} <i class="agg-cobra">● la caja cobra este</i>` : etiqueta, id)));
 
     const entrada = (etiqueta, id, extra = "") => `<label class="agg-c"><span>${etiqueta}</span><input data-f="${id}" autocomplete="off" value="${esc(campo(id)?.value)}" ${extra}></label>`;
     const numero = (etiqueta, id) => entrada(etiqueta, id, `type="number" min="0" step="any" inputmode="decimal"`);
@@ -252,23 +259,23 @@
             const unidades = Object.fromEntries([...campo("unidadVenta").options].map(o => [o.value, o.textContent]).filter(([v]) => ["pieza", "bolsa", "caja", "kg", "metro", "litro", unidad].includes(v)));
             const varias = unidad === "kg" ? "kilos" : unidad === "pieza" ? "piezas" : unidad + "s";
             cuerpo = `${nombre}${fila(entrada("Clave", "nuevoCodigoInterno"), entrada("Código de barras", "nuevoCodigo"))}
-                <h4>Precios</h4>${fila(numero("Costo", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"), numero("Cobra la caja", "nuevoPrecio"))}
+                <h4>Precios</h4>${precios()}
                 <h4>Se vende por</h4>${opciones("unidad", unidad, unidades)}${bloqueSueltas()}
                 <h4>Cuánto hay, en ${varias}</h4>${fila(numero("Tienes", "nuevoStock"), numero("Mínimo", "stockMinimo"), numero("Máximo", "nuevoStockMaximo"))}`;
         } else if (tipo === "servicio") {
             cuerpo = `<h4>Qué haces</h4>${nombre}<h4>Cuánto cobras</h4>${fila(numero("Precio", "precioPublico"), numero("Te cuesta (opcional)", "precioDistribuidor"))}<p class="agg-ayuda">No lleva existencias, mínimo ni máximo.</p>`;
         } else if (tipo === "manual") {
             cuerpo = `<h4>Qué es</h4>${nombre}<h4>Cómo se vende</h4>${opciones("unidad", unidad, { pieza: "Pieza", bolsa: "Bolsa", caja: "Caja", metro: "Metro" })}
-                <h4>Precios</h4>${fila(numero("Te cuesta", "precioDistribuidor"), numero("Lo vendes en", "precioPublico"), `<label class="agg-c"><span>Ganas</span><input id="aggGanas" disabled></label>`)}${bloqueSueltas()}${existencias("Cuánto hay")}`;
+                <h4>Precios</h4>${precios()}<p class="agg-ayuda" id="aggGanas"></p>${bloqueSueltas()}${existencias("Cuánto hay")}`;
         } else if (tipo === "granel") {
             const varios = unidad === "kg" ? "kilos" : unidad + "s";
             cuerpo = `${marca}<h4>Qué es</h4>${nombre}<h4>Se vende por</h4>${opciones("unidad", unidad, { kg: "Kilo", metro: "Metro", litro: "Litro" })}
-                <h4>Precios por ${POR[unidad] || "kilo"}</h4>${fila(numero("Te cuesta", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"))}
+                <h4>Precios por ${POR[unidad] || "kilo"}</h4>${precios()}
                 <h4>Cómo te llega (opcional)</h4>${fila(entrada("Viene en", "presentacionCompra", `placeholder="caja, saco, rollo"`), numero(`Cuántos ${varios} trae`, "factorConversion"))}
                 ${existencias(`Cuánto hay, en ${varios}`)}`;
         } else {
             cuerpo = `${marca}${nombre}${fila(entrada("Clave", "nuevoCodigoInterno"), entrada("Código de barras", "nuevoCodigo", `placeholder="Escanéalo para que salga solo"`))}
-                <h4>${["bolsa", "caja"].includes(unidad) ? `La ${unidad} completa` : "Precios"}</h4>${fila(numero("Costo", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"))}${regla}${faltaPrecio}
+                <h4>${["bolsa", "caja"].includes(unidad) ? `La ${unidad} completa` : "Precios"}</h4>${precios()}${regla}${faltaPrecio}
                 <h4>Se vende por</h4>${opciones("unidad", unidad, { pieza: "Pieza", bolsa: "Bolsa", caja: "Caja" })}${bloqueSueltas()}${existencias("Cuánto hay")}`;
         }
 
@@ -285,16 +292,16 @@
 
     // Lo que se ve a la derecha y las cuentas, sin repintar (no se pierde el cursor).
     function refrescar() {
-        const unidad = valor("unidadVenta"), precio = edita() ? num("nuevoPrecio") : num("precioMayoreo") || num("precioPublico");
+        const unidad = valor("unidadVenta"), precio = precioDeCaja();
         const poner = (id, texto) => { const e = campo(id); if (e) e.textContent = texto; };
         const suelta = ["bolsa", "caja"].includes(unidad);
         poner("aggNombreCaja", valor("nuevoNombre") || "Sin nombre todavía");
         poner("aggPrecioCaja", `$${precio}${tipo === "granel" ? " / " + (unidad === "kg" ? "kg" : POR[unidad]) : suelta && tipo !== "servicio" ? " " + unidad : ""}`);
         poner("aggNotaCaja", tipo === "granel" && precio ? `Si piden $20, la caja calcula ${(20 / precio).toFixed(3)} ${unidad === "kg" ? "kg" : POR[unidad]}.`
-            : campo("permiteVentaPieza")?.checked && num("precioPieza") ? `$${num("precioPieza")} suelto.` : edita() ? "" : num("precioMayoreo") ? "Cobras a medio mayoreo." : "Se busca por nombre en Vender.");
+            : campo("permiteVentaPieza")?.checked && num("precioPieza") ? `$${num("precioPieza")} suelto.` : "");
         poner("aggSaca", num("piezasPorBolsa") && num("precioPieza") ? `Vendida suelta sacas $${Math.round(num("piezasPorBolsa") * num("precioPieza") * 100) / 100} por ${unidad}.` : "");
         const ganas = campo("aggGanas");
-        if (ganas) ganas.value = num("precioDistribuidor") && num("precioPublico") ? `$${Math.round((num("precioPublico") - num("precioDistribuidor")) * 100) / 100}` : "";
+        if (ganas) ganas.textContent = num("precioDistribuidor") && precio ? `Ganas $${Math.round((precio - num("precioDistribuidor")) * 100) / 100} por cada uno.` : "";
         if (gafiElegido) {
             const costo = num("precioDistribuidor"), medio = num("precioMayoreo"), suma = medio <= reglas.corte ? reglas.sumaBarato : reglas.sumaCaro;
             poner("aggCuenta", costo ? `Costo + ${reglas.margen}% = $${medio} · +$${suma} = $${num("precioPublico")}.` : "Escribe el costo y calculo los precios.");
@@ -324,10 +331,10 @@
     function escrito(e) {
         const id = e.target.dataset.f;
         if (id) {
-            // Editando, "lo que cobra la caja" sigue al precio que ya copiaba; si era otro, no se toca.
-            const seguia = edita() && (id === "precioMayoreo" || id === "precioPublico") && campo(id).value !== "" && num("nuevoPrecio") === num(id);
+            // Editando, el precio guardado sigue al que cobra la caja (o al que ya copiaba); si no se tocan precios, no cambia.
+            const seguia = edita() && ["precioMayor", "precioMayoreo", "precioPublico"].includes(id) && (id === campoQueCobra() || (campo(id).value !== "" && num("nuevoPrecio") === num(id)));
             campo(id).value = e.target.value;
-            if (seguia) { campo("nuevoPrecio").value = e.target.value; const caja = campo("aggPanel").querySelector('[data-f="nuevoPrecio"]'); if (caja) caja.value = e.target.value; }
+            if (seguia && Number(e.target.value) > 0) campo("nuevoPrecio").value = e.target.value;
             if (e.target.tagName === "SELECT") {
                 // La subcategoria depende de la categoria: el campo escondido la llena y se vuelve a copiar.
                 campo(id).dispatchEvent(new Event("change"));
@@ -376,7 +383,7 @@
             await window.agregarProductoNuevo();
             return;
         }
-        if (!(num("precioPublico") || num("precioMayoreo"))) { alert("Escribe el precio de venta."); return ir("precioPublico"); }
+        if (!precioDeCaja()) { alert("Escribe el precio de venta."); return ir("precioPublico"); }
         if (!servicio) {
             for (const [id, texto] of [["nuevoStock", "cuántos tienes"], ["stockMinimo", "el mínimo"], ["nuevoStockMaximo", "el máximo"]]) {
                 if (valor(id) === "") { alert(`Escribe ${texto}.`); return ir(id); }
@@ -388,7 +395,7 @@
         seleccionarTipoProducto(tipo);
         campo("unidadVenta").value = servicio ? "pieza" : unidad;
         if (tipo === "granel" || servicio || !["bolsa", "caja"].includes(unidad)) campo("permiteVentaPieza").checked = false;
-        campo("nuevoPrecio").value = valor("precioMayoreo") || valor("precioPublico");
+        campo("nuevoPrecio").value = precioDeCaja();
         await window.agregarProductoNuevo({ continuar });
         // Guardado y seguimos: el formulario quedo en blanco.
         if (MODAL().style.display !== "none" && !valor("nuevoNombre")) {

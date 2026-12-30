@@ -7120,6 +7120,12 @@ RETURNING id
         }
 
         // Perecederos: vida util (dias) y el primer lote de lo que ya hay. Nunca bloquea el alta.
+        // Precio de mayoreo (aparte del de distribuidor): solo si la pantalla lo manda, los demas clientes no lo tocan.
+        if (req.body.precioMayor !== undefined) {
+            const mayor = Number(req.body.precioMayor);
+            await pool.query("UPDATE public.productos SET precio_mayor = $1 WHERE id = $2 AND negocio_id = $3", [mayor > 0 ? mayor : null, productoId, negocio.id]);
+        }
+
         try {
             await require("./lotes-server").registrarAltaConLote(pool, {
                 negocioId: negocio.id,
@@ -7231,6 +7237,7 @@ RETURNING id
                 admite_cambios: admiteCambios !== false && admiteCambios !== "false",
                 destacado: destacado === true || destacado === "true",
                 precio_oferta: precioOferta || null,
+                precio_mayor: Number(req.body.precioMayor) > 0 ? Number(req.body.precioMayor) : null,
                 unidad_suelta: unidadSuelta || "pieza",
                 fecha_caducidad: fechaCaducidad || null
             }
@@ -7689,6 +7696,12 @@ app.put("/editar-producto/:id", requerirAccesoNegocio, requerirPermiso(PERMISOS.
             }
         }
 
+        // Precio de mayoreo (aparte del de distribuidor): solo si la pantalla lo manda, los demas clientes no lo tocan.
+        if (req.body.precioMayor !== undefined) {
+            const mayor = Number(req.body.precioMayor);
+            await pool.query("UPDATE public.productos SET precio_mayor = $1 WHERE id = $2 AND negocio_id = $3", [mayor > 0 ? mayor : null, Number(id), negocio.id]);
+        }
+
         // Vida util de perecederos: solo si el formulario la manda (los demas clientes no la tocan).
         if (req.body.vidaUtilDias !== undefined) {
             const vida = Number(req.body.vidaUtilDias);
@@ -7747,6 +7760,7 @@ app.put("/editar-producto/:id", requerirAccesoNegocio, requerirPermiso(PERMISOS.
                 admite_cambios: admiteCambios !== false && admiteCambios !== "false",
                 destacado: destacado === true || destacado === "true",
                 precio_oferta: precioOferta || null,
+                precio_mayor: Number(req.body.precioMayor) > 0 ? Number(req.body.precioMayor) : null,
                 unidad_suelta: unidadSuelta || "pieza",
                 fecha_caducidad: resultado.rows[0].fecha_caducidad
             }
@@ -11869,6 +11883,12 @@ async function inicializarCreditos() {
     await pool.query(`
         ALTER TABLE public.productos
         ADD COLUMN IF NOT EXISTS precio_publico NUMERIC(12,2)
+    `);
+
+    // Mayoreo: el tercer precio de venta. precio_mayoreo es el medio mayoreo y precio_distribuidor lo que le cuesta a la tienda.
+    await pool.query(`
+        ALTER TABLE public.productos
+        ADD COLUMN IF NOT EXISTS precio_mayor NUMERIC(12,2)
     `);
 
     await pool.query(`

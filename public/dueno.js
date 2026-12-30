@@ -1291,6 +1291,7 @@ async function abrirDetalleProductoVentaDueno(id) {
                         precio: datos.producto.precio_publico ?? datos.producto.precio,
                         precioPublico: datos.producto.precio_publico ?? datos.producto.precio,
                         precioMayoreo: datos.producto.precio_mayoreo != null ? Number(datos.producto.precio_mayoreo) : null,
+                        precioMayor: datos.producto.precio_mayor != null ? Number(datos.producto.precio_mayor) : null,
                         precioDistribuidor: datos.producto.precio_distribuidor != null ? Number(datos.producto.precio_distribuidor) : null
                     })
                     : (datos.producto.precio_publico ?? datos.producto.precio),

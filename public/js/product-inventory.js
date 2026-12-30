@@ -3276,6 +3276,7 @@ if (codigoFinal && !normalizarCodigo(codigo)) {
  unidadVenta,
  precioDistribuidor,
  precioMayoreo,
+ precioMayor: document.getElementById("precioMayor")?.value,
  precioPublico,
  stockMinimo,
  altaRotacion,
@@ -3500,6 +3501,7 @@ function limpiarFormularioProductoParaSiguientePOS(contexto = {}) {
   "nuevaDescripcion",
   "precioDistribuidor",
   "precioMayoreo",
+  "precioMayor",
   "nuevoPrecio",
   "precioPublico",
   "nuevoStock",
@@ -3746,6 +3748,7 @@ function editarProducto(
 
  document.getElementById("precioMayoreo").value =
  producto?.precio_mayoreo || "";
+ document.getElementById("precioMayor").value = producto?.precio_mayor || "";
 
  document.getElementById("precioPublico").value =
  producto?.precio_publico || "";
@@ -4968,6 +4971,7 @@ function cerrarFormularioAgregar() {
  document.getElementById("nuevoNombre").value = "";
  document.getElementById("precioDistribuidor").value = "";
  document.getElementById("precioMayoreo").value = "";
+ document.getElementById("precioMayor").value = "";
  document.getElementById("nuevoPrecio").value = "";
  document.getElementById("nuevoStock").value = "";
  document.getElementById("stockMinimo").value = "3";
@@ -5077,6 +5081,7 @@ function limpiarCamposCatalogoProducto() {
  document.getElementById("nuevoNombre").value = "";
  document.getElementById("precioDistribuidor").value = "";
  document.getElementById("precioMayoreo").value = "";
+ document.getElementById("precioMayor").value = "";
  document.getElementById("nuevoPrecio").value = "";
  document.getElementById("precioPublico").value = "";
  document.getElementById("nuevoProveedor").value = "";
@@ -5147,6 +5152,7 @@ async function aplicarProductoCatalogoAlFormulario(producto, origen) {
 
  document.getElementById("precioMayoreo").value =
  producto.medioMayoreo || "";
+ document.getElementById("precioMayor").value = producto.mayoreo || "";
 
  document.getElementById("nuevoPrecio").value =
  producto.medioMayoreo ||

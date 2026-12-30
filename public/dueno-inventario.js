@@ -139,6 +139,7 @@ async function buscarProductoPorCodigoDueno(codigo) {
             codigo: remoto.codigo || "",
             precioPublico: numeroODefecto(remoto.precio_publico ?? remoto.precio),
             precioMayoreo: remoto.precio_mayoreo != null ? Number(remoto.precio_mayoreo) : null,
+            precioMayor: remoto.precio_mayor != null ? Number(remoto.precio_mayor) : null,
             precioDistribuidor: remoto.precio_distribuidor != null ? Number(remoto.precio_distribuidor) : null,
             stock: numeroODefecto(remoto.stock)
         };
@@ -178,6 +179,7 @@ async function abrirDetalleProductoInventarioDueno(id) {
             stockMinimo: p.stock_minimo,
             ubicacion: p.ubicacion,
             precioMayoreo: p.precio_mayoreo,
+            precioMayor: p.precio_mayor,
             precioDistribuidor: p.precio_distribuidor,
             costo: p.costo,
             fechaCaducidad: p.fecha_caducidad,
