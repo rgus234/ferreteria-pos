@@ -157,6 +157,8 @@ function instalar(app, pool, requerirAccesoNegocio) {
     }
 
     const soloAdministrador = requerirPermiso(PERMISOS.ADMINISTRAR_USUARIOS);
+    // Buscar en la lista y guardar el codigo tambien los usa Agregar producto: basta con poder modificar el inventario.
+    const puedeAgregar = requerirPermiso(PERMISOS.MODIFICAR_INVENTARIO);
 
     const filaPublica = f => ({
         id: f.id,
@@ -213,7 +215,7 @@ function instalar(app, pool, requerirAccesoNegocio) {
     }
 
     // Busca por clave, codigo, codigo de barras, marca o palabras del nombre; tolera errores y numeros separados.
-    app.get("/gafi-captura/buscar", requerirAccesoNegocio, soloAdministrador, async (req, res) => {
+    app.get("/gafi-captura/buscar", requerirAccesoNegocio, puedeAgregar, async (req, res) => {
         try {
             const texto = String(req.query.q || "").trim();
 
@@ -231,7 +233,7 @@ function instalar(app, pool, requerirAccesoNegocio) {
     });
 
     // Guarda el codigo de barras de un producto de la lista.
-    app.post("/gafi-captura/:id/codigo-barras", requerirAccesoNegocio, soloAdministrador, async (req, res) => {
+    app.post("/gafi-captura/:id/codigo-barras", requerirAccesoNegocio, puedeAgregar, async (req, res) => {
         try {
             const idNegocio = negocioId(req);
             const id = Number(req.params.id);
