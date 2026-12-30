@@ -179,6 +179,10 @@ html.dueno-solo-minimo .ds-entra-izq > * { animation: ds-desde-izq .28s cubic-be
 @keyframes ds-desde-der { from { opacity: 0; transform: translateX(34px); } }
 @keyframes ds-desliza { from { transform: translateX(100%); } }
 @keyframes ds-desde-izq { from { opacity: 0; transform: translateX(-34px); } }
+/* Lo que lleva adentro algo fijo en la pantalla (la barra del total, el boton +) entra sin deslizarse: mientras se mueve,
+   lo fijo se acomoda respecto a el y no al telefono, y la barra aparecia arriba y luego brincaba hacia abajo. */
+html.dueno-solo-minimo [class*="ds-entra-"] > :has(.ds-total, .ds-mas-boton, .ds-final) { animation-name: ds-solo-aparece; }
+@keyframes ds-solo-aparece { from { opacity: 0; } }
 @keyframes ds-sube { from { opacity: 0; transform: translateY(16px); } }
 @keyframes ds-aparece { from { opacity: 0; transform: scale(.94); } }
 @keyframes ds-brinca { 40% { transform: translateY(-4px) scale(1.14); } }
