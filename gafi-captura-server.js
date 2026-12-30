@@ -253,7 +253,7 @@ function instalar(app, pool, requerirAccesoNegocio) {
                     FROM public.catalogo_productos cp
                     JOIN public.catalogos_proveedor cat ON cat.id = cp.catalogo_id`;
 
-    app.get("/gafi-captura/resumen", requerirAccesoNegocio, soloAdministrador, async (req, res) => {
+    app.get("/gafi-captura/resumen", requerirAccesoNegocio, puedeAgregar, async (req, res) => {
         try {
             const r = await pool.query(
                 `SELECT COUNT(*)::int AS total,
