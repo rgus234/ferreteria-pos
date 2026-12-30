@@ -1,15 +1,17 @@
-/* Agregar producto paso a paso (ferreterias): 1) en que catalogo, 2) buscar y escoger, 3) lo basico para guardar.
-   No reemplaza el formulario: lo acomoda encima. El guardado sigue siendo el de siempre. */
+/* Producto nuevo (ferreterias): pantalla propia con 4 tipos (con codigo, sin codigo, granel, servicio).
+   Los campos de aqui escriben en el formulario de siempre, que queda escondido: el guardado no cambia. */
 (function () {
     const MODAL = () => document.getElementById("modalAgregar");
     const campo = id => document.getElementById(id);
+    const valor = id => String(campo(id)?.value || "").trim();
+    const num = id => Number(valor(id)) || 0;
     const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const activo = () => !(typeof perfilEsSimple === "function" && perfilEsSimple());
     const CATALOGOS = { truper: { nombre: "Truper", ayuda: "por nombre o código" }, gafi: { nombre: "Gafi", ayuda: "por nombre o clave" } };
-    const BASICOS = ["nuevoCodigo", "nuevoNombre", "nuevoCodigoInterno", "precioDistribuidor", "precioMayoreo", "precioPublico", "nuevoStock", "stockMinimo", "nuevoStockMaximo", "nuevoProveedor", "permiteVentaPieza"];
-    const SUELTO = ["unidadSuelta", "piezasPorBolsa", "precioPieza", "piezasSueltasIniciales"];
+    const TIPOS = { catalogo: "Con código", manual: "Sin código", granel: "Granel", servicio: "Servicio" };
+    const POR = { kg: "kilo", metro: "metro", litro: "litro", pieza: "pieza", bolsa: "bolsa", caja: "caja" };
     let reglas = { margen: 30, sumaBarato: 15, sumaCaro: 10, corte: 100 };
-    let catalogo = "truper", resultados = [], marcado = 0, gafiElegido = null, turno = 0;
+    let catalogo = "truper", tipo = "catalogo", resultados = [], marcado = 0, gafiElegido = null, origen = null, verRegla = false, turno = 0;
     try { catalogo = localStorage.getItem("nexoCatalogoAlta") === "gafi" ? "gafi" : "truper"; } catch (e) { /* sin almacenamiento */ }
 
     const pedir = async (url, opciones) => {
@@ -27,43 +29,38 @@
             MODAL().querySelector(".producto-form-shell").prepend(p);
             p.addEventListener("click", clic);
             p.addEventListener("keydown", tecla);
+            p.addEventListener("input", escrito);
         }
         return p;
-    }
-
-    function pie() {
-        if (campo("aggPie")) return;
-        const p = document.createElement("div");
-        p.id = "aggPie";
-        p.innerHTML = `<button type="button" data-agg="otra">← Buscar otro</button><span></span>
-            <button type="button" data-agg="cancelar">Cancelar</button><button type="button" data-agg="seguir">Guardar y agregar otro</button><button type="button" class="agg-principal" data-agg="guardar">Guardar producto</button>`;
-        p.addEventListener("click", clic);
-        MODAL().querySelector(".producto-form-shell").appendChild(p);
     }
 
     function paso(n) {
         const m = MODAL();
         if (!m) return;
-        if (!n) { delete m.dataset.agg; m.classList.remove("agg-compacto"); if (campo("aggPanel")) campo("aggPanel").innerHTML = ""; return; }
+        if (!n) { delete m.dataset.agg; if (campo("aggPanel")) campo("aggPanel").innerHTML = ""; return; }
         m.dataset.agg = String(n);
-        pie();
     }
 
     const logo = id => `<img src="img/catalogos/logos/${id}.png" alt="${CATALOGOS[id].nombre}">`;
+    const cabecera = () => `<div class="agg-cabeza"><h2>Producto nuevo</h2><div class="agg-tipos">${Object.keys(TIPOS).map(t => `<button type="button" class="${t === tipo ? "on" : ""}" data-tipo="${t}">${TIPOS[t]}</button>`).join("")}</div></div>`;
+
+    // ---------- paso 1: en que catalogo ----------
 
     function pintarPaso1() {
-        gafiElegido = null;
-        panel().innerHTML = `<div class="agg-caja"><h3>¿En qué catálogo lo busco?</h3>
+        tipo = "catalogo"; gafiElegido = null; origen = null;
+        panel().innerHTML = `${cabecera()}<div class="agg-caja"><h3>¿En qué catálogo lo busco?</h3>
             <div class="agg-catalogos">${Object.keys(CATALOGOS).map(id => `<button type="button" class="agg-cat ${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}<small>${CATALOGOS[id].ayuda}</small></button>`).join("")}</div>
             <input id="aggEscaneo" type="text" autocomplete="off" placeholder="¿Tienes el código de barras? Escanéalo aquí">
             <p class="agg-aviso" id="aggAviso" hidden></p></div>
-            <div class="agg-otros"><button type="button" data-agg="mano">No está en ninguno: lo escribo yo</button><button type="button" data-tipo="manual">Sin código</button><button type="button" data-tipo="granel">Granel</button><button type="button" data-tipo="servicio">Servicio</button><button type="button" data-agg="catalogo">Actualizar catálogo</button></div>`;
+            <div class="agg-otros"><button type="button" data-agg="mano">No está en ninguno: lo escribo yo</button><button type="button" data-agg="catalogo">Actualizar catálogo</button></div>`;
         paso(1);
         setTimeout(() => campo("aggEscaneo")?.focus(), 120);
     }
 
+    // ---------- paso 2: buscar y escoger ----------
+
     function pintarPaso2(texto) {
-        panel().innerHTML = `<div class="agg-pestanas">${Object.keys(CATALOGOS).map(id => `<button type="button" class="${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}</button>`).join("")}</div>
+        panel().innerHTML = `${cabecera()}<div class="agg-pestanas">${Object.keys(CATALOGOS).map(id => `<button type="button" class="${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}</button>`).join("")}</div>
             <div class="agg-busca"><input id="aggTexto" type="text" autocomplete="off" placeholder="Nombre o ${catalogo === "gafi" ? "clave" : "código"}, y Enter" value="${esc(texto || "")}"><button type="button" class="agg-principal" data-agg="buscar">Buscar ↵</button></div>
             <p class="agg-ayuda">Busca cuando das Enter. Flechas para moverte, Enter para escoger.</p>
             <div id="aggAvisoOtro"></div><div id="aggLista"></div>
@@ -114,9 +111,10 @@
             if (d.producto) {
                 const elegido = typeof elegirProductoDeCatalogo === "function" ? await elegirProductoDeCatalogo(d.producto) : d.producto;
                 if (!elegido) return;
+                limpiar();
                 await aplicarProductoCatalogoAlFormulario(elegido, "interno");
                 campo("nuevoCodigo").value = codigo;
-                return paso3(false);
+                return formulario("catalogo", { nuevo: true, detectar: true });
             }
         } catch (error) { /* sin conexion: se sigue con la busqueda por nombre */ }
         campo("nuevoCodigo").value = codigo;
@@ -126,7 +124,8 @@
     async function escoger(i) {
         const p = resultados[i];
         if (!p) return;
-        const barras = campo("nuevoCodigo").value.trim();
+        const barras = valor("nuevoCodigo");
+        limpiar();
         await seleccionarProveedorCatalogoProducto(p.cat);
         if (p.cat === "gafi") {
             await aplicarProductoCatalogoAlFormulario({ nombre: p.nombre, marca: p.marca || "", codigoInterno: p.clave, distribuidor: p.precio || "" }, "barras");
@@ -137,75 +136,190 @@
             campo("nuevoCodigoInterno").value = p.codigo;
         }
         campo("nuevoCodigo").value = barras || p.codigoBarras || "";
-        await paso3(false);
+        await formulario("catalogo", { nuevo: true, detectar: true });
     }
 
-    // Deja a la vista solo lo de todos los dias; lo demas queda en "Mas datos".
-    function marcarBasicos() {
-        const m = MODAL(), suelto = campo("permiteVentaPieza")?.checked;
-        const basicos = suelto ? BASICOS.concat(SUELTO) : BASICOS;
-        m.querySelectorAll(".producto-form-campos > *").forEach(el => el.classList.toggle("agg-extra", el.querySelector("#codigosRelacionados") && !el.querySelector("#nuevoCodigo") ? true : !basicos.some(id => el.id === id || el.querySelector("#" + id))));
-        m.querySelectorAll(".producto-form-principal .producto-form-seccion").forEach(s => s.classList.toggle("agg-extra", !s.querySelector(".producto-form-campos > *:not(.agg-extra)")));
+    // ---------- paso 3: los datos ----------
+
+    // Deja el formulario escondido como recien abierto, sin lo del producto anterior.
+    function limpiar() {
+        gafiElegido = null; origen = null; verRegla = false;
+        ["nuevoCodigo", "nuevoNombre", "nuevoCodigoInterno", "codigosRelacionados", "nuevaMarca", "nuevaDescripcion", "nuevaUbicacion", "precioDistribuidor", "precioMayoreo", "precioPublico", "nuevoPrecio", "nuevoStock", "stockMinimo", "nuevoStockMaximo", "nuevoProveedor", "presentacionCompra", "factorConversion", "piezasPorBolsa", "precioPieza", "piezasSueltasIniciales"].forEach(id => { if (campo(id)) campo(id).value = ""; });
+        if (campo("unidadVenta")) campo("unidadVenta").value = "pieza";
+        if (campo("unidadSuelta")) campo("unidadSuelta").value = "pieza";
+        if (campo("permiteVentaPieza")) campo("permiteVentaPieza").checked = false;
+        if (typeof catalogoMaestroIdDelFormulario !== "undefined") catalogoMaestroIdDelFormulario = null;
     }
 
-    async function paso3(aMano) {
-        panel().innerHTML = "";
-        if (!aMano) ["stockMinimo", "nuevoStockMaximo", "nuevoStock"].forEach(id => { if (campo(id)) campo(id).value = ""; });
-        else if (campo("stockMinimo")) campo("stockMinimo").value = "";
-        MODAL().classList.add("agg-compacto");
-        paso(3);
-        marcarBasicos();
-        let mas = campo("aggMas");
-        if (!mas) {
-            mas = document.createElement("button");
-            mas.type = "button"; mas.id = "aggMas";
-            mas.addEventListener("click", () => { const chico = MODAL().classList.toggle("agg-compacto"); mas.textContent = chico ? "Más datos (categoría, promoción, ubicación…) ▾" : "Menos datos ▴"; });
-            MODAL().querySelector(".producto-form-principal").appendChild(mas);
+    // "Kilo de clavo ... en caja de 10 kg" o "Bolsa con 100 pijas": se acomoda solo.
+    function detectarPresentacion() {
+        const nombre = valor("nuevoNombre");
+        const caja = nombre.match(/caja de (\d+) ?kg/i), bolsa = nombre.match(/^(bolsa|caja) (?:con|c\/) ?(\d+)/i);
+        if (/^kilo de /i.test(nombre)) {
+            tipo = "granel";
+            campo("unidadVenta").value = "kg";
+            campo("nuevoNombre").value = nombre.replace(/^kilo de /i, "").replace(/\s*(en )?caja de \d+ ?kg/i, "").replace(/^./, c => c.toUpperCase());
+            if (caja) { campo("presentacionCompra").value = "caja"; campo("factorConversion").value = caja[1]; }
+        } else if (bolsa) {
+            campo("unidadVenta").value = bolsa[1].toLowerCase();
+            campo("piezasPorBolsa").value = bolsa[2];
         }
-        mas.textContent = "Más datos (categoría, promoción, ubicación…) ▾";
-        await pintarCalculadora();
-        setTimeout(() => (aMano ? campo("nuevoNombre") : campo("nuevoStock"))?.focus(), 150);
     }
 
-    // ---------- Calculadora de Gafi: la misma regla que en el celular, compartida por el negocio ----------
-
-    const conMargen = (costo, pct) => Math.ceil(Math.round(costo * (100 + pct)) / 100);
-
-    async function pintarCalculadora() {
-        campo("aggGafi")?.remove();
-        if (!gafiElegido) return;
-        try { const g = (await pedir("/negocio-actual/ajustes")).ajustes?.precios?.gafi; if (g) reglas = { ...reglas, ...g }; } catch (e) { /* se usa la de siempre */ }
-        const ancla = campo("precioPublico")?.closest(".producto-form-seccion");
-        if (!ancla) return;
-        const caja = document.createElement("div");
-        caja.id = "aggGafi";
-        const entrada = (id, texto, valor) => `<label>${texto}<input type="number" min="0" step="any" id="${id}" value="${valor}"></label>`;
-        caja.innerHTML = `<h4>Precio de Gafi</h4><div class="agg-regla">${entrada("aggMargen", "Arriba del costo (%)", reglas.margen)}${entrada("aggCorte", "Barato si llega hasta ($)", reglas.corte)}${entrada("aggBarato", "Público: sumar a lo barato ($)", reglas.sumaBarato)}${entrada("aggCaro", "Público: sumar a lo caro ($)", reglas.sumaCaro)}</div><p id="aggCuenta"></p>`;
-        ancla.appendChild(caja);
-        caja.addEventListener("input", calcular);
-        caja.addEventListener("change", guardarReglas);
-        calcular();
+    async function formulario(nuevoTipo, opciones = {}) {
+        tipo = nuevoTipo;
+        if (opciones.nuevo) {
+            ["nuevoStock", "stockMinimo", "nuevoStockMaximo"].forEach(id => { campo(id).value = ""; });
+            const proveedor = gafiElegido ? "gafi" : /truper/i.test(valor("nuevoProveedor")) ? "truper" : null;
+            origen = proveedor ? { proveedor, clave: valor("nuevoCodigoInterno") } : null;
+        }
+        if (opciones.detectar) detectarPresentacion();
+        if (gafiElegido) {
+            try { const g = (await pedir("/negocio-actual/ajustes")).ajustes?.precios?.gafi; if (g) reglas = { ...reglas, ...g }; } catch (e) { /* se usa la de siempre */ }
+            if (opciones.nuevo) calcularGafi();
+        }
+        pintarFormulario();
     }
 
-    function calcular() {
-        const leer = (id, tope) => Math.min(tope, Math.max(0, Number(campo(id)?.value) || 0));
-        if (!campo("aggMargen")) return;
-        reglas = { margen: leer("aggMargen", 500), corte: leer("aggCorte", 100000), sumaBarato: leer("aggBarato", 100000), sumaCaro: leer("aggCaro", 100000) };
-        const costo = Number(campo("precioDistribuidor").value) || 0;
-        if (!(costo > 0)) { campo("aggCuenta").textContent = "Escribe el costo y calculo los precios."; return; }
-        const medio = conMargen(costo, reglas.margen), suma = medio <= reglas.corte ? reglas.sumaBarato : reglas.sumaCaro, publico = medio + suma;
+    const entrada = (etiqueta, id, extra = "") => `<label class="agg-c"><span>${etiqueta}</span><input data-f="${id}" autocomplete="off" value="${esc(campo(id)?.value)}" ${extra}></label>`;
+    const numero = (etiqueta, id) => entrada(etiqueta, id, `type="number" min="0" step="any" inputmode="decimal"`);
+    const fila = (...x) => `<div class="agg-fila">${x.join("")}</div>`;
+    const opciones = (dato, actual, lista) => `<div class="agg-op">${Object.keys(lista).map(k => `<button type="button" class="${k === actual ? "on" : ""}" data-${dato}="${k}">${lista[k]}</button>`).join("")}</div>`;
+
+    function bloqueSueltas() {
+        const unidad = valor("unidadVenta");
+        if (!["bolsa", "caja"].includes(unidad)) return "";
+        const si = campo("permiteVentaPieza").checked;
+        return `<h4>¿También la vendes suelta?</h4>${opciones("suelta", si ? "si" : "no", { si: "Sí", no: "No" })}`
+            + (si ? fila(numero(`Piezas por ${unidad}`, "piezasPorBolsa"), numero("Precio por pieza", "precioPieza"), numero("Piezas sueltas que ya tienes", "piezasSueltasIniciales")) + `<p class="agg-ayuda" id="aggSaca"></p>` : "");
+    }
+
+    function pintarFormulario() {
+        const unidad = valor("unidadVenta") || "pieza";
+        const conCatalogo = origen && (tipo === "catalogo" || tipo === "granel");
+        const marca = conCatalogo ? `<div class="agg-marca">${logo(origen.proveedor)}<span>Tomado ${origen.proveedor === "gafi" ? "de la lista de Gafi" : "del catálogo de Truper"}${origen.clave ? " · clave " + esc(origen.clave) : ""}</span><button type="button" data-agg="otra">Buscar otro</button></div>`
+            : tipo === "catalogo" ? `<div class="agg-marca"><span></span><button type="button" data-agg="otra">Buscar en catálogo</button></div>` : "";
+        const nombre = fila(entrada("Nombre", "nuevoNombre"));
+        const existencias = titulo => `<h4>${titulo}</h4>` + fila(numero(unidad === "caja" ? "Cajas cerradas" : unidad === "bolsa" ? "Bolsas cerradas" : "Tienes", "nuevoStock"), numero("Mínimo", "stockMinimo"), numero("Máximo", "nuevoStockMaximo"));
+        const regla = gafiElegido ? `<p class="agg-ayuda"><span id="aggCuenta"></span> <button type="button" class="agg-liga" data-agg="regla">Cambiar regla</button></p>`
+            + (verRegla ? `<div class="agg-fila">${[["margen", "Arriba del costo (%)"], ["corte", "Barato si llega hasta ($)"], ["sumaBarato", "Sumar a lo barato ($)"], ["sumaCaro", "Sumar a lo caro ($)"]].map(([k, t]) => `<label class="agg-c"><span>${t}</span><input type="number" min="0" step="any" data-regla="${k}" value="${reglas[k]}"></label>`).join("")}</div>` : "") : "";
+
+        let cuerpo;
+        if (tipo === "servicio") {
+            cuerpo = `<h4>Qué haces</h4>${nombre}<h4>Cuánto cobras</h4>${fila(numero("Precio", "precioPublico"), numero("Te cuesta (opcional)", "precioDistribuidor"))}<p class="agg-ayuda">No lleva existencias, mínimo ni máximo.</p>`;
+        } else if (tipo === "manual") {
+            cuerpo = `<h4>Qué es</h4>${nombre}<h4>Cómo se vende</h4>${opciones("unidad", unidad, { pieza: "Pieza", bolsa: "Bolsa", caja: "Caja", metro: "Metro" })}
+                <h4>Precios</h4>${fila(numero("Te cuesta", "precioDistribuidor"), numero("Lo vendes en", "precioPublico"), `<label class="agg-c"><span>Ganas</span><input id="aggGanas" disabled></label>`)}${bloqueSueltas()}${existencias("Cuánto hay")}`;
+        } else if (tipo === "granel") {
+            const varios = unidad === "kg" ? "kilos" : unidad + "s";
+            cuerpo = `${marca}<h4>Qué es</h4>${nombre}<h4>Se vende por</h4>${opciones("unidad", unidad, { kg: "Kilo", metro: "Metro", litro: "Litro" })}
+                <h4>Precios por ${POR[unidad] || "kilo"}</h4>${fila(numero("Te cuesta", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"))}
+                <h4>Cómo te llega (opcional)</h4>${fila(entrada("Viene en", "presentacionCompra", `placeholder="caja, saco, rollo"`), numero(`Cuántos ${varios} trae`, "factorConversion"))}
+                ${existencias(`Cuánto hay, en ${varios}`)}`;
+        } else {
+            cuerpo = `${marca}${nombre}${fila(entrada("Clave", "nuevoCodigoInterno"), entrada("Código de barras", "nuevoCodigo", `placeholder="Escanéalo para que salga solo"`))}
+                <h4>${["bolsa", "caja"].includes(unidad) ? `La ${unidad} completa` : "Precios"}</h4>${fila(numero("Costo", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"))}${regla}
+                <h4>Se vende por</h4>${opciones("unidad", unidad, { pieza: "Pieza", bolsa: "Bolsa", caja: "Caja" })}${bloqueSueltas()}${existencias("Cuánto hay")}`;
+        }
+
+        panel().innerHTML = `${cabecera()}<div class="agg-cuerpo"><div class="agg-caja agg-datos">${cuerpo}
+                <details class="agg-mas"><summary>Más datos</summary>${fila(entrada("Marca", "nuevaMarca"), entrada("Ubicación", "nuevaUbicacion"), entrada("Proveedor", "nuevoProveedor"))}${fila(entrada("Notas", "nuevaDescripcion"))}
+                <button type="button" class="agg-liga" data-agg="completo">Ver todos los campos (categoría, promoción, garantía…)</button></details></div>
+            <div class="agg-lado"><div class="agg-caja"><h4>Así queda en la caja</h4><button type="button" class="agg-foto" data-agg="foto" id="aggFoto">+ Poner foto</button><b id="aggNombreCaja"></b><div id="aggPrecioCaja"></div><p class="agg-ayuda" id="aggNotaCaja"></p></div>
+                <button type="button" class="agg-principal" data-agg="guardar">Guardar</button><button type="button" data-agg="seguir">Guardar y agregar otro</button><button type="button" data-agg="cancelar">Cancelar</button></div></div>`;
+        paso(3);
+        refrescar();
+        ponerFoto();
+        setTimeout(() => panel().querySelector(valor("nuevoNombre") ? '[data-f="nuevoStock"],[data-f="precioPublico"]' : '[data-f="nuevoNombre"]')?.focus(), 80);
+    }
+
+    // Lo que se ve a la derecha y las cuentas, sin repintar (no se pierde el cursor).
+    function refrescar() {
+        const unidad = valor("unidadVenta"), precio = num("precioMayoreo") || num("precioPublico");
+        const poner = (id, texto) => { const e = campo(id); if (e) e.textContent = texto; };
+        const suelta = ["bolsa", "caja"].includes(unidad);
+        poner("aggNombreCaja", valor("nuevoNombre") || "Sin nombre todavía");
+        poner("aggPrecioCaja", `$${precio}${tipo === "granel" ? " / " + (unidad === "kg" ? "kg" : POR[unidad]) : suelta && tipo !== "servicio" ? " " + unidad : ""}`);
+        poner("aggNotaCaja", tipo === "granel" && precio ? `Si piden $20, la caja calcula ${(20 / precio).toFixed(3)} ${unidad === "kg" ? "kg" : POR[unidad]}.`
+            : suelta && campo("permiteVentaPieza")?.checked && num("precioPieza") ? `$${num("precioPieza")} la pieza suelta.` : num("precioMayoreo") ? "Cobras a medio mayoreo." : "Se busca por nombre en Vender.");
+        poner("aggSaca", num("piezasPorBolsa") && num("precioPieza") ? `Vendida suelta sacas $${Math.round(num("piezasPorBolsa") * num("precioPieza") * 100) / 100} por ${unidad}.` : "");
+        const ganas = campo("aggGanas");
+        if (ganas) ganas.value = num("precioDistribuidor") && num("precioPublico") ? `$${Math.round((num("precioPublico") - num("precioDistribuidor")) * 100) / 100}` : "";
+        if (gafiElegido) {
+            const costo = num("precioDistribuidor"), medio = num("precioMayoreo"), suma = medio <= reglas.corte ? reglas.sumaBarato : reglas.sumaCaro;
+            poner("aggCuenta", costo ? `Costo + ${reglas.margen}% = $${medio} · +$${suma} = $${num("precioPublico")}.` : "Escribe el costo y calculo los precios.");
+        }
+    }
+
+    function calcularGafi() {
+        const costo = num("precioDistribuidor");
+        if (!gafiElegido || !(costo > 0)) return;
+        const medio = Math.ceil(Math.round(costo * (100 + reglas.margen)) / 100);
         campo("precioMayoreo").value = medio;
-        campo("precioPublico").value = publico;
-        campo("nuevoPrecio").value = medio;
-        campo("aggCuenta").textContent = `Costo $${costo} + ${reglas.margen}% = medio mayoreo $${medio}. + $${suma} (${medio <= reglas.corte ? "barato" : "caro"}) = público $${publico}.`;
+        campo("precioPublico").value = medio + (medio <= reglas.corte ? reglas.sumaBarato : reglas.sumaCaro);
+        for (const id of ["precioMayoreo", "precioPublico"]) { const e = campo("aggPanel")?.querySelector(`[data-f="${id}"]`); if (e) e.value = campo(id).value; }
     }
 
-    function guardarReglas() {
-        fetch("/negocio-actual/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ajustes: { precios: { gafi: reglas } } }) }).catch(() => {});
+    async function ponerFoto() {
+        const archivo = campo("nuevaImagenProducto")?.files?.[0];
+        if (archivo) { if (campo("aggFoto")) campo("aggFoto").innerHTML = `<img src="${URL.createObjectURL(archivo)}" alt="">`; return; }
+        for (const c of [origen?.clave, valor("nuevoCodigo")].filter(Boolean)) {
+            const d = await pedir(`/explorar-nexo/foto/${encodeURIComponent(c)}`).catch(() => null);
+            if (d?.url && campo("aggFoto")) { campo("aggFoto").innerHTML = `<img src="${esc(d.url)}" alt="">`; return; }
+        }
     }
 
-    document.addEventListener("input", e => { if (e.target.id === "precioDistribuidor" && gafiElegido) calcular(); });
-    document.addEventListener("change", e => { if (e.target.id === "permiteVentaPieza" && MODAL()?.dataset.agg === "3") marcarBasicos(); });
+    // Lo escrito aqui pasa al formulario escondido.
+    function escrito(e) {
+        const id = e.target.dataset.f;
+        if (id) {
+            campo(id).value = e.target.value;
+            if (id === "precioDistribuidor" && gafiElegido) calcularGafi();
+            refrescar();
+        } else if (e.target.dataset.regla) {
+            reglas[e.target.dataset.regla] = Math.max(0, Number(e.target.value) || 0);
+            calcularGafi(); refrescar();
+            fetch("/negocio-actual/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ajustes: { precios: { gafi: reglas } } }) }).catch(() => {});
+        }
+    }
+
+    function cambiarTipo(t) {
+        const enDatos = MODAL().dataset.agg === "3";
+        if (t === tipo && enDatos) return;
+        if (t === "catalogo") { abrirFormularioAgregarProductoNuevo(); return; }
+        // Entre tipos se conserva el nombre; lo del catalogo se suelta, salvo al pasar a granel.
+        if (!(t === "granel" && origen)) { const nombre = enDatos ? valor("nuevoNombre") : ""; limpiar(); campo("nuevoNombre").value = nombre; }
+        campo("unidadVenta").value = t === "granel" ? "kg" : "pieza";
+        campo("permiteVentaPieza").checked = false;
+        formulario(t);
+    }
+
+    // Lo que el guardado de siempre necesita segun el tipo.
+    async function guardar(continuar) {
+        const unidad = valor("unidadVenta") || "pieza", servicio = tipo === "servicio", tipoGuardado = tipo;
+        const ir = id => { campo("aggPanel")?.querySelector(`[data-f="${id}"]`)?.focus(); };
+        if (!valor("nuevoNombre")) { alert("Escribe el nombre."); return ir("nuevoNombre"); }
+        if (!(num("precioPublico") || num("precioMayoreo"))) { alert("Escribe el precio de venta."); return ir("precioPublico"); }
+        if (!servicio) {
+            for (const [id, texto] of [["nuevoStock", "cuántos tienes"], ["stockMinimo", "el mínimo"], ["nuevoStockMaximo", "el máximo"]]) {
+                if (valor(id) === "") { alert(`Escribe ${texto}.`); return ir(id); }
+            }
+            if (num("nuevoStockMaximo") < num("stockMinimo")) { alert("El máximo no puede ser menor que el mínimo."); return ir("nuevoStockMaximo"); }
+        } else {
+            campo("nuevoStock").value = "0"; campo("stockMinimo").value = "0"; campo("nuevoStockMaximo").value = "";
+        }
+        seleccionarTipoProducto(tipo);
+        campo("unidadVenta").value = servicio ? "pieza" : unidad;
+        if (tipo === "granel" || servicio || !["bolsa", "caja"].includes(unidad)) campo("permiteVentaPieza").checked = false;
+        campo("nuevoPrecio").value = valor("precioMayoreo") || valor("precioPublico");
+        await window.agregarProductoNuevo({ continuar });
+        // Guardado y seguimos: el formulario quedo en blanco.
+        if (MODAL().style.display !== "none" && !valor("nuevoNombre")) {
+            limpiar();
+            if (tipoGuardado === "catalogo") pintarPaso1();
+            else { campo("unidadVenta").value = tipoGuardado === "granel" ? "kg" : "pieza"; formulario(tipoGuardado); }
+        }
+    }
 
     // ---------- toques y teclas ----------
 
@@ -221,14 +335,26 @@
             if (texto) buscar();
         } else if (d.cambiar) { const texto = campo("aggTexto").value; catalogo = d.cambiar; pintarPaso2(texto); buscar(); }
         else if (d.res !== undefined) escoger(Number(d.res));
-        else if (d.tipo) { gafiElegido = null; seleccionarTipoProducto(d.tipo); paso(0); }
-        else if (d.agg === "mano") { gafiElegido = null; paso3(true); }
+        else if (d.tipo) cambiarTipo(d.tipo);
+        else if (d.unidad) { campo("unidadVenta").value = d.unidad; if (!["bolsa", "caja"].includes(d.unidad)) campo("permiteVentaPieza").checked = false; pintarFormulario(); }
+        else if (d.suelta) { campo("permiteVentaPieza").checked = d.suelta === "si"; pintarFormulario(); }
+        else if (d.agg === "mano") { const barras = valor("nuevoCodigo"); limpiar(); campo("nuevoCodigo").value = barras; formulario("catalogo"); }
         else if (d.agg === "buscar") buscar();
-        else if (d.agg === "otra") { limpiarCampos(); pintarPaso1(); }
-        else if (d.agg === "cancelar") cerrarFormularioAgregar();
+        else if (d.agg === "otra") abrirFormularioAgregarProductoNuevo();
+        else if (d.agg === "regla") { verRegla = !verRegla; pintarFormulario(); }
+        else if (d.agg === "completo") { seleccionarTipoProducto(tipo); campo("nuevoPrecio").value = valor("precioMayoreo") || valor("precioPublico"); paso(0); }
         else if (d.agg === "catalogo") abrirActualizarCatalogo();
-        else if (d.agg === "guardar") agregarProductoNuevo();
-        else if (d.agg === "seguir") agregarProductoNuevo({ continuar: true });
+        else if (d.agg === "foto") {
+            const archivo = campo("nuevaImagenProducto");
+            if (!archivo) return;
+            // La foto se guarda por codigo: sin codigo todavia, primero se asigna el interno.
+            if (!valor("nuevoCodigo") && tipo !== "catalogo") seleccionarTipoProducto(tipo);
+            archivo.addEventListener("change", () => setTimeout(ponerFoto, 100), { once: true });
+            archivo.click();
+        }
+        else if (d.agg === "cancelar") { limpiar(); cerrarFormularioAgregar(); }
+        else if (d.agg === "guardar") guardar(false);
+        else if (d.agg === "seguir") guardar(true);
     }
 
     function tecla(e) {
@@ -238,6 +364,8 @@
             if (/^\d{6,}$/.test(v)) escaneado(v); else if (v.length > 1) { pintarPaso2(v); buscar(); }
             return;
         }
+        // El lector manda Enter: en los datos no debe picar ningun boton.
+        if (e.target.dataset.f && e.key === "Enter") { e.preventDefault(); return; }
         if (e.target.id !== "aggTexto") return;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
@@ -251,11 +379,6 @@
         }
     }
 
-    function limpiarCampos() {
-        gafiElegido = null;
-        ["nuevoCodigo", "nuevoNombre", "nuevoCodigoInterno", "nuevaMarca", "precioDistribuidor", "precioMayoreo", "precioPublico", "nuevoPrecio", "nuevoStock", "stockMinimo", "nuevoStockMaximo", "nuevoProveedor"].forEach(id => { if (campo(id)) campo(id).value = ""; });
-    }
-
     // ---------- enganche con el formulario de siempre ----------
 
     function envolver() {
@@ -265,41 +388,32 @@
         const mostrar = window.mostrarFormularioAgregar;
         window.mostrarFormularioAgregar = function (...a) {
             const r = mostrar.apply(this, a);
-            if (activo() && !productoEditandoId) { MODAL().classList.remove("agg-compacto"); pintarPaso1(); } else paso(0);
+            if (activo() && !productoEditandoId) { limpiar(); pintarPaso1(); } else paso(0);
             return r;
         };
 
-        // Quien llena el formulario desde fuera (escanear en Vender, catalogos) llega directo al paso 3.
+        // Quien llena el formulario desde fuera (escanear en Vender, catalogos) llega directo a los datos.
         const llenar = window.llenarFormularioConProductoCatalogo;
         if (typeof llenar === "function") window.llenarFormularioConProductoCatalogo = async function (...a) {
             const r = await llenar.apply(this, a);
-            if (activo()) { gafiElegido = null; await paso3(false); campo("nuevoStock").value = "1"; }
+            if (activo()) { gafiElegido = null; await formulario("catalogo", { nuevo: true, detectar: true }); }
             return r;
         };
 
-        const guardar = window.agregarProductoNuevo;
+        const guardarDeSiempre = window.agregarProductoNuevo;
         window.agregarProductoNuevo = async function (...a) {
-            const guiado = MODAL()?.dataset.agg === "3" && !productoEditandoId;
-            if (guiado && (campo("stockMinimo").value === "" || campo("nuevoStockMaximo").value === "")) {
-                alert("Pon el mínimo y el máximo.");
-                campo(campo("stockMinimo").value === "" ? "stockMinimo" : "nuevoStockMaximo").focus();
-                return;
-            }
-            if (guiado && Number(campo("nuevoStockMaximo").value) < Number(campo("stockMinimo").value)) { alert("El máximo no puede ser menor que el mínimo."); return; }
-            const elegido = gafiElegido, barras = campo("nuevoCodigo")?.value.trim();
-            const r = await guardar.apply(this, a);
-            // Se guardo (el formulario se cerro o se limpio): el codigo queda en la lista de Gafi para la proxima.
-            const guardado = MODAL().style.display === "none" || !campo("nuevoNombre").value;
-            if (guardado && elegido && /^\d{8,14}$/.test(barras || "")) fetch(`/gafi-captura/${elegido.id}/codigo-barras`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigoBarras: barras }) }).catch(() => {});
-            if (guardado && guiado) { gafiElegido = null; if (MODAL().style.display !== "none") pintarPaso1(); }
+            const elegido = gafiElegido, barras = valor("nuevoCodigo");
+            const r = await guardarDeSiempre.apply(this, a);
+            // Se guardo: el codigo queda en la lista de Gafi para la proxima.
+            const guardado = MODAL().style.display === "none" || !valor("nuevoNombre");
+            if (guardado && elegido && /^\d{8,14}$/.test(barras)) fetch(`/gafi-captura/${elegido.id}/codigo-barras`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigoBarras: barras }) }).catch(() => {});
             return r;
         };
     }
 
-    // Ya escogido el producto, escanear su codigo de barras no debe pisar los datos.
     window.aggCodigoNuevo = escaneado;
-
-    window.aggYaEscogido = () => MODAL()?.dataset.agg === "3" && Boolean(campo("nuevoNombre")?.value);
+    // En la pantalla nueva el formulario escondido no busca por su cuenta.
+    window.aggYaEscogido = () => Boolean(MODAL()?.dataset.agg);
 
     window.addEventListener("load", () => setTimeout(envolver, 400));
 })();

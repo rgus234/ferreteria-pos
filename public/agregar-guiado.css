@@ -1,26 +1,43 @@
-/* Agregar producto paso a paso */
+/* Producto nuevo: pantalla propia */
 /* En la capa fuerte: las hojas viejas del formulario traen !important y ganarian. */
 @layer nexo-plano-fuerte {
-    #modalAgregar[data-agg] .producto-form-breadcrumb, #modalAgregar[data-agg] .producto-form-header, #modalAgregar[data-agg] .tipo-producto-selector, #modalAgregar[data-agg] #proveedorCatalogoSeccion, #modalAgregar[data-agg] #proveedorCatalogoInfo, #modalAgregar[data-agg] #modoCapturaSeccion { display: none !important; }
-    #modalAgregar[data-agg="1"] .producto-form-grid, #modalAgregar[data-agg="2"] .producto-form-grid { display: none !important; }
-    #modalAgregar.agg-compacto .agg-extra { display: none !important; }
-    #modalAgregar.agg-compacto .producto-form-campos { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; }
-    #modalAgregar.agg-compacto .producto-form-principal .agg-autocompletado, #modalAgregar.agg-compacto .badge-autocompletado { display: none !important; }
-    #modalAgregar.agg-compacto .producto-form-seccion-header { display: none !important; }
-    #modalAgregar.agg-compacto .producto-form-seccion { margin: 0 !important; padding: 6px 16px !important; border: 0 !important; box-shadow: none !important; }
-    #modalAgregar.agg-compacto .producto-form-principal { background: #fff !important; border: 1px solid #dbe2ec !important; border-radius: 14px !important; padding: 10px 0 !important; gap: 0 !important; }
-    #modalAgregar[data-agg] #margenManualProveedorSeccion { display: none !important; }
+    #modalAgregar[data-agg] .producto-form-shell > *:not(#aggPanel) { display: none !important; }
 }
-#aggPie { display: none; }
-#modalAgregar[data-agg="3"] #aggPie { display: flex; gap: 10px; position: sticky; bottom: 0; z-index: 30; padding: 12px 0; background: #f3f5f9; }
-#aggPie span { flex: 1; }
-#aggMas { display: block; margin: 4px 0 12px; border: 0; background: none; color: #1f62c4; font-weight: 700; cursor: pointer; padding: 6px 0; }
-#aggPanel { max-width: 980px; margin: 0 auto; }
-#modalAgregar[data-agg="3"] #aggPanel { display: none; }
-#aggPanel button, #aggPie button { border: 1px solid #cdd5e0; background: #fff; color: #16202c; border-radius: 12px; padding: 12px 18px; font-weight: 600; cursor: pointer; }
-#aggPanel button.agg-principal, #aggPie button.agg-principal { background: #1f62c4; border-color: #1f62c4; color: #fff; font-weight: 700; }
-.agg-caja { background: #fff; border: 1px solid #dbe2ec; border-radius: 14px; padding: 20px; margin-bottom: 12px; }
+#aggPanel { max-width: 1120px; margin: 0 auto; color: #16202c; }
+#modalAgregar:not([data-agg]) #aggPanel { display: none; }
+#aggPanel button { border: 1px solid #cdd5e0; background: #fff; color: #16202c; border-radius: 12px; padding: 11px 18px; font-weight: 600; cursor: pointer; }
+#aggPanel button.agg-principal { background: #1f62c4; border-color: #1f62c4; color: #fff; font-weight: 700; }
+#aggPanel button.agg-liga { border: 0; background: none; color: #1f62c4; font-weight: 700; padding: 0 4px; }
+.agg-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.agg-cabeza h2 { margin: 0; font-size: 22px; }
+.agg-tipos { display: flex; background: #e6eaf1; border-radius: 12px; padding: 4px; }
+#aggPanel .agg-tipos button { border: 0; background: none; color: #5b6675; font-weight: 700; padding: 8px 18px; border-radius: 9px; }
+#aggPanel .agg-tipos button.on { background: #1f62c4; color: #fff; }
+.agg-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .agg-cuerpo { grid-template-columns: 1fr; } }
+.agg-caja { background: #fff; border: 1px solid #dbe2ec; border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; }
 .agg-caja h3 { margin: 0 0 14px; font-size: 19px; }
+#aggPanel h4 { margin: 6px 0 3px; font-size: 12px; color: #6b7787; text-transform: uppercase; letter-spacing: .06em; }
+.agg-caja h4:first-child { margin-top: 0; }
+.agg-fila { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 3px; }
+.agg-c span { display: block; font-size: 12px; font-weight: 700; color: #4b5666; margin-bottom: 1px; }
+#aggPanel .agg-c input { width: 100%; box-sizing: border-box; margin: 0; height: 36px; min-height: 0; padding: 4px 12px; font-size: 16px; border: 1.5px solid #cdd5e0; border-radius: 10px; background: #fff; color: #16202c; }
+#aggPanel .agg-c input:focus { border-color: #1f62c4; outline: none; }
+#aggPanel .agg-c input:disabled { background: #f3f5f9; color: #6b7787; }
+.agg-op { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+#aggPanel .agg-op button { border: 1.5px solid #cdd5e0; border-radius: 99px; padding: 3px 16px; font-weight: 700; }
+#aggPanel .agg-op button.on { background: #eaf2fd; border-color: #1f62c4; color: #1f62c4; }
+.agg-marca { display: flex; align-items: center; gap: 12px; background: #f1f6fe; border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; font-size: 13px; }
+.agg-marca img { height: 28px; max-width: 110px; object-fit: contain; }
+.agg-marca span { flex: 1; }
+#aggPanel .agg-marca button { border: 0; background: none; color: #1f62c4; font-weight: 700; padding: 4px; }
+.agg-mas summary { cursor: pointer; color: #1f62c4; font-weight: 700; margin: 8px 0; }
+.agg-lado { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.agg-lado .agg-caja { margin: 0; }
+#aggPanel .agg-foto { width: 100%; height: 140px; border: 0; background: #eef1f6; color: #8893a3; margin-bottom: 10px; padding: 4px; }
+.agg-foto img { max-width: 100%; max-height: 132px; object-fit: contain; }
+#aggNombreCaja { display: block; font-size: 17px; }
+#aggPrecioCaja { font-size: 30px; font-weight: 800; color: #1f62c4; }
 .agg-catalogos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
 #aggPanel .agg-cat { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 12px; border: 2px solid #dbe2ec; }
 #aggPanel .agg-cat.on { border-color: #1f62c4; background: #f1f6fe; }
@@ -34,16 +51,10 @@
 #aggPanel .agg-pestanas button.on { border-color: #1f62c4; background: #f1f6fe; }
 .agg-pestanas img { height: 26px; width: 90px; object-fit: contain; display: block; }
 .agg-busca { display: flex; gap: 10px; }
-.agg-ayuda { color: #6b7787; font-size: 13px; margin: 8px 0; }
+.agg-ayuda { color: #6b7787; font-size: 13px; margin: 6px 0; }
 #aggPanel .agg-res { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 14px; text-align: left; margin-bottom: 8px; }
 #aggPanel .agg-res.on { border: 2px solid #1f62c4; background: #f1f6fe; }
 .agg-res small { display: block; color: #6b7787; font-weight: 400; }
 .agg-res em { font-style: normal; font-weight: 700; }
 .agg-otro, .agg-aviso { background: #fff6e0; border: 1px solid #f0c96a; border-radius: 12px; padding: 14px; margin: 10px 0; }
 .agg-otro p { margin: 6px 0 10px; }
-#aggGafi { margin-top: 12px; background: #f1f6fe; border-radius: 12px; padding: 14px; }
-#aggGafi h4 { margin: 0 0 8px; }
-.agg-regla { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
-.agg-regla label { font-size: 12px; font-weight: 700; color: #6b7787; }
-.agg-regla input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
-#aggCuenta { margin: 10px 0 0; font-weight: 700; }
