@@ -16,6 +16,8 @@
     let editando = null;
     const edita = () => Boolean(editando && productoEditandoId);
     let precioDeTuLista = false;
+    // Solo el codigo que de verdad se escaneo pasa de una pantalla a otra; el de un producto ya escogido, no.
+    let codigoLeido = "";
     let masAbierto = false, ultimaBusqueda = "", vinoDeBusqueda = false;
     try { catalogo = localStorage.getItem("nexoCatalogoAlta") === "gafi" ? "gafi" : "truper"; } catch (e) { /* sin almacenamiento */ }
 
@@ -52,7 +54,7 @@
     // ---------- paso 1: en que catalogo ----------
 
     function pintarPaso1() {
-        tipo = "catalogo"; gafiElegido = null; origen = null;
+        tipo = "catalogo"; gafiElegido = null; origen = null; codigoLeido = "";
         panel().innerHTML = `${cabecera()}<div class="agg-caja"><h3>¿En qué catálogo lo busco?</h3>
             <div class="agg-catalogos">${Object.keys(CATALOGOS).map(id => `<button type="button" class="agg-cat ${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}<small>${CATALOGOS[id].ayuda}</small></button>`).join("")}</div>
             <input id="aggEscaneo" type="text" autocomplete="off" placeholder="¿Tienes el código de barras? Escanéalo aquí">
@@ -123,13 +125,14 @@
             }
         } catch (error) { /* sin conexion: se sigue con la busqueda por nombre */ }
         campo("nuevoCodigo").value = codigo;
+        codigoLeido = codigo;
         if (aviso) { aviso.hidden = false; aviso.textContent = `El código ${codigo} es nuevo. Toca Truper o Gafi y búscalo por nombre: el código ya quedó puesto.`; }
     }
 
     async function escoger(i) {
         const p = resultados[i];
         if (!p) return;
-        const barras = valor("nuevoCodigo");
+        const barras = codigoLeido;
         ultimaBusqueda = String(campo("aggTexto")?.value || "");
         limpiar();
         vinoDeBusqueda = true;
@@ -160,6 +163,9 @@
 
     // Deja el formulario escondido como recien abierto, sin lo del producto anterior.
     function limpiar() {
+        // La foto del anterior tampoco se queda.
+        if (campo("nuevaImagenProducto")) campo("nuevaImagenProducto").value = "";
+        if (typeof limpiarImagenYVinculoDelCatalogo === "function") limpiarImagenYVinculoDelCatalogo();
         precioDeTuLista = false; editando = null; gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
         [1, 2, 3].forEach(i => ["pcDesde", "pcPrecio"].forEach(p => { if (campo(p + i)) campo(p + i).value = ""; }));
         ["pmLleva", "pmPaga", "pmDesde", "pmHasta", "nuevoGarantiaDetalle", "nuevaFechaCaducidad", "nuevaCategoria", "categoriaNexoId"].forEach(id => { if (campo(id)) campo(id).value = ""; });
@@ -225,7 +231,7 @@
                 + (si ? fila(lista("Suelto por", "unidadSuelta"), numero(`Cuánto trae cada ${unidad}`, "piezasPorBolsa"), numero("Precio suelto", "precioPieza")) + (sueltas ? `<p class="agg-ayuda">Ya hay ${sueltas} sueltas.</p>` : "") : "");
         }
         return `<h4>¿También la vendes suelta?</h4>${opciones("suelta", si ? "si" : "no", { si: "Sí", no: "No" })}`
-            + (si ? fila(numero(`Piezas por ${unidad}`, "piezasPorBolsa"), numero("Precio por pieza", "precioPieza"), numero("Piezas sueltas que ya tienes", "piezasSueltasIniciales")) + `<p class="agg-ayuda" id="aggSaca"></p>` : "");
+            + (si ? fila(lista("Suelta por", "unidadSuelta"), numero(`Cuánto trae cada ${unidad}`, "piezasPorBolsa"), numero(`Precio por ${POR[valor("unidadSuelta")] || valor("unidadSuelta") || "pieza"}`, "precioPieza"), numero("Sueltas que ya tienes", "piezasSueltasIniciales")) + `<p class="agg-ayuda" id="aggSaca"></p>` : "");
     }
 
     // Lista desplegable que copia las opciones del campo escondido.
@@ -335,6 +341,8 @@
             const seguia = edita() && ["precioMayor", "precioMayoreo", "precioPublico"].includes(id) && (id === campoQueCobra() || (campo(id).value !== "" && num("nuevoPrecio") === num(id)));
             campo(id).value = e.target.value;
             if (seguia && Number(e.target.value) > 0) campo("nuevoPrecio").value = e.target.value;
+            // 100 pijas no son 100 kilos: al cambiar en que se suelta, la cantidad se vuelve a poner.
+            if (id === "unidadSuelta" && !edita()) campo("piezasPorBolsa").value = e.target.value === "pieza" ? (valor("nuevoNombre").match(/^(?:bolsa|caja) (?:con|c\/) ?(\d+)/i)?.[1] || "") : "";
             if (e.target.tagName === "SELECT") {
                 // La subcategoria depende de la categoria: el campo escondido la llena y se vuelve a copiar.
                 campo(id).dispatchEvent(new Event("change"));
@@ -422,7 +430,7 @@
         else if (d.tipo) cambiarTipo(d.tipo);
         else if (d.unidad) { campo("unidadVenta").value = d.unidad; if (!edita() && !["bolsa", "caja"].includes(d.unidad)) campo("permiteVentaPieza").checked = false; pintarFormulario(); }
         else if (d.suelta) { campo("permiteVentaPieza").checked = d.suelta === "si"; pintarFormulario(); }
-        else if (d.agg === "mano") { const barras = valor("nuevoCodigo"); limpiar(); campo("nuevoCodigo").value = barras; formulario("catalogo"); }
+        else if (d.agg === "mano") { const barras = codigoLeido; limpiar(); campo("nuevoCodigo").value = barras; formulario("catalogo"); }
         else if (d.agg === "buscar") buscar();
         else if (d.agg === "otra") abrirFormularioAgregarProductoNuevo();
         else if (d.agg === "regla") { verRegla = !verRegla; pintarFormulario(); }
