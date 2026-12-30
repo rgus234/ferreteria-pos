@@ -158,10 +158,18 @@ Reglas estrictas:
 - Responde siempre en texto plano, sin markdown (nada de asteriscos, guiones de lista ni encabezados) -- el chat donde apareces no interpreta formato.
 - No das consejos legales, fiscales ni financieros formales -- solo observaciones practicas sobre el negocio.`;
 
+const NOTA_PRODUCTOS_NEXO = `
+
+Preguntas sobre productos (comparar dos, para que sirve uno, que pega, cuanto dura):
+- Primero busca cada codigo o nombre con buscar_producto. Si un codigo o nombre corresponde a varios productos distintos, pregunta cual es antes de comparar.
+- Si tienes busqueda en internet, consulta la ficha del fabricante de cada uno.
+- Contesta para leerselo al cliente en el mostrador: cada diferencia en una linea corta, despues cual conviene para que, y al final precio y existencia de lo que hay en la tienda. Sin introducciones ni despedidas, maximo 10 lineas.
+- Di solo lo que venga en el nombre del producto o en la ficha que encontraste. Lo que no encuentres (tiempo de secado, resistencia, material compatible) dilo asi: "no lo encontre, revisa el empaque". Nunca lo supongas.`;
+
 // Solo se agrega al system prompt cuando el negocio tiene busqueda web
 // habilitada (plan Pro/demo, ver chatNexoIA) -- Basico y Plus nunca ven
 // esta linea ni la herramienta correspondiente.
-const NOTA_BUSQUEDA_WEB_NEXO = "\n\nAdemas de tus herramientas de datos internos, puedes buscar informacion actual en internet cuando sea util para dar consejos de negocio (tendencias, precios de referencia, mejores practicas para ferreterias). Usa la busqueda con criterio, no para cada pregunta.";
+const NOTA_BUSQUEDA_WEB_NEXO = "\n\nAdemas de tus herramientas de datos internos, puedes buscar informacion actual en internet cuando sea util para dar consejos de negocio (fichas tecnicas de productos, tendencias, precios de referencia, mejores practicas para ferreterias). Usa la busqueda con criterio, no para cada pregunta.";
 
 // Herramienta de servidor (ejecutada por Anthropic, no por este
 // backend) -- max_uses acota el costo por pregunta ademas del limite
@@ -187,6 +195,41 @@ const MODULOS_NAVEGABLES = {
     configuracion: "Configuracion del negocio",
     cuenta: "Cuenta, plan y suscripcion"
 };
+
+// El inventario primero; las listas de proveedor sirven para saber que es un codigo que el negocio no tiene. De las listas nunca sale el costo.
+async function buscarProductosParaIA(pool, negocioId, entrada) {
+    const termino = String(entrada || "").trim();
+    if (!termino) return { productos: [], en_listas_de_proveedor: [] };
+    const palabras = termino.split(/\s+/).slice(0, 6).map(p => `%${p.replace(/[\\%_]/g, "\\$&")}%`);
+
+    const inventario = await pool.query(
+        `SELECT p.nombre, p.codigo, p.marca, p.categoria, p.subcategoria, p.descripcion, p.precio, p.stock, p.stock_minimo, p.ubicacion
+         FROM public.productos p
+         WHERE p.negocio_id = $1
+         AND (LOWER(p.codigo) = LOWER($2)
+              OR EXISTS (SELECT 1 FROM public.producto_codigos pc WHERE pc.producto_id = p.id AND pc.negocio_id = $1 AND LOWER(pc.codigo) = LOWER($2))
+              OR (COALESCE(p.nombre, '') || ' ' || COALESCE(p.marca, '') || ' ' || COALESCE(p.codigo, '')) ILIKE ALL($3))
+         ORDER BY (LOWER(p.codigo) = LOWER($2)) DESC, p.nombre ASC
+         LIMIT 10`,
+        [negocioId, termino, palabras]
+    );
+    const listas = await pool.query(
+        `SELECT cp.nombre_proveedor AS nombre, cp.clave_proveedor AS clave, cp.codigo_proveedor AS codigo, cp.codigo_barras, cp.marca, cp.descripcion, cp.precio_publico AS precio_sugerido_en_lista, k.proveedor
+         FROM public.catalogo_productos cp
+         JOIN public.catalogos_proveedor k ON k.id = cp.catalogo_id
+         WHERE cp.negocio_id = $1
+         AND (LOWER(cp.clave_proveedor) = LOWER($2) OR LOWER(cp.codigo_proveedor) = LOWER($2) OR cp.codigo_barras = $2
+              OR (COALESCE(cp.nombre_proveedor, '') || ' ' || COALESCE(cp.marca, '') || ' ' || COALESCE(cp.clave_proveedor, '')) ILIKE ALL($3))
+         ORDER BY (LOWER(cp.clave_proveedor) = LOWER($2) OR LOWER(cp.codigo_proveedor) = LOWER($2) OR cp.codigo_barras = $2) DESC, cp.nombre_proveedor ASC
+         LIMIT 8`,
+        [negocioId, termino, palabras]
+    );
+
+    return { termino, productos: inventario.rows, en_listas_de_proveedor: listas.rows };
+}
+
+// Preguntas de mostrador sobre un producto: comparar, para que sirve, cuanto dura.
+const PREGUNTA_DE_PRODUCTO = /(diferencia|compara|sirve|pegar|pegamento|cu[aá]nto (dura|tarda|aguanta|resiste|rinde|seca)|cu[aá]l (es mejor|conviene|me conviene)|se puede usar)/i;
 
 const HERRAMIENTAS_NEXO = [
     {
@@ -287,7 +330,7 @@ const HERRAMIENTAS_NEXO = [
     },
     {
         name: "buscar_producto",
-        description: "Busca uno o varios productos por nombre o codigo y regresa su precio, stock y stock minimo. Usala cuando pregunten por un producto especifico.",
+        description: "Busca productos por codigo, clave o nombre en el inventario del negocio (precio y existencia) y en las listas de sus proveedores (lo que se puede pedir). Usala cuando pregunten por un producto especifico o quieran comparar; llamala una vez por cada producto.",
         input_schema: {
             type: "object",
             properties: {
@@ -805,24 +848,8 @@ async function ejecutarHerramientaNexo(pool, negocioId, nombre, input) {
             };
         }
 
-        case "buscar_producto": {
-            const termino = String(input?.termino || "").trim();
-            if (!termino) return { productos: [] };
-
-            const resultado = await pool.query(
-                `
-                SELECT nombre, codigo, precio, stock, stock_minimo
-                FROM public.productos
-                WHERE negocio_id = $1
-                AND (nombre ILIKE $2 OR codigo ILIKE $2)
-                ORDER BY nombre ASC
-                LIMIT 10
-                `,
-                [negocioId, `%${termino}%`]
-            );
-
-            return { termino, productos: resultado.rows };
-        }
+        case "buscar_producto":
+            return buscarProductosParaIA(pool, negocioId, input?.termino);
 
         case "preparar_creacion": {
             const tipo = String(input?.tipo || "");
@@ -927,7 +954,7 @@ async function chatNexoIA(pool, negocioId, mensajes, modelo = "claude-opus-4-8",
     let accion = null;
     let celebrar = false;
     let textoCompleto = "";
-    let systemPrompt = memoriaExtra ? `${SYSTEM_PROMPT_NEXO}\n\n${memoriaExtra}` : SYSTEM_PROMPT_NEXO;
+    let systemPrompt = SYSTEM_PROMPT_NEXO + NOTA_PRODUCTOS_NEXO + (memoriaExtra ? `\n\n${memoriaExtra}` : "");
     if (permitirBusquedaWeb) systemPrompt += NOTA_BUSQUEDA_WEB_NEXO;
     const tools = permitirBusquedaWeb ? [...HERRAMIENTAS_NEXO, HERRAMIENTA_BUSQUEDA_WEB] : HERRAMIENTAS_NEXO;
 
@@ -1591,6 +1618,12 @@ module.exports = (app, pool, requerirAccesoNegocio, firmarTokenImagen) => {
             let modeloElegido = nivelFinal === 2 ? "claude-haiku-4-5" : "claude-opus-4-8";
             let notaLimite = "";
 
+            // Comparar o explicar productos: modelo intermedio, que si consulta la ficha del fabricante. Cuenta en el cupo del plan.
+            if (PREGUNTA_DE_PRODUCTO.test(mensaje) && !/venta|vend[ií]|ganancia|semana|este mes/i.test(mensaje)) {
+                nivelFinal = 3;
+                modeloElegido = "claude-sonnet-5-6";
+            }
+
             // Nivel 3 es el unico que cuesta y el unico limitado por
             // plan. Si ya se agoto el cupo del mes, nunca se bloquea
             // el chat -- se degrada a Nivel 2 (Haiku) con un aviso.
@@ -1695,3 +1728,7 @@ module.exports.licenciaDelNegocio = licenciaDelNegocio;
 
 // Expuesto para probar las herramientas de datos sin llamar a Claude.
 module.exports.ejecutarHerramientaNexo = ejecutarHerramientaNexo;
+
+module.exports.chatNexoIA = chatNexoIA;
+module.exports.buscarProductosParaIA = buscarProductosParaIA;
+module.exports.PREGUNTA_DE_PRODUCTO = PREGUNTA_DE_PRODUCTO;
