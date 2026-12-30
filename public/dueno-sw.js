@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v248";
+const CACHE_NAME = "nexo-dueno-shell-v249";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -23,7 +23,7 @@ const ARCHIVOS_CASCARON = [
     "/css/components/alta-en-caja.css?v=lista-20261213-01",
     "/dueno-equipo.js?v=nip-20261224",
     "/dueno-lugares.js?v=lugares-20261206-01",
-    "/dueno-inventario-guiado.js?v=mm-20261227",
+    "/dueno-inventario-guiado.js?v=foto-20261229",
     "/dueno-atras.js?v=at-20261228",
     "/js/minimos-inventario.js?v=mm-20261227",
     "/js/equipo-ui.js?v=quien-20261207-01",

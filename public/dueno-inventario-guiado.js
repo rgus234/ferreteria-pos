@@ -610,7 +610,10 @@
             <div class="ig-imagen" id="igImagen" hidden></div>
             ${codigo ? `<p class="ig-gris">Código ${esc(codigo)}${cat?.marca ? " · " + esc(cat.marca) : ""}</p>` : ""}
             <div class="ig-fotos"><label class="ig-foto">📷 Tomar foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="ig-foto">🖼️ Elegir de la galería<input type="file" accept="image/*" hidden></label></div>
-            ${!cat && hayGafi ? `<label>¿En qué lista lo busco?</label><div class="ig-chips">${Object.entries(LISTAS).map(([id, t]) => `<button type="button" data-lista="${id}">${t}</button>`).join("")}</div>
+            ${!cat && hayGafi ? `<button type="button" class="ig-secundario" id="igPorFoto">📷 No sé cuál es: identificarlo con fotos</button><div id="igFotosIA" hidden><p class="ig-gris">Que se vea bien la marca, la medida y la clave.</p>
+            <div class="ig-fotos"><label class="ig-foto" data-cara="0">1. Enfrente<input type="file" accept="image/*" capture="environment" hidden></label><label class="ig-foto" data-cara="1">2. Atrás (si trae datos)<input type="file" accept="image/*" capture="environment" hidden></label></div>
+            <button type="button" class="ig-principal" id="igBuscarFoto" disabled>Buscar con las fotos</button><p class="ig-gris" id="igFotoEstado"></p><div id="igOpciones"></div></div>
+            <label>¿En qué lista lo busco?</label><div class="ig-chips">${Object.entries(LISTAS).map(([id, t]) => `<button type="button" data-lista="${id}">${t}</button>`).join("")}</div>
             <input id="igGafi" type="search" autocomplete="off" placeholder="Ej. acrilastic 140 blanco" hidden><div id="igGafiLista"></div><div id="igSugerido" hidden></div>` : ""}
             <label>Nombre</label><input id="igNombreProducto" maxlength="160" autocomplete="off" value="${esc(cat?.nombre || nombre)}">
             <div id="igProveedores"></div>
@@ -688,6 +691,44 @@
         }
         if (gafiLeido) { capa.querySelector('[data-lista="gafi"]')?.classList.add("activo"); tomarGafi(gafiLeido); }
 
+        // Identificar con fotos: la IA lee el empaque, Nexo ofrece 4 de la lista de Gafi y la persona escoge. Estas fotos no se guardan.
+        const caras = [];
+        q("#igPorFoto")?.addEventListener("click", () => { q("#igFotosIA").hidden = false; q("#igPorFoto").hidden = true; });
+        capa.querySelectorAll("[data-cara] input").forEach(entrada => entrada.addEventListener("change", async ev => {
+            const archivo = ev.target.files[0], etiqueta = entrada.parentElement;
+            if (!archivo) return;
+            try {
+                caras[Number(etiqueta.dataset.cara)] = await redimensionarImagenCanvasDueno(archivo);
+                etiqueta.firstChild.textContent = `✓ ${Number(etiqueta.dataset.cara) ? "Atrás" : "Enfrente"} lista`;
+                q("#igBuscarFoto").disabled = false;
+            } catch (x) { aviso(falla(x)); }
+        }));
+        q("#igBuscarFoto")?.addEventListener("click", async () => {
+            const boton = q("#igBuscarFoto"), estadoFoto = q("#igFotoEstado"), zona = q("#igOpciones");
+            boton.disabled = true; estadoFoto.textContent = "Leyendo las fotos…"; zona.innerHTML = "";
+            try {
+                const d = await mandar("/gafi-captura/identificar", "POST", { fotos: caras.filter(Boolean) });
+                if (!zona.isConnected) return;
+                const hallados = d.productos || [];
+                estadoFoto.textContent = hallados.length ? "¿Cuál es? Fíjate en la medida." : "No lo reconocí en la lista de Gafi. Búscalo por nombre aquí abajo.";
+                zona.innerHTML = hallados.map((g, i) => `<button type="button" class="ig-fila" data-opcion="${i}"><span class="ig-mini" data-opcionfoto="${i}">📦</span><span><b>${esc(g.nombre)}</b><small>${g.marca ? esc(g.marca) + " · " : ""}Clave ${esc(g.clave || g.codigo)}</small></span></button>`).join("");
+                zona.querySelectorAll("[data-opcion]").forEach(b => b.addEventListener("click", () => {
+                    lista = "gafi";
+                    capa.querySelectorAll("[data-lista]").forEach(x => x.classList.toggle("activo", x.dataset.lista === "gafi"));
+                    q("#igFotosIA").hidden = true; q("#igPorFoto").hidden = false;
+                    tomarGafi(hallados[Number(b.dataset.opcion)]);
+                }));
+                hallados.forEach(async (g, i) => {
+                    for (const c of [g.codigoBarras, g.codigo].filter(Boolean)) {
+                        const foto = await llamar(`/explorar-nexo/foto/${encodeURIComponent(c)}`).catch(() => null);
+                        const hueco = zona.querySelector(`[data-opcionfoto="${i}"]`);
+                        if (foto?.url && hueco) { hueco.innerHTML = `<img src="${esc(foto.url)}" alt="" style="width:100%;height:100%;object-fit:contain">`; return; }
+                    }
+                });
+            } catch (x) { estadoFoto.textContent = falla(x); }
+            boton.disabled = false;
+        });
+
         capa.querySelectorAll("[data-venta]").forEach(b => b.addEventListener("click", () => {
             venta = b.dataset.venta;
             capa.querySelectorAll("[data-venta]").forEach(x => x.classList.toggle("activo", x === b));
@@ -695,7 +736,7 @@
             q("#igEtiquetaCuantos").textContent = { kg: "Kilos aquí", metro: "Metros aquí", litro: "Litros aquí", bolsa: "Bolsas o cajas cerradas aquí" }[venta] || "Cuántos hay aquí";
         }));
         // La foto elegida se ve arriba (y manda sobre la del catalogo).
-        capa.querySelectorAll(".ig-foto input").forEach(entrada => entrada.addEventListener("change", async ev => {
+        capa.querySelectorAll(".ig-foto:not([data-cara]) input").forEach(entrada => entrada.addEventListener("change", async ev => {
             const archivo = ev.target.files[0];
             if (!archivo) return;
             try {
