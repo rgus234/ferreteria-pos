@@ -200,7 +200,7 @@ test("Vender en Market (vendedor_market): nace apagada, el menu se recorta a sus
 
     assert.match(leer("public/css/components/en-linea-oculto.css"), /body:not\(\.vendedor-market\) \[data-en-linea-oculto\]/);
     assert.match(leer("public/js/solo-mostrador.js"), /pintarVendedor/);
-    assert.match(leer("funciones-beta-server.js"), /SOLO_EXPLICITAS = \["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias", "recibir_facil"]/);
+    assert.match(leer("funciones-beta-server.js"), /SOLO_EXPLICITAS = \["autofactura", "solo_mostrador", "vendedor_market", "conteo_existencias", "recibir_facil", "cobro_sin_venta"]/);
 });
 
 test("el asistente corto tambien se usa para Vender en Market, con su propio final que manda a los pasos del Inicio", () => {

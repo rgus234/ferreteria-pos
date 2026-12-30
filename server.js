@@ -2029,6 +2029,13 @@ require("./facturacion-cancelar").registrarRutas(app, {
     responderError
 });
 
+require("./cobro-sin-venta-server").registrarRutas(app, {
+    requerirAccesoNegocio,
+    negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest,
+    pool,
+    validarPinAdministrador
+});
+
 require("./cobro-terminal-server").registrarRutas(app, {
     requerirAccesoNegocio,
     negocioIdDeRequest: require("./plan-enforcement").negocioIdDeRequest,
@@ -3528,6 +3535,7 @@ async function eliminarDatosNegocioAdmin(client, negocioId) {
         "cuentas_pagar",
         "gastos_operativos",
         "movimientos_caja",
+        "cobros_sin_venta",
         "turnos_caja",
         "recepciones_mercancia_items",
         "recepciones_mercancia",

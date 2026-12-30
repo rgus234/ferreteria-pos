@@ -144,6 +144,18 @@
       <div><strong>Hacer corte de caja</strong><span>Generar reporte de cierre de sesion</span></div>
       ${icono("chevronRight")}
      </button>
+     <div id="cajaSinVenta" style="display:none">
+      <button type="button" class="caja-accion-rapida" onclick="cobroSinVentaPOS.abrir()">
+       ${icono("wallet")}
+       <div><strong>Cobro sin venta</strong><span>Pasa dinero por la terminal sin que cuente como venta</span></div>
+       ${icono("chevronRight")}
+      </button>
+      <button type="button" class="caja-accion-rapida" onclick="cobroSinVentaPOS.verLista()">
+       ${icono("file")}
+       <div><strong>Cobros sin venta de hoy</strong><span>Ver la lista y volver a imprimir</span></div>
+       ${icono("chevronRight")}
+      </button>
+     </div>
     </section>
    </div>
 
@@ -361,6 +373,7 @@
  function renderCorteRapido() {
   const contenedor = document.getElementById("cajaCorteRapido");
   if (!contenedor) return;
+  window.cobroSinVentaPOS?.pintarBotones();
   const resumen = estado.resumen;
 
   if (!resumen) {
@@ -384,6 +397,7 @@
   `).join("") + `
    <div class="caja-corte-fila caja-corte-total"><span>Total esperado</span><b>${money(resumen.esperado_efectivo)}</b></div>
   `;
+  window.cobroSinVentaPOS?.pintarEnCorte(estado.turno, resumen);
  }
 
  function renderPanelAccion() {
