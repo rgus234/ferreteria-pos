@@ -10,7 +10,9 @@ const cobroTerminalPOS = (() => {
  }
 
  // true = registrar la venta; false = no se cobro, se regresa al carrito.
- async function cobrar(monto, referencia) {
+ async function cobrar(monto, referencia, esAbono = false) {
+  // Lo mismo sirve para una venta y para un abono de credito: solo cambian las palabras.
+  const registro = esAbono ? "el pago" : "la venta";
   let estado;
   try {
    estado = await pedir("/cobro-terminal/estado");
@@ -55,12 +57,12 @@ const cobroTerminalPOS = (() => {
     if (terminado) return;
     if (datos.estado === "aprobado") {
      clearInterval(vigilante);
-     pintar("ct-ok", "✓ Pago aprobado", "Registrando la venta…", []);
+     pintar("ct-ok", "✓ Pago aprobado", `Registrando ${registro}…`, []);
      setTimeout(() => terminar(true), 900);
     } else if (datos.estado !== "esperando") {
      clearInterval(vigilante);
      const motivo = { rechazado: "La tarjeta fue rechazada", cancelado: "Cobro cancelado", vencido: "Pasó el tiempo y no se pagó" }[datos.estado];
-     pintar("ct-mal", motivo, "No se registró ninguna venta.", [
+     pintar("ct-mal", motivo, esAbono ? "No se registró ningún pago." : "No se registró ninguna venta.", [
       { texto: "Intentar otra vez", accion: enviar },
       { texto: "Cobrar de otra forma", clase: "ct-claro", accion: () => terminar(false) }
      ]);
@@ -72,7 +74,7 @@ const cobroTerminalPOS = (() => {
     pintar("ct-mal", "No hay conexión con la terminal", `${String(error.message).replace(/[<>&]/g, "")}. Revisa la terminal antes de cobrar otra vez.`, [
      { texto: "Intentar otra vez", accion: enviar },
      { texto: "Ya pagó en la terminal: registrar", clase: "ct-claro", accion: () => terminar(true) },
-     { texto: "Volver al carrito", clase: "ct-claro", accion: () => terminar(false) }
+     { texto: esAbono ? "Volver al abono" : "Volver al carrito", clase: "ct-claro", accion: () => terminar(false) }
     ]);
    };
 

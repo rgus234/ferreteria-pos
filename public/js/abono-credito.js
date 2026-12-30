@@ -138,6 +138,10 @@
    $("#abonoError").textContent = "";
   }
 
+  // Una sola referencia por ventana: si el registro falla y se reintenta, la terminal no vuelve a cobrar.
+  const referenciaCobro = `abono-${cliente.id}-${Date.now()}`;
+  let cobradoEnTerminal = 0;
+
   async function guardar() {
    if (enviando) return;
    const abona = monto();
@@ -149,6 +153,15 @@
 
    enviando = true;
    $("[data-guardar]").disabled = true;
+   // Con tarjeta el abono se manda a la terminal y solo se registra si el pago pasa.
+   if (metodo === "tarjeta" && typeof cobroTerminalPOS !== "undefined" && cobradoEnTerminal !== abona) {
+    if (!(await cobroTerminalPOS.cobrar(abona, referenciaCobro, true))) {
+     enviando = false;
+     $("[data-guardar]").disabled = false;
+     return;
+    }
+    cobradoEnTerminal = abona;
+   }
    let respuesta = null;
    try {
     respuesta = await fetch(`/creditos/clientes/${cliente.id}/abonos`, {
@@ -162,7 +175,8 @@
    if (!respuesta?.ok) {
     enviando = false;
     $("[data-guardar]").disabled = false;
-    return falla(cuerpo?.error || "No se pudo registrar el pago. Revisa tu conexión y mira en Pagos antes de intentar otra vez.");
+    const motivo = cuerpo?.error || "No se pudo registrar el pago. Revisa tu conexión y mira en Pagos antes de intentar otra vez.";
+    return falla(cobradoEnTerminal && metodo === "tarjeta" ? `La tarjeta YA se cobró. No cierres esta ventana: toca Registrar otra vez. ${motivo}` : motivo);
    }
 
    // Con efectivo se abre el cajon para guardar y dar cambio.
