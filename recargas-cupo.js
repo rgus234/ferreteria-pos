@@ -33,6 +33,8 @@ async function asegurarTablas(pool) {
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
     `);
+    // Comision que el dueño le regala en saldo extra cada vez que le pasa saldo (se recuerda por negocio).
+    await pool.query(`ALTER TABLE public.recargas_cupo ADD COLUMN IF NOT EXISTS comision_pct NUMERIC(5, 2) NOT NULL DEFAULT 0`);
     await pool.query(`CREATE INDEX IF NOT EXISTS recargas_cupo_mov_negocio_idx ON public.recargas_cupo_mov (negocio_id, created_at DESC)`);
     listo = true;
 }
@@ -92,40 +94,49 @@ async function devolver(pool, transaccion) {
 }
 
 // El dueño de Nexo abona lo que el negocio le pago (monto > 0) o corrige (monto < 0). Crea la cuenta la primera vez. descuentoPct es opcional.
-async function abonar(pool, { negocioId, monto, descuentoPct, nota }) {
+async function abonar(pool, { negocioId, monto, descuentoPct, comisionPct, nota }) {
     await asegurarTablas(pool);
 
     const importe = redondear(Number(monto) || 0);
     const descuento = descuentoPct == null || descuentoPct === "" ? null : Number(descuentoPct);
 
     if (descuento != null && (!Number.isFinite(descuento) || descuento < 0 || descuento > 20)) throw Object.assign(new Error("El descuento va de 0% a 20%."), { httpStatus: 400 });
+    const comision = comisionPct == null || comisionPct === "" ? null : Number(comisionPct);
+    if (comision != null && (!Number.isFinite(comision) || comision < 0 || comision > 20)) throw Object.assign(new Error("La comisión va de 0% a 20%."), { httpStatus: 400 });
     if (Math.abs(importe) > 100000) throw Object.assign(new Error("El monto es demasiado grande."), { httpStatus: 400 });
-    if (importe === 0 && descuento == null) throw Object.assign(new Error("Pon un monto o un descuento."), { httpStatus: 400 });
+    if (importe === 0 && descuento == null && comision == null) throw Object.assign(new Error("Pon un monto o un descuento."), { httpStatus: 400 });
 
     await pool.query(`INSERT INTO public.recargas_cupo (negocio_id, saldo, descuento_pct) VALUES ($1, 0, COALESCE($2, 0)) ON CONFLICT (negocio_id) DO NOTHING`, [negocioId, descuento]);
+
+    const guardada = (await pool.query(`UPDATE public.recargas_cupo SET comision_pct = COALESCE($2, comision_pct) WHERE negocio_id = $1 RETURNING comision_pct`, [negocioId, comision])).rows[0];
+    const pct = Number(guardada?.comision_pct) || 0;
+    // El extra solo va cuando se le pasa saldo; al quitarle no se regala nada.
+    const extra = importe > 0 ? redondear(importe * pct / 100) : 0;
 
     const fila = (await pool.query(
         `UPDATE public.recargas_cupo SET saldo = saldo + $2, descuento_pct = COALESCE($3, descuento_pct), updated_at = NOW()
           WHERE negocio_id = $1 AND saldo + $2 >= 0 RETURNING saldo, descuento_pct`,
-        [negocioId, importe, descuento]
+        [negocioId, redondear(importe + extra), descuento]
     )).rows[0];
 
     if (!fila) throw Object.assign(new Error("Ese ajuste dejaría el saldo en negativo."), { httpStatus: 400 });
 
-    if (importe !== 0) await anotar(pool, negocioId, importe > 0 ? "abono" : "ajuste", importe, Number(fila.saldo), nota);
+    // Dos renglones: lo que pago (abono) y lo que se le regalo (comision), para que "ha pagado" y la ganancia salgan bien.
+    if (importe !== 0) await anotar(pool, negocioId, importe > 0 ? "abono" : "ajuste", importe, redondear(Number(fila.saldo) - extra), nota);
+    if (extra > 0) await anotar(pool, negocioId, "comision", extra, Number(fila.saldo), `Comisión ${pct}%`);
 
-    return { saldo: Number(fila.saldo), descuentoPct: Number(fila.descuento_pct) };
+    return { saldo: Number(fila.saldo), descuentoPct: Number(fila.descuento_pct), comisionPct: pct, extra };
 }
 
 async function listar(pool) {
     await asegurarTablas(pool);
 
     return (await pool.query(
-        `SELECT c.negocio_id, n.nombre, c.saldo, c.descuento_pct, c.updated_at,
+        `SELECT c.negocio_id, n.nombre, c.saldo, c.descuento_pct, c.comision_pct, c.updated_at,
                 COALESCE((SELECT SUM(m.monto) FROM public.recargas_cupo_mov m WHERE m.negocio_id = c.negocio_id AND m.tipo = 'abono'), 0) AS abonado_total
            FROM public.recargas_cupo c LEFT JOIN public.negocios n ON n.id = c.negocio_id
           ORDER BY c.updated_at DESC LIMIT 200`
-    )).rows.map(f => ({ negocioId: f.negocio_id, nombre: f.nombre, saldo: Number(f.saldo), descuentoPct: Number(f.descuento_pct), abonadoTotal: Number(f.abonado_total), actualizado: f.updated_at }));
+    )).rows.map(f => ({ negocioId: f.negocio_id, nombre: f.nombre, saldo: Number(f.saldo), descuentoPct: Number(f.descuento_pct), comisionPct: Number(f.comision_pct), abonadoTotal: Number(f.abonado_total), actualizado: f.updated_at }));
 }
 
 async function movimientos(pool, negocioId, limite = 30) {

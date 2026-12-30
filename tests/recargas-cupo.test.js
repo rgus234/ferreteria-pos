@@ -160,3 +160,21 @@ test("la lista de administracion muestra saldo, descuento y lo abonado", async (
     assert.equal(mio.abonadoTotal, 145);
     assert.ok(lista.movimientos.length >= 3);
 });
+
+test("comision: el extra se abona con el saldo, se recuerda por negocio y no cuenta como algo que el negocio pago", async () => {
+    const antes = (await cupo.listar(pool)).find(n => n.negocioId === propio.negocioId);
+    const r = await cupo.abonar(pool, { negocioId: propio.negocioId, monto: 1000, comisionPct: 5 });
+    assert.equal(r.extra, 50);
+    assert.equal(r.saldo, Math.round((antes.saldo + 1050) * 100) / 100);
+
+    const otra = await cupo.abonar(pool, { negocioId: propio.negocioId, monto: 200 });
+    assert.equal(otra.extra, 10, "sin decir porcentaje usa el guardado");
+
+    const quita = await cupo.abonar(pool, { negocioId: propio.negocioId, monto: -100 });
+    assert.equal(quita.extra, 0, "al quitar saldo no se regala nada");
+
+    const despues = (await cupo.listar(pool)).find(n => n.negocioId === propio.negocioId);
+    assert.equal(despues.comisionPct, 5);
+    assert.equal(despues.abonadoTotal, antes.abonadoTotal + 1200);
+    await assert.rejects(cupo.abonar(pool, { negocioId: propio.negocioId, monto: 1, comisionPct: 25 }), /comisión/);
+});

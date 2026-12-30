@@ -666,6 +666,7 @@ function mejorarSelectNegociosAdmin(select) {
       const boton = evento.target.closest("button[data-id]");
       if (!boton) return;
       select.value = boton.dataset.id;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
       entrada.value = boton.textContent;
       lista.hidden = true;
     });
@@ -853,15 +854,18 @@ async function hacerRecargaAdmin() {
   pintarRecargarAdmin();
   const numero = v.numero;
   const monto = v.monto;
+  const animacion = animacionAdmin("Enviando recarga...");
 
   try {
     const r = await apiAdmin("/admin/api/mis-recargas/recargar", { method: "POST", body: JSON.stringify({ token: v.token, operadora: v.operadora, numero, monto }) });
     v.mensaje = { tipo: "ok", texto: r.pendiente ? "Enviada. Taecel aún no confirma; revisa el historial en un momento." : `Listo: ${entero2Admin(monto)} al ${numeroBonitoAdmin(numero)}. Folio ${r.recarga?.folio || "—"}.` };
+    if (r.pendiente) animacion.duda("Recarga enviada", v.mensaje.texto); else animacion.bien("¡Recarga hecha!", v.mensaje.texto);
     v.token = nuevoTokenRecargaAdmin();
     v.numero = ""; v.monto = 0; v.operadora = ""; v.paso = 1;
   } catch (error) {
     // Con el mismo token un reintento no cobra dos veces; si Taecel rechazo, se genera token nuevo para poder volver a intentar.
     v.mensaje = { tipo: "error", texto: error.message || "No se pudo hacer la recarga." };
+    if (/confirmar con Taecel/i.test(v.mensaje.texto)) animacion.duda("Sin confirmar", v.mensaje.texto); else animacion.mal("No se hizo la recarga", v.mensaje.texto);
     if (!/confirmar con Taecel/i.test(error.message || "")) v.token = nuevoTokenRecargaAdmin();
   } finally {
     v.enCurso = false;
@@ -889,7 +893,7 @@ async function cargarCupoRecargasAdmin() {
       ? `<div class="rc-adm-lista">${cupoRecargasAdmin.map(n => `
           <div class="rc-adm-fila">
             <span class="rc-adm-inicial">${escaparHTMLAdmin(String(n.nombre || "?").trim().charAt(0).toUpperCase())}</span>
-            <div class="rc-adm-fila-info"><strong>${escaparHTMLAdmin(n.nombre || "Negocio " + n.negocioId)}</strong><small>Descuento ${n.descuentoPct}% · ha pagado ${dineroAdmin(n.abonadoTotal)}</small></div>
+            <div class="rc-adm-fila-info"><strong>${escaparHTMLAdmin(n.nombre || "Negocio " + n.negocioId)}</strong><small>Comisión ${n.comisionPct || 0}% · ha pagado ${dineroAdmin(n.abonadoTotal)}</small></div>
             <div class="rc-adm-fila-saldo ${Number(n.saldo) <= 0 ? "rc-adm-cero" : ""}"><strong>${dineroAdmin(n.saldo)}</strong><button type="button" class="secondary" onclick="elegirNegocioCupoAdmin(${Number(n.negocioId)})">Abonar</button></div>
           </div>`).join("")}</div>`
       : `<p class="hint">Todavía no hay negocios con saldo. Pasa saldo al primero con el formulario.</p>`;
@@ -901,6 +905,7 @@ async function cargarCupoRecargasAdmin() {
 function elegirNegocioCupoAdmin(id) {
   const select = document.getElementById("cupoNegocioAdmin");
   if (select) { select.value = String(id); mejorarSelectNegociosAdmin(select); }
+  ponerComisionGuardadaAdmin();
   document.getElementById("cupoMontoAdmin")?.focus();
   select?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -910,17 +915,115 @@ document.addEventListener("click", evento => {
   if (!chip) return;
   const campo = document.getElementById("cupoMontoAdmin");
   if (campo) campo.value = chip.dataset.monto;
+  pintarVistaCupoAdmin();
 });
+
+// ---- Comision: lo que se le regala de saldo extra, a la vista antes de confirmar ----
+const extraComisionAdmin = (monto, pct) => monto > 0 && pct > 0 ? Math.round(monto * pct) / 100 : 0;
+
+function ponerComisionGuardadaAdmin() {
+  const id = Number(document.getElementById("cupoNegocioAdmin")?.value);
+  const campo = document.getElementById("cupoComisionAdmin");
+  if (!campo) return;
+  const guardado = cupoRecargasAdmin.find(n => Number(n.negocioId) === id)?.comisionPct;
+  campo.value = guardado ? String(guardado) : "";
+  pintarVistaCupoAdmin();
+}
+
+function pintarVistaCupoAdmin() {
+  const vista = document.getElementById("cupoVistaAdmin");
+  if (!vista) return;
+  const id = Number(document.getElementById("cupoNegocioAdmin")?.value);
+  const monto = Number(document.getElementById("cupoMontoAdmin")?.value);
+  const pct = Number(document.getElementById("cupoComisionAdmin")?.value);
+  const extra = extraComisionAdmin(monto, pct);
+  vista.hidden = !(id > 0 && monto > 0);
+  if (vista.hidden) return;
+  const nombre = escaparHTMLAdmin(nombreNegocioAdmin(id));
+  vista.innerHTML = extra > 0
+    ? `<span>${nombre} tiene ${pct}% de comisión: se le abonan <b>${dinero2Admin(extra)} extra</b>.</span><strong>Recibe ${dinero2Admin(monto + extra)}</strong>`
+    : `<span>${nombre} no tiene comisión.</span><strong>Recibe ${dinero2Admin(monto)}</strong>`;
+}
+
+function comisionTraspasoAdmin() {
+  const enviar = document.getElementById("traspasoDireccionAdmin")?.value !== "recuperar";
+  const monto = Number(document.getElementById("traspasoMontoAdmin")?.value) || 0;
+  const pct = enviar ? Number(document.getElementById("traspasoComisionAdmin")?.value) || 0 : 0;
+  const extra = extraComisionAdmin(monto, Math.min(pct, 20));
+  return { monto, pct: Math.min(pct, 20), extra, total: Math.round((monto + extra) * 100) / 100 };
+}
+
+function pintarVistaTraspasoAdmin() {
+  const vista = document.getElementById("traspasoVistaAdmin");
+  if (!vista) return;
+  const c = comisionTraspasoAdmin();
+  vista.hidden = !(c.extra > 0);
+  if (!vista.hidden) vista.innerHTML = `<span>Comisión de ${c.pct}%: se mandan <b>${dinero2Admin(c.extra)} extra</b>, de tu cuenta.</span><strong>Salen ${dinero2Admin(c.total)}</strong>`;
+}
+
+// El ultimo porcentaje que se le mando a esa cuenta, para no teclearlo cada vez.
+let historialTraspasosAdmin = [];
+function ponerComisionTraspasoAdmin() {
+  const id = Number(document.getElementById("traspasoNegocioAdmin")?.value);
+  const campo = document.getElementById("traspasoComisionAdmin");
+  if (!campo || document.activeElement === campo) return;
+  const ultimo = historialTraspasosAdmin.find(t => Number(t.negocioId) === id && t.direccion === "enviar" && t.estado === "aplicado");
+  campo.value = /comision \(([\d.]+) pct\)/i.exec(ultimo?.nota || "")?.[1] || "";
+  pintarVistaTraspasoAdmin();
+}
+
+document.addEventListener("input", evento => {
+  if (["cupoMontoAdmin", "cupoComisionAdmin"].includes(evento.target.id)) pintarVistaCupoAdmin();
+  if (["traspasoMontoAdmin", "traspasoComisionAdmin"].includes(evento.target.id)) pintarVistaTraspasoAdmin();
+});
+document.addEventListener("change", evento => {
+  if (evento.target.id === "cupoNegocioAdmin") ponerComisionGuardadaAdmin();
+  if (evento.target.id === "traspasoNegocioAdmin") ponerComisionTraspasoAdmin();
+  if (evento.target.id === "traspasoDireccionAdmin") pintarVistaTraspasoAdmin();
+});
+
+// ---- Animacion de "enviando" y del resultado (recarga, pasar saldo y traspaso) ----
+function animacionAdmin(titulo) {
+  if (!document.getElementById("animAdminCss")) {
+    const estilo = document.createElement("style");
+    estilo.id = "animAdminCss";
+    estilo.textContent = `.anim-adm{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:24px;background:rgba(10,14,22,.6);animation:anim-f .15s ease-out}
+.anim-adm>div{width:min(340px,100%);background:#fff;color:#16202c;border-radius:22px;padding:28px 22px 20px;text-align:center;box-shadow:0 24px 60px rgba(10,14,22,.35)}
+.anim-adm h3{margin:16px 0 6px;font-size:21px;color:#16202c}.anim-adm p{margin:0;color:#4b5666;line-height:1.45;white-space:pre-line}
+.anim-adm i{display:grid;place-items:center;width:84px;height:84px;margin:0 auto;border-radius:50%;font-style:normal;font-size:44px;font-weight:800;color:#fff}
+.anim-adm .va i{border:7px solid #e3e9f2;border-top-color:#1f62c4;box-sizing:border-box;animation:anim-g .8s linear infinite}
+.anim-adm .ok i{background:#16a34a;animation:anim-p .45s cubic-bezier(.2,1.6,.4,1)}.anim-adm .mal i{background:#dc2626;animation:anim-t .45s}
+.anim-adm .duda i{background:#d97706;animation:anim-p .45s cubic-bezier(.2,1.6,.4,1)}
+.anim-adm button{width:100%;margin-top:18px;min-height:48px;border:0;border-radius:12px;background:#1f62c4;color:#fff;font-weight:700;font-size:16px}
+@keyframes anim-f{from{opacity:0}}@keyframes anim-g{to{transform:rotate(360deg)}}@keyframes anim-p{from{transform:scale(.3);opacity:0}}@keyframes anim-t{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}`;
+    document.head.appendChild(estilo);
+  }
+  const capa = document.createElement("div");
+  capa.className = "anim-adm";
+  capa.setAttribute("role", "alertdialog");
+  const pintar = (clase, icono, encabezado, texto) => {
+    capa.innerHTML = `<div class="${clase}"><i aria-hidden="true">${icono}</i><h3>${escaparHTMLAdmin(encabezado)}</h3><p>${escaparHTMLAdmin(texto)}</p>${clase === "va" ? "" : '<button type="button">Entendido</button>'}</div>`;
+    capa.querySelector("button")?.addEventListener("click", () => capa.remove());
+    if (clase !== "va") navigator.vibrate?.(clase === "mal" ? [80, 60, 80] : 60);
+  };
+  pintar("va", "", titulo, "No cierres la app.");
+  document.body.appendChild(capa);
+  return {
+    bien: (encabezado, texto) => pintar("ok", "✓", encabezado, texto),
+    mal: (encabezado, texto) => pintar("mal", "✕", encabezado, texto),
+    duda: (encabezado, texto) => pintar("duda", "…", encabezado, texto)
+  };
+}
 
 async function abonarCupoRecargasAdmin() {
   const negocioId = Number(document.getElementById("cupoNegocioAdmin")?.value || 0);
   const montoTexto = document.getElementById("cupoMontoAdmin")?.value ?? "";
   const monto = Number(montoTexto || 0);
-  const descuento = document.getElementById("cupoDescuentoAdmin")?.value ?? "";
+  const comision = document.getElementById("cupoComisionAdmin")?.value ?? "";
   const nota = document.getElementById("cupoNotaAdmin")?.value || "";
 
   if (!Number.isInteger(negocioId) || negocioId < 1) { await alertaAdmin("Elige a qué negocio le vas a pasar saldo.", "Falta el negocio", "alerta"); return; }
-  if (!monto && descuento === "") { await alertaAdmin("Escribe cuánto te pagó, o un descuento si solo quieres cambiarlo.", "Falta el monto", "alerta"); return; }
+  if (!monto && comision === "") { await alertaAdmin("Escribe cuánto te pagó, o un porcentaje si solo quieres cambiar su comisión.", "Falta el monto", "alerta"); return; }
 
   const nombre = nombreNegocioAdmin(negocioId);
   if (!(monto < 0) && tieneCuentaPropiaAdmin(negocioId)) {
@@ -928,21 +1031,24 @@ async function abonarCupoRecargasAdmin() {
     return;
   }
   const partes = [];
-  if (monto > 0) partes.push(`pasarle ${dineroAdmin(monto)} de saldo`);
+  const extra = extraComisionAdmin(monto, Number(comision));
+  if (monto > 0) partes.push(`pasarle ${dineroAdmin(monto)} de saldo${extra ? ` más ${dineroAdmin(extra)} de comisión (${Number(comision)}%), en total ${dineroAdmin(monto + extra)},` : ""}`);
   if (monto < 0) partes.push(`quitarle ${dineroAdmin(Math.abs(monto))} de saldo`);
-  if (descuento !== "") partes.push(`dejar su descuento en ${Number(descuento)}%`);
+  if (!monto) partes.push(`dejar su comisión en ${Number(comision)}%`);
   if (!await confirmarAdmin(`Vas a ${partes.join(" y ")} a ${nombre}. ¿Está bien?`, "Confirmar", "alerta")) return;
 
+  const animacion = animacionAdmin("Pasando saldo...");
   try {
     const data = await apiAdmin("/admin/api/recargas-cupo/abonar", {
       method: "POST",
-      body: JSON.stringify({ negocioId, monto, descuentoPct: descuento === "" ? null : Number(descuento), nota })
+      body: JSON.stringify({ negocioId, monto, comisionPct: comision === "" ? 0 : Number(comision), nota })
     });
-    await alertaAdmin(`${data.nombre || nombre} ahora tiene ${dineroAdmin(data.saldo)} de saldo (descuento ${data.descuentoPct}%).`, "Listo", "exito");
-    ["cupoMontoAdmin", "cupoNotaAdmin", "cupoDescuentoAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    animacion.bien("¡Listo!", `${data.nombre || nombre} ahora tiene ${dineroAdmin(data.saldo)} de saldo.${data.extra ? `\nIncluye ${dineroAdmin(data.extra)} de comisión (${data.comisionPct}%).` : ""}`);
+    ["cupoMontoAdmin", "cupoNotaAdmin"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    pintarVistaCupoAdmin();
     cargarRecargasAdmin();
   } catch (error) {
-    await alertaAdmin(error.message || "No se pudo pasar el saldo.", "Error", "peligro");
+    animacion.mal("No se pasó el saldo", error.message || "No se pudo pasar el saldo.");
   }
 }
 
@@ -1009,6 +1115,8 @@ async function cargarTraspasosAdmin() {
         : '<option value="">Ningún negocio tiene cuenta propia</option>';
       if (anterior) select.value = anterior;
     }
+    historialTraspasosAdmin = r.historial || [];
+    ponerComisionTraspasoAdmin();
     historial.innerHTML = r.historial.length
       ? `<div class="rc-adm-lista">${r.historial.map(t => `
           <div class="rc-adm-fila">
@@ -1059,8 +1167,10 @@ async function hacerTraspasoAdmin() {
   const direccion = document.getElementById("traspasoDireccionAdmin")?.value;
   const negocioId = Number(document.getElementById("traspasoNegocioAdmin")?.value);
   const bolsa = Number(document.getElementById("traspasoBolsaAdmin")?.value);
-  const monto = Number(document.getElementById("traspasoMontoAdmin")?.value);
-  const nota = document.getElementById("traspasoNotaAdmin")?.value?.trim() || "";
+  const comision = comisionTraspasoAdmin();
+  const monto = comision.total;
+  const escrita = document.getElementById("traspasoNotaAdmin")?.value?.trim() || "";
+  const nota = comision.extra ? `Incluye ${comision.extra.toFixed(2)} de comision (${comision.pct} pct)${escrita ? ". " + escrita : ""}`.slice(0, 150) : escrita;
 
   if (!Number.isInteger(negocioId) || negocioId < 1) { await alertaAdmin("Elige la cuenta de la red.", "Falta la cuenta", "alerta"); return; }
   if (!(monto > 0)) { await alertaAdmin("Escribe cuánto quieres traspasar.", "Falta el monto", "alerta"); return; }
@@ -1068,19 +1178,22 @@ async function hacerTraspasoAdmin() {
   const nombre = document.getElementById("traspasoNegocioAdmin").selectedOptions[0]?.textContent.split(" · ")[0] || "esa cuenta";
   const bolsaTexto = bolsa === 2 ? "servicios" : "tiempo aire";
   const frase = direccion === "enviar" ? `Vas a ENVIAR ${dinero2Admin(monto)} de ${bolsaTexto} de TU cuenta a la cuenta de ${nombre}.` : `Vas a RECUPERAR ${dinero2Admin(monto)} de ${bolsaTexto} de la cuenta de ${nombre} hacia TU cuenta.`;
-  if (!await confirmarAdmin(`${frase}\n\nEs dinero real y no se puede deshacer desde Nexo. ¿Lo hacemos?`, "Hacer traspaso", "alerta")) return;
+  const detalle = comision.extra ? `\nSon ${dinero2Admin(comision.monto)} más ${dinero2Admin(comision.extra)} de comisión (${comision.pct}%).` : "";
+  if (!await confirmarAdmin(`${frase}${detalle}\n\nEs dinero real y no se puede deshacer desde Nexo. ¿Lo hacemos?`, "Hacer traspaso", "alerta")) return;
 
   traspasoEnCursoAdmin = true;
+  const animacion = animacionAdmin("Haciendo el traspaso...");
   try {
     const r = await apiAdmin("/admin/api/traspasos", { method: "POST", body: JSON.stringify({ token: tokenTraspasoAdmin, direccion, negocioId, bolsa, monto, nota }) });
-    await alertaAdmin(`Listo: ${dinero2Admin(r.traspaso.monto)} ${direccion === "enviar" ? "enviados a" : "recuperados de"} ${nombre}.`, "Traspaso hecho", "exito");
+    animacion.bien("¡Traspaso hecho!", `${dinero2Admin(r.traspaso.monto)} ${direccion === "enviar" ? "enviados a" : "recuperados de"} ${nombre}.${detalle}`);
     tokenTraspasoAdmin = nuevoTokenTraspasoAdmin();
     document.getElementById("traspasoMontoAdmin").value = "";
     document.getElementById("traspasoNotaAdmin").value = "";
   } catch (error) {
     // Si Taecel no confirmó, el mismo intento no se repite: se pide uno nuevo solo cuando de verdad no se hizo (el servidor ya avisó cuál fue el caso).
     if (!/NO lo repitas/i.test(error.message || "")) tokenTraspasoAdmin = nuevoTokenTraspasoAdmin();
-    await alertaAdmin(error.message || "No se pudo hacer el traspaso.", "Traspaso", "peligro");
+    const motivo = error.message || "No se pudo hacer el traspaso.";
+    if (/NO lo repitas/i.test(motivo)) animacion.duda("Sin confirmar", motivo); else animacion.mal("No se hizo el traspaso", motivo);
   } finally {
     traspasoEnCursoAdmin = false;
     saldosTraspasosAdmin = null;

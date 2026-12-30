@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="/css/components/recargas.css?v=recargas-20261211-06">
-  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261212g">
+  <link rel="stylesheet" href="./admin-plano.css?v=plano-20261230">
 </head>
 <body>
   <aside class="admin-sidebar">
@@ -265,14 +265,15 @@
               <button type="button" class="secondary" data-monto="2000">$2,000</button>
               <button type="button" class="secondary" data-monto="5000">$5,000</button>
             </div>
-            <label>Descuento que le das (%)
-              <input type="number" id="cupoDescuentoAdmin" min="0" max="20" step="0.5" inputmode="decimal" placeholder="Déjalo vacío para no cambiarlo">
+            <label>Comisión que le das (%)
+              <input type="number" id="cupoComisionAdmin" min="0" max="20" step="0.5" inputmode="decimal" placeholder="Ej. 5">
             </label>
+            <div id="cupoVistaAdmin" class="rc-adm-vista" hidden></div>
             <label>Nota (opcional)
               <input type="text" id="cupoNotaAdmin" maxlength="120" placeholder="Ej. Transferencia del 11 dic">
             </label>
             <button type="button" class="rc-adm-principal" onclick="abonarCupoRecargasAdmin()">Pasar saldo</button>
-            <small>Para quitarle saldo, escribe el monto con signo menos (ejemplo: -200). Con monto vacío y un descuento solo cambia el descuento.</small>
+            <small>Para quitarle saldo, escribe el monto con signo menos (ejemplo: -200). Con monto vacío y un porcentaje solo cambia su comisión.</small>
           </div>
         </article>
 
@@ -321,7 +322,11 @@
           <label>Nota (opcional)
             <input type="text" id="traspasoNotaAdmin" maxlength="150" placeholder="Ej. Ganancia del mes">
           </label>
-          <button type="button" class="rc-adm-principal" onclick="hacerTraspasoAdmin()">Hacer traspaso</button>
+          <label>Comisión extra (%)
+              <input type="number" id="traspasoComisionAdmin" min="0" max="20" step="0.5" inputmode="decimal" placeholder="Opcional, ej. 5">
+            </label>
+            <div id="traspasoVistaAdmin" class="rc-adm-vista" hidden></div>
+            <button type="button" class="rc-adm-principal" onclick="hacerTraspasoAdmin()">Hacer traspaso</button>
           <small id="traspasoResumenAdmin">Primero elige la cuenta.</small>
         </div>
         <h3 class="rc-adm-subtitulo">Últimos traspasos</h3>
@@ -925,7 +930,7 @@
   </div>
   <script src="./dialogo-admin.js"></script>
   <script src="/js/nexo-whatsapp.js?v=wa-20261120-01"></script>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=comision-20261230"></script>
   <script src="./admin-huella.js?v=huella-20261212"></script>
   <script src="./catalogos-fabricante.js"></script>
 </body>

@@ -374,3 +374,7 @@ body { touch-action: manipulation; overscroll-behavior-y: none; -webkit-tap-high
 @media (max-width: 900px) { .rc-admin .rc-saldo { grid-template-columns: 1fr; } .rc-admin .rc-saldo-monto { font-size: 38px; } .rc-admin .rc-grid { grid-template-columns: 1fr; } .rc-admin .rc-operadoras, .rc-admin .rc-montos { grid-template-columns: repeat(3, 1fr); } }
 .rc-admin .rc-recargar, .rc-admin .rc-sigue { width: 100%; }
 .rc-shell[hidden], #recParteDinero[hidden], #recParteVender[hidden] { display: none !important; }
+
+/* Comision a la vista antes de pasar saldo o traspasar */
+.rc-adm-vista{grid-column:1/-1;display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:#eaf7ee;border:1px solid #bfe3ca;color:#14532d;font-size:14px}
+.rc-adm-vista[hidden]{display:none}.rc-adm-vista strong{font-size:20px}

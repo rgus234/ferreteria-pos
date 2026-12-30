@@ -390,7 +390,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             if (!existe) { res.status(404).json({ ok: false, error: "Ese negocio no existe." }); return; }
             // Con cuenta propia vende con el saldo de SU cuenta y este apunte no le sirve: solo se deja restar, para deshacer lo anotado antes.
             if (!(Number(req.body?.monto) < 0) && await cuentas.existe(pool, idNegocio)) { res.status(409).json({ ok: false, error: `${existe.nombre} tiene su propia cuenta de Taecel: el saldo se le pasa en Taecel, en Mi Red, con "Traspasos y Retiros".` }); return; }
-            const r = await cupo.abonar(pool, { negocioId: idNegocio, monto: req.body?.monto, descuentoPct: req.body?.descuentoPct, nota: String(req.body?.nota || "").slice(0, 120) });
+            const r = await cupo.abonar(pool, { negocioId: idNegocio, monto: req.body?.monto, descuentoPct: req.body?.descuentoPct, comisionPct: req.body?.comisionPct, nota: String(req.body?.nota || "").slice(0, 120) });
             res.json({ ok: true, nombre: existe.nombre, ...r });
         } catch (error) { if (error.httpStatus === 400) { res.status(400).json({ ok: false, error: error.message }); return; } responderError(res, error); }
     });
@@ -740,6 +740,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                 } else taecel.error = mensajeDeError(r.error, r.mensaje);
             }
 
+            await cupo.asegurarTablas(pool);
             const repartido = Number((await pool.query(`SELECT COALESCE(SUM(saldo), 0) AS t FROM public.recargas_cupo`)).rows[0].t);
             const mx = "(created_at AT TIME ZONE 'America/Mexico_City')";
             // Ganancia estimada = comision de Taecel - lo que se le dio al negocio (monto - lo que pago). En ventas del admin es toda la comision.
@@ -753,6 +754,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                    WHERE estado = 'exitosa' AND tipo = 'recarga' AND cupo_cobrado IS NOT NULL AND comision IS NOT NULL
                   UNION ALL
                   SELECT created_at, comision AS g FROM public.recargas_admin WHERE estado = 'exitosa' AND comision IS NOT NULL
+                  UNION ALL
+                  SELECT created_at, -monto AS g FROM public.recargas_cupo_mov WHERE tipo = 'comision'
                 ) x`)).rows[0];
 
             res.json({
