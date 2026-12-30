@@ -70,7 +70,7 @@
     async function escaneado(codigo) {
         if (!codigo || !capa) return;
         const ya = typeof buscarProductoPorCodigoDueno === "function" ? await buscarProductoPorCodigoDueno(codigo).catch(() => null) : null;
-        if (ya && confirm(`Ya tienes "${ya.nombre}" con ese código. ¿Lo abres para editarlo?`)) { cerrar(); abrirDetalleProductoInventarioDueno(ya.id); return; }
+        if (ya && await nexoConfirmar(`"${ya.nombre}" ya está en tu inventario con ese código.`, { titulo: "Ya tienes este producto", aceptar: "Editarlo", cancelar: "Cancelar" })) { cerrar(); abrirDetalleProductoInventarioDueno(ya.id); return; }
         try {
             const d = await fetchAutenticado(`/catalogo-proveedor/buscar-codigo?codigo=${encodeURIComponent(codigo)}`);
             if (d.producto) {

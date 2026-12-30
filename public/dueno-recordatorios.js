@@ -105,7 +105,7 @@
             else if (accion === "posponer") await api(`/recordatorios/${id}/posponer`, "PUT", { minutos });
             else if (accion === "manana") await api(`/recordatorios/${id}/posponer`, "PUT", { opcion: "manana" });
             else if (accion === "quitar") {
-                if (!window.confirm("¿Quitar este recordatorio?")) return;
+                if (!await nexoConfirmar("¿Quitar este recordatorio?")) return;
                 await api(`/recordatorios/${id}`, "DELETE");
             }
             if (accion === "posponer" || accion === "manana") aviso("Te lo vuelvo a recordar.");

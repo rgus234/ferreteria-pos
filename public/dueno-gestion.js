@@ -350,7 +350,7 @@ async function guardarPinEmpleadoGestion(id) {
 async function darDeBajaEmpleadoGestion(id) {
     const empleado = empleadoGestionPorId(id);
     if (!empleado) return;
-    if (!confirm(`¿Dar de baja a ${empleado.nombre}? Ya no podra entrar con su PIN.`)) return;
+    if (!await nexoConfirmar(`¿Dar de baja a ${empleado.nombre}? Ya no podra entrar con su PIN.`)) return;
 
     try {
         await fetchAutenticado(`/cuenta/empleados/${Number(id)}`, { method: "DELETE" });
@@ -1183,8 +1183,8 @@ async function cambiarEstadoEncargoGestion(estado) {
     }
 }
 
-function cancelarEncargoGestion() {
-    if (!confirm("¿Cancelar este encargo?")) return;
+async function cancelarEncargoGestion() {
+    if (!await nexoConfirmar("¿Cancelar este encargo?")) return;
     cambiarEstadoEncargoGestion("cancelado");
 }
 
@@ -1213,7 +1213,7 @@ async function agregarArticuloEncargoGestion() {
 
 async function quitarArticuloEncargoGestion(itemId) {
     const encargo = duenoGestionEncargoActual;
-    if (!encargo || !confirm("¿Quitar este producto del encargo?")) return;
+    if (!encargo || !await nexoConfirmar("¿Quitar este producto del encargo?")) return;
 
     try {
         const respuesta = await fetchAutenticado(`/encargos-clientes/${Number(encargo.id)}/items/${Number(itemId)}`, { method: "DELETE" });

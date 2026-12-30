@@ -98,7 +98,7 @@
     window.mvAplicar = async () => {
         const items = est.productos.filter(p => est.sel.has(p.id)).map(p => ({ id: p.id, minimo: p.minimo, maximo: p.maximo }));
         if (!items.length) return;
-        if (!confirm(`Se cambiará el mínimo y el máximo de ${nProd(items.length)}. Después puedes deshacerlo en “Cambios anteriores”. ¿Aplicar?`)) return;
+        if (!await nexoConfirmar(`Se cambiará el mínimo y el máximo de ${nProd(items.length)}. Después puedes deshacerlo en “Cambios anteriores”. ¿Aplicar?`)) return;
         const r = await llamar("/inventario/minimos-aplicar", { method: "POST", body: JSON.stringify({ items, usuario: quien() }) });
         if (!r.ok) return aviso(r.datos.error || "No se pudo aplicar", "error");
         aviso(`Listo: ${nProd(r.datos.productos)} con mínimo y máximo nuevos`);
@@ -116,7 +116,7 @@
     }
 
     window.mvDeshacer = async id => {
-        if (!confirm("Los productos regresan al mínimo y máximo que tenían (si alguien los cambió después, se respetan). ¿Deshacer?")) return;
+        if (!await nexoConfirmar("Los productos regresan al mínimo y máximo que tenían (si alguien los cambió después, se respetan). ¿Deshacer?")) return;
         const r = await llamar(`/inventario/minimos-lotes/${encodeURIComponent(id)}/deshacer`, { method: "POST", body: "{}" });
         if (!r.ok) return aviso(r.datos.error || "No se pudo deshacer", "error");
         aviso(`Regresaron ${nProd(r.datos.productos)}`);

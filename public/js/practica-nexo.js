@@ -646,9 +646,9 @@
         try { await fetch("/negocio-actual/onboarding", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ respuestas: { practica: resultado } }) }); } catch (error) { /* se intenta otra vez luego */ }
     }
 
-    function saltar() {
+    async function saltar() {
         if (!estado.activa) return;
-        if (!confirm("¿Salir de la práctica? Podrás repetirla cuando quieras desde Configuración.")) return;
+        if (!await nexoConfirmar("¿Salir de la práctica? Podrás repetirla cuando quieras desde Configuración.")) return;
         estado.cancelado = true;
         if (estado.esperando) estado.esperando();
     }

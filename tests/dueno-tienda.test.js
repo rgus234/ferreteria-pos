@@ -509,7 +509,8 @@ test("Mi tienda rediseñada: claro y oscuro con sus propios colores, sin alert/p
     const js = leer("dueno-tienda.js");
     const css = leer("dueno-tienda.css");
     assert.equal(js.split("window.alert(").length - 1, 1, "alert solo como respaldo dentro de tiAviso");
-    assert.equal(js.split("window.prompt(").length - 1, 2, "prompt solo como respaldo (cantidades y copiar)");
+    assert.equal(js.split("nexoPedir(").length - 1, 2, "las capturas sueltas usan la ventana de Nexo, no la gris del navegador");
+    assert.doesNotMatch(js, /window\.prompt\(/);
     assert.match(js, /tiPedirNumero/, "cuadro propio para las cantidades");
     assert.ok(js.includes(".replace(/\\D/g, \"\")"), "el telefono del proveedor se limpia bien (antes quitaba la letra D)");
     assert.match(js, /tiTipo\(/, "filtros por tipo: botanas, refrescos, frutas y verduras...");

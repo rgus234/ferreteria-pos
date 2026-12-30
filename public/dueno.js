@@ -2916,7 +2916,7 @@ async function cambiarSuspensionCreditoDueno(suspender) {
     const cliente = duenoCreditoDetalleActual?.cliente;
     if (!cliente) return;
 
-    if (suspender && !confirm(`¿Suspender el credito de ${cliente.nombre}? No podra comprar a credito hasta que lo reactives.`)) return;
+    if (suspender && !await nexoConfirmar(`¿Suspender el credito de ${cliente.nombre}? No podra comprar a credito hasta que lo reactives.`)) return;
 
     try {
         await fetchAutenticado(`/creditos/clientes/${Number(cliente.id)}/${suspender ? "suspender" : "reactivar"}`, { method: "POST" });
@@ -3010,7 +3010,7 @@ function mostrarAcuerdoPendienteCreditoDueno(datos) {
 }
 
 async function aceptarAcuerdoPresencialCreditoDueno(clienteId) {
-    if (!confirm("¿El cliente ya leyo las condiciones y acepta el credito aqui mismo?")) return;
+    if (!await nexoConfirmar("¿El cliente ya leyo las condiciones y acepta el credito aqui mismo?")) return;
 
     try {
         await fetchAutenticado(`/creditos/clientes/${Number(clienteId)}/acuerdo/aceptar-presencial`, { method: "POST" });
@@ -3153,7 +3153,7 @@ function duenoPedFilaHtml(pedido) {
 }
 
 async function accionPedidoDueno(id, accion) {
-    if ((accion === "rechazar" || accion === "cancelar") && !confirm("¿Seguro que quieres cancelar este pedido?")) return;
+    if ((accion === "rechazar" || accion === "cancelar") && !await nexoConfirmar("¿Seguro que quieres cancelar este pedido?")) return;
 
     try {
         const respuesta = await fetchAutenticado(`/negocio-actual/pedidos-market/${id}`, {
@@ -3220,7 +3220,7 @@ async function verificarItemManualDueno(itemId) {
     const item = pedido?.items?.find(i => i.id === itemId);
     if (!pedido || !item) return;
 
-    if (!confirm(`Verifica con cuidado que este producto sea "${item.nombre}" antes de confirmar -- no se esta comprobando por codigo.`)) return;
+    if (!await nexoConfirmar(`Verifica con cuidado que este producto sea "${item.nombre}" antes de confirmar -- no se esta comprobando por codigo.`)) return;
 
     try {
         const datos = await duenoPedGuardarVerificacion(pedido.id, itemId, "manual", null);
@@ -3447,8 +3447,8 @@ function descuentoRequierePinAdminDueno(resumen) {
 // varias otras acciones (vaciar carrito, cerrar hoja, etc.), mismo
 // criterio de esta app para una interaccion rapida y poco frecuente.
 // null si cancela -- el cobro completo se cancela con el.
-function pedirPinAdministradorParaDescuentoDueno(porcentaje) {
-    const pin = prompt(`Este descuento (${porcentaje}%) necesita el PIN de un administrador.`);
+async function pedirPinAdministradorParaDescuentoDueno(porcentaje) {
+    const pin = await nexoPedir(`Este descuento (${porcentaje}%) necesita el PIN de un administrador.`, "", { tipo: "password" });
     return pin && pin.trim() ? pin.trim() : null;
 }
 
@@ -3461,9 +3461,9 @@ function limiteCreditoSeExcederiaDueno(cliente, montoCargo) {
     return (Number(cliente?.saldo || 0) + montoCargo) > limite;
 }
 
-function pedirPinAdministradorParaLimiteCreditoDueno(cliente, montoCargo) {
+async function pedirPinAdministradorParaLimiteCreditoDueno(cliente, montoCargo) {
     const nuevoSaldo = Number(cliente?.saldo || 0) + montoCargo;
-    const pin = prompt(`Este cargo deja a ${cliente?.nombre || "el cliente"} en $${nuevoSaldo.toFixed(2)}, por encima de su limite de $${Number(cliente?.limite_credito || 0).toFixed(2)}. Necesita el PIN de un administrador.`);
+    const pin = await nexoPedir(`Este cargo deja a ${cliente?.nombre || "el cliente"} en $${nuevoSaldo.toFixed(2)}, por encima de su limite de $${Number(cliente?.limite_credito || 0).toFixed(2)}. Necesita el PIN de un administrador.`);
     return pin && pin.trim() ? pin.trim() : null;
 }
 
@@ -3964,7 +3964,7 @@ function alternarDescuentoCarritoVenderDueno() {
 
 async function vaciarCarritoVenderDueno() {
     if (!duenoVentaCarrito.length) return;
-    if (!confirm("¿Vaciar todos los productos del carrito?")) return;
+    if (!await nexoConfirmar("¿Vaciar todos los productos del carrito?")) return;
 
     duenoVentaCarrito = [];
     duenoVentaDescuento = { tipo: "ninguno", valor: 0 };
@@ -4594,7 +4594,7 @@ async function confirmarCobroVenderDueno() {
 
     if (descuentoRequierePinAdminDueno(resumen)) {
         const porcentaje = Math.round(resumen.descuento / resumen.subtotal * 100);
-        const adminPin = pedirPinAdministradorParaDescuentoDueno(porcentaje);
+        const adminPin = await pedirPinAdministradorParaDescuentoDueno(porcentaje);
 
         if (!adminPin) {
             duenoVentaCobrando = false;
@@ -4609,7 +4609,7 @@ async function confirmarCobroVenderDueno() {
         const motivoAlcohol = await motivoAlcoholDueno();
 
         if (motivoAlcohol) {
-            const pinAlcohol = pedirPinAdministradorParaAlcoholDueno(motivoAlcohol);
+            const pinAlcohol = await pedirPinAdministradorParaAlcoholDueno(motivoAlcohol);
 
             if (!pinAlcohol) {
                 duenoVentaCobrando = false;
@@ -4709,7 +4709,7 @@ async function confirmarCobroCreditoVenderDueno() {
 
     if (descuentoRequierePinAdminDueno(resumen)) {
         const porcentaje = Math.round(resumen.descuento / resumen.subtotal * 100);
-        adminPinCredito = pedirPinAdministradorParaDescuentoDueno(porcentaje);
+        adminPinCredito = await pedirPinAdministradorParaDescuentoDueno(porcentaje);
 
         if (!adminPinCredito) {
             duenoVentaCobrando = false;
@@ -4718,7 +4718,7 @@ async function confirmarCobroCreditoVenderDueno() {
     }
 
     if (!adminPinCredito && limiteCreditoSeExcederiaDueno(duenoVentaClienteSeleccionado, resumen.total)) {
-        adminPinCredito = pedirPinAdministradorParaLimiteCreditoDueno(duenoVentaClienteSeleccionado, resumen.total);
+        adminPinCredito = await pedirPinAdministradorParaLimiteCreditoDueno(duenoVentaClienteSeleccionado, resumen.total);
 
         if (!adminPinCredito) {
             duenoVentaCobrando = false;
@@ -4730,7 +4730,7 @@ async function confirmarCobroCreditoVenderDueno() {
         const motivoAlcohol = await motivoAlcoholDueno();
 
         if (motivoAlcohol) {
-            adminPinCredito = pedirPinAdministradorParaAlcoholDueno(motivoAlcohol);
+            adminPinCredito = await pedirPinAdministradorParaAlcoholDueno(motivoAlcohol);
 
             if (!adminPinCredito) {
                 duenoVentaCobrando = false;
@@ -4800,7 +4800,7 @@ async function copiarEnlaceTicketDueno(codigoPublico) {
     } catch (error) {
         // Algunos navegadores moviles niegan el portapapeles -- se
         // muestra el enlace para copiarlo a mano en vez de fallar callado.
-        window.prompt("Copia el enlace del ticket:", enlace);
+        await nexoPedir("Copia el enlace del ticket:", enlace);
     }
 }
 
@@ -6131,7 +6131,7 @@ async function cambiarPasswordDesdeMasDueno() {
 }
 
 async function cerrarSesionRemotaDesdeMasDueno(id) {
-    if (!confirm("Se va a cerrar la sesion en ese dispositivo.")) return;
+    if (!await nexoConfirmar("Se va a cerrar la sesion en ese dispositivo.")) return;
 
     try {
         await fetchAutenticado(`/cuenta/sesiones/${id}/cerrar`, { method: "POST" });
@@ -6142,7 +6142,7 @@ async function cerrarSesionRemotaDesdeMasDueno(id) {
 }
 
 async function cerrarTodasSesionesDesdeMasDueno() {
-    if (!confirm("Se va a cerrar la sesion en todos tus dispositivos, incluido este telefono.")) return;
+    if (!await nexoConfirmar("Se va a cerrar la sesion en todos tus dispositivos, incluido este telefono.")) return;
 
     try {
         await fetchAutenticado("/cuenta/logout-todos", { method: "POST" });
@@ -6156,7 +6156,7 @@ async function cerrarTodasSesionesDesdeMasDueno() {
 }
 
 async function desvincularDispositivoDesdeMasDueno(id) {
-    if (!confirm("Esa caja va a dejar de tener acceso -- va a pedir correo y contraseña de nuevo.")) return;
+    if (!await nexoConfirmar("Esa caja va a dejar de tener acceso -- va a pedir correo y contraseña de nuevo.")) return;
 
     try {
         await fetchAutenticado(`/cuenta/dispositivos/${id}/revocar`, { method: "POST" });
@@ -6166,7 +6166,7 @@ async function desvincularDispositivoDesdeMasDueno(id) {
     }
 }
 
-function cerrarSesionDuenoApp() {
+async function cerrarSesionDuenoApp() {
     // En un celular vinculado (varios empleados comparten el mismo
     // equipo), "cerrar sesion" es solo dejar de ser ESTE perfil -- el
     // celular sigue vinculado al negocio, listo para que el siguiente
@@ -6178,7 +6178,7 @@ function cerrarSesionDuenoApp() {
         return;
     }
 
-    if (!confirm("Vas a cerrar sesion en este telefono. Tendras que volver a entrar con tu correo y contraseña.")) return;
+    if (!await nexoConfirmar("Vas a cerrar sesion en este telefono. Tendras que volver a entrar con tu correo y contraseña.")) return;
 
     fetch("/cuenta/logout", {
         method: "POST",

@@ -146,8 +146,8 @@
         return alcoholEnCarrito() ? motivoAhora() : null;
     };
 
-    window.pedirPinAdministradorParaAlcoholDueno = function (motivo) {
-        const pin = prompt(`${motivo} Esta venta lleva alcohol: necesita el PIN de un administrador.`);
+    window.pedirPinAdministradorParaAlcoholDueno = async function (motivo) {
+        const pin = await nexoPedir(`${motivo} Esta venta lleva alcohol: necesita el PIN de un administrador.`, "", { tipo: "password" });
         return pin && pin.trim() ? pin.trim() : null;
     };
 

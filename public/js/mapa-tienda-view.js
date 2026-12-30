@@ -331,7 +331,7 @@
 
     window.mtRenombrar = async function () {
         const l = lugarPorId(mt.elegido);
-        const nombre = l && window.prompt("Nuevo nombre del lugar", l.nombre);
+        const nombre = l && await nexoPedir("Nuevo nombre del lugar", l.nombre);
         if (!nombre || !nombre.trim()) return;
         const r = await llamar(`/ubicaciones/${l.id}`, { method: "PATCH", body: JSON.stringify({ nombre: nombre.trim() }) });
         if (!r.ok) { aviso(r.datos.error || "No se pudo renombrar.", "error"); return; }
@@ -341,7 +341,7 @@
 
     window.mtEliminar = async function () {
         const l = lugarPorId(mt.elegido);
-        if (!l || !window.confirm(`¿Eliminar “${l.nombre}”? Los productos que tenía quedan sin lugar (no se borran).`)) return;
+        if (!l || !await nexoConfirmar(`¿Eliminar “${l.nombre}”? Los productos que tenía quedan sin lugar (no se borran).`)) return;
         const r = await llamar(`/ubicaciones/${l.id}`, { method: "DELETE" });
         if (!r.ok) { aviso(r.datos.error || "No se pudo eliminar.", "error"); return; }
         mt.elegido = null;
@@ -450,7 +450,7 @@
         if (!c) return;
 
         if (accion === "rechazar") {
-            if (!window.confirm("¿Rechazar este conteo? No se cambia ninguna existencia.")) return;
+            if (!await nexoConfirmar("¿Rechazar este conteo? No se cambia ninguna existencia.")) return;
         }
 
         const excluir = accion === "aprobar" ? [...document.querySelectorAll(".mt-aplicar")].filter(x => !x.checked).map(x => Number(x.dataset.id)) : [];

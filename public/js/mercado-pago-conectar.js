@@ -174,7 +174,7 @@ const terminalPOS = (() => {
  }
 
  async function desconectar() {
-  if (!window.confirm("¿Desconectar Mercado Pago? La terminal vuelve a como estaba: tecleas el total a mano.")) return;
+  if (!await nexoConfirmar("¿Desconectar Mercado Pago? La terminal vuelve a como estaba: tecleas el total a mano.")) return;
   try { await pedir("/mercadopago/desconectar", { pin: pinGuardado }); await cargar(); }
   catch (e) { error(e); }
  }

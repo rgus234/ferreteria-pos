@@ -696,10 +696,10 @@
         document.querySelector("#drmCapa .drm-marca.activa")?.scrollIntoView({ inline: "center", block: "nearest" });
     };
 
-    window.cerrarRecibirMarcaDueno = function () {
+    window.cerrarRecibirMarcaDueno = async function () {
         if (!estado) { sesionAbrir++; document.getElementById("drmCapa")?.classList.remove("abierta"); document.body.classList.remove("drm-abierta", "drm-con-resumen"); return; }
 
-        if (estado && totales().productos && !window.confirm("Tienes cantidades sin guardar. ¿Salir sin confirmar?")) return;
+        if (estado && totales().productos && !await nexoConfirmar("Tienes cantidades sin guardar. ¿Salir sin confirmar?")) return;
         document.getElementById("drmCapa")?.classList.remove("abierta");
         document.body.classList.remove("drm-abierta", "drm-con-resumen");
         estado = null;
@@ -832,7 +832,7 @@
 
     window.abrirFacturaRecibirDueno = async function (id) {
         if (!estado || estado.enviando) return;
-        if (totales().productos && !window.confirm("Lo que ya anotaste en esta pantalla se descarta al abrir la factura. ¿Continuar?")) return;
+        if (totales().productos && !await nexoConfirmar("Lo que ya anotaste en esta pantalla se descarta al abrir la factura. ¿Continuar?")) return;
 
         let datos;
         try { datos = await fetchAutenticado(`/recepcion-inteligente/facturas/${id}`); } catch (error) { avisar("No se pudo abrir la factura."); return; }
@@ -867,9 +867,9 @@
         if (c) c.scrollTop = 0;
     };
 
-    window.salirFacturaRecibirDueno = function () {
+    window.salirFacturaRecibirDueno = async function () {
         if (!estado || !estado.factura) return;
-        if (totales().productos && !window.confirm(estado.factura.esPedido ? "Lo que anotaste de este pedido se descarta. ¿Salir?" : "Lo que anotaste de esta factura se descarta. ¿Salir?")) return;
+        if (totales().productos && !await nexoConfirmar(estado.factura.esPedido ? "Lo que anotaste de este pedido se descarta. ¿Salir?" : "Lo que anotaste de esta factura se descarta. ¿Salir?")) return;
 
         if (estado.factura.esPedido) {
             estado = null;

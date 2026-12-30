@@ -373,9 +373,9 @@
 
     function marcar(resultado) { try { localStorage.setItem(LLAVE_VISTA, resultado); } catch (error) { /* sin almacenamiento */ } }
 
-    function saltar() {
+    async function saltar() {
         if (!estado.activa) return;
-        if (!confirm("¿Salir de la práctica? Puedes repetirla desde Más.")) return;
+        if (!await nexoConfirmar("¿Salir de la práctica? Puedes repetirla desde Más.")) return;
         estado.cancelado = true;
         if (estado.esperando) estado.esperando();
     }

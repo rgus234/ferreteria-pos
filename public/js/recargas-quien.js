@@ -404,9 +404,9 @@ html.rq-control :is(.rc-gana,.rc-mini-verde,.drc-gana,.drc-ganas){display:none!i
             al("[data-qr]", "click", () => ver({ accion: "qr" }));
             al("[data-actualizar]", "click", () => ver());
             al("[data-aprobar]", "click", b => ver({ accion: "aprobar", miembro: b.dataset.aprobar, sinTope: b.hasAttribute("data-sin-tope") }));
-            al("[data-baja]", "click", b => { if (confirm("¿Quitarle el acceso?")) ver({ accion: "baja", miembro: b.dataset.baja }); });
-            al("[data-tope]", "click", b => { const v = prompt("Tope por día (0 = sin tope)", b.dataset.actual); if (v !== null) ver({ accion: "tope", miembro: b.dataset.tope, tope: v.replace(/[$,\s]/g, "") }); });
-            al("[data-pagado]", "click", b => { if (confirm("¿Ya te pagó todo lo personal?")) ver({ accion: "pagado", miembro: b.dataset.pagado }); });
+            al("[data-baja]", "click", async b => { if (await nexoConfirmar("¿Quitarle el acceso?")) ver({ accion: "baja", miembro: b.dataset.baja }); });
+            al("[data-tope]", "click", async b => { const v = await nexoPedir("Tope por día (0 = sin tope)", b.dataset.actual); if (v !== null) ver({ accion: "tope", miembro: b.dataset.tope, tope: v.replace(/[$,\s]/g, "") }); });
+            al("[data-pagado]", "click", async b => { if (await nexoConfirmar("¿Ya te pagó todo lo personal?")) ver({ accion: "pagado", miembro: b.dataset.pagado }); });
             al("[data-encender]", "click", () => ver({ accion: "encender" }));
             al("[data-apagar]", "click", () => ver({ accion: "apagar" }));
             al("[data-quitar]", "click", b => ver({ accion: "desbloquear", numero: b.dataset.quitar }));

@@ -71,7 +71,7 @@ async function tiPedirNumero(titulo, texto, valor) {
         return r.ok ? r.valor : null;
     }
 
-    return window.prompt(`${titulo}\n${texto}`, valor);
+    return await nexoPedir(`${titulo}\n${texto}`, valor);
 }
 
 // Tipo de producto para los filtros (botanas, refrescos, frutas y verduras...), a partir del nombre.
@@ -484,7 +484,7 @@ async function tiendaCopiar() {
         await navigator.clipboard.writeText(tiendaTexto());
         tiAviso("Lista copiada.");
     } catch (error) {
-        window.prompt("Copia la lista:", tiendaTexto());
+        await nexoPedir("Copia la lista:", tiendaTexto());
     }
 }
 

@@ -372,7 +372,7 @@ async function reintentarVentaPendienteDueno(eventId) {
 }
 
 async function descartarVentaPendienteDueno(eventId) {
-    if (!confirm("Esta venta NO se va a registrar en el sistema y su dinero no aparecera en el corte. ¿Descartarla de verdad?")) return;
+    if (!await nexoConfirmar("Esta venta NO se va a registrar en el sistema y su dinero no aparecera en el corte. ¿Descartarla de verdad?")) return;
 
     await quitarVentaPendienteDueno(eventId);
     actualizarBannerVentasPendientesDueno();

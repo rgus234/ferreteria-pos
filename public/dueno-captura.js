@@ -303,7 +303,7 @@ function capturaBuscarLista(texto) {
 }
 
 async function capturaCorregir(id, nombreActual) {
-    const nuevo = window.prompt("Nombre del producto:", nombreActual);
+    const nuevo = await nexoPedir("Nombre del producto:", nombreActual);
     if (nuevo === null || !nuevo.trim()) return;
 
     const { ok, datos } = await capLlamar(`/captura-codigos/${id}`, { method: "PATCH", body: JSON.stringify({ nombre: nuevo }) });
@@ -313,7 +313,7 @@ async function capturaCorregir(id, nombreActual) {
 }
 
 async function capturaBorrar(id) {
-    if (!window.confirm("¿Borrar este código capturado?")) return;
+    if (!await nexoConfirmar("¿Borrar este código capturado?")) return;
 
     await capLlamar(`/captura-codigos/${id}`, { method: "DELETE" });
     capturaVerLista(document.getElementById("capturaBuscar")?.value || "");

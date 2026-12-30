@@ -938,7 +938,7 @@ function imprimirRepresentacionFacturaPOS(contenidoHtml) {
 }
 
 async function reenviarCorreoFactura(facturaId, correoSugerido) {
-    const correo = prompt("¿A qué correo se reenvía la factura?", correoSugerido || "");
+    const correo = await nexoPedir("¿A qué correo se reenvía la factura?", correoSugerido || "");
     if (!correo) return;
 
     try {

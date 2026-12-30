@@ -1035,8 +1035,8 @@ function quitarLineaRecepcionDueno(id) {
     renderRecepcionDueno();
 }
 
-function vaciarRecepcionDueno() {
-    if (!confirm("¿Borrar todo lo capturado en esta recepcion?")) return;
+async function vaciarRecepcionDueno() {
+    if (!await nexoConfirmar("¿Borrar todo lo capturado en esta recepcion?")) return;
     duenoRecepcion = nuevaRecepcionDueno();
     renderRecepcionDueno();
 }
@@ -1059,7 +1059,7 @@ function escanearParaRecepcionDueno() {
 
             if (estado) estado.textContent = `"${codigo}" no existe en tu inventario.`;
 
-            if (duenoTienePermiso("modificar_inventario") && confirm(`El codigo ${codigo} no existe en tu inventario. ¿Crear el producto ahora?`)) {
+            if (duenoTienePermiso("modificar_inventario") && await nexoConfirmar(`El codigo ${codigo} no existe en tu inventario. ¿Crear el producto ahora?`)) {
                 cerrarEscanerCodigoDueno();
                 abrirFormularioProductoDueno(null, {
                     codigo,

@@ -88,7 +88,7 @@
         alAbrir(async () => { if (await pedir("dueno")) c.remove(); });
         // Sin cara ni huella: se cierra la sesion y se entra con correo y contraseña
         c.querySelector(".deq-link").addEventListener("click", async () => {
-            if (!confirm("Se cerrará la sesión y tendrás que entrar con tu correo y contraseña.")) return;
+            if (!await nexoConfirmar("Se cerrará la sesión y tendrás que entrar con tu correo y contraseña.")) return;
             try { await fetch("/cuenta/logout", { method: "POST", headers: { Authorization: `Bearer ${tokenDe("dueno")}` } }); } catch (error) { /* sin internet: igual se cierra aqui */ }
             poner("nexoCuentaSesionToken", "");
             poner(LLAVE, "");
