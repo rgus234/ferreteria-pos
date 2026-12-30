@@ -18,6 +18,7 @@
     let precioDeTuLista = false;
     // Solo el codigo que de verdad se escaneo pasa de una pantalla a otra; el de un producto ya escogido, no.
     let codigoLeido = "";
+    let fotoElegida = false;
     let masAbierto = false, ultimaBusqueda = "", vinoDeBusqueda = false;
     try { catalogo = localStorage.getItem("nexoCatalogoAlta") === "gafi" ? "gafi" : "truper"; } catch (e) { /* sin almacenamiento */ }
 
@@ -166,7 +167,7 @@
         // La foto del anterior tampoco se queda.
         if (campo("nuevaImagenProducto")) campo("nuevaImagenProducto").value = "";
         if (typeof limpiarImagenYVinculoDelCatalogo === "function") limpiarImagenYVinculoDelCatalogo();
-        precioDeTuLista = false; editando = null; gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
+        fotoElegida = false; precioDeTuLista = false; editando = null; gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
         [1, 2, 3].forEach(i => ["pcDesde", "pcPrecio"].forEach(p => { if (campo(p + i)) campo(p + i).value = ""; }));
         ["pmLleva", "pmPaga", "pmDesde", "pmHasta", "nuevoGarantiaDetalle", "nuevaFechaCaducidad", "nuevaCategoria", "categoriaNexoId"].forEach(id => { if (campo(id)) campo(id).value = ""; });
         if (campo("nuevaTieneGarantia")) campo("nuevaTieneGarantia").checked = false;
@@ -441,7 +442,7 @@
             if (!archivo) return;
             // La foto se guarda por codigo: sin codigo todavia, primero se asigna el interno.
             if (!valor("nuevoCodigo") && tipo !== "catalogo") seleccionarTipoProducto(tipo);
-            archivo.addEventListener("change", () => setTimeout(ponerFoto, 100), { once: true });
+            archivo.addEventListener("change", () => { fotoElegida = true; setTimeout(ponerFoto, 100); }, { once: true });
             archivo.click();
         }
         else if (d.agg === "cancelar") { limpiar(); cerrarFormularioAgregar(); }
@@ -509,10 +510,15 @@
         const guardarDeSiempre = window.agregarProductoNuevo;
         window.agregarProductoNuevo = async function (...a) {
             const elegido = gafiElegido, barras = valor("nuevoCodigo");
+            const idEditado = productoEditandoId, conFoto = fotoElegida;
             const r = await guardarDeSiempre.apply(this, a);
             // Se guardo: el codigo queda en la lista de Gafi para la proxima.
             const guardado = MODAL().style.display === "none" || !valor("nuevoNombre");
             if (guardado && elegido && /^\d{8,14}$/.test(barras)) fetch(`/gafi-captura/${elegido.id}/codigo-barras`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigoBarras: barras }) }).catch(() => {});
+            // Lo capturado completo pasa al catalogo de Nexo (el servidor solo lo acepta de los negocios del propietario).
+            // La foto va solo si se escogio un archivo aqui.
+            const id = idEditado || (guardado && todosProductos.find(p => String(p.codigo) === barras)?.id);
+            if (guardado && id && /^(\d{8}|\d{12}|\d{13})$/.test(barras)) fetch("/inventario-guiado/al-maestro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productoId: id, fotoDeEstudio: conFoto }) }).catch(() => {});
             return r;
         };
     }
