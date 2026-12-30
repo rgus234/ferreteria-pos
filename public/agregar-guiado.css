@@ -65,3 +65,4 @@ body:has(#modalAgregar[data-agg="2"]:not([style*="none"])) #msVolver, body:has(#
 #aggPanel .agg-c select { width: 100%; box-sizing: border-box; margin: 0; height: 36px; min-height: 0; padding: 4px 8px; font-size: 15px; border: 1.5px solid #cdd5e0; border-radius: 10px; background: #fff; color: #16202c; }
 .agg-si { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
 #aggPanel .agg-si input { width: 18px; height: 18px; margin: 0; }
+#aggPanel .agg-falta { color: #9a6700; font-weight: 700; }

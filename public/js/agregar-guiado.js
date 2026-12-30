@@ -15,6 +15,7 @@
     // Editando: el producto tal como esta guardado.
     let editando = null;
     const edita = () => Boolean(editando && productoEditandoId);
+    let precioDeTuLista = false;
     let masAbierto = false, ultimaBusqueda = "", vinoDeBusqueda = false;
     try { catalogo = localStorage.getItem("nexoCatalogoAlta") === "gafi" ? "gafi" : "truper"; } catch (e) { /* sin almacenamiento */ }
 
@@ -138,7 +139,17 @@
             gafiElegido = p;
         } else {
             const d = await pedir(`/catalogo-proveedor/buscar-codigo?codigo=${encodeURIComponent(p.codigo)}&proveedor=truper`).catch(() => ({}));
-            await aplicarProductoCatalogoAlFormulario(d.producto || { nombre: p.nombre, marca: p.marca || "", publico: p.publico || "" }, "barras");
+            let producto = d.producto || { nombre: p.nombre, marca: p.marca || "", publico: p.publico || "" }, deTuLista = false;
+            // A Truper le faltan precios de venta en cientos de productos: se toman de la lista propia del negocio, con la misma clave.
+            if (!Number(producto.medioMayoreo) && !Number(producto.publico)) {
+                const propio = (await pedir(`/catalogo-proveedor/buscar-codigo?codigo=${encodeURIComponent(p.codigo)}&proveedor=diprofer`).catch(() => ({}))).producto;
+                if (propio && (Number(propio.medioMayoreo) || Number(propio.publico))) {
+                    producto = { ...producto, distribuidor: propio.distribuidor || producto.distribuidor, medioMayoreo: propio.medioMayoreo, publico: propio.publico };
+                    deTuLista = true;
+                }
+            }
+            await aplicarProductoCatalogoAlFormulario(producto, "barras");
+            precioDeTuLista = deTuLista;
             campo("nuevoCodigoInterno").value = p.codigo;
         }
         campo("nuevoCodigo").value = barras || p.codigoBarras || "";
@@ -149,7 +160,7 @@
 
     // Deja el formulario escondido como recien abierto, sin lo del producto anterior.
     function limpiar() {
-        editando = null; gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
+        precioDeTuLista = false; editando = null; gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
         [1, 2, 3].forEach(i => ["pcDesde", "pcPrecio"].forEach(p => { if (campo(p + i)) campo(p + i).value = ""; }));
         ["pmLleva", "pmPaga", "pmDesde", "pmHasta", "nuevoGarantiaDetalle", "nuevaFechaCaducidad", "nuevaCategoria", "categoriaNexoId"].forEach(id => { if (campo(id)) campo(id).value = ""; });
         if (campo("nuevaTieneGarantia")) campo("nuevaTieneGarantia").checked = false;
@@ -234,6 +245,8 @@
         const regla = gafiElegido ? `<p class="agg-ayuda"><span id="aggCuenta"></span> <button type="button" class="agg-liga" data-agg="regla">Cambiar regla</button></p>`
             + (verRegla ? `<div class="agg-fila">${[["margen", "Arriba del costo (%)"], ["corte", "Barato si llega hasta ($)"], ["sumaBarato", "Sumar a lo barato ($)"], ["sumaCaro", "Sumar a lo caro ($)"]].map(([k, t]) => `<label class="agg-c"><span>${t}</span><input type="number" min="0" step="any" data-regla="${k}" value="${reglas[k]}"></label>`).join("")}</div>` : "") : "";
 
+        const faltaPrecio = precioDeTuLista ? '<p class="agg-ayuda">Precios tomados de tu lista de precios.</p>'
+            : conCatalogo && origen.proveedor === "truper" && !num("precioMayoreo") && !num("precioPublico") ? '<p class="agg-ayuda agg-falta">El catálogo de Truper no trae precio de venta de este. Escríbelo.</p>' : "";
         let cuerpo;
         if (edita() && tipo !== "servicio") {
             const unidades = Object.fromEntries([...campo("unidadVenta").options].map(o => [o.value, o.textContent]).filter(([v]) => ["pieza", "bolsa", "caja", "kg", "metro", "litro", unidad].includes(v)));
@@ -255,7 +268,7 @@
                 ${existencias(`Cuánto hay, en ${varios}`)}`;
         } else {
             cuerpo = `${marca}${nombre}${fila(entrada("Clave", "nuevoCodigoInterno"), entrada("Código de barras", "nuevoCodigo", `placeholder="Escanéalo para que salga solo"`))}
-                <h4>${["bolsa", "caja"].includes(unidad) ? `La ${unidad} completa` : "Precios"}</h4>${fila(numero("Costo", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"))}${regla}
+                <h4>${["bolsa", "caja"].includes(unidad) ? `La ${unidad} completa` : "Precios"}</h4>${fila(numero("Costo", "precioDistribuidor"), numero("Medio mayoreo", "precioMayoreo"), numero("Público", "precioPublico"))}${regla}${faltaPrecio}
                 <h4>Se vende por</h4>${opciones("unidad", unidad, { pieza: "Pieza", bolsa: "Bolsa", caja: "Caja" })}${bloqueSueltas()}${existencias("Cuánto hay")}`;
         }
 
