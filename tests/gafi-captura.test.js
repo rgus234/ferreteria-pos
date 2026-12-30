@@ -115,7 +115,8 @@ test("solo el administrador entra y la pantalla esta cableada detras de su funci
     const leer = ruta => fs.readFileSync(path.join(__dirname, "..", ruta), "utf8");
     const servidor = leer("gafi-captura-server.js");
     assert.match(servidor, /requerirPermiso\(PERMISOS\.ADMINISTRAR_USUARIOS\)/);
-    assert.equal((servidor.match(/soloAdministrador,/g) || []).length, 5, "las 5 rutas son solo del administrador");
+    assert.equal((servidor.match(/soloAdministrador,/g) || []).length, 3, "resumen, foto y lo demas de la captura siguen siendo del administrador");
+    assert.equal((servidor.match(/puedeAgregar,/g) || []).length, 2, "buscar y guardar el codigo: quien puede modificar el inventario");
 
     const html = leer("public/index.html");
     assert.match(html, /data-beta="gafi_captura" hidden onclick="mostrarGafiCaptura\(\)"/);
