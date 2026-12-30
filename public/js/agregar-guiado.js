@@ -12,6 +12,7 @@
     const POR = { kg: "kilo", metro: "metro", litro: "litro", pieza: "pieza", bolsa: "bolsa", caja: "caja" };
     let reglas = { margen: 30, sumaBarato: 15, sumaCaro: 10, corte: 100 };
     let catalogo = "truper", tipo = "catalogo", resultados = [], marcado = 0, gafiElegido = null, origen = null, verRegla = false, turno = 0;
+    let masAbierto = false, ultimaBusqueda = "", vinoDeBusqueda = false;
     try { catalogo = localStorage.getItem("nexoCatalogoAlta") === "gafi" ? "gafi" : "truper"; } catch (e) { /* sin almacenamiento */ }
 
     const pedir = async (url, opciones) => {
@@ -42,7 +43,7 @@
     }
 
     const logo = id => `<img src="img/catalogos/logos/${id}.png" alt="${CATALOGOS[id].nombre}">`;
-    const cabecera = () => `<div class="agg-cabeza"><h2>Producto nuevo</h2><div class="agg-tipos">${Object.keys(TIPOS).map(t => `<button type="button" class="${t === tipo ? "on" : ""}" data-tipo="${t}">${TIPOS[t]}</button>`).join("")}</div></div>`;
+    const cabecera = atras => `<div class="agg-cabeza">${atras ? '<button type="button" class="agg-liga agg-atras" data-agg="atras">‹ Atrás</button>' : ""}<h2>Producto nuevo</h2><div class="agg-tipos">${Object.keys(TIPOS).map(t => `<button type="button" class="${t === tipo ? "on" : ""}" data-tipo="${t}">${TIPOS[t]}</button>`).join("")}</div></div>`;
 
     // ---------- paso 1: en que catalogo ----------
 
@@ -60,7 +61,7 @@
     // ---------- paso 2: buscar y escoger ----------
 
     function pintarPaso2(texto) {
-        panel().innerHTML = `${cabecera()}<div class="agg-pestanas">${Object.keys(CATALOGOS).map(id => `<button type="button" class="${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}</button>`).join("")}</div>
+        panel().innerHTML = `${cabecera(true)}<div class="agg-pestanas">${Object.keys(CATALOGOS).map(id => `<button type="button" class="${id === catalogo ? "on" : ""}" data-cat="${id}">${logo(id)}</button>`).join("")}</div>
             <div class="agg-busca"><input id="aggTexto" type="text" autocomplete="off" placeholder="Nombre o ${catalogo === "gafi" ? "clave" : "código"}, y Enter" value="${esc(texto || "")}"><button type="button" class="agg-principal" data-agg="buscar">Buscar ↵</button></div>
             <p class="agg-ayuda">Busca cuando das Enter. Flechas para moverte, Enter para escoger.</p>
             <div id="aggAvisoOtro"></div><div id="aggLista"></div>
@@ -125,7 +126,9 @@
         const p = resultados[i];
         if (!p) return;
         const barras = valor("nuevoCodigo");
+        ultimaBusqueda = String(campo("aggTexto")?.value || "");
         limpiar();
+        vinoDeBusqueda = true;
         await seleccionarProveedorCatalogoProducto(p.cat);
         if (p.cat === "gafi") {
             await aplicarProductoCatalogoAlFormulario({ nombre: p.nombre, marca: p.marca || "", codigoInterno: p.clave, distribuidor: p.precio || "" }, "barras");
@@ -143,7 +146,11 @@
 
     // Deja el formulario escondido como recien abierto, sin lo del producto anterior.
     function limpiar() {
-        gafiElegido = null; origen = null; verRegla = false;
+        gafiElegido = null; origen = null; verRegla = false; vinoDeBusqueda = false; masAbierto = false;
+        [1, 2, 3].forEach(i => ["pcDesde", "pcPrecio"].forEach(p => { if (campo(p + i)) campo(p + i).value = ""; }));
+        ["pmLleva", "pmPaga", "pmDesde", "pmHasta", "nuevoGarantiaDetalle", "nuevaCategoria", "categoriaNexoId"].forEach(id => { if (campo(id)) campo(id).value = ""; });
+        if (campo("nuevaTieneGarantia")) campo("nuevaTieneGarantia").checked = false;
+        if (typeof reiniciarCategoriaNexoCampo === "function") reiniciarCategoriaNexoCampo();
         ["nuevoCodigo", "nuevoNombre", "nuevoCodigoInterno", "codigosRelacionados", "nuevaMarca", "nuevaDescripcion", "nuevaUbicacion", "precioDistribuidor", "precioMayoreo", "precioPublico", "nuevoPrecio", "nuevoStock", "stockMinimo", "nuevoStockMaximo", "nuevoProveedor", "presentacionCompra", "factorConversion", "piezasPorBolsa", "precioPieza", "piezasSueltasIniciales"].forEach(id => { if (campo(id)) campo(id).value = ""; });
         if (campo("unidadVenta")) campo("unidadVenta").value = "pieza";
         if (campo("unidadSuelta")) campo("unidadSuelta").value = "pieza";
@@ -194,6 +201,20 @@
             + (si ? fila(numero(`Piezas por ${unidad}`, "piezasPorBolsa"), numero("Precio por pieza", "precioPieza"), numero("Piezas sueltas que ya tienes", "piezasSueltasIniciales")) + `<p class="agg-ayuda" id="aggSaca"></p>` : "");
     }
 
+    // Lista desplegable que copia las opciones del campo escondido.
+    const lista = (etiqueta, id) => `<label class="agg-c"><span>${etiqueta}</span><select data-f="${id}" ${campo(id).disabled ? "disabled" : ""}>${[...campo(id).options].map(o => `<option value="${esc(o.value)}" ${o.value === campo(id).value ? "selected" : ""}>${esc(o.textContent)}</option>`).join("")}</select></label>`;
+
+    function bloqueMas() {
+        const nexo = campo("categoriaNexoCampo") && !campo("categoriaNexoCampo").hidden;
+        const servicio = tipo === "servicio";
+        return `<details class="agg-mas" ${masAbierto ? "open" : ""}><summary>Más datos: categoría, ofertas, garantía…</summary>
+            <h4>Categoría</h4>${nexo ? fila(lista("Categoría", "categoriaNexoDepartamento"), lista("Subcategoría", "categoriaNexoSubcategoria")) : fila(entrada("Categoría", "nuevaCategoria"))}
+            ${servicio ? "" : `<h4>Precio por cantidad (mayoreo)</h4>${[1, 2, 3].map(i => fila(numero("Desde cuántas", "pcDesde" + i), numero("Precio de cada una", "pcPrecio" + i))).join("")}`}
+            <h4>Oferta (ejemplo: lleva 3, paga 2)</h4>${fila(numero("Lleva", "pmLleva"), numero("Paga", "pmPaga"), entrada("Desde", "pmDesde", 'type="date"'), entrada("Hasta", "pmHasta", 'type="date"'))}
+            <h4>Garantía</h4><label class="agg-si"><input type="checkbox" data-marca="nuevaTieneGarantia" ${campo("nuevaTieneGarantia")?.checked ? "checked" : ""}> Tiene garantía</label>${fila(entrada("Detalle", "nuevoGarantiaDetalle", 'placeholder="ej. 3 meses contra defectos"'))}
+            <h4>Otros datos</h4>${fila(entrada("Marca", "nuevaMarca"), entrada("Ubicación", "nuevaUbicacion"), entrada("Proveedor", "nuevoProveedor"))}${fila(entrada("Notas", "nuevaDescripcion"))}</details>`;
+    }
+
     function pintarFormulario() {
         const unidad = valor("unidadVenta") || "pieza";
         const conCatalogo = origen && (tipo === "catalogo" || tipo === "granel");
@@ -222,12 +243,12 @@
                 <h4>Se vende por</h4>${opciones("unidad", unidad, { pieza: "Pieza", bolsa: "Bolsa", caja: "Caja" })}${bloqueSueltas()}${existencias("Cuánto hay")}`;
         }
 
-        panel().innerHTML = `${cabecera()}<div class="agg-cuerpo"><div class="agg-caja agg-datos">${cuerpo}
-                <details class="agg-mas"><summary>Más datos</summary>${fila(entrada("Marca", "nuevaMarca"), entrada("Ubicación", "nuevaUbicacion"), entrada("Proveedor", "nuevoProveedor"))}${fila(entrada("Notas", "nuevaDescripcion"))}
-                <button type="button" class="agg-liga" data-agg="completo">Ver todos los campos (categoría, promoción, garantía…)</button></details></div>
+        panel().innerHTML = `${cabecera(true)}<div class="agg-cuerpo"><div class="agg-caja agg-datos">${cuerpo}
+                ${bloqueMas()}</div>
             <div class="agg-lado"><div class="agg-caja"><h4>Así queda en la caja</h4><button type="button" class="agg-foto" data-agg="foto" id="aggFoto">+ Poner foto</button><b id="aggNombreCaja"></b><div id="aggPrecioCaja"></div><p class="agg-ayuda" id="aggNotaCaja"></p></div>
                 <button type="button" class="agg-principal" data-agg="guardar">Guardar</button><button type="button" data-agg="seguir">Guardar y agregar otro</button><button type="button" data-agg="cancelar">Cancelar</button></div></div>`;
         paso(3);
+        panel().querySelector(".agg-mas").addEventListener("toggle", e => { masAbierto = e.target.open; });
         refrescar();
         ponerFoto();
         setTimeout(() => panel().querySelector(valor("nuevoNombre") ? '[data-f="nuevoStock"],[data-f="precioPublico"]' : '[data-f="nuevoNombre"]')?.focus(), 80);
@@ -274,13 +295,27 @@
         const id = e.target.dataset.f;
         if (id) {
             campo(id).value = e.target.value;
+            if (e.target.tagName === "SELECT") {
+                // La subcategoria depende de la categoria: el campo escondido la llena y se vuelve a copiar.
+                campo(id).dispatchEvent(new Event("change"));
+                setTimeout(pintarFormulario, 60);
+                return;
+            }
             if (id === "precioDistribuidor" && gafiElegido) calcularGafi();
             refrescar();
+        } else if (e.target.dataset.marca) {
+            campo(e.target.dataset.marca).checked = e.target.checked;
         } else if (e.target.dataset.regla) {
             reglas[e.target.dataset.regla] = Math.max(0, Number(e.target.value) || 0);
             calcularGafi(); refrescar();
             fetch("/negocio-actual/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ajustes: { precios: { gafi: reglas } } }) }).catch(() => {});
         }
+    }
+
+    // Un paso atras: de los datos a la busqueda, de la busqueda a escoger catalogo.
+    function atras() {
+        if (MODAL().dataset.agg === "3" && vinoDeBusqueda) { const texto = ultimaBusqueda; pintarPaso2(texto); buscar(); return; }
+        abrirFormularioAgregarProductoNuevo();
     }
 
     function cambiarTipo(t) {
@@ -342,7 +377,7 @@
         else if (d.agg === "buscar") buscar();
         else if (d.agg === "otra") abrirFormularioAgregarProductoNuevo();
         else if (d.agg === "regla") { verRegla = !verRegla; pintarFormulario(); }
-        else if (d.agg === "completo") { seleccionarTipoProducto(tipo); campo("nuevoPrecio").value = valor("precioMayoreo") || valor("precioPublico"); paso(0); }
+        else if (d.agg === "atras") atras();
         else if (d.agg === "catalogo") abrirActualizarCatalogo();
         else if (d.agg === "foto") {
             const archivo = campo("nuevaImagenProducto");
