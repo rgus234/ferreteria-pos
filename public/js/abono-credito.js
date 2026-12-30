@@ -103,7 +103,8 @@
   const debe = redondo(creditoActual.saldo);
   if (debe <= 0.009) { await alertaPOS(`${cliente.nombre} no debe nada.`, "Cuenta al corriente", "info"); return; }
 
-  let metodo = "efectivo";
+  // Sin forma de pago marcada: antes salia en Efectivo y un abono se guardaba sin que nadie hubiera dicho como pago.
+  let metodo = "";
   let enviando = false;
   const capa = abrirCapa(`
    <header><h3>Registrar pago</h3><span>${esc(cliente.nombre)}</span><small>Debe</small><strong>${pesos(debe)}</strong></header>
@@ -149,6 +150,7 @@
    const falla = texto => { $("#abonoError").textContent = texto; };
    if (abona <= 0) return falla("Escribe cuánto abona.");
    if (abona > debe + 0.009) return falla(`Solo debe ${pesos(debe)}.`);
+   if (!metodo) return falla("Escoge cómo paga: Efectivo, Tarjeta o Transferencia.");
    if (da > 0 && da + 0.009 < abona) return falla("Lo que te da no alcanza para ese abono.");
 
    enviando = true;
