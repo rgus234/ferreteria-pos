@@ -3,8 +3,8 @@
 (function () {
     const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const BOLSAS = {
-        aire: { nombre: "Tiempo aire", ayuda: "Recargas de celular", color: "#1f62c4", campo: "referenciaPagos" },
-        servicios: { nombre: "Servicios", ayuda: "Luz, agua, tarjetas", color: "#7c3aed", campo: "referenciaServicios" }
+        aire: { nombre: "Tiempo aire", ayuda: "Recargas de celular", color: "#1f62c4", campo: "referenciaPagos", minimo: "$50" },
+        servicios: { nombre: "Servicios", ayuda: "Luz, agua, tarjetas", color: "#7c3aed", campo: "referenciaServicios", minimo: "$1,000" }
     };
 
     function estilos() {
@@ -22,6 +22,7 @@
 .nxdp-ref{border:2px solid var(--c);border-radius:16px;padding:12px;text-align:center;margin-bottom:10px}
 .nxdp-ref span{display:block;font-size:13px;color:#5a6577}.nxdp-ref strong{display:block;font-size:34px;letter-spacing:2px;color:var(--c);margin:2px 0 8px}
 .nxdp .nxdp-ref button{width:100%;min-height:48px;margin:0;border:0;border-radius:12px;background:var(--c);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.nxdp-aviso{background:#fff6e0;border:1px solid #f0cf7a;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.45;color:#5c4300}.nxdp-aviso strong{font-size:15px}
 .nxdp-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #eef1f6}
 .nxdp-fila span{display:block;font-size:12px;color:#5a6577}.nxdp-fila b{font-size:15px;overflow-wrap:anywhere}
 .nxdp .nxdp-fila button{flex:none;margin:0;min-height:40px;padding:0 14px;border:1.5px solid #cdd5e0;border-radius:10px;background:#fff;color:#1f62c4;font:inherit;font-weight:700;cursor:pointer}
@@ -42,9 +43,10 @@
             const referencia = info?.[b.campo] || "";
             const opciones = Object.entries(BOLSAS).filter(([, x]) => info?.[x.campo]);
             capa.innerHTML = `<div class="nxdp-hoja" role="dialog" aria-modal="true" style="--c:${b.color}">
-                <h3>Agregar saldo</h3><p>Haz una transferencia desde tu banco. El saldo llega solo.</p>
+                <h3>Agregar saldo</h3><p>Haz una transferencia desde tu banco. Con la referencia no tienes que avisar a Taecel.</p>
                 ${opciones.length > 1 ? `<div class="nxdp-bolsas">${opciones.map(([id, x]) => `<button type="button" data-bolsa="${id}" class="${id === bolsa ? "on" : ""}" style="--c:${x.color}">${x.nombre}<small>${x.ayuda}</small></button>`).join("")}</div>` : ""}
                 <div class="nxdp-ref"><span>En <b>concepto</b> o <b>mensaje</b> escribe (${b.nombre.toLowerCase()}):</span><strong>${esc(referencia)}</strong><button type="button" data-copiar="${esc(referencia)}">Copiar referencia</button></div>
+                <div class="nxdp-aviso"><strong>Mínimo ${b.minimo}</strong> en ${b.nombre.toLowerCase()}. Se refleja en máximo 30 minutos, de lunes a viernes de 8 am a 9 pm y sábado o domingo de 9 am a 3 pm; fuera de ese horario puede tardar hasta el siguiente. No hay devoluciones ni cambio de bolsa.</div>
                 ${fila("CLABE", dep.clabe, true)}${fila("Banco", dep.banco)}${fila("Beneficiario", dep.beneficiario, true)}
                 <button type="button" class="nxdp-cerrar" data-cerrar>Cerrar</button></div>`;
         };
