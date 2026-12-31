@@ -93,8 +93,11 @@ async function creadasHoy(pool) {
 }
 
 // A donde se deposita para tener saldo de tiempo aire: la cuenta de Taecel (verificada contra su portal, 2026-12-11) y la referencia de cada negocio en el concepto.
+// Taecel da una referencia por bolsa: la de servicios es la misma cambiando el 88 inicial (tiempo aire) por 99.
+const referenciaServicios = referencia => /^88\d{6}$/.test(referencia || "") ? "99" + referencia.slice(2) : "";
+
 function deposito(entorno = process.env) {
     return { banco: "Banorte", clabe: entorno.TAECEL_CLABE || "072680013745172379", beneficiario: "IO Enterprise Holding SAPI de CV" };
 }
 
-module.exports = { creadasHoy, deposito, asegurarTabla, obtener, existe, guardar, listar, cifrar, descifrar };
+module.exports = { creadasHoy, deposito, referenciaServicios, asegurarTabla, obtener, existe, guardar, listar, cifrar, descifrar };

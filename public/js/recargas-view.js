@@ -1352,24 +1352,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
             return;
         }
 
-        const dep = datosDeposito.deposito || {};
-
-        await new Promise(resolver => {
-            const { capa, cerrar } = abrirCapaSimple(`
-                <h3>Agrega saldo a tus recargas</h3>
-                <p>Haz una transferencia desde tu banco con estos datos. En cuanto llegue, tu saldo se actualiza solo.</p>
-                <dl class="rc-activar-datos">
-                    <div><dt>Banco</dt><dd>${esc(dep.banco)}</dd></div>
-                    <div><dt>CLABE</dt><dd>${esc(dep.clabe)} <button type="button" data-copiar="${esc(dep.clabe)}">Copiar</button></dd></div>
-                    <div><dt>Beneficiario</dt><dd>${esc(dep.beneficiario)}</dd></div>
-                    <div><dt>Concepto / referencia</dt><dd><b>${esc(datosDeposito.referenciaPagos)}</b> <button type="button" data-copiar="${esc(datosDeposito.referenciaPagos)}">Copiar</button></dd></div>
-                </dl>
-                <p class="rc-activar-aviso">Pon tu referencia en el concepto y no la cambies: con ella el saldo llega solo. Sin ella el depósito no se aplica a tu cuenta.</p>
-                <div class="rc-activar-botones"><button type="button" class="rc-activar-ok" data-cerrar>Listo</button></div>`);
-
-            capa.querySelectorAll("[data-copiar]").forEach(boton => boton.addEventListener("click", () => { copiar(boton.dataset.copiar); boton.textContent = "Copiado"; }));
-            capa.querySelector("[data-cerrar]").addEventListener("click", () => { cerrar(); resolver(); });
-        });
+        await window.nexoDeposito(datosDeposito, enServicios() ? "servicios" : "aire");
     }
 
     async function activarCuenta() {
@@ -1419,7 +1402,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                 if (!cuerpo.ok) { error.textContent = cuerpo.error || "No se pudo crear la cuenta. Intenta de nuevo."; error.hidden = false; boton.disabled = false; boton.textContent = "Crear mi cuenta"; return; }
 
                 cerrar();
-                await mostrarDeposito({ referenciaPagos: cuerpo.referenciaPagos, deposito: cuerpo.deposito });
+                await mostrarDeposito({ referenciaPagos: cuerpo.referenciaPagos, referenciaServicios: cuerpo.referenciaServicios, deposito: cuerpo.deposito });
                 await window.mostrarRecargas();
             } catch (fallo) {
                 error.textContent = "No se pudo conectar. Revisa tu internet e intenta de nuevo.";

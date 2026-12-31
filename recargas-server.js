@@ -359,7 +359,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             if (!(await puedeActivar(id))) { res.status(409).json({ ok: false, error: "Las recargas propias no están disponibles para este negocio por ahora." }); return; }
 
             const r = await crearCuenta(id, req.body || {});
-            res.status(r.estado).json(r.estado === 200 ? { ok: true, referenciaPagos: r.cuerpo.referenciaPagos, correo: r.cuerpo.correo, deposito: cuentas.deposito(entorno) } : r.cuerpo);
+            res.status(r.estado).json(r.estado === 200 ? { ok: true, referenciaPagos: r.cuerpo.referenciaPagos, referenciaServicios: cuentas.referenciaServicios(r.cuerpo.referenciaPagos), correo: r.cuerpo.correo, deposito: cuentas.deposito(entorno) } : r.cuerpo);
         } catch (error) { responderError(res, error); }
     });
 
@@ -368,7 +368,16 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
         try {
             const fila = (await pool.query(`SELECT referencia_pagos, reportar_compra_url FROM public.recargas_cuentas WHERE negocio_id = $1`, [negocioId(req)])).rows[0];
             if (!fila) { res.status(404).json({ ok: false, error: "Este negocio no tiene cuenta propia de Taecel." }); return; }
-            res.json({ ok: true, referenciaPagos: fila.referencia_pagos || "", reportarUrl: fila.reportar_compra_url || "", deposito: cuentas.deposito(entorno) });
+            res.json({ ok: true, referenciaPagos: fila.referencia_pagos || "", referenciaServicios: cuentas.referenciaServicios(fila.referencia_pagos), reportarUrl: fila.reportar_compra_url || "", deposito: cuentas.deposito(entorno) });
+        } catch (error) { responderError(res, error); }
+    });
+
+    // Como depositar a la cuenta del dueño de Nexo (la distribuidora), para hacerlo desde el admin en el celular.
+    app.get("/admin/api/mis-recargas/deposito", async (req, res) => {
+        try {
+            if (!(await claveAdminValida(req, pool))) { res.status(401).json({ ok: false, error: "No autorizado" }); return; }
+            const referencia = entorno.TAECEL_REFERENCIA || "88838752";
+            res.json({ ok: true, referenciaPagos: referencia, referenciaServicios: cuentas.referenciaServicios(referencia), deposito: cuentas.deposito(entorno) });
         } catch (error) { responderError(res, error); }
     });
 

@@ -727,6 +727,7 @@ async function cargarMiDineroAdmin() {
     const r = await apiAdmin("/admin/api/mis-recargas/resumen");
     resumenRecargasAdmin = r;
     const saldo = r.taecel.saldoRecargas;
+    if (!document.getElementById("botonDepositoAdmin")) caja.insertAdjacentHTML("afterend", '<button type="button" id="botonDepositoAdmin" class="rc-adm-principal" style="width:100%;margin:10px 0" onclick="depositarAdmin()">+ Agregar saldo a mi cuenta</button>');
     caja.innerHTML = bannerSaldoRecargasAdmin("Tengo en Taecel", saldo,
       `<div class="rc-mini"><span>Repartido</span><b>${entero2Admin(r.repartido)}</b></div>
        <div class="rc-mini"><span>Libre (mío)</span><b>${r.libre == null ? "—" : entero2Admin(r.libre)}</b></div>
@@ -981,6 +982,11 @@ document.addEventListener("change", evento => {
   if (evento.target.id === "traspasoNegocioAdmin") ponerComisionTraspasoAdmin();
   if (evento.target.id === "traspasoDireccionAdmin") pintarVistaTraspasoAdmin();
 });
+
+async function depositarAdmin() {
+  try { await window.nexoDeposito(await apiAdmin("/admin/api/mis-recargas/deposito"), "aire"); }
+  catch (error) { await alertaAdmin(error.message || "No se pudo cargar.", "Error", "peligro"); }
+}
 
 // ---- Animacion de "enviando" y del resultado (recarga, pasar saldo y traspaso) ----
 function animacionAdmin(titulo) {

@@ -439,6 +439,7 @@
             <div class="drc-brillo" aria-hidden="true"></div>
             <div class="drc-saldo-fila"><span class="drc-etiqueta">${deServicios ? "Saldo de servicios" : "Saldo de recargas"}</span>${etiquetaModo()}</div>
             <strong class="drc-saldo-monto">${dinero(saldo)}</strong>
+            <button type="button" class="drc-agregar" data-drc="saldo" style="position:relative;justify-self:start;margin:6px 0 2px;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#12355f;font:inherit;font-weight:800;font-size:15px">+ Agregar saldo</button>
             <small class="drc-saldo-hoy">Hoy: ${hoy.length} ${deServicios ? "pago" : "recarga"}${hoy.length === 1 ? "" : "s"}${deServicios || window.nexoRecargasControl?.activo() ? "" : ` · ganancia ${dinero(ganancia)}`}</small><button type="button" class="rq-boton" data-rq-panel>${window.nexoRecargasControl?.texto() || "Seguridad de recargas"}</button><button type="button" class="rq-boton rq-turno" data-rq-turno>Cerrar mi turno</button>
             ${bajo ? `<small class="drc-aviso">⚠ Saldo bajo: agrega para no quedarte sin ${deServicios ? "pagar" : "recargar"}.</small>` : ""}
         </section>`;
@@ -861,6 +862,18 @@
         if (firma) enviar(() => adaptador.pagar({ carrierId: x.id, producto: svcProducto().codigo, referencia: svc.referencia, monto, pase: firma.pase }));
     }
 
+    // Con cuenta propia de Taecel: los datos para depositar. Con saldo comprado al distribuidor: se le paga a él.
+    async function agregarSaldo() {
+        if (modo === "demostracion") return window.alert("Las recargas reales todavía no están activas en este negocio.");
+        try {
+            const cuenta = await fetchAutenticado("/recargas/mi-cuenta");
+            if (cuenta?.ok) return window.nexoDeposito(cuenta, enServicios() ? "servicios" : "aire");
+        } catch (fallo) {
+            if (fallo.status === 403 || fallo.datos?.status === 403) return window.alert("Solo el dueño del negocio puede agregar saldo.");
+        }
+        window.alert("Tu saldo se compra con tu distribuidor: págale y él te lo abona. Se actualiza solo.");
+    }
+
     function nueva() {
         if (enServicios()) reiniciarSvc(); else reiniciarRecarga();
         pintar();
@@ -898,6 +911,7 @@
         if (accion === "atras") return atras();
         if (accion === "entendido") { error = resultado?.error || "No se pudo completar."; resultado = null; fase = "captura"; return pintar(); }
         if (accion === "escanear") return escanear();
+        if (accion === "saldo") return agregarSaldo();
         if (accion === "si-numero") return irPaso(3);
         if (accion === "corregir") { confirma = false; pintar(); capa.querySelector("#drcNumero, #drcRef")?.focus(); return; }
         if (accion === "tab") { cerrarLector(); confirma = false; avisoLector = ""; pestana = el.dataset.id; fase = "captura"; resultado = null; error = ""; return pintar(); }
