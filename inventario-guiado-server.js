@@ -362,7 +362,7 @@ module.exports = (app, pool, requerirAccesoNegocio) => {
                 const nuevoSueltas = Math.max(0, redondear(num(p.sueltas) + difSueltas));
                 await cliente.query(
                     `UPDATE public.productos SET stock = FLOOR($3::numeric)::int, stock_resto = $3::numeric - FLOOR($3::numeric),
-                            piezas_sueltas_stock = CASE WHEN $4::boolean THEN ROUND($5::numeric)::int ELSE piezas_sueltas_stock END
+                            piezas_sueltas_stock = CASE WHEN $4::boolean THEN ROUND($5::numeric, 3) ELSE piezas_sueltas_stock END
                      WHERE id = $1 AND negocio_id = $2`,
                     [p.id, negocioId, nuevo, difSueltas !== 0, nuevoSueltas]
                 );
