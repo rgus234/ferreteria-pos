@@ -876,6 +876,8 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
         }
     });
 
+    require("./recargas-titular-server")(app, pool, [requerirAccesoNegocio, permiso], negocioId);
+
     app.get("/recargas/:id", requerirAccesoNegocio, permiso, async (req, res) => {
         try {
             const real = await exigirReal(req, res);

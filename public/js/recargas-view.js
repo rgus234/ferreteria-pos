@@ -1321,7 +1321,9 @@ Gracias${negocio ? " — " + negocio : ""}.`;
             carrierId: pago ? sv?.id || "" : /^c\d+$/.test(r.operadora || "") ? r.operadora.slice(1) : CARRIER_IDS[window.NexoPaquetes.marcaDe(r.operadora || "")] || CARRIER_IDS[o.id] || "",
             monto: r.monto, cargo: r.cargo, folio: r.folio, fecha: r.t, pin: r.pin,
             referencia: pago && !esTarjeta(r) ? grupos(r.numero) : formatoNumero(r.numero),
-            prueba: modoPantalla !== "produccion"
+            prueba: modoPantalla !== "produccion",
+            servicio: pago ? String(r.operadora || "").replace(/^c/, "") : "", numero: r.numero,
+            pedir: async (ruta, opciones) => (await fetch(ruta, opciones)).json()
         });
     }
 

@@ -898,7 +898,9 @@
             carrierId: pago ? sv?.id || "" : /^c\d+$/.test(r.operadora || "") ? r.operadora.slice(1) : CARRIER_IDS[window.NexoPaquetes.marcaDe(r.operadora || "")] || CARRIER_IDS[o.id] || "",
             monto: r.monto, cargo: r.cargo, folio: r.folio, fecha: r.t, pin: r.pin,
             referencia: pago && !tarjeta ? refBonita(sv, r.numero) : formatoNumero(r.numero),
-            prueba: modo !== "produccion"
+            prueba: modo !== "produccion",
+            servicio: pago ? String(r.operadora || "").replace(/^c/, "") : "", numero: r.numero,
+            pedir: fetchAutenticado
         });
     }
 

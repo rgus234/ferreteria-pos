@@ -47,8 +47,18 @@
         ]);
         const total = Number(d.monto || 0) + Number(d.cargo || 0);
         const fecha = new Date(d.fecha || Date.now()).toLocaleString("es-MX", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        const medidor = document.createElement("canvas").getContext("2d");
+        medidor.font = `700 32px ${FUENTE}`;
+        // El domicilio no cabe en una linea: se parte en renglones.
+        const renglones = valor => String(valor).split(" ").reduce((lineas, palabra) => {
+            const junta = lineas.length ? `${lineas[lineas.length - 1]} ${palabra}` : palabra;
+            if (lineas.length && medidor.measureText(junta).width <= 580) lineas[lineas.length - 1] = junta; else lineas.push(palabra);
+            return lineas;
+        }, []).slice(0, 4);
         const filas = [
             ["Negocio", d.negocio || "—"],
+            ...(d.nombre ? [["Titular", d.nombre]] : []),
+            ...(d.domicilio ? [["Domicilio", renglones(d.domicilio)]] : []),
             [d.tipo === "pago" ? "Referencia" : d.tipo === "tarjeta" ? "Celular" : "Número", d.referencia || "—"],
             ["Fecha", fecha],
             ["Folio", d.folio || "—"]
@@ -56,7 +66,7 @@
         if (Number(d.cargo) > 0) filas.push([d.tipo === "pago" ? "Importe del recibo" : "Importe", dinero(d.monto)], ["Comisión por servicio", dinero(d.cargo)]);
 
         const altoPin = d.pin ? 190 : 0;
-        const alto = 960 + filas.length * 96 + altoPin;
+        const alto = 960 + filas.reduce((s, [, v]) => s + 96 + (Array.isArray(v) ? (v.length - 1) * 42 : 0), 0) + altoPin;
         const lienzo = document.createElement("canvas");
         lienzo.width = ANCHO;
         lienzo.height = alto;
@@ -128,8 +138,9 @@
             c.fillStyle = "#e6eaf1";
             c.fillRect(110, y, ANCHO - 220, 3);
             texto(c, titulo, 110, y + 62, { tam: 34, color: "#5a6577", alinear: "left", max: 340 });
-            texto(c, String(valor), ANCHO - 110, y + 62, { tam: 36, peso: 700, alinear: "right", max: 500 });
-            y += 96;
+            const lineas = Array.isArray(valor) ? valor : [String(valor)];
+            lineas.forEach((linea, i) => texto(c, linea, ANCHO - 110, y + 62 + i * 42, { tam: Array.isArray(valor) ? 32 : 36, peso: 700, alinear: "right", max: 580 }));
+            y += 96 + (lineas.length - 1) * 42;
         });
 
         texto(c, "Gracias por tu preferencia", ANCHO / 2, alto - 92, { tam: 34, peso: 700 });
@@ -148,27 +159,54 @@
 
     const aImagen = lienzo => new Promise(resolver => lienzo.toBlob(resolver, "image/png"));
 
+    // La foto del celular pesa varios MB: se achica antes de mandarla.
+    async function reducirFoto(foto) {
+        const url = URL.createObjectURL(foto);
+        const img = await cargarImagen(url);
+        URL.revokeObjectURL(url);
+        if (!img) throw new Error("No se pudo abrir la foto.");
+        const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const lienzo = document.createElement("canvas");
+        lienzo.width = Math.round(img.width * escala);
+        lienzo.height = Math.round(img.height * escala);
+        lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+        return lienzo.toDataURL("image/jpeg", 0.85);
+    }
+
     function estilos() {
         if (document.getElementById("nxcpCss")) return;
         const e = document.createElement("style");
         e.id = "nxcpCss";
         e.textContent = `.nxcp{position:fixed;inset:0;z-index:2147482500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;background:rgba(8,12,20,.82);font-family:inherit}
-.nxcp img{min-height:0;flex:0 1 auto;max-width:min(380px,100%);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.nxcp-botones{flex:none;display:grid;gap:8px;width:min(380px,100%)}
+.nxcp img{min-height:0;flex:0 1 auto;max-width:min(380px,100%);object-fit:contain;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.nxcp-botones{flex:none;max-height:70vh;overflow:auto;display:grid;gap:8px;width:min(380px,100%)}
 .nxcp .nxcp-botones button{width:100%;min-height:50px;margin:0;border:0;border-radius:14px;background:#fff;color:#16202c;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:none}
 .nxcp .nxcp-botones button.nxcp-principal{background:#16a34a;color:#fff}
-.nxcp .nxcp-botones button.nxcp-cerrar{background:transparent;color:#fff;min-height:42px}`;
+.nxcp .nxcp-botones button.nxcp-cerrar{background:transparent;color:#fff;min-height:42px}
+.nxcp-titular{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nxcp .nxcp-botones .nxcp-titular button{background:#1f62c4;color:#fff;font-size:14px;min-height:46px;padding:4px 8px}
+.nxcp-titular .nxcp-aviso,.nxcp-titular .nxcp-forma{grid-column:1/-1}
+.nxcp-aviso{margin:0;color:#fff;font-size:14px;font-weight:700;text-align:center}
+.nxcp-aviso:empty,.nxcp [hidden]{display:none!important}
+.nxcp-forma{display:grid;gap:8px}
+.nxcp .nxcp-forma input{width:100%;box-sizing:border-box;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:12px;background:#fff;color:#16202c;font:inherit;font-size:16px}`;
         document.head.appendChild(e);
     }
 
     async function abrir(d) {
         estilos();
-        const blob = await aImagen(await dibujar(d));
+        // Nombre y domicilio que ya se habian guardado para este numero de servicio.
+        const conTitular = d.tipo === "pago" && d.pedir && d.servicio && d.numero;
+        if (conTitular && d.nombre === undefined) {
+            const guardado = await d.pedir(`/recargas/titular?servicio=${encodeURIComponent(d.servicio)}&referencia=${encodeURIComponent(d.numero)}`).catch(() => null);
+            d = { ...d, nombre: guardado?.nombre || "", domicilio: guardado?.domicilio || "" };
+        }
+        let blob = await aImagen(await dibujar(d));
         const nombre = `comprobante-${String(d.folio || Date.now()).replace(/[^A-Za-z0-9-]/g, "")}.png`;
-        const archivo = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
+        let archivo = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
         const puedeCompartir = Boolean(archivo && navigator.canShare && navigator.canShare({ files: [archivo] }));
         const puedeCopiar = Boolean(!puedeCompartir && navigator.clipboard?.write && window.ClipboardItem);
-        const url = URL.createObjectURL(blob);
+        let url = URL.createObjectURL(blob);
 
         document.querySelector(".nxcp")?.remove();
         const capa = document.createElement("div");
@@ -176,15 +214,70 @@
         capa.innerHTML = `<img src="${url}" alt="Comprobante"><div class="nxcp-botones">
             ${puedeCompartir ? `<button type="button" class="nxcp-principal" data-nxcp="compartir">Mandar comprobante</button>` : ""}
             ${puedeCopiar ? `<button type="button" class="nxcp-principal" data-nxcp="copiar">Copiar imagen para pegarla en WhatsApp</button>` : ""}
+            ${conTitular ? `<div class="nxcp-titular">
+                <p class="nxcp-aviso" role="status"></p>
+                <button type="button" data-nxcp="foto">📷 Foto del recibo</button>
+                <button type="button" data-nxcp="escribir">✏️ Escribir nombre</button>
+                <input type="file" accept="image/*" capture="environment" hidden>
+                <div class="nxcp-forma" hidden><input name="nombre" maxlength="80" placeholder="Nombre del titular" aria-label="Nombre del titular"><input name="domicilio" maxlength="160" placeholder="Domicilio" aria-label="Domicilio"><button type="button" data-nxcp="guardar-titular">Poner en el comprobante</button></div>
+            </div>` : ""}
             <button type="button" data-nxcp="guardar">Guardar imagen</button>
             <button type="button" class="nxcp-cerrar" data-nxcp="cerrar">Cerrar</button></div>`;
 
         const cerrar = () => { capa.remove(); URL.revokeObjectURL(url); };
+        const avisar = mensaje => { const p = capa.querySelector(".nxcp-aviso"); if (p) p.textContent = mensaje; };
+        const forma = () => capa.querySelector(".nxcp-forma");
+        const abrirForma = () => {
+            forma().hidden = false;
+            forma().querySelector("[name=nombre]").value = d.nombre || "";
+            forma().querySelector("[name=domicilio]").value = d.domicilio || "";
+        };
+        // Vuelve a dibujar la imagen con el nombre y el domicilio nuevos.
+        const repintar = async datos => {
+            d = { ...d, nombre: datos.nombre, domicilio: datos.domicilio };
+            blob = await aImagen(await dibujar(d));
+            archivo = archivo && new File([blob], nombre, { type: "image/png" });
+            URL.revokeObjectURL(url);
+            url = URL.createObjectURL(blob);
+            capa.querySelector("img").src = url;
+        };
+        // El servidor responde {ok:false} (computadora) o lanza el error (celular): los dos llegan como error.
+        const enviar = async (ruta, cuerpo) => {
+            const r = await d.pedir(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ servicio: d.servicio, referencia: d.numero, ...cuerpo }) });
+            if (!r?.ok) throw new Error(r?.error || "No se pudo. Intenta de nuevo.");
+            return r;
+        };
+        capa.addEventListener("keydown", evento => evento.stopPropagation());
+        capa.querySelector("input[type=file]")?.addEventListener("change", async evento => {
+            const foto = evento.target.files?.[0];
+            evento.target.value = "";
+            if (!foto) return;
+            avisar("Leyendo el recibo…");
+            try {
+                const r = await enviar("/recargas/titular/foto", { imagen: await reducirFoto(foto) });
+                if (r.coincide === false) return avisar(`Ese recibo es de otro número (${r.numero}). No se puso el nombre.`);
+                if (r.coincide) { await repintar(r); forma().hidden = true; return avisar("Listo. Revisa que el nombre esté bien."); }
+                abrirForma();
+                forma().querySelector("[name=nombre]").value = r.nombre;
+                forma().querySelector("[name=domicilio]").value = r.domicilio;
+                avisar("No se leyó el número: revisa que sea el recibo correcto.");
+            } catch (error) { avisar(error.message); }
+        });
         capa.addEventListener("click", async evento => {
             evento.stopPropagation();
             const boton = evento.target.closest("button");
             const accion = boton?.dataset.nxcp;
             if (evento.target === capa || accion === "cerrar") return cerrar();
+            if (accion === "foto") return capa.querySelector("input[type=file]").click();
+            if (accion === "escribir") return abrirForma();
+            if (accion === "guardar-titular") {
+                try {
+                    await repintar(await enviar("/recargas/titular", { nombre: forma().querySelector("[name=nombre]").value, domicilio: forma().querySelector("[name=domicilio]").value }));
+                    forma().hidden = true;
+                    avisar("Guardado: la próxima vez sale solo.");
+                } catch (error) { avisar(error.message); }
+                return;
+            }
             if (accion === "compartir") {
                 try { await navigator.share({ files: [archivo] }); } catch (error) { /* cerró la ventana de compartir */ }
             } else if (accion === "copiar") {
