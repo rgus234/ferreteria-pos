@@ -572,7 +572,7 @@
                 ${marca(sv ? sv.id : "", nombre.charAt(0).toUpperCase(), "rc-mini")}
                 <div class="rc-fila-info"><b>${esc(nombre)}</b><small>${esc(esTarjeta(r) ? formatoNumero(r.numero) : grupos(r.numero))} · ${hace(r.t)}</small></div>
                 <div class="rc-fila-der"><strong>${dinero(r.monto).replace(/\.00$/, "")}</strong><span class="rc-estado ${clases[0]}">${clases[1]}</span></div>
-                ${esTarjeta(r) && r.pin ? `<button type="button" class="rc-repetir" data-rc="ver-pin" data-id="${esc(r.id)}" title="Copiar el código de la tarjeta" aria-label="Copiar el código de la tarjeta">🔑</button>` : `<span class="rc-repetir rc-repetir-vacio" aria-hidden="true"></span>`}
+                ${esTarjeta(r) && r.pin ? `<button type="button" class="rc-repetir" data-rc="ver-pin" data-id="${esc(r.id)}" title="Copiar el código de la tarjeta" aria-label="Copiar el código de la tarjeta">🔑</button>` : (r.estado || "exitosa") === "exitosa" ? `<button type="button" class="rc-repetir" data-rc="comprobante" data-id="${esc(r.id)}" title="Mandar comprobante" aria-label="Mandar comprobante"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>` : `<span class="rc-repetir rc-repetir-vacio" aria-hidden="true"></span>`}
             </article>`;
         }
 
@@ -582,7 +582,7 @@
             ${marcaOp(o, "rc-mini")}
             <div class="rc-fila-info"><b>${esc(formatoNumero(r.numero))}</b><small>${esc(o.nombre)} · ${hace(r.t)}</small></div>
             <div class="rc-fila-der"><strong>${entero(r.monto)}</strong><span class="rc-estado ${clases[0]}">${clases[1]}</span></div>
-            <button type="button" class="rc-repetir" data-rc="repetir" data-id="${esc(r.id)}" title="Repetir esta recarga" aria-label="Repetir recarga a ${esc(formatoNumero(r.numero))}">↻</button>
+            <span style="display:flex;gap:4px">${(r.estado || "exitosa") === "exitosa" ? `<button type="button" class="rc-repetir" data-rc="comprobante" data-id="${esc(r.id)}" title="Mandar comprobante" aria-label="Mandar comprobante"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>` : ""}<button type="button" class="rc-repetir" data-rc="repetir" data-id="${esc(r.id)}" title="Repetir esta recarga" aria-label="Repetir recarga a ${esc(formatoNumero(r.numero))}">↻</button></span>
         </article>`;
     }
 
@@ -1020,7 +1020,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                 <div class="rc-acciones">
                     <button type="button" class="rc-principal" data-rc="nueva">${esTarjeta(r) ? "Otra tarjeta o pago" : "Otro pago"}</button>
                     <button type="button" data-rc="imprimir">🖨 Imprimir</button>
-                    ${esTarjeta(r) ? `<button type="button" data-rc="whatsapp">WhatsApp</button>` : `<button type="button" data-rc="nueva">Cerrar</button>`}
+                    <button type="button" data-rc="comprobante">Mandar comprobante</button>
                 </div>
             </div>` };
         }
@@ -1154,7 +1154,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                 <div class="rc-acciones">
                     <button type="button" class="rc-principal" data-rc="nueva">Nueva recarga</button>
                     <button type="button" data-rc="imprimir">🖨 Imprimir</button>
-                    <button type="button" data-rc="whatsapp">WhatsApp</button>
+                    <button type="button" data-rc="comprobante">Comprobante</button>
                 </div>
             </div>` };
         }
@@ -1305,6 +1305,24 @@ Gracias${negocio ? " — " + negocio : ""}.`;
         const r = resultado?.registro;
         if (!r) return;
         imprimirComprobante(r);
+    }
+
+    // Imagen con los logos para mandarle al cliente (del resultado o de cualquier operacion exitosa del historial).
+    function comprobante(r) {
+        if (!r) return;
+        const pago = esPago(r);
+        const sv = pago ? servicioPorId(String(r.operadora || "").replace(/^c/, "")) : null;
+        const o = pago ? null : operadora(r.operadora) || OPERADORAS[0];
+        const cfg = typeof configuracionNegocio === "function" ? configuracionNegocio() || {} : {};
+        window.nexoComprobante.abrir({
+            negocio: cfg.ticketNombre || cfg.nombre || "",
+            tipo: esTarjeta(r) ? "tarjeta" : pago ? "pago" : "recarga",
+            compania: pago ? sv?.nombre || "Servicio" : o.nombre,
+            carrierId: pago ? sv?.id || "" : /^c\d+$/.test(r.operadora || "") ? r.operadora.slice(1) : CARRIER_IDS[window.NexoPaquetes.marcaDe(r.operadora || "")] || CARRIER_IDS[o.id] || "",
+            monto: r.monto, cargo: r.cargo, folio: r.folio, fecha: r.t, pin: r.pin,
+            referencia: pago && !esTarjeta(r) ? grupos(r.numero) : formatoNumero(r.numero),
+            prueba: modoPantalla !== "produccion"
+        });
     }
 
     function whatsapp() {
@@ -1532,6 +1550,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                 if (accion === "nueva") { nueva(); return; }
                 if (accion === "imprimir") { imprimir(); return; }
                 if (accion === "whatsapp") { whatsapp(); return; }
+                if (accion === "comprobante") { comprobante(el.dataset.id ? (datos.historial || []).find(r => String(r.id) === el.dataset.id) : resultado?.registro); return; }
                 if (accion === "saldo") { agregarSaldo(); return; }
                 if (accion === "consultar") { consultarPendiente(el.dataset.id); return; }
                 if (accion === "entendido") {

@@ -642,6 +642,7 @@
             ${pago ? (sv ? marcaSvc(sv) : marca("", "S")) : marcaOp(o)}
             <div class="drc-fila-info"><b>${esc(pago ? refBonita(sv, r.numero) : formatoNumero(r.numero))}</b><small>${esc(nombre)} · ${hace(r.t)}</small></div>
             <div class="drc-fila-der"><strong>${entero(r.monto)}</strong><span class="drc-est ${est[0]}">${est[1]}</span></div>
+            ${(r.estado || "exitosa") === "exitosa" ? `<button type="button" class="drc-repetir" data-drc="comprobante" data-id="${esc(r.id)}" aria-label="Mandar comprobante"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>` : ""}
             ${pago ? "" : `<button type="button" class="drc-repetir" data-drc="repetir" data-id="${esc(r.id)}" aria-label="Repetir recarga">↻</button>`}
         </article>`;
     }
@@ -723,7 +724,7 @@
                     ${dato("Folio", esc(r.folio || "—"))}
                     ${pago || window.nexoRecargasControl?.activo() ? "" : dato("Tu ganancia", `+${dinero(r.comision)}`, "rc-gana")}
                 </div>
-                <div class="rc-acciones"><button type="button" class="rc-principal" data-drc="nueva">${pago ? "Nuevo pago" : "Nueva recarga"}</button><button type="button" data-drc="whatsapp" style="grid-column:1/-1">Enviar por WhatsApp</button></div>
+                <div class="rc-acciones"><button type="button" class="rc-principal" data-drc="nueva">${pago ? "Nuevo pago" : "Nueva recarga"}</button><button type="button" data-drc="comprobante" style="grid-column:1/-1">Mandar comprobante</button></div>
             </div></div>`;
     }
 
@@ -883,6 +884,24 @@
         pintar();
     }
 
+    // Imagen con los logos para mandarle al cliente (del resultado o de cualquier operacion exitosa del historial).
+    function comprobante(r) {
+        if (!r) return;
+        const pago = esPago(r);
+        const sv = pago ? servicioPorId(String(r.operadora || "").replace(/^c/, "")) : null;
+        const o = pago ? null : operadora(r.operadora) || OPERADORAS[0];
+        const tarjeta = r.tipo === "giftcard";
+        window.nexoComprobante.abrir({
+            negocio: (document.getElementById("duenoNegocio")?.textContent || "").trim(),
+            tipo: tarjeta ? "tarjeta" : pago ? "pago" : "recarga",
+            compania: pago ? sv?.nombre || "Servicio" : o.nombre,
+            carrierId: pago ? sv?.id || "" : /^c\d+$/.test(r.operadora || "") ? r.operadora.slice(1) : CARRIER_IDS[window.NexoPaquetes.marcaDe(r.operadora || "")] || CARRIER_IDS[o.id] || "",
+            monto: r.monto, cargo: r.cargo, folio: r.folio, fecha: r.t, pin: r.pin,
+            referencia: pago && !tarjeta ? refBonita(sv, r.numero) : formatoNumero(r.numero),
+            prueba: modo !== "produccion"
+        });
+    }
+
     function whatsapp() {
         const r = resultado?.registro;
         if (!r) return;
@@ -946,6 +965,10 @@
         if (accion === "pagar") return pagar();
         if (accion === "nueva") return nueva();
         if (accion === "whatsapp") return whatsapp();
+        if (accion === "comprobante") {
+            const id = el.dataset.id;
+            return comprobante(id ? (datos.historial || []).find(r => String(r.id) === id) : resultado?.registro);
+        }
         if (accion === "consultar") return consultar(el.dataset.id);
         if (accion === "repetir") {
             const r = datos.historial.find(x => x.id === el.dataset.id);
