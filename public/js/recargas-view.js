@@ -250,7 +250,8 @@
                 historial: historial.cuerpo.ok ? historial.cuerpo.recargas : this.cache.historial,
                 sinSaldo: !saldo.cuerpo.ok,
                 cupo: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.cupo) : Boolean(this.cache.cupo),
-                cuentaPropia: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.cuentaPropia) : Boolean(this.cache.cuentaPropia)
+                cuentaPropia: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.cuentaPropia) : Boolean(this.cache.cuentaPropia),
+                universal: saldo.cuerpo.ok ? Boolean(saldo.cuerpo.universal) : Boolean(this.cache.universal)
             };
 
             return this.cache;
@@ -391,9 +392,12 @@
         return `<small class="rc-nota">Modo demostración: no se recarga ni se cobra nada de verdad.</small>`;
     }
     // Recargas y servicios tienen cada uno su saldo en Taecel: la tarjeta muestra el de la pestaña en la que estás.
+    // Los servicios se pueden pagar con la bolsa de servicios o con la universal (Taecel decide al cobrar); no se suman, un pago no se parte.
+    const paraServicios = () => (datos.universal ? Math.max(datos.saldoServicios || 0, datos.saldo || 0) : datos.saldoServicios || 0);
+
     function tarjetaSaldo() {
         const deServicios = enServicios();
-        const saldo = deServicios ? datos.saldoServicios || 0 : datos.saldo;
+        const saldo = deServicios ? paraServicios() : datos.saldo;
         const bajo = saldo < (deServicios ? 300 : 500);
         const hoyLista = hoy().filter(r => (deServicios ? esPago(r) : !esPago(r)));
         const ganancia = redondear(hoyLista.reduce((s, r) => s + (r.comision || 0), 0));
@@ -410,13 +414,13 @@
         return `<section class="rc-saldo ${bajo ? "rc-bajo" : ""}">
             <div class="rc-saldo-brillo" aria-hidden="true"></div>
             <div class="rc-saldo-izq">
-                <span class="rc-etiqueta">${deServicios ? "Saldo de servicios" : "Saldo de recargas"}</span>
+                <span class="rc-etiqueta">${deServicios ? (datos.universal ? "Saldo para servicios" : "Saldo de servicios") : datos.universal ? "Bolsa universal" : "Saldo de recargas"}</span>
                 <strong class="rc-saldo-monto">${dinero(saldo)}</strong>
                 <div class="rc-barra" aria-hidden="true"><i style="width:${porcentaje}%"></i></div>
                 <small>${bajo ? `⚠ Tu saldo está bajo: agrega para no quedarte sin ${deServicios ? "pagar" : "recargar"}.` : `Saldo suficiente para varios ${deServicios ? "pagos" : "recargas"}.`}</small>
             </div>
             <div class="rc-saldo-der">${minis}<button type="button" class="rq-boton" data-rq-panel>${window.nexoRecargasControl?.texto() || "Seguridad de recargas"}</button><button type="button" class="rq-boton rq-turno" data-rq-turno>Cerrar mi turno</button></div>
-            <button type="button" class="rc-agregar" data-rc="saldo">+ Agregar saldo</button>
+            <div style="display:grid;gap:8px"><button type="button" class="rc-agregar" data-rc="saldo">+ Agregar saldo</button>${datos.universal ? `<button type="button" class="rq-boton" data-rc="bolsas">Mis bolsas</button>` : ""}</div>
         </section>`;
     }
 
@@ -619,7 +623,7 @@
         if (!svcRefValida()) return `${s.campo.nombre} no está completo.`;
         if (!svcProducto() || monto < 1) return "Falta el monto.";
         if (monto > MONTO_MAXIMO_SERVICIO) return `El monto máximo es ${entero(MONTO_MAXIMO_SERVICIO)}.`;
-        if (svcTotal() > (datos.saldoServicios || 0)) return "Saldo de servicios insuficiente.";
+        if (svcTotal() > paraServicios()) return "Saldo de servicios insuficiente.";
 
         if (s.categoria === "GiftCards" && TARJETAS_CON_LIMITE.includes(s.id)) {
             const ya = recibidoHoy(s.id, svc.referencia);
@@ -1448,6 +1452,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                 if (accion === "tab") { pestana = el.dataset.id; pintar(); return; }
                 if (accion === "ver-historial") { pestana = "historial"; pintar(); return; }
                 if (accion === "activar") { activarCuenta(); return; }
+                if (accion === "bolsas") { window.nexoBolsas({ universal: datos.saldo, servicios: datos.saldoServicios }); return; }
 
                 if (accion === "operadora") {
                     eleg.operadora = el.dataset.id;

@@ -441,7 +441,7 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
                 cachesSaldo.set(real.id, cacheSaldo);
             }
 
-            res.json({ ok: true, modo: real.modo, ...cacheSaldo.datos, ...(real.propia ? { cupo: true, cuentaPropia: true } : {}) });
+            res.json({ ok: true, modo: real.modo, ...cacheSaldo.datos, ...(real.propia ? { cupo: true, cuentaPropia: true, universal: true } : {}) });
         } catch (error) {
             responderError(res, error);
         }

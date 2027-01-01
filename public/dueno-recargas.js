@@ -152,7 +152,7 @@
 
         async estado() {
             const [saldo, historial] = await Promise.all([this.llamar("/recargas/saldo"), this.llamar("/recargas/historial")]);
-            this.cache = { saldo: saldo.ok ? Number(saldo.cuerpo.saldoRecargas || 0) : this.cache.saldo, saldoServicios: saldo.ok ? Number(saldo.cuerpo.saldoServicios || 0) : this.cache.saldoServicios || 0, historial: historial.ok ? historial.cuerpo.recargas || [] : this.cache.historial };
+            this.cache = { saldo: saldo.ok ? Number(saldo.cuerpo.saldoRecargas || 0) : this.cache.saldo, saldoServicios: saldo.ok ? Number(saldo.cuerpo.saldoServicios || 0) : this.cache.saldoServicios || 0, universal: saldo.ok ? Boolean(saldo.cuerpo.universal) : Boolean(this.cache.universal), historial: historial.ok ? historial.cuerpo.recargas || [] : this.cache.historial };
             return this.cache;
         },
 
@@ -418,7 +418,7 @@
         if (!svcRefValida()) return "Falta el número completo";
         if (!svcProducto() || monto < 1) return "Falta el monto";
         if (monto > MONTO_MAXIMO_SERVICIO) return `Máximo ${entero(MONTO_MAXIMO_SERVICIO)}`;
-        if (svcTotal() > (datos.saldoServicios || 0)) return "Saldo de servicios insuficiente";
+        if (svcTotal() > paraServicios()) return "Saldo de servicios insuficiente";
 
         if (x.categoria === "GiftCards" && TARJETAS_CON_LIMITE.includes(x.id)) {
             const ya = recibidoHoy(x.id, svc.referencia);
@@ -428,18 +428,22 @@
     }
 
     // ---- Piezas ----
+    // Los servicios se pagan con la bolsa de servicios o con la universal; no se suman, un pago no se parte.
+    const paraServicios = () => (datos.universal ? Math.max(datos.saldoServicios || 0, datos.saldo || 0) : datos.saldoServicios || 0);
+
     function tarjetaSaldo() {
         const deServicios = enServicios();
-        const saldo = deServicios ? datos.saldoServicios || 0 : datos.saldo;
+        const saldo = deServicios ? paraServicios() : datos.saldo;
         const hoy = hoyLista().filter(r => (deServicios ? esPago(r) : !esPago(r)));
         const ganancia = redondear(hoy.reduce((t, r) => t + (r.comision || 0), 0));
         const bajo = saldo < (deServicios ? 300 : 500);
 
         return `<section class="drc-saldo ${bajo ? "drc-bajo" : ""}">
             <div class="drc-brillo" aria-hidden="true"></div>
-            <div class="drc-saldo-fila"><span class="drc-etiqueta">${deServicios ? "Saldo de servicios" : "Saldo de recargas"}</span>${etiquetaModo()}</div>
+            <div class="drc-saldo-fila"><span class="drc-etiqueta">${deServicios ? (datos.universal ? "Saldo para servicios" : "Saldo de servicios") : datos.universal ? "Bolsa universal" : "Saldo de recargas"}</span>${etiquetaModo()}</div>
             <strong class="drc-saldo-monto">${dinero(saldo)}</strong>
             <button type="button" class="drc-agregar" data-drc="saldo" style="position:relative;justify-self:start;margin:6px 0 2px;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#12355f;font:inherit;font-weight:800;font-size:15px">+ Agregar saldo</button>
+            ${datos.universal ? `<button type="button" class="rq-boton" data-drc="bolsas">Mis bolsas</button>` : ""}
             <small class="drc-saldo-hoy">Hoy: ${hoy.length} ${deServicios ? "pago" : "recarga"}${hoy.length === 1 ? "" : "s"}${deServicios || window.nexoRecargasControl?.activo() ? "" : ` · ganancia ${dinero(ganancia)}`}</small><button type="button" class="rq-boton" data-rq-panel>${window.nexoRecargasControl?.texto() || "Seguridad de recargas"}</button><button type="button" class="rq-boton rq-turno" data-rq-turno>Cerrar mi turno</button>
             ${bajo ? `<small class="drc-aviso">⚠ Saldo bajo: agrega para no quedarte sin ${deServicios ? "pagar" : "recargar"}.</small>` : ""}
         </section>`;
@@ -912,6 +916,7 @@
         if (accion === "entendido") { error = resultado?.error || "No se pudo completar."; resultado = null; fase = "captura"; return pintar(); }
         if (accion === "escanear") return escanear();
         if (accion === "saldo") return agregarSaldo();
+        if (accion === "bolsas") return window.nexoBolsas({ universal: datos.saldo, servicios: datos.saldoServicios });
         if (accion === "si-numero") return irPaso(3);
         if (accion === "corregir") { confirma = false; pintar(); capa.querySelector("#drcNumero, #drcRef")?.focus(); return; }
         if (accion === "tab") { cerrarLector(); confirma = false; avisoLector = ""; pestana = el.dataset.id; fase = "captura"; resultado = null; error = ""; return pintar(); }

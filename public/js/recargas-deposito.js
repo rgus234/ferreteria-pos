@@ -3,7 +3,7 @@
 (function () {
     const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const BOLSAS = {
-        aire: { nombre: "Tiempo aire", ayuda: "Recargas de celular", color: "#1f62c4", campo: "referenciaPagos", minimo: "$50" },
+        aire: { nombre: "Universal", ayuda: "Recargas y servicios", color: "#1f62c4", campo: "referenciaPagos", minimo: "$50" },
         servicios: { nombre: "Servicios", ayuda: "Luz, agua, tarjetas", color: "#7c3aed", campo: "referenciaServicios", minimo: "$1,000" }
     };
 
@@ -29,6 +29,25 @@
 .nxdp .nxdp-cerrar{width:100%;min-height:46px;margin:10px 0 0;border:0;border-radius:12px;background:#eef1f6;color:#16202c;font:inherit;font-weight:700;cursor:pointer}`;
         document.head.appendChild(e);
     }
+
+    // "Mis bolsas": con cuenta propia de Taecel el saldo de tiempo aire es el universal (sirve tambien para servicios).
+    window.nexoBolsas = function ({ universal, servicios }) {
+        estilos();
+        const dinero = v => "$" + Number(v || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const capa = document.createElement("div");
+        capa.className = "nxdp";
+        const bolsa = (color, nombre, monto, para) => `<div class="nxdp-ref" style="--c:${color}"><span><b>${nombre}</b></span><strong>${dinero(monto)}</strong><span>${para}</span></div>`;
+        capa.innerHTML = `<div class="nxdp-hoja" role="dialog" aria-modal="true">
+            <h3>Mis bolsas</h3><p>Así está repartido tu saldo en Taecel.</p>
+            ${bolsa("#1f62c4", "Bolsa universal", universal, "Sirve para todo: recargas de celular y pago de servicios.")}
+            ${bolsa("#7c3aed", "Bolsa de servicios", servicios, "Solo para pagar servicios y tarjetas.")}
+            <button type="button" class="nxdp-cerrar" data-cerrar>Cerrar</button></div>`;
+        capa.addEventListener("click", evento => {
+            evento.stopPropagation();
+            if (evento.target === capa || evento.target.closest("[data-cerrar]")) capa.remove();
+        });
+        document.body.appendChild(capa);
+    };
 
     window.nexoDeposito = function (info, bolsaInicial) {
         estilos();
