@@ -333,6 +333,17 @@ test("pagar: un servicio de monto libre (con centavos) se paga y guarda su cargo
     assert.equal(enviada.parametros.monto, "131.4");
 });
 
+test("pagar: el mismo recibo (mismo numero e importe) no se cobra dos veces y no se manda a Taecel", async () => {
+    const datos = { carrierId: "200", referencia: "871235412699", monto: 250 };
+    assert.equal((await pagar(datos)).cuerpo.ok, true);
+    const antes = taecel.llamadas.filter(l => l.metodo === "requestTXN").length;
+    const otra = await pagar(datos);
+    assert.equal(otra.estado, 409);
+    assert.match(otra.cuerpo.error, /Ya se pagó el/);
+    assert.equal(taecel.llamadas.filter(l => l.metodo === "requestTXN").length, antes);
+    assert.equal((await pagar({ ...datos, monto: 251 })).cuerpo.ok, true, "otro importe si pasa");
+});
+
 test("pagar: una tarjeta de regalo regresa el codigo (pin) y no manda monto", async () => {
     const r = await pagar({ carrierId: "211", producto: "GPLAY50", referencia: "4421234567" });
     assert.equal(r.cuerpo.ok, true);

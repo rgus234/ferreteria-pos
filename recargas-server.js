@@ -187,6 +187,29 @@ function importeDelRecibo(referencia) {
     return Number(/^01\d{18}(\d{9})\d$/.exec(String(referencia || ""))?.[1] || 0);
 }
 
+// Un mismo recibo no se paga dos veces. Con codigo de barras de CFE el recibo es exacto: numero de servicio + fecha limite. Sin codigo (solo numero)
+// no hay como saber de que recibo es: se toma como el mismo si es el mismo numero y el mismo importe dentro de 25 dias (el siguiente recibo llega despues).
+const DIAS_MISMO_RECIBO = 25;
+
+function partesDelRecibo(referencia, esCFE) {
+    const m = esCFE ? /^01(\d{12})(\d{6})\d{10}$/.exec(String(referencia || "")) : null;
+    return m ? { numero: m[1], limite: m[2] } : { numero: String(referencia || ""), limite: "" };
+}
+
+// previas: pagos de ese servicio (de CFE: de cualquiera de sus dos formas). Regresa el pago que ya cubrio este recibo, o null.
+function pagoRepetido(previas, { referencia, monto, esCFE, ahora = Date.now() }) {
+    const nuevo = partesDelRecibo(referencia, esCFE);
+    return previas.find(p => {
+        const antes = partesDelRecibo(p.numero, esCFE);
+        const edad = ahora - new Date(p.created_at).getTime();
+        if (antes.numero !== nuevo.numero) return false;
+        // Sin respuesta de Taecel no se sabe si se pago: se detiene un dia para que se revise.
+        if (p.estado === "verificar" && edad > 86400000) return false;
+        if (antes.limite && nuevo.limite) return antes.limite === nuevo.limite;
+        return Number(p.monto) === monto && edad < DIAS_MISMO_RECIBO * 86400000;
+    }) || null;
+}
+
 function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
     const entorno = opciones.entorno || process.env;
     const negociosPermitidos = new Set(String(entorno.TAECEL_NEGOCIOS || "").split(",").map(x => Number(x.trim())).filter(Boolean));
@@ -660,6 +683,26 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
             enVuelo.add(llave);
 
             const tipo = servicio.categoria === "GiftCards" ? "giftcard" : "servicio";
+
+            if (tipo === "servicio") {
+                const esCFE = /^CFE/i.test(servicio.nombre);
+                // CFE tiene dos formas de pago (codigo de barras y numero de servicio): se revisan las dos.
+                const ids = (esCFE ? lista.filter(s => /^CFE/i.test(s.nombre)) : [servicio]).map(s => `c${s.id}`);
+                const previas = (await pool.query(
+                    `SELECT numero, monto, estado, folio, created_at FROM public.recargas_transacciones
+                      WHERE negocio_id = $1 AND tipo = 'servicio' AND operadora = ANY($2) AND estado IN ('exitosa', 'pendiente', 'enviada', 'verificar')
+                        AND created_at > NOW() - INTERVAL '120 days' ORDER BY created_at DESC`,
+                    [real.id, ids]
+                )).rows;
+                const ya = pagoRepetido(previas, { referencia, monto, esCFE });
+
+                if (ya) {
+                    const cuando = new Date(ya.created_at).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+                    const detalle = ya.estado === "exitosa" ? `Ya se pagó el ${cuando}${ya.folio ? `, folio ${ya.folio}` : ""}.` : `Hay un pago del ${cuando} sin confirmar: revísalo en el historial.`;
+                    res.status(409).json({ ok: false, error: `Este recibo no se cobra otra vez. ${detalle}` });
+                    return;
+                }
+            }
             const propio = real.propia ? null : await cupo.obtener(pool, real.id);
             const cobro = propio ? await cupo.reservar(pool, real.id, cupo.costo(propio, { monto, cargo: servicio.cargo || 0, esRecarga: false })) : null;
 
@@ -931,4 +974,5 @@ module.exports.normalizarServicios = normalizarServicios;
 module.exports.codigoDeProducto = codigoDeProducto;
 module.exports.MONTO_MINIMO = MONTO_MINIMO;
 module.exports.importeDelRecibo = importeDelRecibo;
+module.exports.pagoRepetido = pagoRepetido;
 module.exports.MONTO_MAXIMO = MONTO_MAXIMO;

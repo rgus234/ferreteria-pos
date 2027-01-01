@@ -61,3 +61,21 @@ test("el importe sale del codigo de barras de CFE, igual en la pantalla y en el 
     assert.equal(pantalla.nexoImporteRecibo(barras), 213);
     assert.equal(pantalla.nexoImporteRecibo("990000000001"), 0);
 });
+
+test("un mismo recibo no se paga dos veces, por codigo de barras o por numero", () => {
+    const { pagoRepetido } = require("../recargas-server");
+    const hace = dias => new Date(Date.now() - dias * 86400000);
+    const pagado = (numero, dias = 0, estado = "exitosa", monto = 213) => [{ numero, monto, estado, created_at: hace(dias) }];
+    const ver = (previas, referencia, monto = 213, esCFE = true) => Boolean(pagoRepetido(previas, { referencia, monto, esCFE }));
+    const otroMes = "019900000000012703110000002130";
+    assert.equal(ver(pagado(barras, 40), barras), true, "el mismo recibo, aunque pasen los dias");
+    assert.equal(ver(pagado(barras), otroMes), false, "el recibo siguiente si se paga");
+    assert.equal(ver(pagado(barras), "990000000001"), true, "pagado con barras, intento por numero");
+    assert.equal(ver(pagado("990000000001"), barras), true, "pagado por numero, intento con barras");
+    assert.equal(ver(pagado("990000000001", 40), "990000000001"), false, "ya es otro periodo");
+    assert.equal(ver(pagado("990000000001"), "990000000001", 300), false, "otro importe");
+    assert.equal(ver(pagado("990000000001"), "990000000002"), false);
+    assert.equal(ver(pagado(barras, 0, "verificar"), barras), true);
+    assert.equal(ver(pagado(barras, 2, "verificar"), barras), false);
+    assert.equal(ver(pagado("4491234567", 3, "exitosa", 389), "4491234567", 389, false), true);
+});
