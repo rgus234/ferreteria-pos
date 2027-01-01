@@ -40,117 +40,102 @@
         c.fillText(valor, x, y);
     }
 
+    // Hoja blanca y sobria: logo de la empresa, resultado, importe y los datos en renglones.
     async function dibujar(d) {
         const [nexo, marca] = await Promise.all([
             cargarImagen("/icons/nexo-pos-icon-192.png"),
             d.carrierId ? cargarImagen(`/img/marcas/${encodeURIComponent(d.carrierId)}.png`) : Promise.resolve(null)
         ]);
         const total = Number(d.monto || 0) + Number(d.cargo || 0);
-        const fecha = new Date(d.fecha || Date.now()).toLocaleString("es-MX", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        const fecha = new Date(d.fecha || Date.now()).toLocaleString("es-MX", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
         const medidor = document.createElement("canvas").getContext("2d");
-        medidor.font = `700 32px ${FUENTE}`;
-        // El domicilio no cabe en una linea: se parte en renglones.
+        medidor.font = `600 32px ${FUENTE}`;
+        // Lo que no cabe en un renglon (el domicilio) se parte.
         const renglones = valor => String(valor).split(" ").reduce((lineas, palabra) => {
             const junta = lineas.length ? `${lineas[lineas.length - 1]} ${palabra}` : palabra;
-            if (lineas.length && medidor.measureText(junta).width <= 580) lineas[lineas.length - 1] = junta; else lineas.push(palabra);
+            if (lineas.length && medidor.measureText(junta).width <= 600) lineas[lineas.length - 1] = junta; else lineas.push(palabra);
             return lineas;
         }, []).slice(0, 4);
+        // El codigo de barras de CFE trae el numero de servicio adentro: se muestra ese, que si se entiende.
+        const barras = String(d.referencia || "").replace(/\s/g, "").match(/^01(\d{12})\d{16}$/);
         const filas = [
-            ["Negocio", d.negocio || "—"],
-            ...(d.nombre ? [["Titular", d.nombre]] : []),
+            ...(d.nombre ? [["Titular", renglones(d.nombre)]] : []),
             ...(d.domicilio ? [["Domicilio", renglones(d.domicilio)]] : []),
-            [d.tipo === "pago" ? "Referencia" : d.tipo === "tarjeta" ? "Celular" : "Número", d.referencia || "—"],
+            barras ? ["No. de servicio", barras[1]] : [d.tipo === "pago" ? "Referencia" : d.tipo === "tarjeta" ? "Celular" : "Número", d.referencia || "—"],
+            ...(Number(d.cargo) > 0 ? [["Importe", dinero(d.monto)], ["Comisión", dinero(d.cargo)]] : []),
             ["Fecha", fecha],
-            ["Folio", d.folio || "—"]
+            ["Folio", d.folio || "—"],
+            ["Atendido en", d.negocio || "—"]
         ];
-        if (Number(d.cargo) > 0) filas.push([d.tipo === "pago" ? "Importe del recibo" : "Importe", dinero(d.monto)], ["Comisión por servicio", dinero(d.cargo)]);
 
-        const altoPin = d.pin ? 190 : 0;
-        const alto = 960 + filas.reduce((s, [, v]) => s + 96 + (Array.isArray(v) ? (v.length - 1) * 42 : 0), 0) + altoPin;
+        const altoFila = v => 88 + (Array.isArray(v) ? (v.length - 1) * 42 : 0);
+        const altoPin = d.pin ? 180 : 0;
+        const alto = 760 + filas.reduce((s, [, v]) => s + altoFila(v), 0) + altoPin;
         const lienzo = document.createElement("canvas");
         lienzo.width = ANCHO;
         lienzo.height = alto;
         const c = lienzo.getContext("2d");
-
-        const fondo = c.createLinearGradient(0, 0, ANCHO, 620);
-        fondo.addColorStop(0, "#0f2a4a");
-        fondo.addColorStop(1, "#1f62c4");
-        c.fillStyle = "#eef1f6";
+        c.fillStyle = "#fff";
         c.fillRect(0, 0, ANCHO, alto);
-        c.fillStyle = fondo;
-        c.fillRect(0, 0, ANCHO, 430);
+        c.fillStyle = "#1f62c4";
+        c.fillRect(0, 0, ANCHO, 10);
 
-        // Encabezado: Nexo y el negocio.
-        if (nexo) { c.save(); caja(c, 60, 56, 104, 104, 26); c.clip(); c.drawImage(nexo, 60, 56, 104, 104); c.restore(); }
-        texto(c, "Nexo POS", 190, 106, { tam: 44, peso: 800, color: "#fff", alinear: "left" });
-        texto(c, "Comprobante digital", 190, 148, { tam: 30, color: "#c9d8f0", alinear: "left" });
+        if (marca) ajustada(c, marca, ANCHO / 2 - 140, 70, 280, 120);
+        else texto(c, d.compania || "", ANCHO / 2, 152, { tam: 56, peso: 700 });
 
-        // Tarjeta blanca.
-        c.save();
-        c.shadowColor = "rgba(15,30,60,.18)";
-        c.shadowBlur = 40;
-        c.shadowOffsetY = 16;
-        caja(c, 50, 240, ANCHO - 100, alto - 390, 44, "#fff");
-        c.restore();
-
-        // Logo de la empresa, montado en el borde de arriba.
-        c.save();
-        c.shadowColor = "rgba(15,30,60,.2)";
-        c.shadowBlur = 24;
-        caja(c, ANCHO / 2 - 150, 188, 300, 170, 32, "#fff");
-        c.restore();
-        if (marca) ajustada(c, marca, ANCHO / 2 - 124, 206, 248, 134);
-        else texto(c, d.compania || "", ANCHO / 2, 290, { tam: 52, peso: 800, max: 250 });
-
-        texto(c, d.compania || "", ANCHO / 2, 428, { tam: 40, peso: 700, color: "#5a6577" });
-
-        // Palomita y resultado.
+        // Palomita chica y el resultado, centrados juntos.
+        const titulo = TITULOS[d.tipo] || TITULOS.pago;
+        c.font = `600 34px ${FUENTE}`;
+        const ancho = c.measureText(titulo).width;
+        const izquierda = ANCHO / 2 - (ancho + 56) / 2;
         c.beginPath();
-        c.arc(ANCHO / 2, 508, 44, 0, Math.PI * 2);
-        c.fillStyle = "#13a06f";
+        c.arc(izquierda + 20, 268, 20, 0, Math.PI * 2);
+        c.fillStyle = "#138a5e";
         c.fill();
         c.strokeStyle = "#fff";
-        c.lineWidth = 10;
+        c.lineWidth = 5;
         c.lineCap = "round";
         c.lineJoin = "round";
         c.beginPath();
-        c.moveTo(ANCHO / 2 - 20, 509);
-        c.lineTo(ANCHO / 2 - 5, 524);
-        c.lineTo(ANCHO / 2 + 22, 494);
+        c.moveTo(izquierda + 11, 268);
+        c.lineTo(izquierda + 18, 275);
+        c.lineTo(izquierda + 30, 261);
         c.stroke();
-        texto(c, TITULOS[d.tipo] || TITULOS.pago, ANCHO / 2, 610, { tam: 46, peso: 800, color: "#0d7a55" });
-        texto(c, dinero(total), ANCHO / 2, 722, { tam: 104, peso: 800 });
+        texto(c, titulo, izquierda + 56, 280, { tam: 34, peso: 600, color: "#138a5e", alinear: "left" });
+        texto(c, dinero(total), ANCHO / 2, 400, { tam: 112, peso: 700, color: "#0f1722" });
+        texto(c, d.compania || "", ANCHO / 2, 456, { tam: 30, color: "#7a8496" });
 
-        let y = 770;
+        const raya = y => { c.fillStyle = "#e8ebf0"; c.fillRect(80, y, ANCHO - 160, 2); };
+        let y = 510;
         if (d.pin) {
-            c.setLineDash([16, 12]);
-            c.strokeStyle = "#7c3aed";
-            c.lineWidth = 4;
-            caja(c, 110, y, ANCHO - 220, 160, 26);
-            c.stroke();
-            c.setLineDash([]);
-            texto(c, "Tu código", ANCHO / 2, y + 52, { tam: 30, color: "#5a6577" });
-            texto(c, d.pin, ANCHO / 2, y + 122, { tam: 56, peso: 800, color: "#7c3aed", max: ANCHO - 280 });
+            caja(c, 80, y, ANCHO - 160, 150, 20, "#f4f6f9");
+            texto(c, "Tu código", ANCHO / 2, y + 50, { tam: 28, color: "#7a8496" });
+            texto(c, d.pin, ANCHO / 2, y + 112, { tam: 52, peso: 700, max: ANCHO - 240 });
             y += altoPin;
         }
 
-        filas.forEach(([titulo, valor]) => {
-            c.fillStyle = "#e6eaf1";
-            c.fillRect(110, y, ANCHO - 220, 3);
-            texto(c, titulo, 110, y + 62, { tam: 34, color: "#5a6577", alinear: "left", max: 340 });
+        filas.forEach(([rotulo, valor]) => {
+            raya(y);
+            texto(c, rotulo, 80, y + 55, { tam: 30, color: "#7a8496", alinear: "left", max: 280 });
             const lineas = Array.isArray(valor) ? valor : [String(valor)];
-            lineas.forEach((linea, i) => texto(c, linea, ANCHO - 110, y + 62 + i * 42, { tam: Array.isArray(valor) ? 32 : 36, peso: 700, alinear: "right", max: 580 }));
-            y += 96 + (lineas.length - 1) * 42;
+            lineas.forEach((linea, i) => texto(c, linea, ANCHO - 80, y + 55 + i * 42, { tam: 32, peso: 600, alinear: "right", max: 600 }));
+            y += altoFila(valor);
         });
+        raya(y);
 
-        texto(c, "Gracias por tu preferencia", ANCHO / 2, alto - 92, { tam: 34, peso: 700 });
-        texto(c, "Hecho con Nexo POS · nexoposoficial.com", ANCHO / 2, alto - 46, { tam: 28, color: "#5a6577" });
+        // Firma discreta de Nexo.
+        c.font = `600 28px ${FUENTE}`;
+        const firma = "Comprobante de Nexo POS";
+        const x = ANCHO / 2 - (c.measureText(firma).width + 60) / 2;
+        if (nexo) { c.save(); caja(c, x, y + 84, 44, 44, 11); c.clip(); c.drawImage(nexo, x, y + 84, 44, 44); c.restore(); }
+        texto(c, firma, x + 60, y + 116, { tam: 28, peso: 600, color: "#3b4657", alinear: "left" });
+        texto(c, "nexoposoficial.com", ANCHO / 2, y + 172, { tam: 26, color: "#9aa3b2" });
 
         if (d.prueba) {
             c.save();
             c.translate(ANCHO / 2, alto / 2);
             c.rotate(-Math.PI / 6);
-            texto(c, "DEMOSTRACIÓN", 0, 0, { tam: 130, peso: 800, color: "rgba(220,38,38,.22)", max: 1100 });
+            texto(c, "DEMOSTRACIÓN", 0, 0, { tam: 130, peso: 800, color: "rgba(220,38,38,.16)", max: 1100 });
             c.restore();
         }
 
@@ -177,19 +162,24 @@
         if (document.getElementById("nxcpCss")) return;
         const e = document.createElement("style");
         e.id = "nxcpCss";
-        e.textContent = `.nxcp{position:fixed;inset:0;z-index:2147482500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;background:rgba(8,12,20,.82);font-family:inherit}
-.nxcp img{min-height:0;flex:0 1 auto;max-width:min(380px,100%);object-fit:contain;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.nxcp-botones{flex:none;max-height:70vh;overflow:auto;display:grid;gap:8px;width:min(380px,100%)}
-.nxcp .nxcp-botones button{width:100%;min-height:50px;margin:0;border:0;border-radius:14px;background:#fff;color:#16202c;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:none}
-.nxcp .nxcp-botones button.nxcp-principal{background:#16a34a;color:#fff}
-.nxcp .nxcp-botones button.nxcp-cerrar{background:transparent;color:#fff;min-height:42px}
-.nxcp-titular{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.nxcp .nxcp-botones .nxcp-titular button{background:#1f62c4;color:#fff;font-size:14px;min-height:46px;padding:4px 8px}
-.nxcp-titular .nxcp-aviso,.nxcp-titular .nxcp-forma{grid-column:1/-1}
-.nxcp-aviso{margin:0;color:#fff;font-size:14px;font-weight:700;text-align:center}
+        e.textContent = `.nxcp{position:fixed;inset:0;z-index:2147482500;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,14,22,.72);font-family:inherit}
+.nxcp-vista{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 20px 16px;box-sizing:border-box}
+.nxcp img{max-width:min(360px,100%);max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.35)}
+.nxcp-panel{flex:none;width:min(440px,100%);max-height:62vh;overflow:auto;box-sizing:border-box;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;background:#fff;border-radius:18px 18px 0 0;color:#0f1722}
+@media (min-width:700px){.nxcp-panel{border-radius:14px;margin-bottom:18px}}
+.nxcp .nxcp-panel button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:0;padding:0 12px;border:1px solid #dde2ea;border-radius:10px;background:#fff;color:#1d2635;font:inherit;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;cursor:pointer;box-shadow:none;transform:none}
+.nxcp .nxcp-panel button:hover{background:#f5f7fa}
+.nxcp .nxcp-panel button.nxcp-principal{background:#1f62c4;border-color:#1f62c4;color:#fff;font-size:15px;min-height:50px}
+.nxcp .nxcp-panel button.nxcp-cerrar{border:0;min-height:36px;color:#6b7486;font-weight:500}
+.nxcp .nxcp-panel button span{color:inherit;font:inherit;margin:0;opacity:1}
+.nxcp svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nxcp-acciones{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.nxcp .nxcp-panel .nxcp-acciones button{flex-direction:column;gap:6px;min-height:62px;font-size:12.5px;padding:8px 4px}
+.nxcp-acciones svg{color:#1f62c4;width:20px;height:20px}
+.nxcp-aviso{margin:0;color:#3b4657;font-size:13px;text-align:center}
 .nxcp-aviso:empty,.nxcp [hidden]{display:none!important}
 .nxcp-forma{display:grid;gap:8px}
-.nxcp .nxcp-forma input{width:100%;box-sizing:border-box;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:12px;background:#fff;color:#16202c;font:inherit;font-size:16px}`;
+.nxcp .nxcp-forma input{width:100%;box-sizing:border-box;min-height:46px;margin:0;padding:0 12px;border:1px solid #dde2ea;border-radius:10px;background:#fff;color:#0f1722;font:inherit;font-size:16px}`;
         document.head.appendChild(e);
     }
 
@@ -211,17 +201,24 @@
         document.querySelector(".nxcp")?.remove();
         const capa = document.createElement("div");
         capa.className = "nxcp";
-        capa.innerHTML = `<img src="${url}" alt="Comprobante"><div class="nxcp-botones">
-            ${puedeCompartir ? `<button type="button" class="nxcp-principal" data-nxcp="compartir">Mandar comprobante</button>` : ""}
-            ${puedeCopiar ? `<button type="button" class="nxcp-principal" data-nxcp="copiar">Copiar imagen para pegarla en WhatsApp</button>` : ""}
-            ${conTitular ? `<div class="nxcp-titular">
-                <p class="nxcp-aviso" role="status"></p>
-                <button type="button" data-nxcp="foto">📷 Foto del recibo</button>
-                <button type="button" data-nxcp="escribir">✏️ Escribir nombre</button>
-                <input type="file" accept="image/*" capture="environment" hidden>
-                <div class="nxcp-forma" hidden><input name="nombre" maxlength="80" placeholder="Nombre del titular" aria-label="Nombre del titular"><input name="domicilio" maxlength="160" placeholder="Domicilio" aria-label="Domicilio"><button type="button" data-nxcp="guardar-titular">Poner en el comprobante</button></div>
-            </div>` : ""}
-            <button type="button" data-nxcp="guardar">Guardar imagen</button>
+        const boton = (accion, dibujo, rotulo, clase = "") => `<button type="button" data-nxcp="${accion}" class="${clase}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dibujo}"/></svg><span>${rotulo}</span></button>`;
+        const ICONOS = {
+            enviar: "M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z",
+            copiar: "M9 9h11v11H9zM5 15H4V4h11v1",
+            camara: "M4 7h3l2-3h6l2 3h3v12H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z",
+            lapiz: "M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4",
+            bajar: "M12 4v11M7 10l5 5 5-5M5 20h14"
+        };
+        capa.innerHTML = `<div class="nxcp-vista"><img src="${url}" alt="Comprobante"></div><div class="nxcp-panel">
+            ${puedeCompartir ? boton("compartir", ICONOS.enviar, "Enviar comprobante", "nxcp-principal") : ""}
+            ${puedeCopiar ? boton("copiar", ICONOS.copiar, "Copiar para pegar en WhatsApp", "nxcp-principal") : ""}
+            <p class="nxcp-aviso" role="status"></p>
+            <div class="nxcp-forma" hidden><input name="nombre" maxlength="80" placeholder="Nombre del titular" aria-label="Nombre del titular"><input name="domicilio" maxlength="160" placeholder="Domicilio" aria-label="Domicilio"><button type="button" data-nxcp="guardar-titular" class="nxcp-principal">Poner en el comprobante</button></div>
+            <div class="nxcp-acciones">
+                ${conTitular ? boton("foto", ICONOS.camara, "Foto del recibo") + boton("escribir", ICONOS.lapiz, "Escribir nombre") : ""}
+                ${boton("guardar", ICONOS.bajar, "Guardar imagen")}
+            </div>
+            ${conTitular ? `<input type="file" accept="image/*" capture="environment" hidden>` : ""}
             <button type="button" class="nxcp-cerrar" data-nxcp="cerrar">Cerrar</button></div>`;
 
         const cerrar = () => { capa.remove(); URL.revokeObjectURL(url); };
@@ -267,7 +264,8 @@
             evento.stopPropagation();
             const boton = evento.target.closest("button");
             const accion = boton?.dataset.nxcp;
-            if (evento.target === capa || accion === "cerrar") return cerrar();
+            const rotular = rotulo => { boton.querySelector("span").textContent = rotulo; };
+            if (evento.target === capa || evento.target.classList.contains("nxcp-vista") || accion === "cerrar") return cerrar();
             if (accion === "foto") return capa.querySelector("input[type=file]").click();
             if (accion === "escribir") return abrirForma();
             if (accion === "guardar-titular") {
@@ -281,8 +279,8 @@
             if (accion === "compartir") {
                 try { await navigator.share({ files: [archivo] }); } catch (error) { /* cerró la ventana de compartir */ }
             } else if (accion === "copiar") {
-                try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); boton.textContent = "¡Copiada! Pégala en el chat"; }
-                catch (error) { boton.textContent = "No se pudo copiar: usa Guardar imagen"; }
+                try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); rotular("Copiada: pégala en el chat"); }
+                catch (error) { rotular("No se pudo copiar: usa Guardar imagen"); }
             } else if (accion === "guardar") {
                 const enlace = document.createElement("a");
                 enlace.href = url;
