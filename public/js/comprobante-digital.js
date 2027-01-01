@@ -292,4 +292,6 @@
     }
 
     window.nexoComprobante = { abrir, dibujar };
+    // El codigo de barras de CFE (30 digitos) trae el importe: 01 + servicio (12) + fecha limite (6) + importe (9) + control. 0 = no es ese codigo.
+    window.nexoImporteRecibo = codigo => Number(/^01\d{18}(\d{9})\d$/.exec(String(codigo || "").replace(/\D/g, ""))?.[1] || 0);
 })();

@@ -50,3 +50,14 @@ test("foto, guardado y consulta por negocio", async t => {
     await pedir("/recargas/titular", negocios[0], { servicio: "prueba", referencia: barras, nombre: "Casa de Juárez", domicilio: "" });
     assert.equal((await pedir("/recargas/titular?servicio=prueba&referencia=" + barras, negocios[0])).nombre, "Casa de Juárez");
 });
+
+test("el importe sale del codigo de barras de CFE, igual en la pantalla y en el servidor", () => {
+    const { importeDelRecibo } = require("../recargas-server");
+    assert.equal(importeDelRecibo(barras), 213);
+    assert.equal(importeDelRecibo("990000000001"), 0);
+    const js = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "public/js/comprobante-digital.js"), "utf8");
+    const pantalla = {};
+    new Function("window", "document", js)(pantalla, {});
+    assert.equal(pantalla.nexoImporteRecibo(barras), 213);
+    assert.equal(pantalla.nexoImporteRecibo("990000000001"), 0);
+});

@@ -594,12 +594,15 @@
             return `<section class="drc-paso"><h3>¿De cuánto es la tarjeta?</h3><div class="drc-montos">${x.productos.map(p => `<button type="button" class="drc-monto ${svc.codigo === p.codigo ? "drc-sel" : ""}" data-drc="svc-monto" data-codigo="${esc(p.codigo)}">${entero(p.monto)}</button>`).join("")}</div></section>`;
         }
 
+        const delCodigo = window.nexoImporteRecibo?.(svc.referencia) || 0;
+        if (delCodigo) svc.monto = String(delCodigo);
+
         return `<section class="drc-paso">
             <h3>¿Cuánto vas a pagar?</h3>
-            <p class="drc-sub">El total que dice el recibo. Nexo no consulta cuánto se debe: revísalo antes, un pago no se puede deshacer.${x.cargo ? ` Comisión por pago: ${dinero(x.cargo)}.` : ""}</p>
+            <p class="drc-sub">${delCodigo ? "Tomado del código del recibo, no hay que teclearlo." : "El total que dice el recibo."} Nexo no consulta cuánto se debe: revísalo antes, un pago no se puede deshacer.${x.cargo ? ` Comisión por pago: ${dinero(x.cargo)}.` : ""}</p>
             <div class="drc-numero ${svcMontoValido() ? "drc-ok" : ""}" id="drcNumeroCaja">
                 <span class="drc-lada">$</span>
-                <input id="drcMontoSvc" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(svc.monto)}" aria-label="Monto a pagar">
+                <input id="drcMontoSvc" ${delCodigo ? "readonly" : ""} type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(svc.monto)}" aria-label="Monto a pagar">
                 <i class="drc-check" aria-hidden="true">✓</i>
             </div>
             <button type="button" class="drc-sigue" data-drc="svc-seguir-monto" ${svcMontoValido() ? "" : "disabled"}>Continuar</button>
@@ -817,6 +820,8 @@
                 cerrarLector();
                 if (!referencia) { avisoLector = "Ese código no es el de este servicio. Escribe el número."; pintar(); return; }
                 svc.referencia = referencia;
+                // El codigo trae el importe: se pone solo.
+                svc.monto = String(window.nexoImporteRecibo?.(codigo) || "");
                 pedirConfirmacion();
             });
             if (caja.isConnected) lector = abierto; else abierto.stop();
@@ -1006,6 +1011,7 @@
             const campo = svcServicio().campo;
             svc.referencia = ref.value.replace(campo.alfanumerico ? /[^A-Za-z0-9]/g : /\D/g, "").slice(0, campo.max);
             ref.value = svc.referencia;
+            svc.monto = "";
             alEscribir(svcRefValida(), "svc-seguir-ref");
         });
         ref?.addEventListener("keydown", e => { if (e.key === "Enter" && svcRefValida()) pedirConfirmacion(); });

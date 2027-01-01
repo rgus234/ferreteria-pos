@@ -182,6 +182,11 @@ function filaPublica(f) {
     return { id: f.id, operadora: f.operadora, numero: f.numero, monto: Number(f.monto), comision: f.cupo_cobrado != null ? Math.max(0, Math.round((Number(f.monto) - Number(f.cupo_cobrado)) * 100) / 100) : f.comision != null ? Number(f.comision) : 0, estado: f.estado, folio: f.folio || "", mensaje: f.mensaje || "", t: new Date(f.created_at).getTime(), tipo: f.tipo || "recarga", cargo: f.cargo != null ? Number(f.cargo) : 0, pin: f.pin || "" };
 }
 
+// Importe que trae el codigo de barras de CFE (01 + servicio 12 + fecha limite 6 + importe 9 + control). 0 = no es ese codigo.
+function importeDelRecibo(referencia) {
+    return Number(/^01\d{18}(\d{9})\d$/.exec(String(referencia || ""))?.[1] || 0);
+}
+
 function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
     const entorno = opciones.entorno || process.env;
     const negociosPermitidos = new Set(String(entorno.TAECEL_NEGOCIOS || "").split(",").map(x => Number(x.trim())).filter(Boolean));
@@ -620,6 +625,10 @@ function instalar(app, pool, requerirAccesoNegocio, opciones = {}) {
 
                 if (!Number.isFinite(montoPedido) || Math.abs(montoPedido * 100 - Math.round(montoPedido * 100)) > 1e-6) { res.status(400).json({ ok: false, error: "El monto lleva máximo 2 decimales." }); return; }
                 if (monto < 1 || monto > MONTO_MAXIMO_SERVICIO) { res.status(400).json({ ok: false, error: `El monto va de $1 a ${MONTO_MAXIMO_SERVICIO.toLocaleString("es-MX")}.` }); return; }
+
+                // Con el codigo de barras de CFE no se puede cobrar otra cantidad que la del recibo.
+                const delRecibo = /^CFE/i.test(servicio.nombre) ? importeDelRecibo(referencia) : 0;
+                if (delRecibo && monto !== delRecibo) { res.status(400).json({ ok: false, error: `El recibo es de $${delRecibo}. Corrige el monto.` }); return; }
             } else {
                 producto = servicio.productos.find(p => p.codigo === codigoPedido);
 
@@ -921,4 +930,5 @@ module.exports.normalizarCatalogo = normalizarCatalogo;
 module.exports.normalizarServicios = normalizarServicios;
 module.exports.codigoDeProducto = codigoDeProducto;
 module.exports.MONTO_MINIMO = MONTO_MINIMO;
+module.exports.importeDelRecibo = importeDelRecibo;
 module.exports.MONTO_MAXIMO = MONTO_MAXIMO;

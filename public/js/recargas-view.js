@@ -758,12 +758,15 @@
             </section>`;
         }
 
+        const delCodigo = window.nexoImporteRecibo?.(svc.referencia) || 0;
+        if (delCodigo) svc.monto = String(delCodigo);
+
         return `<section class="rc-paso rc-p">
             <h3>¿Cuánto vas a pagar?</h3>
-            <p class="rc-sub">Escribe el total que dice el recibo. Nexo no consulta cuánto se debe: revísalo bien antes, porque un pago no se puede deshacer.${s.cargo ? ` Este servicio cobra ${dinero(s.cargo)} de comisión por pago.` : ""}</p>
+            <p class="rc-sub">${delCodigo ? "Tomado del código del recibo, no hay que teclearlo." : "Escribe el total que dice el recibo."} Nexo no consulta cuánto se debe: revísalo bien antes, porque un pago no se puede deshacer.${s.cargo ? ` Este servicio cobra ${dinero(s.cargo)} de comisión por pago.` : ""}</p>
             <div class="rc-monto-libre ${svcMontoValido() ? "rc-ok" : ""}">
                 <span aria-hidden="true">$</span>
-                <input id="rcSvcMonto" style="background:transparent !important;border:0 !important;box-shadow:none !important;padding:0" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(svc.monto)}" aria-label="Monto a pagar">
+                <input id="rcSvcMonto" ${delCodigo ? "readonly" : ""} style="background:transparent !important;border:0 !important;box-shadow:none !important;padding:0" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(svc.monto)}" aria-label="Monto a pagar">
             </div>
             <button type="button" class="rc-sigue" data-rc="svc-seguir-monto" ${svcMontoValido() ? "" : "disabled"}>Continuar</button>
         </section>`;
@@ -1631,6 +1634,7 @@ Gracias${negocio ? " — " + negocio : ""}.`;
                 svc.refOk = false;
                 error = "";
                 refSvc.value = svc.referencia;
+                svc.monto = "";
                 raiz.querySelector(".rc-svc-ref")?.classList.toggle("rc-ok", svcRefValida());
 
                 const cuenta = raiz.querySelector("#rcSvcCuenta");
