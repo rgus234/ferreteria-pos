@@ -58,6 +58,7 @@
     <link rel="stylesheet" href="css/components/alta-en-caja.css?v=lista-20261213-01">
     <link rel="stylesheet" href="dueno-envases-alcohol.css?v=envasesalc-20261105-01">
     <link rel="stylesheet" href="dueno-plano.css?v=plano-20261208-01">
+    <link rel="stylesheet" href="dueno-acceso.css?v=acceso-20261231">
 <style>
 #nexoIntro{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#071530 radial-gradient(ellipse 85% 38% at 50% 47%,#102c66 0%,#0b1f49 45%,rgba(7,21,48,0) 100%)}
 /* El iPhone pinta la franja del reloj con el color de la pagina: mientras dura la entrada es el mismo azul */
@@ -194,45 +195,84 @@ html.nexo-intro-activa .ds-pantalla>*{animation-play-state:paused!important}
     </main>
 
     <main id="duenoLogin" class="dueno-login">
-        <div class="dueno-login-caja" id="duenoLoginCajaDueno">
-            <img src="img/nexo-ia/feliz.jpg" alt="Nexo" class="dueno-login-nexo">
-            <h1>Panel del dueño</h1>
-            <p>Entra con el correo y la contraseña de tu cuenta Nexo.</p>
+        <div class="dueno-login-caja acceso-caja" id="duenoLoginCajaDueno">
+            <div class="acceso-pantalla">
+            <div class="acceso-cabecera">
+                <button type="button" class="acceso-volver" aria-label="Volver" onclick="mostrarBienvenidaDueno()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                <h1>Panel<br>del dueño</h1>
+                <p>Entra con tu cuenta Nexo</p>
+                <img src="img/nexo-ia/feliz-hd.webp" alt="" width="720" height="857" class="acceso-robot">
+            </div>
+            <div class="acceso-hoja">
+            <div class="acceso-selector">
+                <button type="button" aria-pressed="true" onclick="mostrarLoginDuenoNormal()">Soy dueño</button>
+                <button type="button" aria-pressed="false" onclick="mostrarLoginEmpleadoDueno()">Soy empleado</button>
+            </div>
             <label>Correo
                 <input type="email" id="duenoLoginCorreo" autocomplete="username" placeholder="correo@negocio.com">
             </label>
-            <label>Contraseña
-                <input type="password" id="duenoLoginPassword" autocomplete="current-password" placeholder="Tu contraseña">
-            </label>
-            <p id="duenoLoginError" class="dueno-login-error" style="display:none;"></p>
-            <button id="btnDuenoLogin" type="button" onclick="iniciarSesionDueno()">Entrar</button>
-            <div class="dueno-login-o"><span>o enlaza con la computadora</span></div>
-            <button type="button" class="dueno-boton-secundario dueno-boton-qr" onclick="escanearQrEnlaceDueno()">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/><path d="M14 14h3v3"/></svg>
-                Escanear el QR de la computadora</button>
-            <p class="dueno-login-alt"><a href="#" onclick="mostrarCodigoEnlaceDueno(); return false;">Prefiero escribir el código</a></p>
-            <div id="duenoCodigoEnlaceCaja" style="display:none;">
-                <label>Código de la computadora
-                    <input type="text" id="duenoCodigoEnlace" autocomplete="one-time-code" autocapitalize="characters" maxlength="14" placeholder="K7QM-2XPD" style="text-transform:uppercase;letter-spacing:.12em;">
+            <div class="acceso-clave">
+                <label>Contraseña
+                    <input type="password" id="duenoLoginPassword" autocomplete="current-password" placeholder="Tu contraseña">
                 </label>
-                <p id="duenoCodigoEnlaceError" class="dueno-login-error" style="display:none;"></p>
-                <button id="btnDuenoCodigoEnlace" type="button" onclick="enlazarConCodigoDueno()">Enlazar este celular</button>
-                <p class="dueno-login-alt" style="margin-top:6px;">En la computadora, abre “App del dueño” en el menú.</p>
+                <button type="button" aria-label="Mostrar contraseña" onclick="alternarClaveDueno(this)">Mostrar</button>
             </div>
-            <p class="dueno-login-alt"><a href="#" onclick="mostrarLoginEmpleadoDueno(); return false;">¿Eres empleado? Entra con tu cuenta Nexo</a></p>
-            <p class="dueno-login-alt"><a href="#" onclick="mostrarBienvenidaDueno(); return false;">&larr; Volver</a></p>
+            <p id="duenoLoginError" class="dueno-login-error" role="alert" style="display:none;"></p>
+            <button id="btnDuenoLogin" type="button" class="acceso-principal" onclick="iniciarSesionDueno()">Entrar</button>
+            <div class="acceso-aire"></div>
+            <button type="button" class="acceso-enlazar" onclick="mostrarEnlaceDueno()">
+                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/><path d="M14 14h3v3"/></svg>
+                <span>Entrar sin contraseña<small>Enlaza con el QR de la computadora</small></span>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            </div>
+            </div>
         </div>
 
-        <div class="dueno-login-caja" id="duenoLoginCajaEmpleado" style="display:none;">
-            <img src="img/nexo-ia/feliz.jpg" alt="Nexo" class="dueno-login-nexo">
-            <h1>Acceso de empleado</h1>
-            <p>Entra con el correo/teléfono y la contraseña de tu cuenta Nexo.</p>
+        <div class="dueno-login-caja acceso-caja" id="duenoLoginCajaEnlace" style="display:none;">
+            <div class="acceso-pantalla acceso-enlace">
+            <div class="acceso-cabecera">
+                <button type="button" class="acceso-volver" aria-label="Volver" onclick="mostrarLoginDuenoNormal()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                <h1>Escanea el QR</h1>
+                <p>En la computadora, abre “App del dueño” en el menú y apunta la cámara al código.</p>
+            </div>
+            <div class="acceso-marco">
+                <button type="button" class="acceso-visor" onclick="escanearQrEnlaceDueno()">
+                    <svg viewBox="0 0 24 24" width="84" height="84" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/><path d="M14 14h3v3"/></svg>
+                    Abrir la cámara</button>
+            </div>
+            <div class="acceso-hoja">
+                <label>Prefiero escribir el código
+                    <input type="text" id="duenoCodigoEnlace" autocomplete="one-time-code" autocapitalize="characters" maxlength="14" placeholder="K7QM-2XPD" style="text-transform:uppercase;letter-spacing:.12em;">
+                </label>
+                <p id="duenoCodigoEnlaceError" class="dueno-login-error" role="alert" style="display:none;"></p>
+                <button id="btnDuenoCodigoEnlace" type="button" class="acceso-principal" onclick="enlazarConCodigoDueno()">Enlazar este celular</button>
+            </div>
+            </div>
+        </div>
+
+        <div class="dueno-login-caja acceso-caja" id="duenoLoginCajaEmpleado" style="display:none;">
+            <div class="acceso-pantalla">
+            <div class="acceso-cabecera">
+                <button type="button" class="acceso-volver" aria-label="Volver" onclick="mostrarBienvenidaDueno()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                <h1>Acceso de<br>empleado</h1>
+                <p>Entra con tu cuenta Nexo</p>
+                <img src="img/nexo-ia/feliz-hd.webp" alt="" width="720" height="857" class="acceso-robot">
+            </div>
+            <div class="acceso-hoja">
+            <div class="acceso-selector">
+                <button type="button" aria-pressed="false" onclick="mostrarLoginDuenoNormal()">Soy dueño</button>
+                <button type="button" aria-pressed="true" onclick="mostrarLoginEmpleadoDueno()">Soy empleado</button>
+            </div>
             <label>Correo o teléfono
                 <input type="text" id="duenoLoginEmpleadoId" autocomplete="username" placeholder="correo@ejemplo.com">
             </label>
-            <label>Contraseña
-                <input type="password" id="duenoLoginEmpleadoPassword" autocomplete="current-password" placeholder="Tu contraseña">
-            </label>
+            <div class="acceso-clave">
+                <label>Contraseña
+                    <input type="password" id="duenoLoginEmpleadoPassword" autocomplete="current-password" placeholder="Tu contraseña">
+                </label>
+                <button type="button" aria-label="Mostrar contraseña" onclick="alternarClaveDueno(this)">Mostrar</button>
+            </div>
             <p id="duenoLoginEmpleadoError" class="dueno-login-error" style="display:none;"></p>
             <div id="duenoLoginEmpleadoSelector" style="display:none;"></div>
 
@@ -245,10 +285,10 @@ html.nexo-intro-activa .ds-pantalla>*{animation-play-state:paused!important}
                 <button id="btnDuenoVincularEmpleado" type="button" onclick="vincularCodigoEmpleadoDueno()">Vincular</button>
             </div>
 
-            <button id="btnDuenoLoginEmpleado" type="button" onclick="iniciarSesionEmpleadoDueno()">Entrar</button>
+            <button id="btnDuenoLoginEmpleado" type="button" class="acceso-principal" onclick="iniciarSesionEmpleadoDueno()">Entrar</button>
             <p class="dueno-login-alt">¿No tienes cuenta? <a href="#" onclick="irACrearCuentaMarket(); return false;">Crea una gratis</a> y pídele a tu jefe el código para entrar a su negocio.</p>
-            <p class="dueno-login-alt"><a href="#" onclick="mostrarLoginDuenoNormal(); return false;">¿Eres el dueño? Entra con tu cuenta de negocio</a></p>
-            <p class="dueno-login-alt"><a href="#" onclick="mostrarBienvenidaDueno(); return false;">&larr; Volver</a></p>
+            </div>
+            </div>
         </div>
 
         <div class="dueno-login-caja" id="duenoLoginCajaPin" style="display:none;">
@@ -909,7 +949,7 @@ html.nexo-intro-activa .ds-pantalla>*{animation-play-state:paused!important}
     <script src="js/precio-sabores.js?v=celular-20261213-01"></script>
     <script src="dueno-precios-sabores.js?v=celular-20261213-01"></script>
     <script src="js/codigos-error.js?v=20261217-01"></script>
-    <script src="dueno.js?v=dialogo-20261230"></script>
+    <script src="dueno.js?v=acceso-20261231"></script>
     <script src="dueno-atajos.js?v=atajos-20261225"></script>
     <script src="dueno-lector.js?v=lector-20261207-01"></script>
     <script src="dueno-inventario.js?v=dialogo-20261230"></script>

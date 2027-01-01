@@ -9,7 +9,7 @@
 // siempre van a la red; los datos y la cola offline viven en
 // IndexedDB (dueno-offline.js), no en este cache.
 
-const CACHE_NAME = "nexo-dueno-shell-v256";
+const CACHE_NAME = "nexo-dueno-shell-v257";
 const CACHE_FOTOS = "nexo-dueno-fotos-v1";
 
 const ARCHIVOS_CASCARON = [
@@ -30,7 +30,7 @@ const ARCHIVOS_CASCARON = [
     "/js/recargas-quien.js?v=dialogo-20261230",
     "/dueno.css?v=billetes-20261225",
     "/js/nexo-whatsapp.js?v=wa-20261120-01",
-    "/dueno.js?v=dialogo-20261230",
+    "/dueno.js?v=acceso-20261231",
     "/dueno-atajos.js?v=atajos-20261225",
     "/js/codigos-error.js?v=20261217-01",
     "/js/seleccionar-cero.js?v=abono-20261204-01",
@@ -113,12 +113,14 @@ const ARCHIVOS_CASCARON = [
     "/dueno-oscuro-auto.css?v=oscuro-auto-20261126-03",
     "/dueno-estilo.css?v=fix-20261227",
     "/dueno-plano.css?v=plano-20261208-01",
+    "/dueno-acceso.css?v=acceso-20261231",
     "/dueno-offline.js?v=may-20261229",
     "/manifest.json?v=shell-unificado-20260816-01",
     "/nexo-pos-icon.jpg",
     "/icons/nexo-pos-icon-192.png",
     "/icons/nexo-pos-icon-512.png",
-    "/img/nexo-ia/feliz.jpg"
+    "/img/nexo-ia/feliz.jpg",
+    "/img/nexo-ia/feliz-hd.webp"
 ];
 
 // Se borra el cache del cascaron ANTES de rellenarlo -- si solo se

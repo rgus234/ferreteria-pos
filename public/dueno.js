@@ -255,11 +255,29 @@ async function canjearEnlaceCelularDueno(cuerpo) {
     }
 }
 
+// Las tarjetas de la entrada (dueño, empleado, enlazar y PIN): siempre se ve una sola.
+function mostrarCajaLoginDueno(id) {
+    ["duenoLoginCajaDueno", "duenoLoginCajaEmpleado", "duenoLoginCajaEnlace", "duenoLoginCajaPin"].forEach(caja => {
+        document.getElementById(caja).style.display = caja === id ? "block" : "none";
+    });
+    window.scrollTo(0, 0);
+}
+
+function mostrarEnlaceDueno() {
+    mostrarCajaLoginDueno("duenoLoginCajaEnlace");
+}
+
 function mostrarCodigoEnlaceDueno() {
-    const caja = document.getElementById("duenoCodigoEnlaceCaja");
-    if (!caja) return;
-    caja.style.display = caja.style.display === "none" ? "block" : "none";
-    if (caja.style.display === "block") document.getElementById("duenoCodigoEnlace")?.focus();
+    mostrarEnlaceDueno();
+    document.getElementById("duenoCodigoEnlace")?.focus();
+}
+
+function alternarClaveDueno(boton) {
+    const campo = boton.parentElement.querySelector("input");
+    const mostrar = campo.type === "password";
+    campo.type = mostrar ? "text" : "password";
+    boton.textContent = mostrar ? "Ocultar" : "Mostrar";
+    boton.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
 }
 
 async function enlazarConCodigoDueno() {
@@ -291,6 +309,7 @@ async function enlazarConCodigoDueno() {
 
 // Lo que sigue despues de enlazar el celular (con el codigo escrito o con el QR escaneado): entrar a la app.
 function entrarTrasEnlazarDueno(r) {
+    mostrarCajaLoginDueno("duenoLoginCajaDueno"); // al cerrar sesion se vuelve a la entrada normal, no a la de enlazar
     document.getElementById("duenoNegocio").textContent = r.negocio?.nombre || "Tu negocio";
     aplicarRolShellDueno();
     mostrarAppDueno();
@@ -438,8 +457,7 @@ async function irACrearCuentaMarket() {
 }
 
 function mostrarLoginEmpleadoDueno() {
-    document.getElementById("duenoLoginCajaDueno").style.display = "none";
-    document.getElementById("duenoLoginCajaEmpleado").style.display = "block";
+    mostrarCajaLoginDueno("duenoLoginCajaEmpleado");
     document.getElementById("duenoVincularEmpleadoCaja").style.display = "none";
     document.getElementById("duenoLoginEmpleadoSelector").style.display = "none";
     document.getElementById("btnDuenoLoginEmpleado").style.display = "block";
@@ -447,9 +465,7 @@ function mostrarLoginEmpleadoDueno() {
 
 function mostrarLoginDuenoNormal() {
     document.getElementById("duenoLogin").style.display = "flex";
-    document.getElementById("duenoLoginCajaEmpleado").style.display = "none";
-    document.getElementById("duenoLoginCajaPin").style.display = "none";
-    document.getElementById("duenoLoginCajaDueno").style.display = "block";
+    mostrarCajaLoginDueno("duenoLoginCajaDueno");
 }
 
 function entrarComoEmpleadoDueno(negocioId) {
@@ -575,9 +591,7 @@ async function mostrarSelectorPinDueno() {
     document.getElementById("duenoNexoBurbuja").style.display = "none";
 
     document.getElementById("duenoLogin").style.display = "flex";
-    document.getElementById("duenoLoginCajaDueno").style.display = "none";
-    document.getElementById("duenoLoginCajaEmpleado").style.display = "none";
-    document.getElementById("duenoLoginCajaPin").style.display = "block";
+    mostrarCajaLoginDueno("duenoLoginCajaPin");
 
     document.getElementById("duenoPinPad").style.display = "none";
     document.getElementById("duenoPinPerfilesError").style.display = "none";

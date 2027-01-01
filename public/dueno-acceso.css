@@ -1,0 +1,295 @@
+/* Entrada del celular (#duenoLogin): cabecera azul con Nexo asomandose por detras de una hoja con el formulario.
+   Solo las tarjetas .acceso-caja (dueño, empleado y enlazar con la computadora); la del PIN sigue con el diseño de dueno.css.
+   Las tarjetas se muestran y ocultan desde dueno.js con display:block/none, por eso el flex vive en .acceso-pantalla. */
+
+.dueno-login-caja.acceso-caja{
+    flex-shrink:0;
+    width:calc(100% + 48px);
+    margin:-24px;
+    padding:0;
+    border-radius:0;
+    background:none;
+    box-shadow:none;
+    text-align:left;
+}
+
+.acceso-pantalla{
+    display:flex;
+    flex-direction:column;
+    min-height:100dvh;
+    background:linear-gradient(115deg, #0f3a8f 0%, #1f60c4 52%, #69a6fa 100%) 0 0 / 100% 380px no-repeat, var(--surface);
+}
+
+.acceso-cabecera{
+    position:relative;
+    min-height:calc(208px + env(safe-area-inset-top));
+    padding:calc(14px + env(safe-area-inset-top)) 24px 28px;
+    overflow:hidden;
+}
+
+.dueno-login-caja.acceso-caja .acceso-volver{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:44px;
+    height:44px;
+    min-height:0;
+    margin:0 0 12px -10px;
+    padding:0;
+    border-radius:12px;
+    background:transparent;
+    color:#fff;
+}
+
+.dueno-login-caja.acceso-caja h1{
+    margin:0 0 8px;
+    color:#fff;
+    font-size:34px;
+    line-height:1.06;
+    font-weight:800;
+    letter-spacing:-.02em;
+}
+
+.dueno-login-caja.acceso-caja .acceso-cabecera p{
+    max-width:190px;
+    margin:0;
+    color:#fff;
+    font-size:15.5px;
+    line-height:1.35;
+}
+
+/* La hoja lo tapa de la cintura para abajo */
+.acceso-robot{
+    position:absolute;
+    right:12px;
+    bottom:-34px;
+    width:148px;
+    height:auto;
+    pointer-events:none;
+}
+
+.acceso-hoja{
+    position:relative;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    padding:22px 24px calc(28px + env(safe-area-inset-bottom));
+    border-radius:28px 28px 0 0;
+    background:var(--surface);
+}
+
+/* ---- Soy dueño / Soy empleado ---- */
+
+.acceso-selector{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:4px;
+    margin-bottom:20px;
+    padding:4px;
+    border-radius:14px;
+    background:#e9eef6;
+}
+
+.dueno-login-caja.acceso-caja .acceso-selector button{
+    min-height:44px;
+    border-radius:11px;
+    background:transparent;
+    color:#46536d;
+    font-size:15.5px;
+    font-weight:700;
+}
+
+.dueno-login-caja.acceso-caja .acceso-selector button[aria-pressed="true"]{
+    background:#fff;
+    color:#0f1b33;
+    box-shadow:0 1px 3px rgba(15,23,42,.12);
+}
+
+/* ---- Campos ---- */
+
+.dueno-login-caja.acceso-caja label{
+    margin-bottom:16px;
+    color:var(--text);
+    font-size:14.5px;
+    font-weight:600;
+}
+
+.dueno-login-caja.acceso-caja input{
+    min-height:54px;
+    margin-top:6px;
+    padding:0 16px;
+    border:1.5px solid #8793aa;
+    border-radius:14px;
+    background:var(--surface);
+    font-size:17px;
+}
+
+.dueno-login-caja.acceso-caja input::placeholder{
+    color:var(--muted);
+    opacity:1;
+}
+
+.acceso-clave{
+    position:relative;
+}
+
+.dueno-login-caja.acceso-caja .acceso-clave input{
+    padding-right:96px;
+}
+
+.dueno-login-caja.acceso-caja .acceso-clave button{
+    position:absolute;
+    right:5px;
+    bottom:21px;
+    width:auto;
+    min-height:44px;
+    padding:0 12px;
+    border-radius:10px;
+    background:transparent;
+    color:#1b57b5;
+    font-size:14.5px;
+    font-weight:700;
+}
+
+/* ---- Botones ---- */
+
+.dueno-login-caja.acceso-caja .acceso-principal{
+    min-height:56px;
+    margin-top:4px;
+    background:linear-gradient(115deg, #164a9f 0%, #2a6fdb 100%);
+    font-size:17.5px;
+    font-weight:700;
+}
+
+.dueno-login-caja.acceso-caja .acceso-enlazar{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    min-height:76px;
+    margin-top:auto;
+    padding:12px 16px;
+    border-radius:16px;
+    background:#edf3fc;
+    color:#0f1b33;
+    text-align:left;
+}
+
+.acceso-enlazar svg{
+    flex-shrink:0;
+    color:#1b57b5;
+}
+
+.acceso-enlazar span{
+    flex:1;
+    font-size:15.5px;
+    font-weight:700;
+}
+
+.acceso-enlazar small{
+    display:block;
+    margin-top:2px;
+    color:#46536d;
+    font-size:13.5px;
+    font-weight:400;
+}
+
+.acceso-aire{
+    flex:0 0 24px;
+}
+
+.dueno-login-caja.acceso-caja .acceso-hoja .dueno-login-alt{
+    margin:18px 0 0;
+    font-size:14px;
+    line-height:1.45;
+}
+
+.dueno-login-caja.acceso-caja .dueno-login-alt a{
+    color:#1b57b5;
+    font-size:inherit;
+}
+
+/* ---- Enlazar con la computadora ---- */
+
+.acceso-enlace{
+    background:linear-gradient(160deg, #1b4fa8 0%, #0d1830 55%) 0 0 / 100% calc(100% - 170px) no-repeat, var(--surface);
+}
+
+.acceso-enlace .acceso-cabecera{
+    min-height:0;
+    padding-bottom:0;
+}
+
+.dueno-login-caja.acceso-caja .acceso-enlace h1{
+    font-size:30px;
+}
+
+.dueno-login-caja.acceso-caja .acceso-enlace .acceso-cabecera p{
+    max-width:none;
+    color:#d3dcec;
+}
+
+.acceso-enlace .acceso-hoja{
+    flex:0 0 auto;
+}
+
+.dueno-login-caja.acceso-caja .acceso-visor{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:18px;
+    width:232px;
+    height:232px;
+    margin:auto;
+    border-radius:28px;
+    background:#1a2947;
+    box-shadow:inset 0 0 0 4px #6fa8ff;
+    color:#fff;
+    font-size:16.5px;
+    font-weight:700;
+}
+
+.acceso-visor svg{
+    color:#9cc0f5;
+}
+
+.acceso-marco{
+    flex:1;
+    display:flex;
+    padding:24px;
+}
+
+/* ---- Modo oscuro ---- */
+
+:root.oscuro .acceso-selector{ background:#0e1624; }
+:root.oscuro .dueno-login-caja.acceso-caja .acceso-selector button{ color:#aab7ca; }
+:root.oscuro .dueno-login-caja.acceso-caja .acceso-selector button[aria-pressed="true"]{ background:#2b3a54; color:#fff; }
+:root.oscuro .dueno-login-caja.acceso-caja input{ border-color:#62718c; background:#111a28; }
+:root.oscuro .dueno-login-caja.acceso-caja .acceso-clave button,
+:root.oscuro .dueno-login-caja.acceso-caja .dueno-login-alt a{ color:#8fbaff; }
+:root.oscuro .dueno-login-caja.acceso-caja .acceso-enlazar{ background:#22304a; color:#f1f5f9; }
+:root.oscuro .acceso-enlazar svg{ color:#8fbaff; }
+:root.oscuro .acceso-enlazar small{ color:#b6c2d4; }
+
+/* ---- Tableta y computadora: la misma pantalla como tarjeta centrada ---- */
+
+@media (min-width:600px){
+    .dueno-login-caja.acceso-caja{
+        width:420px;
+        margin:0;
+        border-radius:28px;
+        box-shadow:var(--shadow);
+        overflow:hidden;
+    }
+
+    .acceso-pantalla{
+        min-height:min(780px, calc(100dvh - 48px));
+    }
+}
+
+/* Celular angosto: el texto manda y Nexo se hace chico */
+@media (max-width:359px){
+    .dueno-login-caja.acceso-caja h1{ font-size:28px; }
+    .dueno-login-caja.acceso-caja .acceso-cabecera p{ max-width:150px; }
+    .acceso-robot{ right:6px; width:118px; }
+}
