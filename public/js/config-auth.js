@@ -1479,6 +1479,7 @@ function ocultarPantallasPrincipales() {
  "pantallaArmado",
  "pantallaGafiCaptura",
  "pantallaRecargas",
+ "pantallaTele",
  "pantallaMiMercancia",
  "pantallaSoloInicio",
  "pantallaMapaTienda",

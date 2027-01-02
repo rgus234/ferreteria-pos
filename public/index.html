@@ -80,6 +80,7 @@
   <link rel="stylesheet" href="css/components/explorar-nexo-view.css?v=explorar-nexo-fotos-20260908-01">
   <link rel="stylesheet" href="css/components/recepcion-inteligente-view.css?v=codigos-20261208-02">
   <link rel="stylesheet" href="css/components/pantalla-cliente-view.css?v=pantalla-cliente-20261213-03">
+  <link rel="stylesheet" href="css/components/pantalla-tele.css?v=tele-20270102">
   <link rel="stylesheet" href="css/components/low-stock-order.css?v=caducidad-20260826-01">
   <link rel="stylesheet" href="css/components/support-reminders.css?v=notif-contraste-fix-20260706-01">
   <link rel="stylesheet" href="css/components/centro-notificaciones.css?v=centro-20261215b">
@@ -571,6 +572,10 @@
  Recargas
  </button>
 
+ <button data-shell-module="pantalla-tele" onclick="mostrarPantallaTele()">
+ Pantalla para la tele
+ </button>
+
  <button data-shell-module="mostrador-precios" data-beta="solo_mostrador" hidden onclick="nexoMostrador.abrir()">
  Mostrador de precios
  </button>
@@ -771,6 +776,7 @@
 <section id="pantallaArmado" style="display:none;"></section>
 <section id="pantallaGafiCaptura" style="display:none;"></section>
 <section id="pantallaRecargas" style="display:none;"></section>
+<section id="pantallaTele" style="display:none;"></section>
 <section id="pantallaSoloInicio" style="display:none;"></section>
 <section id="pantallaMiMercancia" style="display:none;"></section>
  <section id="pantallaMapaTienda" style="display:none;"></section>
@@ -1982,7 +1988,7 @@
   <script src="js/perfil-negocio.js?v=perfil-20261111-13"></script>
   <script src="js/piezas-negocio.js?v=piezas-20270101"></script>
   <script src="nexo-dialogo.js?v=20261230"></script>
-  <script src="js/config-auth.js?v=may-20261229"></script>
+  <script src="js/config-auth.js?v=tele-20270102"></script>
   <script src="js/mostrador-nip.js?v=20261226-arranque"></script>
   <script src="js/ajustes-impresion-equipo.js?v=directo-20261227"></script>
   <script src="js/entrada-reloj.js?v=nube-20261226"></script>
@@ -2031,7 +2037,7 @@
   <script src="js/pricing-apply-view.js?v=reglas-precio-20260709-02"></script>
   <script src="js/app-bootstrap.js?v=subir-20261214"></script>
   <script src="js/reports.js?v=grafica-20261215"></script>
-  <script src="js/shell-topbar.js?v=config5-20261226"></script>
+  <script src="js/shell-topbar.js?v=tele-20270102"></script>
   <script src="js/centro-notificaciones.js?v=centro-20261215"></script>
   <script src="js/account-view.js?v=prueba-20261025-04"></script>
   <script src="js/pedidos-market-view.js?v=wa-20261120-01"></script>
@@ -2042,7 +2048,7 @@
  <script src="js/exhibidores.js?v=exhibidores-20261105-15"></script>
  <script src="js/catalogos-tienda.js?v=catalogos-20261213-10"></script>
  <script src="js/funciones-beta.js?v=plano-20261209-01"></script>
- <script src="js/menu-simple.js?v=piezas-20270101"></script>
+ <script src="js/menu-simple.js?v=tele-20270102"></script>
  <script src="js/mi-equipo-view.js?v=equipo-20261103-02"></script>
  <script src="js/mapa-tienda-view.js?v=dialogo-20261230"></script>
  <script src="js/recibir-marca-view.js?v=qp-20261227"></script>
@@ -2117,6 +2123,7 @@
 <script src="js/catalogos-cliente.js?v=cliente-20261213-02"></script>
 <script src="js/cliente-viendo.js?v=viendo-20261213-01"></script>
 <script src="js/pantalla-cliente-view.js?v=pantalla-cliente-20261213-03"></script>
+<script src="js/pantalla-tele-view.js?v=tele-20270102"></script>
 
 </body>
 

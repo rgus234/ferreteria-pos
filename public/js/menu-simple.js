@@ -17,6 +17,7 @@
         { id: "mitienda", etiqueta: "Mi tienda en línea", icono: "globe", directo: "sitio-web" },
         { id: "venta", etiqueta: "Vender", icono: "cart", directo: "venta" },
         { id: "recargas", etiqueta: "Recargas", icono: "phone", directo: "recargas" },
+        { id: "pantalla", etiqueta: "Pantalla", icono: "cast", directo: "pantalla-tele" },
         {
             id: "productos", etiqueta: "Inventario", icono: "inventory", titulo: "Inventario", subtitulo: "Lo que vendes y lo que tienes",
             grupos: [

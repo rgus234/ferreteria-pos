@@ -311,6 +311,10 @@ function cargarModulosPOS({ app, pool, normalizarCodigo, requerirAccesoNegocio, 
         require("./prueba-recordatorios-server")(app, pool);
     });
 
+    cargarModuloPOS("pantalla para la tele", () => {
+        require("./pantalla-tele-server")(app, pool, requerirAccesoNegocio);
+    });
+
     // Antes que facturacion: "/facturacion/timbres" no debe caer en "/facturacion/:id".
     cargarModuloPOS("timbres prepagados de facturacion", () => {
         require("./timbres-server")(app, pool, requerirAccesoNegocio);
