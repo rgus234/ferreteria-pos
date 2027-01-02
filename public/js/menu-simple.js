@@ -210,6 +210,7 @@
     function disponible(boton) {
         if (!boton || boton.hidden) return false;
         if (boton.style.display === "none") return false;
+        if (boton.dataset.piezaOculta === "1") return false; // el negocio contesto que no lo usa (piezas-negocio.js)
 
         const cuerpo = document.body.classList;
         if (cuerpo.contains("solo-mostrador") && !SOLO_MODULOS.has(boton.dataset.shellModule) && !(conteoActivo() && CONTEO_MODULOS.has(boton.dataset.shellModule))) return false;
@@ -399,7 +400,7 @@
     // el menu cambia solo (permisos al entrar, funciones nuevas, perfil de abarrotes, pantalla activa): se vuelve a pintar con calma
     const lateral = document.querySelector(".sidebar");
     if (lateral) new MutationObserver(registros => { if (registros.some(r => !r.target.closest || !r.target.closest(".ms-nav"))) programar(); })
-        .observe(lateral, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "data-perfil-oculto"] });
+        .observe(lateral, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "data-perfil-oculto", "data-pieza-oculta"] });
 
     // "Más herramientas" (perfil de abarrotes) cambia lo que le toca ver: se repinta el menu y la pantalla abierta
     let verTodoAntes = document.body.classList.contains("perfil-ver-todo");

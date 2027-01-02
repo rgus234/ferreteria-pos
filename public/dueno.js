@@ -5373,7 +5373,7 @@ function renderCategoriasMasDueno() {
     });
 
     const htmlFila = categoria => `
-            <button type="button" class="dueno-categoria-row${categoria.proximamente ? " proximamente" : ""}"
+            <button type="button" data-mas="${categoria.id}" class="dueno-categoria-row${categoria.proximamente ? " proximamente" : ""}"
                 onclick="${categoria.id === "cambiar-usuario" ? "cerrarSesionDuenoApp()" : categoria.id === "tareas" ? "abrirTareasDueno('hoy')" : categoria.id === "practica" ? "practicaCelular.iniciar()" : categoria.id === "market" ? "irAComprarEnMarketDueno()" : categoria.tab ? `cambiarTabDueno('${categoria.tab}')` : categoria.href ? `location.href='${categoria.href}'` : (categoria.proximamente ? "proximamenteDueno()" : `abrirSubpantallaMasDueno('${categoria.id}')`)}">
                 <span class="dueno-categoria-icono${categoria.color ? ` dueno-categoria-icono-${categoria.color}` : ""}">${iconoCategoriaMasDueno(categoria.icono)}</span>
                 <span class="dueno-categoria-texto">

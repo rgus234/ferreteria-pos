@@ -69,6 +69,7 @@ const {
     enviarCorreoConfirmacionLead,
     enviarCorreoAvisoPiloto
 } = require("./email");
+const { registrarPiezasNegocio, guardarPiezasAlTerminar } = require("./piezas-negocio-server");
 const { DIAS_PRUEBA_PILOTO } = require("./piloto-condiciones");
 
 validarConfigProduccion();
@@ -939,11 +940,18 @@ app.put("/negocio-actual/onboarding", requerirAccesoNegocio, requerirPermiso(PER
             }
         }
 
+        // Lo contestado (peso, fiado, caducidad) decide que se ve. Solo cuentas que terminan el asistente desde ahora.
+        if (req.body?.completado === true && !negocio.onboarding_completado_at) {
+            await guardarPiezasAlTerminar(pool, negocio.id).catch(errorPiezas => console.warn("No se pudieron guardar las piezas:", errorPiezas.message));
+        }
+
         res.json(await estadoAsistenteInicio(negocio.id));
     } catch (error) {
         responderError(res, error);
     }
 });
+
+registrarPiezasNegocio(app, pool, { requerirAccesoNegocio, negocioActual });
 
 app.post("/api/clientes/registro", async (req, res) => {
     if (limpiarTexto(req.body?.empresaWeb, 200)) {

@@ -66,7 +66,7 @@ function renderNotaTransferencia(total) {
 }
 
 async function pedirMetodoPagoPOS(total, opciones = {}) {
- const metodos = ["efectivo", "tarjeta", "transferencia", "credito", "mixto"];
+ const metodos = ["efectivo", "tarjeta", "transferencia", "credito", "mixto"].filter(m => m !== "credito" || !window.piezasNegocio || window.piezasNegocio.activa("fiado"));
 
  const etiquetas = {
   efectivo: "Efectivo",
